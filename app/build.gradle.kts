@@ -14,8 +14,8 @@ android {
         applicationId = "com.alsistemas.uaiteclados"
         minSdk = 26
         targetSdk = 36
-        versionCode = 29
-        versionName = "0.1.0-alpha.29"
+        versionCode = 30
+        versionName = "0.1.0-alpha.30"
         require(versionCode == version.getProperty("versionCode").toInt() &&
                 versionName == version.getProperty("versionName")) {
             "Versões divergentes entre app/build.gradle.kts e version.properties"
@@ -43,6 +43,7 @@ android {
 }
 kotlin { jvmToolchain(17) }
 dependencies {
+    implementation("com.darkrockstudios:symspellkt:3.4.0")
     implementation(platform("androidx.compose:compose-bom:2025.10.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")

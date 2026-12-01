@@ -1,6 +1,16 @@
-# Uai Teclados — 0.1.0-alpha.29
+# Uai Teclados — 0.1.0-alpha.30
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.30 — integração híbrida SymSpellKt
+
+- Integração inicial do SymSpellKt 3.4.0 (Maven Central, licença MIT incluída nos assets). API conferida no código da tag v3.4.0: `SymSpell`, `SpellCheckSettings`, `createDictionaryEntry` e `lookup`. Fonte: https://github.com/Darkrock-Studios/SymSpellKt/tree/v3.4.0 .
+- `SymSpellKtAdapter.kt` cria em segundo plano, durante a carga existente, um índice auxiliar de até 12.000 formas normalizadas de frequência medida, comprimento de 4 a 18 e prefixo de 5 caracteres. Não registra texto digitado, não faz chamadas de rede e não altera o dicionário principal. A carga é única por processo, com publicação atômica do dicionário e do adaptador e invalidação do cache.
+- `HybridSpellingSearch.kt` consulta o índice apenas quando as regras editoriais, os prefixos e a busca própria de um erro não preencherem as sugestões. A consulta adicional se limita a tokens sem acento explícito, de 6 a 16 letras, e a dois erros. Candidatos são revalidados no índice Uai, com distância, geometria QWERTY, frequência/ranking, exclusão de duplicados e recuperação dos acentos. Se faltarem candidatos, mantém a busca própria para completar as vagas; se o adaptador falhar com exceção ou erro de linkage, desativa-o e mantém o motor Uai. Não captura OOM. A lista limitada pode alterar o ranking de sugestões de dois erros; não há garantia de equivalência integral.
+- Mantidos os mecanismos de correção automática, regras de contexto, níveis, desfazer, privacidade, clipboard alpha.29, temas, atualizador, assinatura, SDK 36, workflow único e cinco APKs. Nenhuma nova permissão. VERO/Hunspell ainda não incorporados.
+- 38 arquivos Kotlin de produção, 3.247 linhas físicas; serviço IME com 372 linhas. A separação do adaptador evita acoplar as regras linguísticas à biblioteca.
+
+Validação: 130 métodos Kotlin/JVM aprovados (125 anteriores + 5 novos de lógica híbrida), Kotlin 1.9.0/JVM 17 com adaptador JUnit local. Os novos testes verificam recuperação de acentos, descarte de candidatos inválidos/duplicados, fallback, falha na criação/consulta e proteção do fluxo de tokens acentuados/estruturados. Dois testes adicionais com a dependência real foram incluídos para execução no Gradle CI, mas não foram executados localmente: Maven Central inacessível neste ambiente, sem Gradle/SDK Android. A integração real com o artefato, o build, lint e medições de RAM/latência ainda não foram validados. Não alegar ganho de desempenho ou precisão em aparelho sem benchmark.
 
 ## Alpha.29 — área de transferência
 

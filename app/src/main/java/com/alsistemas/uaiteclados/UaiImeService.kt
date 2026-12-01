@@ -149,7 +149,7 @@ class UaiImeService : InputMethodService() {
         val assetManager = applicationContext.assets
         Thread({
             val count = try {
-                KeyboardLogic.ensureFrequencyDictionary { assetManager.open("lexicon/pt_br.tsv").reader(Charsets.UTF_8) }
+                KeyboardLogic.ensureFrequencyDictionary(SymSpellKtAdapter::build) { assetManager.open("lexicon/pt_br.tsv").reader(Charsets.UTF_8) }
             } catch (e: java.io.IOException) {
                 android.util.Log.w("UaiTeclados", "Dicionário ampliado indisponível; usando base local", e)
                 0

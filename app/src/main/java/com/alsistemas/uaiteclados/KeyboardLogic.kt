@@ -8,7 +8,6 @@ import com.alsistemas.uaiteclados.WordForms.locale
 import com.alsistemas.uaiteclados.WordForms.allUppercase
 import com.alsistemas.uaiteclados.SpellingSearch.MAX_EDIT_LENGTH
 import com.alsistemas.uaiteclados.SpellingSearch.nearbyWords
-import com.alsistemas.uaiteclados.SpellingSearch.twoEditWords
 import com.alsistemas.uaiteclados.SpellingSearch.oneCloseEdit
 
 object KeyboardLogic {
@@ -16,6 +15,7 @@ object KeyboardLogic {
     val accents = mapOf('a' to "áàâãä", 'e' to "éèêë", 'i' to "íìîï", 'o' to "óòôõö", 'u' to "úùûü", 'c' to "ç", 'n' to "ñ", 's' to "ß", 'y' to "ýÿ")
     private val editorialWords get() = LexiconIndex.editorialWords
     private var dictionary = LexiconIndex.fallbackDictionary
+    private var hybridSearch = HybridSpellingSearch(null)
 
     internal fun preservesTypedAccents(word: String, typed: String, foldedTyped: String): Boolean =
         WordForms.preservesTypedAccents(word, typed, foldedTyped)
@@ -24,17 +24,22 @@ object KeyboardLogic {
         SpellingSearch.substitutionPenalty(typed, expected)
 
     private val lexiconLoadGate = LexiconLoadGate()
-    internal fun ensureFrequencyDictionary(open: () -> java.io.Reader): Int =
-        lexiconLoadGate.ensure { open().use { installFrequencyDictionary(it) } }
+    internal fun ensureFrequencyDictionary(
+        factory: ((List<Entry>) -> ((String) -> List<String>)?)? = null,
+        open: () -> java.io.Reader): Int =
+        lexiconLoadGate.ensure { open().use { installFrequencyDictionary(it, factory = factory) } }
 
-    internal fun installFrequencyDictionary(reader: java.io.Reader, minimumEntries: Int = 30000): Int {
+    internal fun installFrequencyDictionary(reader: java.io.Reader, minimumEntries: Int = 30000,
+        factory: ((List<Entry>) -> ((String) -> List<String>)?)? = null): Int {
         val index = LexiconIndex.load(reader, minimumEntries) ?: return 0
-        synchronized(cacheLock) { dictionary = index; cache.clear(); cacheEpoch++ }
+        val search = HybridSpellingSearch.build(index, factory)
+        synchronized(cacheLock) { dictionary = index; hybridSearch = search; cache.clear(); cacheEpoch++ }
         return index.size
     }
 
     internal fun resetFrequencyDictionaryForTest() = synchronized(cacheLock) {
         dictionary = LexiconIndex.fallbackDictionary
+        hybridSearch = HybridSpellingSearch(null)
         cache.clear()
         cacheEpoch++
     }
@@ -110,9 +115,9 @@ object KeyboardLogic {
         if (prefix.isBlank()) return listOf("Eu", "Olá", "Tudo")
         if (prefix.length > 32) return listOf(prefix)
         // Capture an immutable dictionary snapshot. The expensive search never holds the cache lock.
-        val dictionary = synchronized(cacheLock) {
+        val (dictionary, search) = synchronized(cacheLock) {
             if (requestEpoch == cacheEpoch) cache[prefix]?.let { return it }
-            dictionary
+            dictionary to hybridSearch
         }
         val p = canonical(prefix.lowercase(locale))
         val normalized = fold(p)
@@ -137,7 +142,7 @@ object KeyboardLogic {
         if (!matches.knownWord && options.size < 2) {
             nearbyWords(dictionary, normalized, 2).forEach { if (options.size < 2 && it != p) options.add(it) }
             if (options.size < 2) {
-                twoEditWords(dictionary, normalized, 2 - options.size, options).forEach { options.add(it) }
+                search.twoEdits(dictionary, p, normalized, 2 - options.size, options).forEach { options.add(it) }
             }
         }
         val uppercase = allUppercase(prefix)

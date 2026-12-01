@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.29**, versionCode 29. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.30**, versionCode 30. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -18,8 +18,8 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 
 - `UaiImeService.kt` (372 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
 - `TypingController.kt`, `AndroidEditorPort.kt`: edição, seleção, colagem, correção/desfazer e adaptação ao InputConnection.
-- `KeyboardLogic.kt` (218 linhas): fachada, cache LRU, geração do cache, troca sincronizada do índice, composição de sugestões. Preservar a API pública e o protocolo de geração.
-- `LexiconIndex.kt`, `WordForms.kt`, `SuggestionRanking.kt`, `SpellingSearch.kt`: dicionário, normalização, ranking, buscas ortográficas e proximidade QWERTY. Extraídos na alpha.25.
+- `KeyboardLogic.kt`: fachada, cache LRU, geração do cache, troca sincronizada do índice, composição de sugestões. Preservar a API pública e o protocolo de geração.
+- `LexiconIndex.kt`, `WordForms.kt`, `SuggestionRanking.kt`, `SpellingSearch.kt`: dicionário, normalização, ranking, buscas ortográficas e proximidade QWERTY. Extraídos na alpha.25. `HybridSpellingSearch.kt` e `SymSpellKtAdapter.kt` adicionados na alpha.30 para a busca híbrida limitada de dois erros.
 - `LatestSuggestionWorker.kt`: trabalhador de sugestões, uma consulta pendente, uma entrega pendente na UI e descarte de resultados obsoletos. `LexiconLoadGate.kt`: coordenação de carga única do dicionário por processo.
 - `ContextWords.kt`, `EditorTextRules.kt`: regras de previsão contextual e pontuação/espaçamento. Base contextual com 297 combinações.
 - `AutoCorrection.kt`, `ContextualCorrection.kt`, `AgreementCorrection.kt`, `PhraseCorrection.kt`, `CorrectionContext.kt`: autocorreção de grafia, acentuação, concordância e omissões selecionadas. Regras heurísticas locais, não revisão gramatical completa.
@@ -28,6 +28,16 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.30
+
+- Integração inicial do SymSpellKt 3.4.0 (Maven Central, licença MIT incluída nos assets). API conferida no código da tag v3.4.0: `SymSpell`, `SpellCheckSettings`, `createDictionaryEntry` e `lookup`. Fonte: https://github.com/Darkrock-Studios/SymSpellKt/tree/v3.4.0 .
+- `SymSpellKtAdapter.kt` cria em segundo plano, durante a carga existente, um índice auxiliar de até 12.000 formas normalizadas de frequência medida, comprimento de 4 a 18 e prefixo de 5 caracteres. Não registra texto digitado, não faz chamadas de rede e não altera o dicionário principal. A carga é única por processo, com publicação atômica do dicionário e do adaptador e invalidação do cache.
+- `HybridSpellingSearch.kt` consulta o índice apenas quando as regras editoriais, os prefixos e a busca própria de um erro não preencherem as sugestões. A consulta adicional se limita a tokens sem acento explícito, de 6 a 16 letras, e a dois erros. Candidatos são revalidados no índice Uai, com distância, geometria QWERTY, frequência/ranking, exclusão de duplicados e recuperação dos acentos. Se faltarem candidatos, mantém a busca própria para completar as vagas; se o adaptador falhar com exceção ou erro de linkage, desativa-o e mantém o motor Uai. Não captura OOM. A lista limitada pode alterar o ranking de sugestões de dois erros; não há garantia de equivalência integral.
+- Mantidos os mecanismos de correção automática, regras de contexto, níveis, desfazer, privacidade, clipboard alpha.29, temas, atualizador, assinatura, SDK 36, workflow único e cinco APKs. Nenhuma nova permissão. VERO/Hunspell ainda não incorporados.
+- 38 arquivos Kotlin de produção, 3.247 linhas físicas; serviço IME com 372 linhas. A separação do adaptador evita acoplar as regras linguísticas à biblioteca.
+
+Validação: 130 métodos Kotlin/JVM aprovados (125 anteriores + 5 novos de lógica híbrida), Kotlin 1.9.0/JVM 17 com adaptador JUnit local. Os novos testes verificam recuperação de acentos, descarte de candidatos inválidos/duplicados, fallback, falha na criação/consulta e proteção do fluxo de tokens acentuados/estruturados. Dois testes adicionais com a dependência real foram incluídos para execução no Gradle CI, mas não foram executados localmente: Maven Central inacessível neste ambiente, sem Gradle/SDK Android. A integração real com o artefato, o build, lint e medições de RAM/latência ainda não foram validados. Não alegar ganho de desempenho ou precisão em aparelho sem benchmark.
 
 ## Validação da alpha.29
 
@@ -49,11 +59,11 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 ## Próxima rodada
 
-1. Alpha.30: validar build Android, layout compacto, temas, TalkBack e gestos reais da área de transferência. Corrigir logs de CI se houver.
-2. Avaliar a integração real do SymSpellKt (confirmar versão, API e licenciamento), usando o dicionário existente e o motor Uai como fallback. Não substituir regras de acentuação, privacidade ou contexto sem testes. Avaliar RAM e latência antes de ampliar o índice.
+1. Alpha.31: confirmar resolução e compilação do SymSpellKt 3.4.0 e execução dos dois testes reais no CI. Corrigir logs antes de ampliar a integração.
+2. Medir RAM, tempo de carga e latência de sugestões em aparelhos modestos; comparar qualidade e ranking com a alpha.29, ajustar limites se necessário.
 3. Estudar uso do vocabulário VERO no build; verificar licença, expansão de afixos, frequência e impacto. Hunspell nativo somente se houver benefício demonstrado.
-4. Continuar refinando a precisão e o desempenho; não promover alpha a estável sem validação.
+4. Validar layout compacto, temas, TalkBack e gestos reais da área de transferência. Não promover alpha a estável sem validação.
 
 ## Texto para abrir o próximo chat
 
-> Continue o desenvolvimento do Uai Teclados a partir do ZIP alpha.29 anexado. Leia CONTINUIDADE.md, README.md e CHANGELOG.md e inspecione o código real antes de alterar. Vamos para a alpha.30, priorizando estabilidade, precisão, memória e desempenho. Preserve o novo clipboard, autocorreção, atualizador, SDK 36, assinatura e cinco APKs. Avalie a integração híbrida do SymSpellKt conforme documentação oficial, mantendo fallback. Se houver logs, corrija primeiro erros reais. Entregue o ZIP completo com versão incrementada e informe testes executados e pendências.
+> Continue o desenvolvimento do Uai Teclados a partir do ZIP alpha.30 anexado. Leia CONTINUIDADE.md, README.md e CHANGELOG.md e inspecione o código real antes de alterar. Vamos para a alpha.31, priorizando estabilidade, precisão, memória e desempenho. Preserve clipboard, autocorreção, atualizador, SDK 36, assinatura e cinco APKs. O SymSpellKt 3.4.0 foi integrado de forma híbrida, mas o artefato e o Android ainda precisam ser validados no CI. Se houver logs, corrija primeiro os erros reais. Entregue o ZIP completo com versão incrementada e informe testes executados e pendências.
