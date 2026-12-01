@@ -1,4 +1,4 @@
-# Uai Teclados — 0.1.0-alpha.2
+# Uai Teclados — 0.1.0-alpha.3
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
 
@@ -16,7 +16,7 @@ JDK 17, Android SDK 36 e Gradle 8.13 instalados: `gradle :app:assembleDebug :app
 O app consulta releases públicas (inclusive alpha) enquanto em primeiro plano, a cada 120 segundos. Não inclui token GitHub. O nome do APK deve corresponder à versão e o GitHub deve fornecer digest SHA-256 no objeto asset. Valida tamanho, hash, packageName, versionCode e certificados antes de chamar o instalador Android. A instalação necessita autorização do usuário. Repositório privado exigiria outro mecanismo de distribuição. Se mudar o repositório, ajuste `Updates.kt`.
 
 ## Limitações da alpha
-Sugestões por prefixo com vocabulário pequeno (não autocorreção); emojis em painel inicial; sem histórico de clipboard, voz, swipe, dicionário personalizado ou modo de uma mão. O teclado não registra nem transmite texto. O serviço usa um pequeno trecho do texto anterior ao cursor para sugestões, exceto em campos de senha ou sem aprendizado. A interface é inspirada no iOS, não uma cópia exata; precisa de teste em dispositivo para validar insets, popups e compatibilidade com editores.
+Sugestões por prefixo com vocabulário ampliado, busca tolerante a acentos e opções de capitalização (não autocorreção); emojis em painel inicial; sem histórico de clipboard, voz, swipe, dicionário personalizado ou modo de uma mão. O teclado não registra nem transmite texto. O serviço usa um pequeno trecho antes do cursor e verifica o caractere seguinte e a seleção para sugestões, exceto em campos de senha ou sem aprendizado. A interface é inspirada no iOS, não uma cópia exata; precisa de teste em dispositivo para validar insets, popups e compatibilidade com editores.
 
 ## Identidade e assinatura
 

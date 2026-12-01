@@ -88,7 +88,7 @@ class UaiImeService : InputMethodService() {
         val base = root ?: return
         closePopups(); base.removeAllViews(); base.setBackgroundColor(board); base.setPadding(dp(3), dp(4), dp(3), dp(5)); suggestionBar = null
         if(prefs.bool("suggestions") && !privateField && page == 0) {
-            suggestionBar = row(base); refreshSuggestions()
+            suggestionBar = row(base).apply { minimumHeight = dp(37) }; refreshSuggestions()
         }
         when(page) {
             0 -> {
@@ -150,13 +150,39 @@ class UaiImeService : InputMethodService() {
     }
     private fun erase() { val ic = currentInputConnection ?: return; if(!privateField && !ic.getSelectedText(0).isNullOrEmpty()) ic.commitText("",1) else if(privateField) { ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DEL)); ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_DEL)) } else if(!ic.deleteSurroundingTextInCodePoints(1,0)) ic.deleteSurroundingText(1,0); refreshSuggestions() }
     private fun commit(text: String) { currentInputConnection?.commitText(text,1); val next = if(caps) true else shouldCapitalize(); if(page == 0 && shift != next) { shift = next; render() } else refreshSuggestions() }
-    private fun prefix(): String { if(privateField) return ""; val before = currentInputConnection?.getTextBeforeCursor(48,0)?.toString().orEmpty(); return before.takeLastWhile { it.isLetter() }.takeLast(32) }
+    private fun prefix(): String? {
+        if(privateField || !prefs.bool("suggestions")) return null
+        val connection = currentInputConnection ?: return null
+        val after = connection.getTextAfterCursor(1,0)?.toString() ?: return null
+        if(KeyboardLogic.isInsideWord(after)) return null
+        val before = connection.getTextBeforeCursor(48,0)?.toString() ?: return null
+        return KeyboardLogic.editablePrefix(before)
+    }
     private fun refreshSuggestions() {
-        val bar = suggestionBar ?: return; if(privateField) return
-        bar.removeAllViews(); val p = prefix()
+        val bar = suggestionBar ?: return
+        bar.removeAllViews()
+        if(privateField || !prefs.bool("suggestions")) return
+        val ic = currentInputConnection ?: return
+        if(!ic.getSelectedText(0).isNullOrEmpty()) return
+        val p = prefix() ?: return
         KeyboardLogic.suggestions(p).forEachIndexed { index, word ->
             if(index > 0) bar.addView(View(this).apply { setBackgroundColor(specialColor) }, LinearLayout.LayoutParams(dp(1), dp(20)))
-            val v = TextView(this).apply { text = word; textSize = 15f; gravity = Gravity.CENTER; setTextColor(ink); maxLines = 1; setOnClickListener { val ic = currentInputConnection ?: return@setOnClickListener; val current = prefix(); ic.beginBatchEdit(); try { if(current.isNotEmpty()) ic.deleteSurroundingText(current.length,0); ic.commitText("$word ",1) } finally { ic.endBatchEdit() }; if(shift && !caps) { shift = false; render() } else refreshSuggestions() } }
+            val v = TextView(this).apply {
+                text = word; textSize = 15f; gravity = Gravity.CENTER; setTextColor(ink); maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setOnClickListener {
+                    val connection = currentInputConnection ?: return@setOnClickListener
+                    if(privateField || !KeyboardLogic.canReplaceSuggestion(p, prefix(), !connection.getSelectedText(0).isNullOrEmpty())) {
+                        refreshSuggestions(); return@setOnClickListener
+                    }
+                    connection.beginBatchEdit()
+                    try {
+                        if(p.isEmpty() || connection.deleteSurroundingText(p.length,0)) connection.commitText("$word ",1)
+                    } finally { connection.endBatchEdit() }
+                    val next = caps || shouldCapitalize()
+                    if(shift != next) { shift = next; render() } else refreshSuggestions()
+                }
+            }
             bar.addView(v, LinearLayout.LayoutParams(0, dp(37),1f))
         }
     }

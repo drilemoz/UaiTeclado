@@ -1,3 +1,9 @@
+## 0.1.0-alpha.3
+- Vocabulário local português ampliado, com busca tolerante a acentos e sugestões de correção de acentos sem substituição automática.
+- Preservação da capitalização digitada (incluindo maiúsculas completas), proteção contra substituição de prefixos desatualizados, seleção ativa e palavras truncadas.
+- Ajustes de digitação atualizados, testes unitários ampliados; sem coleta de texto ou novas permissões.
+- SDK 36, workflow e assinatura da alpha.2 preservados.
+
 ## 0.1.0-alpha.2
 - Corrigida a falha do GitHub Actions ao tentar instalar o pacote obsoleto `tools`.
 - Runner Ubuntu 26.04 fixado; SDK 36 e Build Tools 36.0.0 reaproveitados, com instalação seletiva quando ausentes.

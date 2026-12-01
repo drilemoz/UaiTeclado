@@ -3,13 +3,145 @@ package com.alsistemas.uaiteclados
 object KeyboardLogic {
     val letters = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
     val accents = mapOf('a' to "áàâãä", 'e' to "éèêë", 'i' to "íìîï", 'o' to "óòôõö", 'u' to "úùûü", 'c' to "ç", 'n' to "ñ", 's' to "ß", 'y' to "ýÿ")
-    private val words = "a agora ainda algo amanhã amor aqui assim até bem boa boas bom bons Brasil casa certo claro com como coisa dia dias demais depois de desde do dos dúvida ela ele eles em então era essa esse esta está estamos estou eu fala fazer feliz fica foi gente gosto grande hoje hora isso já lá legal mais mas melhor mesmo meu minha muito nada não nós noite novo obrigado obrigada oi olá onde ontem opa outra outro para pela pelo pessoas pode podemos pois por porque posso pouco preciso quando que quem quero sei sem sempre ser seu sim sobre só também tarde tempo tem tenho tentar tudo um uma vai vamos ver verdade vida você vocês vou".split(' ')
+    // Ordem editorial aproximada de uso; nenhuma palavra vem do histórico do usuário.
+    private val words = ("""
+        a o de que e do da em um uma para com não é eu você se na no por mais as os
+        como mas foi ao ele ela seu sua isso já ou ser quando muito há nos sobre
+        meu minha tem também até só mesmo bem pode agora ainda tudo quero vou estou
+        bom boa dia noite tarde obrigado obrigada olá oi sim nada aqui ali lá onde
+        hoje amanhã ontem então depois antes sempre nunca talvez claro certo verdade
+        nós vocês eles elas nossa nosso seus suas meus minhas deles delas quem qual
+        quais quanto quantos porque porquê pois porém embora enquanto desde entre
+        dentro fora perto longe acima abaixo através além junto contra durante
+        cada outro outra outros outras algum alguma alguns algumas nenhum nenhuma
+        qualquer quaisquer algo alguém ninguém todos todas todo toda tanto tanta
+        pouco pouca muitos muitas menos demais melhor pior maior menor primeiro
+        primeira segundo terceira terceiro último última próximo próxima novo nova
+        grande pequeno pequena mesmo mesma diferente igual fácil difícil possível
+        impossível importante necessário necessária preciso precisando precisar
+        pode posso podemos poderia podemos conseguem consegue conseguir consigo
+        tenho temos tinha tinham terá terão tive teve ter havia haver está estão
+        estamos estava estavam estar esteja seja sejam sou somos são eram era
+        fui foram fomos ir vai vamos vão iria venho vem vêm vir venha chegou
+        chegar chega chegando saí saiu sair saída entra entrar entrada voltar
+        volta voltou vou fazer faço faz fazem fazendo feito fez fiz fizeram
+        falar falo fala falou falando dizer digo disse dizendo saber sei sabe
+        sabemos sabia soube conhecer conheço conhece entender entendo entende
+        entendi aprender aprendo explicar explicação perguntar pergunta resposta
+        responder pedir peço pede pediu querer quer queremos queria gostar gosto
+        gosta gostamos gostaríamos amar amo amor feliz felicidade triste tristeza
+        sentir sinto sente sentindo pensar penso pensa pensamento ideia ideias
+        achar acho acha achei tentar tento tenta tentei esperar espero espera
+        esperamos lembrar lembro lembra esquecer esqueci esqueceremos ajudar ajuda
+        ajudo ajudando precisar preciso precisa usar uso usa usando levar levo
+        leva trazer trago traz passar passo passa passou ficar fico fica ficou
+        encontrar encontro encontrei ver vejo vê viu vimos olhar olho olha olhei
+        ouvir ouço ouve ouvi ouviram ler leio lê leitura escrever escrevo escreve
+        escrevi escrito digitar digito digitação palavra palavras texto mensagem
+        mensagens conversa conversar conversando telefone celular computador
+        teclado teclados aplicativo aplicativos sistema sistemas programa
+        programação código códigos arquivo arquivos pasta pastas versão versões
+        atualização atualizações atualizar atualizado instalação instalar instalado
+        configurações configuração configurar internet conexão conectado desconectado
+        rede redes senha senhas segurança seguro segura privacidade informação
+        informações notícia notícias pesquisa pesquisar resultado resultados
+        foto fotos imagem imagens vídeo vídeos áudio música músicas jogo jogos
+        Brasil brasileiro brasileira cidade cidades estado estados país países
+        Minas Gerais São Paulo Rio Janeiro Belo Horizonte
+        casa casas rua ruas estrada estradas rodovia rodovias caminho caminhos
+        bicicleta bicicletas pedal pedalar viagem viagens viajar transporte ônibus
+        carro carros caminhão caminhões moto motos posto postos combustível
+        combustíveis gasolina álcool etanol diesel preço preços dinheiro pagamento
+        pagar compra compras comprar vender venda valor valores reais real centavos
+        trabalho trabalhar emprego serviço serviços escola escolas estudo estudar
+        estudante professor professora aula aulas livro livros universidade
+        ciência tecnologia energia elétrica eletrônica solar bateria baterias
+        água comida alimento alimentos arroz feijão pão café leite carne frango
+        almoço jantar manhã manhãs hora horas minuto minutos tempo tempos mês
+        meses ano anos semana semanas domingo segunda terça quarta quinta sexta
+        sábado janeiro fevereiro março abril maio junho julho agosto setembro
+        outubro novembro dezembro família famílias mãe mães pai pais filho filha
+        filhos irmão irmã irmãos amigo amiga amigos amigas pessoa pessoas gente
+        criança crianças homem homens mulher mulheres saúde hospital médico médica
+        remédio consulta cidade comunidade mundo vida viver vivo viva aniversário
+        festa festas natal anoitecer sol chuva céu nuvem vento calor frio natureza
+        animal animais cachorro cachorros gato gatos pássaro pássaros árvore
+        árvores flor flores coração corações ação ações atenção solução soluções
+        situação situações condição condições questão questões decisão decisões
+        razão razões emoção emoções educação proteção produção organização
+        comunicação comunicação organização função funções opção opções direção
+        direções reunião reuniões relação relações notícia notícia política
+        economia ciência história matemática português inglês espanhol francês
+        açúcar açougue açúcar amanhã também alguém ninguém você vocês nós
+        café cafés avó avô avós bebê bebês ônibus útil úteis possível impossível
+        saúde saída entrada dúvida dúvidas número números nível níveis órgão
+        órgãos público pública públicos públicas básico básica rápido rápida
+        devagar ótimo ótima excelente incrível difícil facilidade disponível
+        disponível grátis gratuito gratuita último última único única próximo
+        próxima ótimo obrigada obrigado desculpa desculpe licença favor prazer
+        parabéns beleza legal tranquilo tranquila certo certeza sucesso abraço
+        abraços beijo beijos saudade saudades alegria paz cuidado cuidados
+        informação experiência experiências começo começar início iniciar
+        terminar terminei final finalizar continuar continua próximo próxima
+        correto correção corrigir corrigido problema problemas erro erros teste
+        testes testar testado verificar verificação funcionar funciona funcionando
+        funcionou melhorar melhoria melhorias mudança mudanças mudar mudou
+        abrir aberto fechar fechado salvar salvo apagar apagado copiar copiado
+        colar mover movido adicionar remover selecionar selecionado enviar enviado
+        receber recebido baixar baixado download botão botões tela telas janela
+        janelas tema claro escuro automático automática manual altura largura
+        tamanho posição posições ajuste ajustes opção opções símbolo símbolos
+        acento acentos pontuação vírgula ponto espaço espaços letra letras
+        português digitação sugestão sugestões teclado edição editar original
+        nova novo novidades exemplo exemplos maneira forma formas jeito jeito
+        atenção cuidado calma rápido lentamente urgente urgente certamente
+        realmente provavelmente principalmente normalmente exatamente novamente
+        atualmente anteriormente finalmente somente apenas inclusive ainda
+        aproximadamente completamente diretamente automaticamente manualmente
+    """).trim().split(Regex("\\s+")).map { it.lowercase(java.util.Locale.ROOT) }.distinct()
+
+    private fun fold(text: String): String = java.text.Normalizer.normalize(
+        text.lowercase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD
+    ).replace(Regex("\\p{M}+"), "")
+
+    private data class Entry(val word: String, val folded: String)
+    private val dictionary = words.map { Entry(it, fold(it)) }
+
     fun suggestions(prefix: String): List<String> {
         if (prefix.isBlank()) return listOf("Eu", "Olá", "Tudo")
-        val p = prefix.lowercase()
-        val matches = words.filter { it.startsWith(p) && it != p }.take(2)
-        return (listOf(prefix) + matches).map { if (prefix.first().isUpperCase()) it.replaceFirstChar(Char::uppercaseChar) else it }
+        val p = prefix.lowercase(java.util.Locale.ROOT)
+        val normalized = fold(p)
+        // Correções de acento só aparecem como opções; nunca substituem a digitação.
+        val matches = dictionary.asSequence()
+            .filter { it.word != p && it.folded.startsWith(normalized) }
+            .sortedBy { when {
+                it.folded == normalized -> 0
+                it.word.startsWith(p) -> 1
+                else -> 2
+            } }.take(2).map { entry ->
+                when {
+                    prefix.length > 1 && prefix.all { it.isUpperCase() } -> entry.word.uppercase(java.util.Locale.ROOT)
+                    prefix.first().isUpperCase() -> entry.word.replaceFirstChar(Char::uppercaseChar)
+                    else -> entry.word
+                }
+            }.toList()
+        return listOf(prefix) + matches
     }
+
+    // null: contexto indisponível ou palavra possivelmente truncada; não substituir.
+    fun editablePrefix(before: String, requestedLength: Int = 48): String? {
+        val prefix = before.takeLastWhile { it.isLetter() || Character.getType(it) == Character.NON_SPACING_MARK.toInt() }
+        if (prefix.length > 32 || (before.length >= requestedLength && prefix.length == before.length)) return null
+        return prefix
+    }
+
+    fun isInsideWord(after: String): Boolean = after.firstOrNull()?.let {
+        it.isLetter() || Character.getType(it) == Character.NON_SPACING_MARK.toInt()
+    } ?: false
+
+    fun canReplaceSuggestion(expected: String, actual: String?, hasSelection: Boolean): Boolean =
+        !hasSelection && actual != null && expected == actual
+
     fun isNewer(candidate: String, current: String): Boolean {
         fun parts(s: String): List<Int>? {
             val match = Regex("^v?(\\d+)\\.(\\d+)\\.(\\d+)(?:-alpha\\.(\\d+))?$").matchEntire(s) ?: return null
