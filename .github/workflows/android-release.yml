@@ -39,32 +39,27 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/uai-teclados.jks"
           chmod 600 "$RUNNER_TEMP/uai-teclados.jks"
           echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/uai-teclados.jks" >> "$GITHUB_ENV"
-      - name: Testar e gerar APK
+      - name: Testar e gerar cinco APKs
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle --no-daemon :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
-      - name: Validar APK
+      - name: Validar todos os APKs
         id: apk
         run: |
           set -euo pipefail
           version=$(sed -n 's/^versionName=//p' version.properties)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-alpha\.[0-9]+)?$ ]]
-          source=app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$source"
-          unzip -p "$source" assets/lexicon/pt_br.tsv > "$RUNNER_TEMP/uai-lexicon.tsv"
-          cmp app/src/main/assets/lexicon/pt_br.tsv "$RUNNER_TEMP/uai-lexicon.tsv"
-          mkdir -p release
-          name="UaiTeclados-v$version.apk"
-          cp "$source" "release/$name"
+          python3 scripts/preparar-apks.py
+          for apk in release/*.apk; do
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+          done
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
-      - name: Publicar APK diretamente no Release
+      - name: Publicar APKs diretamente no Release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.apk.outputs.version }}
-          APK: ${{ steps.apk.outputs.name }}
         run: |
           set -euo pipefail
           if gh release view "v$VERSION" >/dev/null 2>&1; then
@@ -73,7 +68,7 @@ jobs:
           fi
           flags=()
           if [[ "$VERSION" == *-alpha.* ]]; then flags+=(--prerelease); fi
-          gh release create "v$VERSION" "release/$APK" --target "$GITHUB_SHA" --title "Uai Teclados $VERSION" --notes-file CHANGELOG.md "${flags[@]}"
+          gh release create "v$VERSION" release/*.apk --target "$GITHUB_SHA" --title "Uai Teclados $VERSION" --notes-file CHANGELOG.md "${flags[@]}"
       - name: Remover chave temporária
         if: always()
         run: rm -f "$RUNNER_TEMP/uai-teclados.jks"

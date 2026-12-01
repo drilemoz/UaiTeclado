@@ -1,3 +1,10 @@
+## 0.1.0-alpha.11
+- Sugestões contextuais locais com até duas palavras anteriores e complementos por prefixo; correção ortográfica, acentos, texto original e aceitação manual preservados.
+- Contexto limitado ao trecho atual do editor, sem histórico ou transmissão; revalidação no toque e proteções de campos privados mantidas.
+- Gradle configurado para APKs ARM 32/64 bits, x86 32/64 bits e universal; validação dos cinco APKs, dicionário, identidade, versão e assinaturas antes da publicação direta no GitHub.
+- Atualizador seleciona a arquitetura compatível e usa o universal como alternativa; nome universal legado preservado. SDK 36, assinatura e permissões inalterados.
+- 17 métodos de teste Kotlin/JVM passaram com adaptador local JUnit; teste sintético do empacotamento aprovado. Build Android e validação no dispositivo pendentes.
+
 ## 0.1.0-alpha.10
 - Correções locais por frequência para uma letra faltante, duplicada, trocada ou invertida; busca limitada por comprimento e somente quando sobra espaço na barra.
 - Abreviações e grafias comuns com alternativas manuais, inclusive expressões de mais de uma palavra. Palavra digitada, acentos, caixa e proteção contra substituições indevidas preservados.

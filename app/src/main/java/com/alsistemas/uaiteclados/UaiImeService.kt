@@ -34,7 +34,7 @@ class UaiImeService : InputMethodService() {
     private var suggestionBar: LinearLayout? = null
     private val suggestionViews = mutableListOf<TextView>()
     private val suggestionDividers = mutableListOf<View>()
-    private var shownPrefix: String? = null
+    private var shownContext: KeyboardLogic.SuggestionContext? = null
     private var shownWords: List<String> = emptyList()
     private val letterViews = mutableListOf<Pair<Char, TextView>>()
     private var shiftKey: TextView? = null
@@ -166,7 +166,7 @@ class UaiImeService : InputMethodService() {
         cancelSuggestionRefresh()
         closePopups(); base.removeAllViews(); base.setBackgroundColor(board); applyBoardPadding(base); suggestionBar = null
         suggestionViews.clear(); suggestionDividers.clear(); letterViews.clear(); shiftKey = null
-        shownPrefix = null; shownWords = emptyList()
+        shownContext = null; shownWords = emptyList()
         if(prefs.bool("suggestions") && !privateField && page == 0) {
             suggestionBar = row(base).apply { minimumHeight = dp(37) }; createSuggestionViews(); refreshSuggestions()
         }
@@ -261,13 +261,13 @@ class UaiImeService : InputMethodService() {
         val next = shouldCapitalize()
         if (shift != next) { shift = next; updateCase() }
     }
-    private fun prefix(): String? {
+    private fun readSuggestionContext(): KeyboardLogic.SuggestionContext? {
         if(privateField || !prefs.bool("suggestions")) return null
         val connection = currentInputConnection ?: return null
         val after = connection.getTextAfterCursor(1,0)?.toString() ?: return null
         if(KeyboardLogic.isInsideWord(after)) return null
-        val before = connection.getTextBeforeCursor(48,0)?.toString() ?: return null
-        return KeyboardLogic.editablePrefix(before)
+        val before = connection.getTextBeforeCursor(96,0)?.toString() ?: return null
+        return KeyboardLogic.suggestionContext(before)
     }
     private fun cancelSuggestionRefresh() {
         handler.removeCallbacks(suggestionRefresh)
@@ -297,9 +297,9 @@ class UaiImeService : InputMethodService() {
             bar.addView(slot, LinearLayout.LayoutParams(0, dp(37), 1f))
         }
     }
-    private fun showSuggestions(prefix: String?, words: List<String>) {
-        if (shownPrefix == prefix && shownWords == words) return
-        shownPrefix = prefix; shownWords = words
+    private fun showSuggestions(context: KeyboardLogic.SuggestionContext?, words: List<String>) {
+        if (shownContext == context && shownWords == words) return
+        shownContext = context; shownWords = words
         suggestionViews.forEachIndexed { index, view ->
             val word = words.getOrNull(index)
             if (view.text.toString() != word.orEmpty()) view.text = word.orEmpty()
@@ -317,16 +317,17 @@ class UaiImeService : InputMethodService() {
         if (privateField || !prefs.bool("suggestions") || ic == null || !ic.getSelectedText(0).isNullOrEmpty()) {
             showSuggestions(null, emptyList()); return
         }
-        val p = prefix()
-        if (p == null) showSuggestions(null, emptyList())
-        else if (p != shownPrefix) showSuggestions(p, KeyboardLogic.suggestions(p))
+        val context = readSuggestionContext()
+        if (context == null) showSuggestions(null, emptyList())
+        else if (context != shownContext) showSuggestions(context, KeyboardLogic.suggestions(context))
     }
     private fun acceptSuggestion(index: Int) {
-        val p = shownPrefix ?: return
+        val context = shownContext ?: return
+        val p = context.prefix
         val word = shownWords.getOrNull(index) ?: return
         val connection = currentInputConnection ?: return
         // Re-read the editor at tap time; delayed UI never authorizes stale replacements.
-        if (!activeInput || privateField || !KeyboardLogic.canReplaceSuggestion(p, prefix(), !connection.getSelectedText(0).isNullOrEmpty())) {
+        if (!activeInput || privateField || context != readSuggestionContext() || !connection.getSelectedText(0).isNullOrEmpty()) {
             showSuggestions(null, emptyList()); refreshSuggestions(); return
         }
         connection.beginBatchEdit()

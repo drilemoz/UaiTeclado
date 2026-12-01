@@ -3,6 +3,7 @@ package com.alsistemas.uaiteclados
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
@@ -40,20 +41,27 @@ object Updates {
             if(!v.matches(Regex("""[0-9]+\.[0-9]+\.[0-9]+(?:-alpha\.[0-9]+)?""")) || item.optBoolean("draft") || !KeyboardLogic.isNewer(v, BuildConfig.VERSION_NAME)) continue
             if(best != null && !KeyboardLogic.isNewer(v, best.version)) continue
             val assets = item.optJSONArray("assets") ?: continue
+            val names = ReleaseAssets.preferredNames(v, Build.SUPPORTED_ABIS.toList())
+            val candidates = HashMap<String, Release>()
             for(j in 0 until assets.length()) {
                 val a = assets.getJSONObject(j)
-                if(a.optString("name") != "UaiTeclados-v$v.apk") continue
+                val name = a.optString("name")
+                if(name !in names) continue
                 val url = a.optString("browser_download_url"); val size = a.optLong("size"); val digest = a.optString("digest")
-                if(url != "https://github.com/$repo/releases/download/v$v/UaiTeclados-v$v.apk" || size !in 1..maxBytes || !digest.matches(Regex("sha256:[a-fA-F0-9]{64}"))) continue
-                best = Release(v,item.optString("body").take(1200),url,size,digest); break
+                if(url != "https://github.com/$repo/releases/download/v$v/$name" || size !in 1..maxBytes || !digest.matches(Regex("sha256:[a-fA-F0-9]{64}"))) continue
+                candidates[name] = Release(v,item.optString("body").take(1200),url,size,digest)
             }
+            val compatible = names.firstNotNullOfOrNull { candidates[it] }
+            if (compatible != null) best = compatible
         }
         best
     }
     internal fun valid(release: Release): Boolean = release.version.matches(Regex("""[0-9]+\.[0-9]+\.[0-9]+(?:-alpha\.[0-9]+)?""")) &&
         KeyboardLogic.isNewer(release.version, BuildConfig.VERSION_NAME) && release.size in 1..maxBytes &&
         release.digest.matches(Regex("sha256:[a-fA-F0-9]{64}")) &&
-        release.url == "https://github.com/$repo/releases/download/v${release.version}/UaiTeclados-v${release.version}.apk"
+        ReleaseAssets.preferredNames(release.version, Build.SUPPORTED_ABIS.toList()).any {
+            release.url == "https://github.com/$repo/releases/download/v${release.version}/$it"
+        }
 
     fun openRelease(context: Context, release: Release) {
         require(release.version.matches(Regex("""[0-9]+\.[0-9]+\.[0-9]+(?:-alpha\.[0-9]+)?""")))
