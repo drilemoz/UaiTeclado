@@ -35,7 +35,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
-import java.io.File
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); enableEdgeToEdge(); setContent { App() } }
@@ -47,7 +46,7 @@ private val blue = Color(0xFF3578E5)
     var theme by remember { mutableStateOf(prefs.theme()) }; val dark = theme == "dark" || (theme == "auto" && isSystemInDarkTheme())
     var screen by remember { mutableStateOf("Início") }; var sample by remember { mutableStateOf("") }
     var enabled by remember { mutableStateOf(false) }; var selected by remember { mutableStateOf(false) }
-    var release by remember { mutableStateOf<Updates.Release?>(null) }; var dismissed by remember { mutableStateOf("") }; var checking by remember { mutableStateOf(false) }; var updateMessage by remember { mutableStateOf("") }; var downloadProgress by remember { mutableIntStateOf(-1) }; var downloaded by remember { mutableStateOf<File?>(null) }
+    var release by remember { mutableStateOf<Updates.Release?>(null) }; var dismissed by remember { mutableStateOf("") }; var checking by remember { mutableStateOf(false) }; var updateMessage by remember { mutableStateOf("") }
     val imm = context.getSystemService(InputMethodManager::class.java)
     LifecycleResumeEffect(Unit) {
         enabled = imm.enabledInputMethodList.any { it.packageName == context.packageName }
@@ -55,9 +54,9 @@ private val blue = Color(0xFF3578E5)
         onPauseOrDispose { }
     }
     suspend fun check(manual: Boolean) {
-        if(checking || downloadProgress >= 0) return
+        if(checking) return
         checking = true; if(manual) { dismissed = ""; updateMessage = "Verificando..." }
-        try { val found = Updates.check(); if(found?.version != release?.version) downloaded = null; release = found; if(manual) updateMessage = if(found == null) "Nenhuma atualização disponível." else "Nova versão encontrada." }
+        try { val found = Updates.check(); release = found; if(manual) updateMessage = if(found == null) "Nenhuma atualização disponível." else "Nova versão encontrada." }
         catch(e: CancellationException) { throw e } catch(e: Exception) { if(manual) updateMessage = "Não foi possível verificar: ${e.message ?: "erro de conexão"}" } finally { checking = false }
     }
     LaunchedEffect(owner) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { while(true) { check(false); delay(120_000) } } }
@@ -65,7 +64,7 @@ private val blue = Color(0xFF3578E5)
     val colors = if(dark) darkColorScheme(primary=Color(0xFF9ABCFF), background=Color(0xFF17181C), surface=Color(0xFF23252A), surfaceVariant=Color(0xFF303238)) else lightColorScheme(primary=blue, background=Color(0xFFF2F2F7), surface=Color.White, surfaceVariant=Color(0xFFE8E9EE))
     MaterialTheme(colorScheme=colors) {
         Scaffold(containerColor=colors.background, topBar={ TopAppBar(title={ Text(if(screen == "Início") "Uai Teclados" else screen, fontWeight=FontWeight.SemiBold) }, navigationIcon={ if(screen != "Início") IconButton(onClick={ screen = if(screen == "Ajustes") "Início" else "Ajustes" }) { Icon(Icons.Default.ArrowBack,"Voltar") } }, actions={ if(screen == "Início") IconButton(onClick={screen="Ajustes"}) { Icon(Icons.Default.Settings,"Ajustes") } }, colors=TopAppBarDefaults.topAppBarColors(containerColor=colors.background)) }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal=16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal=16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 Spacer(Modifier.height(2.dp))
                 when(screen) {
                     "Início" -> {
@@ -86,14 +85,28 @@ private val blue = Color(0xFF3578E5)
                     "Aparência" -> { Panel { Text("Tema",fontWeight=FontWeight.SemiBold); listOf("auto" to "Automático","light" to "Claro","dark" to "Escuro").forEach { (value,name) -> Row(Modifier.fillMaxWidth().clickable { theme=value; prefs.put("theme",value) },verticalAlignment=Alignment.CenterVertically) { RadioButton(theme==value,{theme=value;prefs.put("theme",value)}); Text(name) } }; var h by remember { mutableFloatStateOf(prefs.height().toFloat()) }; Text("Altura das teclas: ${h.toInt()} dp"); Slider(h,{h=it;prefs.put("height",it.toInt())},valueRange=38f..60f); Preview(dark) } }
                     "Digitação" -> Panel { Toggle(prefs,"suggestions","Sugestões de palavras","Dicionário local em português, incluindo acentos"); Toggle(prefs,"capitalization","Maiúsculas automáticas","Quando solicitadas pelo campo de texto"); Toggle(prefs,"preview","Ampliação das teclas","Exibir a letra ao tocar"); Text("Toque em uma sugestão para completar a palavra. O texto não é corrigido automaticamente. Segure uma letra para escolher acentos; toque duas vezes em Shift para ativar Caps Lock.",style=MaterialTheme.typography.bodySmall) }
                     "Sons e vibração" -> Panel { Toggle(prefs,"vibration","Vibração","Respeita os ajustes do sistema"); Toggle(prefs,"sound","Som das teclas","Desativado por padrão",false) }
-                    "Privacidade" -> Panel { Text("Digitação local",fontWeight=FontWeight.SemiBold); Text("O teclado não registra histórico nem envia texto digitado. Sugestões locais são desativadas em campos de senha identificados pelo Android e em campos que pedem ausência de aprendizado. A internet é usada para consultar e baixar atualizações do GitHub.") }
+                    "Privacidade" -> Panel { Text("Digitação local",fontWeight=FontWeight.SemiBold); Text("O teclado não registra histórico nem envia texto digitado. Sugestões locais são desativadas em campos de senha identificados pelo Android e em campos que pedem ausência de aprendizado. A internet é usada apenas para consultar atualizações do GitHub. O download e a instalação acontecem fora do teclado.") }
                     "Atualizações" -> Panel { Text("Versão ${BuildConfig.VERSION_NAME}",fontWeight=FontWeight.SemiBold); Text("Verificação automática a cada dois minutos com o aplicativo aberto.",style=MaterialTheme.typography.bodySmall); Button(onClick={scope.launch{check(true)}},enabled=!checking) { Text(if(checking) "Verificando…" else "Verificar agora") }; if(updateMessage.isNotEmpty()) Text(updateMessage); if(release!=null) OutlinedButton(onClick={dismissed=""}) { Text("Ver atualização") } }
                 }
                 Spacer(Modifier.height(12.dp))
             }
         }
         val available = release
-        if(available != null && dismissed != available.version) AlertDialog(onDismissRequest={if(downloadProgress<0) dismissed=available.version},title={Text("Nova atualização")},text={Column(verticalArrangement=Arrangement.spacedBy(10.dp)) { Text("${BuildConfig.VERSION_NAME} → ${available.version}",fontWeight=FontWeight.SemiBold); Text(available.notes.ifBlank { "Melhorias e correções." }.take(650),Modifier.heightIn(max=200.dp).verticalScroll(rememberScrollState())); if(downloadProgress>=0) { LinearProgressIndicator(progress={downloadProgress/100f},modifier=Modifier.fillMaxWidth()); Text("Baixando $downloadProgress%") }; if(updateMessage.isNotBlank()) Text(updateMessage,style=MaterialTheme.typography.bodySmall) }},confirmButton={Button(enabled=downloadProgress<0,onClick={scope.launch { try { updateMessage=""; val file=downloaded ?: run { downloadProgress=0; Updates.download(context,available){ p -> downloadProgress=p }.also { downloaded=it } }; downloadProgress=-1; if(!Updates.install(context,file)) updateMessage="Autorize a instalação e volte para tocar em Instalar." } catch(e:CancellationException){throw e} catch(e:Exception){updateMessage=e.message?:"Falha na atualização"} finally { downloadProgress=-1 } }}) { Text(if(downloaded==null) "Baixar e instalar" else "Instalar") }},dismissButton={TextButton(enabled=downloadProgress<0,onClick={dismissed=available.version}) { Text("Depois") }})
+        if(available != null && dismissed != available.version) AlertDialog(
+            onDismissRequest = { dismissed = available.version },
+            title = { Text("Nova atualização") },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("${BuildConfig.VERSION_NAME} → ${available.version}", fontWeight = FontWeight.SemiBold)
+                Text(available.notes.ifBlank { "Melhorias e correções." }.take(650), Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState()))
+                Text("Abra o release oficial para baixar a atualização. O Android controla a instalação.", style = MaterialTheme.typography.bodySmall)
+                if(updateMessage.isNotBlank()) Text(updateMessage, style = MaterialTheme.typography.bodySmall)
+            } },
+            confirmButton = { Button(onClick = {
+                try { Updates.openRelease(context, available); dismissed = available.version; updateMessage = "" }
+                catch(e: Exception) { updateMessage = e.message ?: "Não foi possível abrir o GitHub." }
+            }) { Text("Abrir no GitHub") } },
+            dismissButton = { TextButton(onClick = { dismissed = available.version }) { Text("Depois") } }
+        )
     }
 }
 @Composable private fun Panel(content:@Composable ColumnScope.()->Unit) { Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content) } }

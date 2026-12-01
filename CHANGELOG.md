@@ -1,3 +1,9 @@
+## 0.1.0-alpha.4
+- Margens dinâmicas da barra de navegação na view IME, preservadas durante a reconstrução do teclado; consumo de padding do Scaffold na tela de configuração.
+- Removida a permissão de instalação de APKs e o FileProvider de atualização. Verificação automática preservada; instalação passa pela página oficial do release. Não garante a remoção de alertas do Play Protect.
+- Versão literal no Gradle para leitores externos, com verificação de consistência com version.properties. Repositório de atualização alinhado a drilemoz/UaiTeclado, conforme captura.
+- SDK 36, pacote, assinatura e workflow de release preservados.
+
 ## 0.1.0-alpha.3
 - Vocabulário local português ampliado, com busca tolerante a acentos e sugestões de correção de acentos sem substituição automática.
 - Preservação da capitalização digitada (incluindo maiúsculas completas), proteção contra substituição de prefixos desatualizados, seleção ativa e palavras truncadas.

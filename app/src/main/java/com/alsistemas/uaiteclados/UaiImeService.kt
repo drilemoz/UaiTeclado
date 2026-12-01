@@ -20,11 +20,16 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
 import android.media.AudioManager
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnAttach
 
 class UaiImeService : InputMethodService() {
     private val prefs by lazy { Prefs(this) }
     private val handler = Handler(Looper.getMainLooper())
     private var root: LinearLayout? = null
+    private var safeInsets = Insets.NONE
     private var suggestionBar: LinearLayout? = null
     private var shift = false
     private var caps = false
@@ -41,7 +46,29 @@ class UaiImeService : InputMethodService() {
     private fun dp(n: Int) = (n * resources.displayMetrics.density + .5f).toInt()
     private fun rounded(color: Int, radius: Int = 6) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     override fun onEvaluateFullscreenMode() = false
-    override fun onCreateInputView(): View = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; root = this; render() }
+    override fun onCreateInputView(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        root = this
+        safeInsets = Insets.NONE
+        ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+            // Use the insets delivered to this IME view, not a fixed navbar height
+            // or the host application's IME inset (which includes this keyboard).
+            safeInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout())
+            applyBoardPadding(view)
+            insets
+        }
+        doOnAttach { ViewCompat.requestApplyInsets(it) }
+        render()
+    }
+    private fun applyBoardPadding(view: View) {
+        val left = dp(3) + safeInsets.left
+        val top = dp(4)
+        val right = dp(3) + safeInsets.right
+        val bottom = dp(5) + safeInsets.bottom
+        if (view.paddingLeft != left || view.paddingTop != top || view.paddingRight != right || view.paddingBottom != bottom) {
+            view.setPadding(left, top, right, bottom)
+        }
+    }
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         val type = info?.inputType ?: 0
@@ -50,6 +77,7 @@ class UaiImeService : InputMethodService() {
         privateField = (klass == InputType.TYPE_CLASS_TEXT && variation in listOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) || (klass == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) || ((info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0)
         page = if(klass in listOf(InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME)) 1 else 0
         caps = false; lastShift = 0; shift = shouldCapitalize(); render()
+        root?.let { ViewCompat.requestApplyInsets(it) }
     }
     override fun onFinishInputView(finishingInput: Boolean) { handler.removeCallbacksAndMessages(null); closePopups(); super.onFinishInputView(finishingInput) }
     override fun onDestroy() { handler.removeCallbacksAndMessages(null); closePopups(); super.onDestroy() }
@@ -86,7 +114,7 @@ class UaiImeService : InputMethodService() {
     }
     private fun render() {
         val base = root ?: return
-        closePopups(); base.removeAllViews(); base.setBackgroundColor(board); base.setPadding(dp(3), dp(4), dp(3), dp(5)); suggestionBar = null
+        closePopups(); base.removeAllViews(); base.setBackgroundColor(board); applyBoardPadding(base); suggestionBar = null
         if(prefs.bool("suggestions") && !privateField && page == 0) {
             suggestionBar = row(base).apply { minimumHeight = dp(37) }; refreshSuggestions()
         }

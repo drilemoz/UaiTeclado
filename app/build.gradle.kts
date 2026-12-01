@@ -14,8 +14,12 @@ android {
         applicationId = "com.alsistemas.uaiteclados"
         minSdk = 26
         targetSdk = 36
-        versionCode = version.getProperty("versionCode").toInt()
-        versionName = version.getProperty("versionName")
+        versionCode = 4
+        versionName = "0.1.0-alpha.4"
+        require(versionCode == version.getProperty("versionCode").toInt() &&
+                versionName == version.getProperty("versionName")) {
+            "Versões divergentes entre app/build.gradle.kts e version.properties"
+        }
     }
     signingConfigs {
         if (!keyPath.isNullOrBlank()) create("permanent") {
