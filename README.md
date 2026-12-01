@@ -1,6 +1,20 @@
-# Uai Teclados — 0.1.0-alpha.21
+# Uai Teclados — 0.1.0-alpha.23
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.23 — precisão da autocorreção
+
+`CorrectionContext.kt` centraliza a leitura de palavras completas do contexto, as proteções de sujeitos coordenados ou precedidos de preposição, pronomes de objeto precedidos de advérbios e a distinção entre pontuação e sufixos estruturados. As regras de acentuação contextual, concordância e omissão compartilham a extração de contexto. Exemplos preservados: `para eles tem`, `ela não a fabrica`, `eu já o publico`, `eu ainda os arquivo`; `Eles tem` → `Eles têm`, `a fabrica` → `a fábrica`. Não trata fragmentos como `@eles`, `site.eles` ou `id_eles` como sujeitos. Ao editar texto existente, `nao.` admite correção antes do ponto, mas `nao.com` não. As regras são heurísticas e não identificam todos os contextos ambíguos; quando há dúvida, preferem preservar a digitação. Não modifica a arquitetura de processamento, opções ou mecanismo de desfazer.
+
+88 métodos de teste Kotlin/JVM aprovados via adaptador JUnit local (82 anteriores + 6 novos), incluindo contexto truncado, pontuação, pronomes, preposições, proteção de identificadores e desfazer. Build Android, lint e teste no aparelho pendentes. SDK 36, assinatura, workflow de cinco APKs, área de transferência e atualizador preservados; nenhuma nova permissão.
+
+## Alpha.22 — palavras omitidas em frases
+
+`PhraseCorrection.kt` adiciona regras locais e conservadoras para inserir conectivos omitidos, substituindo apenas a última palavra ao finalizar a digitação. Exemplos: `Eu preciso ajuda` → `Eu preciso de ajuda`, `Preciso dinheiro` → `Preciso de dinheiro`, `Eu gosto voce` → `Eu gosto de você`, `Tenho certeza que` → `Tenho certeza de que`, `Em relação isso` → `Em relação a isso`, `De acordo aquilo` → `De acordo com aquilo`. Em início de frase reconhecido, `Isso importante.` → `Isso é importante.` somente quando há pontuação final ou quebra de linha, sem texto não branco à direita. Não é revisão gramatical completa nem inserção livre de palavras; preserva as construções não reconhecidas e evita atuar sobre contexto cortado, tokens estruturados ou final de palavra em maiúsculas. Algumas frases ambíguas podem ainda ser interpretadas incorretamente.
+
+As regras são ativadas nos modos Equilibrado e Agressivo quando a ortografia está habilitada. A opção de acentos é respeitada, incluindo preservação dos acentos já digitados. Desfazer imediatamente restaura a palavra original pelo mecanismo existente. Não foram introduzidos serviços externos, permissões, armazenamento de frases ou novas telas.
+
+82 métodos Kotlin/JVM passaram com adaptador JUnit local (75 anteriores + 7 novos); incluem preposições, cópula em fim de frase, preservação de frases corretas, contexto truncado, opções, sequência de digitação e desfazer. O build Android e a validação com InputConnection no aparelho continuam pendentes. Workflow, SDK 36, assinatura, atualizador, área de transferência e cinco variantes de APK preservados. Refatoração: 18 arquivos Kotlin de produção, com a política de omissões separada do serviço Android.
 
 ## Alpha.21 — histórico com teclado fechado e concordância
 

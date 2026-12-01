@@ -74,7 +74,7 @@ object AutoCorrection {
         }
     }
     fun decide(before: String, after: String, options: Options, ready: List<String> = emptyList(), requestedLength: Int = 96, separator: String = ""): Change? {
-        if (!options.enabled || (after.isNotEmpty() && !after[0].isWhitespace() && after[0] !in ",;!?)]}»”’")) return null
+        if (!options.enabled || !CorrectionContext.safeRight(after)) return null
         val token = KeyboardLogic.editablePrefix(before, requestedLength) ?: return null
         if (!plainWord.matches(token)) return null
         val left = before.dropLast(token.length)
@@ -83,7 +83,11 @@ object AutoCorrection {
         val raw = Normalizer.normalize(token.lowercase(Locale.ROOT), Normalizer.Form.NFC)
         val contextual = if (options.accents && raw in ambiguous) ContextualCorrection.accent(raw, left, after, separator, before.length >= requestedLength) else null
         val agreement = if (options.spelling && options.level != "safe") AgreementCorrection.correct(raw, left, before.length >= requestedLength) else null
+        // Insert an omitted connector only for a curated, lower-case final token.
+        val phrase = if (options.spelling && options.level != "safe" && token == raw)
+            PhraseCorrection.correct(raw, left, after, separator, before.length >= requestedLength, options.accents) else null
         val replacement = when {
+            phrase != null -> phrase
             options.spelling && raw == "corrigi" && contextualInfinitive.containsMatchIn(left) -> "corrigir"
             agreement != null -> agreement
             contextual != null -> contextual
@@ -97,7 +101,7 @@ object AutoCorrection {
         val output = replacement?.let { cased(it, token) } ?: return null
         if (output == token) return null
         // Respect the accent switch even for spelling rules that also add marks.
-        if (!options.accents && KeyboardLogic.hasAccentChange(raw, output.lowercase(Locale.ROOT))) return null
+        if (!options.accents && phrase == null && KeyboardLogic.hasAccentChange(raw, output.lowercase(Locale.ROOT))) return null
         return Change(token, output, left.takeLast(24), after)
     }
 }

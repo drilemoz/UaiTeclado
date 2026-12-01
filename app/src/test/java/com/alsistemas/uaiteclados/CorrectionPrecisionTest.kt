@@ -1,0 +1,47 @@
+package com.alsistemas.uaiteclados
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class CorrectionPrecisionTest {
+    private fun fix(before: String, after: String = "", limit: Int = 96, separator: String = " ", options: AutoCorrection.Options = AutoCorrection.Options()) =
+        AutoCorrection.decide(before, after, options, requestedLength = limit, separator = separator)?.replacement
+
+    @Test fun grammaticalCuesAreWholeWords() {
+        for (before in listOf("@eles tem", "#eles vem", "site.eles tem", "id_eles vem", "12eles tem", "x/ele esta", "@eu precisa", "@as palavra", "@eu preciso ajuda")) assertNull(fix(before))
+        assertEquals("têm", fix("Aviso: eles tem"))
+        assertEquals("preciso", fix("Hoje, eu precisa"))
+    }
+    @Test fun subjectMayBeObjectOfPreposition() {
+        for (before in listOf("para eles tem", "com eles vem", "para você esta", "até eles tem", "pra nós vai", "após eles vai", "eu ou ele vamos")) assertNull(fix(before))
+        assertEquals("têm", fix("Hoje eles tem"))
+        assertEquals("vamos", fix("Agora nós vai"))
+    }
+    @Test fun objectPronounsWithAdverbs() {
+        for (before in listOf("ela não a fabrica", "eu já o publico", "ele nunca a critica", "eu ainda os arquivo", "eu também não as mensagem")) assertNull(fix(before))
+        assertEquals("fábrica", fix("a fabrica"))
+        assertEquals("público", fix("o publico"))
+        assertEquals("arquivos", fix("os arquivo"))
+    }
+    @Test fun punctuationVersusStructuredSuffix() {
+        assertEquals("não", fix("nao", "."))
+        assertEquals("também", fix("tambem", ". Depois"))
+        assertEquals("você", fix("voce", "..."))
+        for (after in listOf(".com", ".br", ".txt", ".42", "_id", "@email", "/teste", "x")) assertNull(fix("nao", after))
+    }
+    @Test fun truncatedAndSentenceBoundaries() {
+        assertNull(fix("eles tem", limit = 8))
+        assertNull(fix("eles\ntem"))
+        assertNull(fix("eles. tem"))
+        assertNull(fix("site.preciso ajuda"))
+        assertEquals("de ajuda", fix("Antes. Preciso ajuda"))
+        assertEquals("está", fix("Como voce esta", separator = "?"))
+    }
+    @Test fun correctionSettingsAndUndoRemainIntact() {
+        assertNull(fix("nao", ".", options = AutoCorrection.Options(accents = false)))
+        assertNull(fix("eu precisa", options = AutoCorrection.Options(level = "safe")))
+        val change = AutoCorrection.decide("Eu nao", ".", AutoCorrection.Options(), separator = " ")!!
+        assertTrue(change.undo(" ").matches("Eu não ", ".", false))
+        assertFalse(change.undo(" ").matches("Eu não ", ".com", false))
+    }
+}

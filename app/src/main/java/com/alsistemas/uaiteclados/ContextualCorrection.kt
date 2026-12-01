@@ -6,13 +6,10 @@ import java.util.Locale
 /** Small, explicit Portuguese rules. Only the word at the cursor is changed. */
 internal object ContextualCorrection {
     private val mark = Regex("\\p{M}+")
-    private val trailingWords = Regex("(?:[\\p{L}\\p{M}]+[ \\t]+){1,4}$")
     private val initialWord = Regex("^[ \\t]+([\\p{L}\\p{M}]+)(?=[ \\t.,;:!?\\r\\n)]|$)")
-    private val space = Regex("[ \\t]+")
     private val subjects = setOf("eu", "voce", "ele", "ela", "isso", "isto", "aquilo")
     private val thirdPerson = subjects - "eu"
     private val plural = setOf("eles", "elas", "voces", "ambos", "ambas")
-    private val personalSubjects = subjects + plural + setOf("nos", "tu", "vos")
     private val masculine = setOf("o", "um", "meu", "seu", "nosso", "teu", "ao", "do", "no", "pelo")
     private val feminine = setOf("a", "uma", "minha", "sua", "nossa", "tua", "da", "na", "pela")
     private val predicates = setOf("bem", "mal", "aqui", "ali", "la", "pronto", "pronta", "certo", "certa", "errado", "errada", "disponivel", "funcionando", "chegando", "fazendo", "trabalhando", "estudando", "cansado", "cansada", "ocupado", "ocupada", "com", "em", "no", "na")
@@ -23,16 +20,13 @@ internal object ContextualCorrection {
     private fun fold(value: String) = mark.replace(Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD), "")
 
     fun accent(raw: String, left: String, right: String, separator: String, truncated: Boolean): String? {
-        // Avoid interpreting a partial word at the left limit as a grammatical cue.
-        val span = trailingWords.find(left)?.value ?: return null
-        val words = space.split(fold(span).trim()).let {
-            if (truncated && span.length == left.length) it.drop(1) else it
-        }
+        val words = CorrectionContext.words(left, truncated).map(::fold)
         val previous = words.lastOrNull() ?: return null
         val earlier = words.getOrNull(words.lastIndex - 1)
         val next = initialWord.find(right)?.groupValues?.get(1)?.let(::fold)
         val hasRightText = right.any { !it.isWhitespace() }
         fun question() = separator == "?" && !hasRightText
+        if (raw in setOf("esta", "tem", "vem") && CorrectionContext.unsafeSubject(words)) return null
         return when (raw) {
             // When right-hand text already exists, require a known predicate.
             // While typing a new sentence, explicit subject cues may still be ambiguous.
@@ -48,7 +42,7 @@ internal object ContextualCorrection {
             "pais" -> "país".takeIf { previous in setOf("nosso", "meu", "seu", "neste", "nesse", "naquele", "cada") }
             // A/O may be object pronouns rather than articles: "ela a fabrica", "eu o publico".
             else -> when {
-                previous in setOf("a", "o") && earlier in personalSubjects -> null
+                CorrectionContext.objectPronoun(words) -> null
                 previous in masculine -> masculineNouns[raw]
                 previous in feminine -> feminineNouns[raw]
                 else -> null

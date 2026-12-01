@@ -1,3 +1,11 @@
+## 0.1.0-alpha.23
+- Política compartilhada `CorrectionContext.kt` para reduzir falsos positivos de acentuação contextual, concordância e omissão: pistas completas, sujeitos precedidos de preposição ou conjunção, pronomes de objeto com advérbios, proteção de contexto truncado e identificadores. Permite correção antes de ponto final existente sem aceitar extensões/domínios como pontuação.
+- 88 métodos Kotlin/JVM aprovados via adaptador JUnit local (6 novos). Build Android e testes no aparelho pendentes. SDK 36, assinatura, cinco APKs, atualizador, área de transferência e permissões preservados.
+
+## 0.1.0-alpha.22
+- Regras locais de palavras omitidas em `PhraseCorrection.kt`: preposições em construções selecionadas e inserção de `é` em finais de frase reconhecidos. Somente a palavra final é substituída; sem reescrita geral de frases. Respeita os níveis Equilibrado/Agressivo, opções de ortografia e acentos e mecanismo de desfazer.
+- 82 métodos Kotlin/JVM aprovados via adaptador JUnit local (7 novos). Compilação Android e integração real pendentes. SDK 36, assinatura, workflow de cinco APKs, atualizador e área de transferência preservados; nenhuma nova permissão.
+
 ## 0.1.0-alpha.21
 - Histórico opcional acompanha a vida do serviço IME, inclusive com janela oculta, desde que Uai seja teclado padrão, atalho/histórico habilitados e editor não privado. Recuperação do clip atual ao abrir teclado/painel, com timestamp de cópia, expiração de uma hora e deduplicação durante a vida do processo. Sem novas permissões; não recupera todos os clips se o Android encerrar o serviço.
 - Regras locais de concordância verbal e nominal em `AgreementCorrection.kt`, para pistas imediatamente anteriores à palavra, com opções de ortografia, acentuação, nível de correção e desfazer preservadas. Não é revisão gramatical integral.

@@ -1,13 +1,7 @@
 package com.alsistemas.uaiteclados
 
-import java.text.Normalizer
-import java.util.Locale
-
 /** Small curated agreement rules. Never infers an omitted subject or rewrites earlier text. */
 internal object AgreementCorrection {
-    private val trailing = Regex("(?:[\\p{L}\\p{M}]+[ \t]+){1,3}$")
-    private val blanks = Regex("[ \t]+")
-    private val prepositions = setOf("a", "ao", "aos", "de", "do", "da", "dos", "das", "para", "pra", "por", "com", "sem", "entre", "contra", "sobre", "até", "perante", "segundo", "após")
     private val first = mapOf("vai" to "vou", "está" to "estou", "estão" to "estou", "precisa" to "preciso", "precisam" to "preciso", "faz" to "faço", "fazem" to "faço", "pode" to "posso", "podem" to "posso", "quer" to "quero", "querem" to "quero", "tem" to "tenho", "têm" to "tenho", "somos" to "sou", "são" to "sou", "trabalha" to "trabalho", "trabalham" to "trabalho")
     private val singular = mapOf("vou" to "vai", "vamos" to "vai", "vão" to "vai", "estou" to "está", "estão" to "está", "preciso" to "precisa", "precisam" to "precisa", "faço" to "faz", "fazem" to "faz", "posso" to "pode", "podem" to "pode", "quero" to "quer", "querem" to "quer", "tenho" to "tem", "têm" to "tem", "sou" to "é", "somos" to "é", "são" to "é")
     private val plural = mapOf("vai" to "vão", "vou" to "vão", "está" to "estão", "estou" to "estão", "precisa" to "precisam", "preciso" to "precisam", "faz" to "fazem", "faço" to "fazem", "pode" to "podem", "posso" to "podem", "quer" to "querem", "quero" to "querem", "tenho" to "têm", "sou" to "são", "somos" to "são", "trabalha" to "trabalham")
@@ -18,16 +12,11 @@ internal object AgreementCorrection {
     private val femCues = setOf("as", "umas", "muitas", "poucas", "várias", "varias", "todas", "minhas", "suas", "nossas")
     private val subjects = setOf("eu", "ele", "ela", "você", "voce", "eles", "elas", "vocês", "voces", "nós")
     fun correct(raw: String, left: String, truncated: Boolean): String? {
-        val span = trailing.find(left)?.value ?: return null
-        val words = blanks.split(Normalizer.normalize(span.lowercase(Locale.ROOT), Normalizer.Form.NFC).trim()).let {
-            if (truncated && span.length == left.length) it.drop(1) else it
-        }
+        val words = CorrectionContext.words(left, truncated)
         val cue = words.lastOrNull() ?: return null
-        val earlier = words.getOrNull(words.lastIndex - 1)
-        if (cue in subjects && earlier in prepositions) return null
-        // Avoid changing coordinated subjects ("eu e ele vamos") and object pronouns.
-        if (cue in subjects && earlier in setOf("e", "ou")) return null
-        if (cue in setOf("os", "as") && earlier in subjects) return null
+        // Avoid interpreting object pronouns or coordinated subjects as agreement cues.
+        if (cue in subjects && CorrectionContext.unsafeSubject(words)) return null
+        if (CorrectionContext.objectPronoun(words)) return null
         return when (cue) {
             "eu" -> first[raw]
             "ele", "ela", "você", "voce" -> singular[raw]
