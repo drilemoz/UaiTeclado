@@ -1,4 +1,4 @@
-# Uai Teclados — 0.1.0-alpha.9
+# Uai Teclados — 0.1.0-alpha.10
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
 
@@ -23,6 +23,14 @@ Teste em aparelho: verifique release novo, pause no meio, feche popup, retome, i
 ## Teste da área de navegação
 Em Android 15/16, abra o teclado em um editor com navegação por três botões e por gestos, alterne letras, símbolos e emojis, e gire a tela. Confirme que a última linha e os ícones não ficam atrás da barra e que não há espaço duplicado. O padding utiliza os insets recebidos pela própria view IME, sem somar o inset do teclado do app hospedeiro.
 
+## Correção ortográfica local (alpha.10)
+- Expansões editoriais de abreviações e erros comuns do português brasileiro, inclusive expressões com espaços (vc → você, tbm → também, concerteza → com certeza).
+- Busca de candidatos a uma edição de distância (inserção, remoção, substituição e transposição adjacente) para palavras normalizadas de 4 a 20 letras, somente quando não há correspondência exata normalizada e sobram vagas na barra. Consultas binárias ao índice já existente, classificação por frequência e cache LRU mantido; sem índice adicional ou busca recursiva.
+- A palavra digitada permanece na primeira célula; sugestões de prefixo e acentos continuam disponíveis; a correção editorial tem prioridade. Nenhuma substituição automática, alteração de permissões ou transmissão de texto.
+- A base de frequência não é um léxico ortográfico revisado: erros já presentes no corpus podem limitar a busca aproximada. Não há correção genérica de duas ou mais edições nesta versão.
+- Validação local em Kotlin/JVM: 13 métodos de teste do projeto executados com adaptador local de asserções JUnit, inclusive regressões de atualização e dicionário. Medição de 2.000 consultas com cache limpo e JVM aquecida, índice sintético de 50.783 entradas: mediana 0,056 ms, p95 0,140 ms. Não representa a latência do IME no Android nem a base real do corpus. Gradle/SDK Android indisponíveis neste ambiente; build e testes no aparelho pendentes.
+- Teste no aparelho: digite vc, tbm, menssagem, mensgem, mensgaem, mensagwm, coracoa e concerteza; confira as alternativas e aceite manualmente. Teste maiúsculas, cursor no meio de uma palavra, senhas e seleção de texto.
+
 ## Dicionário por frequência (alpha.8)
 
 - Base FrequencyWords pt_br (OpenSubtitles 2018), revisão fixa `525f9b560de45753a5ea01069454e72e9aa541c6`, licenciada CC BY-SA 4.0. A lista original tem 50.000 registros; 49.919 passam pelo filtro de caracteres, comprimento e duplicatas na inspeção da fonte. Não é um dicionário ortográfico revisado: pode conter nomes, estrangeirismos e grafias informais.
@@ -39,7 +47,7 @@ Em Android 15/16, abra o teclado em um editor com navegação por três botões 
 - Teste no aparelho: digitar rapidamente, apagar mantendo pressionado, trocar maiúsculas/acentos/símbolos, conferir prévia, tocar sugestões durante digitação rápida, mover cursor, selecionar texto, alternar editores e senhas e reabrir o teclado. Conferir também navegação por gestos e três botões.
 
 ## Limitações da alpha
-Sugestões por prefixo com vocabulário ampliado, busca tolerante a acentos e opções de capitalização (não autocorreção); emojis em painel inicial; sem histórico de clipboard, voz, swipe, dicionário personalizado ou modo de uma mão. O teclado não registra nem transmite texto. O serviço usa um pequeno trecho antes do cursor e verifica o caractere seguinte e a seleção para sugestões, exceto em campos de senha ou sem aprendizado. A interface é inspirada no iOS, não uma cópia exata; precisa de teste em dispositivo para validar insets, popups e compatibilidade com editores.
+Sugestões por prefixo com vocabulário ampliado, busca tolerante a acentos, correções manuais e opções de capitalização (não autocorreção); emojis em painel inicial; sem histórico de clipboard, voz, swipe, dicionário personalizado ou modo de uma mão. O teclado não registra nem transmite texto. O serviço usa um pequeno trecho antes do cursor e verifica o caractere seguinte e a seleção para sugestões, exceto em campos de senha ou sem aprendizado. A interface é inspirada no iOS, não uma cópia exata; precisa de teste em dispositivo para validar insets, popups e compatibilidade com editores.
 
 ## Identidade e assinatura
 

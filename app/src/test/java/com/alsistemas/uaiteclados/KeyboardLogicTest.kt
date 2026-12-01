@@ -55,6 +55,43 @@ class KeyboardLogicTest {
             assertEquals(listOf("test", "testaaaa", "testbaaa"), KeyboardLogic.suggestions("test"))
         } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
     }
+    @Test fun editorialCorrections() {
+        val examples = mapOf("vc" to "você", "tbm" to "também", "presiso" to "preciso",
+            "concerteza" to "com certeza", "derrepente" to "de repente", "obrgado" to "obrigado",
+            "PFV" to "POR FAVOR", "Denovo" to "De novo", "excessao" to "exceção")
+        examples.forEach { (input, expected) ->
+            val suggestions = KeyboardLogic.suggestions(input)
+            assertEquals(input, suggestions.first())
+            assertEquals(expected, suggestions[1])
+            assertTrue(suggestions.size <= 3)
+            assertEquals(suggestions.distinct(), suggestions)
+        }
+    }
+    @Test fun oneEditCorrections() {
+        val examples = mapOf("bicicleta" to listOf("biccleta", "biciicleta", "bicicelta", "biciclrta"),
+            "mensagem" to listOf("menssagem", "mensgem", "mensgaem", "mensagwm"),
+            "coração" to listOf("coracoa", "coraacao"), "teclado" to listOf("tecllado", "tecldao"))
+        examples.forEach { (expected, variants) -> variants.forEach { input ->
+            val suggestions = KeyboardLogic.suggestions(input)
+            assertEquals(input, suggestions.first())
+            assertTrue("$input -> $suggestions; esperado $expected", expected in suggestions)
+        } }
+        assertTrue("MENSAGEM" in KeyboardLogic.suggestions("MENSSAGEM"))
+        assertTrue("Mensagem" in KeyboardLogic.suggestions("Menssagem"))
+        assertEquals(listOf("zzz"), KeyboardLogic.suggestions("zzz"))
+        assertEquals(listOf("x".repeat(21)), KeyboardLogic.suggestions("x".repeat(21)))
+    }
+    @Test fun knownWordsAndFrequencyCorrections() {
+        try {
+            val fixture = "casa\t100\ncaso\t90\ncasas\t80\ncausa\t70\ncassa\t60\ncarro\t50\n"
+            assertTrue(KeyboardLogic.installFrequencyDictionary(fixture.reader(), 6) > 0)
+            assertEquals(listOf("casa", "casas"), KeyboardLogic.suggestions("casa"))
+            assertEquals(listOf("casx", "casa", "caso"), KeyboardLogic.suggestions("casx"))
+            assertEquals(listOf("casx", "casa", "caso"), KeyboardLogic.suggestions("casx"))
+            KeyboardLogic.clearSuggestionCache()
+            assertEquals(listOf("casx", "casa", "caso"), KeyboardLogic.suggestions("casx"))
+        } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
+    }
     @Test fun safeReplacement() {
         assertEquals("voce", KeyboardLogic.editablePrefix("Olá, voce"))
         assertEquals("", KeyboardLogic.editablePrefix("Olá, "))

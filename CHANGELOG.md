@@ -1,3 +1,9 @@
+## 0.1.0-alpha.10
+- Correções locais por frequência para uma letra faltante, duplicada, trocada ou invertida; busca limitada por comprimento e somente quando sobra espaço na barra.
+- Abreviações e grafias comuns com alternativas manuais, inclusive expressões de mais de uma palavra. Palavra digitada, acentos, caixa e proteção contra substituições indevidas preservados.
+- Cache, índice de prefixos e dicionário da alpha.8 mantidos. Atualizador da alpha.9, SDK 36, permissões, assinatura e workflow inalterados.
+- 13 métodos de teste Kotlin/JVM passaram em execução isolada com adaptador local JUnit; build Android e teste em aparelho pendentes.
+
 ## 0.1.0-alpha.9
 - Atualizador interno com popup compacto, progresso, MB, velocidade, pausa/retomada, download automático opcional e instalação confirmada pelo Android.
 - Arquivo parcial privado persistente, retomada HTTP Range validada, recuperação após falha, espaço disponível, SHA-256 e conferência de pacote, versão e assinatura. Nenhuma instalação silenciosa.

@@ -155,6 +155,64 @@ object KeyboardLogic {
         return low
     }
 
+    // Editorial expansions are optional suggestions, including multi-word expressions.
+    // Never use these to silently replace text, even if the spelling exists in the corpus.
+    private val commonCorrections = mapOf(
+        "vc" to "você", "vcs" to "vocês", "tbm" to "também", "tmb" to "também",
+        "obg" to "obrigado", "obgd" to "obrigado", "obrgado" to "obrigado",
+        "qnd" to "quando", "qdo" to "quando", "hj" to "hoje", "msg" to "mensagem",
+        "blz" to "beleza", "vlw" to "valeu", "pfv" to "por favor",
+        "concerteza" to "com certeza", "derrepente" to "de repente", "denovo" to "de novo",
+        "porisso" to "por isso", "presiso" to "preciso",
+        "nescessario" to "necessário", "excessao" to "exceção", "excessão" to "exceção",
+        "enchergar" to "enxergar", "anciosos" to "ansiosos", "ancioso" to "ansioso",
+        "paralização" to "paralisação", "atraz" to "atrás", "comcerteza" to "com certeza",
+        "muinto" to "muito", "obrigdo" to "obrigado", "tecaldo" to "teclado"
+    )
+    private const val MAX_EDIT_LENGTH = 20
+    private const val ALPHABET = "abcdefghijklmnopqrstuvwxyz"
+
+    // One edit (insertion, deletion, substitution or adjacent transposition).
+    // Probe only exact normalized forms in the existing sorted index, no full scan,
+    // no extra index and no unbounded recursive edit-distance search.
+    private fun nearbyWords(normalized: String, limit: Int): List<String> {
+        if (limit <= 0 || normalized.length !in 4..MAX_EDIT_LENGTH ||
+            normalized.any { it !in 'a'..'z' }) return emptyList()
+        val best = ArrayList<Entry>(limit)
+        fun probe(candidate: String) {
+            if (candidate == normalized) return
+            var i = lowerBound(candidate)
+            while (i < dictionary.size && dictionary[i].folded == candidate) {
+                val entry = dictionary[i++]
+                val duplicate = best.indexOfFirst { it.folded == entry.folded }
+                if (duplicate >= 0) {
+                    if (best[duplicate].rank <= entry.rank) continue
+                    best.removeAt(duplicate)
+                }
+                val insertion = best.indexOfFirst { it.rank > entry.rank }.let { if (it < 0) best.size else it }
+                if (insertion < limit) {
+                    best.add(insertion, entry)
+                    if (best.size > limit) best.removeAt(best.lastIndex)
+                }
+            }
+        }
+        for (i in normalized.indices) {
+            val left = normalized.substring(0, i)
+            val right = normalized.substring(i + 1)
+            if (i == 0 || normalized[i] != normalized[i - 1]) probe(left + right)
+            if (i + 1 < normalized.length && normalized[i] != normalized[i + 1]) {
+                probe(left + normalized[i + 1] + normalized[i] + normalized.substring(i + 2))
+            }
+            for (c in ALPHABET) if (c != normalized[i]) probe(left + c + right)
+        }
+        for (i in 0..normalized.length) {
+            val left = normalized.substring(0, i)
+            val right = normalized.substring(i)
+            for (c in ALPHABET) if (i == 0 || c != normalized[i - 1]) probe(left + c + right)
+        }
+        return best.map { it.word }
+    }
+
     @Synchronized fun suggestions(prefix: String): List<String> {
         if (prefix.isBlank()) return listOf("Eu", "Olá", "Tudo")
         if (prefix.length > 32) return listOf(prefix)
@@ -162,9 +220,9 @@ object KeyboardLogic {
         val p = prefix.lowercase(locale)
         val normalized = fold(p)
         if (normalized.isEmpty()) return listOf(prefix)
-        // Preserve the old editorial ranking without sorting the whole match set.
         var first: Entry? = null
         var second: Entry? = null
+        var knownWord = false
         fun score(e: Entry): Int = when {
             e.folded == normalized -> 0
             e.word.startsWith(p) -> 1
@@ -176,18 +234,27 @@ object KeyboardLogic {
         while (i < dictionary.size) {
             val entry = dictionary[i++]
             if (!entry.folded.startsWith(normalized)) break
+            if (entry.folded == normalized) knownWord = true
             if (entry.word == p) continue
             if (better(entry, first)) { second = first; first = entry }
             else if (better(entry, second)) second = entry
         }
-        val uppercase = prefix.length > 1 && prefix.all { it.isUpperCase() }
-        val result = listOf(prefix) + listOfNotNull(first, second).map { entry ->
-            when {
-                uppercase -> entry.word.uppercase(locale)
-                prefix.first().isUpperCase() -> entry.word.replaceFirstChar(Char::uppercaseChar)
-                else -> entry.word
-            }
+        val options = LinkedHashSet<String>(2)
+        val editorial = commonCorrections[p] ?: commonCorrections[normalized]
+        if (editorial != null && editorial != p) options.add(editorial)
+        listOfNotNull(first, second).forEach { if (options.size < 2) options.add(it.word) }
+        // Keep ordinary completions and accent corrections ahead of fuzzy guesses.
+        if (!knownWord && options.size < 2) {
+            nearbyWords(normalized, 2).forEach { if (options.size < 2 && it != p) options.add(it) }
         }
+        val uppercase = prefix.length > 1 && prefix.all { it.isUpperCase() }
+        val result = listOf(prefix) + options.map { word ->
+            when {
+                uppercase -> word.uppercase(locale)
+                prefix.first().isUpperCase() -> word.replaceFirstChar(Char::uppercaseChar)
+                else -> word
+            }
+        }.filter { it != prefix }.distinct()
         cache[prefix] = result
         return result
     }
