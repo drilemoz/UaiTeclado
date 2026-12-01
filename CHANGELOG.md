@@ -1,3 +1,8 @@
+## 0.1.0-alpha.21
+- Histórico opcional acompanha a vida do serviço IME, inclusive com janela oculta, desde que Uai seja teclado padrão, atalho/histórico habilitados e editor não privado. Recuperação do clip atual ao abrir teclado/painel, com timestamp de cópia, expiração de uma hora e deduplicação durante a vida do processo. Sem novas permissões; não recupera todos os clips se o Android encerrar o serviço.
+- Regras locais de concordância verbal e nominal em `AgreementCorrection.kt`, para pistas imediatamente anteriores à palavra, com opções de ortografia, acentuação, nível de correção e desfazer preservadas. Não é revisão gramatical integral.
+- Política de captura isolada em `ClipboardCaptureRules.kt`. 75 métodos Kotlin/JVM passaram via adaptador JUnit local (9 novos); build Android, lint e teste real do monitoramento pendentes. SDK 36, assinatura permanente, cinco APKs e atualizador preservados.
+
 ## 0.1.0-alpha.20
 - Regras locais para acentos dependentes do contexto: `esta/está`, `tem/têm`, `vem/vêm`, `e/é`, `pais/país`, `avo/avó/avô` e substantivos selecionados; `estao` recebe acento diretamente. Preserva usos sem acento quando a regra não reconhece contexto confiável. Não reescreve palavras anteriores nem frases inteiras; o texto futuro pode alterar a interpretação.
 - Política contextual extraída em `ContextualCorrection.kt`, com normalização de acentos, limites de contexto, uso do separador e leitura de até 24 caracteres à direita. Regras respeitam as opções de autocorreção e acentuação e o mecanismo de desfazer existente.

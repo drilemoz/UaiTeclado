@@ -82,8 +82,10 @@ object AutoCorrection {
         if (left.isNotEmpty() && !left.last().isWhitespace() && left.last() !in "([{«“") return null
         val raw = Normalizer.normalize(token.lowercase(Locale.ROOT), Normalizer.Form.NFC)
         val contextual = if (options.accents && raw in ambiguous) ContextualCorrection.accent(raw, left, after, separator, before.length >= requestedLength) else null
+        val agreement = if (options.spelling && options.level != "safe") AgreementCorrection.correct(raw, left, before.length >= requestedLength) else null
         val replacement = when {
             options.spelling && raw == "corrigi" && contextualInfinitive.containsMatchIn(left) -> "corrigir"
+            agreement != null -> agreement
             contextual != null -> contextual
             raw.length == 1 -> null
             options.accents && raw !in ambiguous && accents.containsKey(raw) -> accents[raw]

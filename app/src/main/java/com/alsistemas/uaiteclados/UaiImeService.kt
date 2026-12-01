@@ -2,6 +2,8 @@ package com.alsistemas.uaiteclados
 
 import android.content.Intent
 import android.content.ClipboardManager
+import android.content.ComponentName
+import android.provider.Settings
 import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.Typeface
@@ -146,16 +148,22 @@ class UaiImeService : InputMethodService() {
     }
     private var clipboardOpen = false
     private var clipboardEditorReady = false
+    // Retain the last known editor privacy state even when its keyboard is hidden.
+    private var clipboardPrivateEditor = false
     private val clipboard by lazy { getSystemService(CLIPBOARD_SERVICE) as ClipboardManager }
     private val clipboardHistory by lazy { ClipboardHistory.get(this) }
     private var clipboardListening = false
     private var clipboardList: LinearLayout? = null
     private val clipboardExpiry = Runnable { refreshClipboardList() }
-    private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
-        if (canUseClipboard() && prefs.bool("clipboard_history", false)) {
-            ClipboardHistory.readSafeText(clipboard)?.let { clipboardHistory.record(it) }
-            if (clipboardOpen) refreshClipboardList()
-        }
+    private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener { captureClipboard() }
+    private fun isDefaultIme(): Boolean = runCatching {
+        val id = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+        id != null && ComponentName.unflattenFromString(id) == ComponentName(this, UaiImeService::class.java)
+    }.getOrDefault(false)
+    private fun captureClipboard() {
+        if (!ClipboardCaptureRules.allowed(prefs.bool("clipboard_history", false), prefs.bool("toolbar_clipboard"),
+                isDefaultIme(), clipboardPrivateEditor, destroyed)) return
+        if (clipboardHistory.captureCurrent(clipboard) && clipboardOpen) refreshClipboardList()
     }
     private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key?.startsWith("autocorrect") == true) clearCorrectionState()
@@ -164,7 +172,7 @@ class UaiImeService : InputMethodService() {
         if (key in setOf("toolbar_language", "toolbar_clipboard", "toolbar_settings", "clipboard_history", "suggestions")) {
             if (!prefs.bool("toolbar_clipboard")) clipboardOpen = false
             syncClipboardListener()
-            if (activeInput && isInputViewShown) render()
+            if (activeInput && isInputViewShown) { captureClipboard(); render() }
         }
     }
     private fun isPrivateEditor(info: EditorInfo?): Boolean {
@@ -176,30 +184,30 @@ class UaiImeService : InputMethodService() {
     }
     private fun canUseClipboard() = activeInput && clipboardEditorReady && isInputViewShown && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard")
     private fun syncClipboardListener() {
-        val wanted = canUseClipboard() && prefs.bool("clipboard_history", false)
+        val wanted = !destroyed && prefs.bool("toolbar_clipboard") && prefs.bool("clipboard_history", false)
         if (wanted && !clipboardListening) {
-            clipboard.addPrimaryClipChangedListener(clipboardListener); clipboardListening = true
+            clipboardListening = runCatching { clipboard.addPrimaryClipChangedListener(clipboardListener); true }.getOrDefault(false)
         } else if (!wanted) stopClipboardListener()
     }
     private fun stopClipboardListener() {
-        if (clipboardListening) { clipboard.removePrimaryClipChangedListener(clipboardListener); clipboardListening = false }
+        if (clipboardListening) { runCatching { clipboard.removePrimaryClipChangedListener(clipboardListener) }; clipboardListening = false }
     }
-    override fun onWindowShown() { super.onWindowShown(); windowVisible = true; syncClipboardListener(); refreshSuggestions() }
+    override fun onWindowShown() { super.onWindowShown(); windowVisible = true; syncClipboardListener(); captureClipboard(); refreshSuggestions() }
     override fun onWindowHidden() {
         windowVisible = false
         clearCorrectionState()
-        stopClipboardListener()
         if (clipboardOpen) { clipboardOpen = false; render() }
         cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
         super.onWindowHidden()
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
-        // Stop capturing before the new editor's privacy flags have been evaluated.
+        // Evaluate editor privacy even if the IME window will remain hidden.
         clearCorrectionState(); cursorStart = attribute?.initialSelStart ?: -1; cursorEnd = attribute?.initialSelEnd ?: -1
         activeInput = false; cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
-        stopClipboardListener(); clipboardEditorReady = false; clipboardOpen = false
+        clipboardPrivateEditor = isPrivateEditor(attribute); clipboardEditorReady = false; clipboardOpen = false
         clipboardList?.removeAllViews(); handler.removeCallbacks(clipboardExpiry)
         super.onStartInput(attribute, restarting)
+        syncClipboardListener()
     }
     private var popup: PopupWindow? = null
     private var preview: PopupWindow? = null
@@ -213,6 +221,7 @@ class UaiImeService : InputMethodService() {
     override fun onCreate() {
         super.onCreate()
         prefs.store.registerOnSharedPreferenceChangeListener(toolPrefsListener)
+        syncClipboardListener()
         // Asset is bundled at build time. Load it off the UI thread, without editor data.
         val assetManager = applicationContext.assets
         Thread({
@@ -266,18 +275,19 @@ class UaiImeService : InputMethodService() {
         val type = info?.inputType ?: 0
         val klass = type and InputType.TYPE_MASK_CLASS
         privateField = isPrivateEditor(info)
+        clipboardPrivateEditor = privateField
         clipboardEditorReady = true
         clipboardOpen = false
         page = if(klass in listOf(InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME)) 1 else 0
         caps = false; lastShift = 0; shift = shouldCapitalize(); render()
         root?.let { ViewCompat.requestApplyInsets(it) }
         syncClipboardListener()
+        captureClipboard()
     }
     private fun clearInputState() {
         clearCorrectionState(); cursorStart = -1; cursorEnd = -1
         activeInput = false
         clipboardEditorReady = false; clipboardOpen = false; clipboardList = null
-        stopClipboardListener()
         handler.removeCallbacksAndMessages(null)
         cancelSuggestionRefresh()
         closePopups()
@@ -286,7 +296,7 @@ class UaiImeService : InputMethodService() {
     }
     override fun onFinishInputView(finishingInput: Boolean) { clearInputState(); super.onFinishInputView(finishingInput) }
     override fun onFinishInput() { clearInputState(); super.onFinishInput() }
-    override fun onDestroy() { destroyed = true; prefs.store.unregisterOnSharedPreferenceChangeListener(toolPrefsListener); clearInputState(); suggestionWorker.close(); suggestionExecutor.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() { destroyed = true; stopClipboardListener(); prefs.store.unregisterOnSharedPreferenceChangeListener(toolPrefsListener); clearInputState(); suggestionWorker.close(); suggestionExecutor.shutdownNow(); super.onDestroy() }
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         if (correctionUndo != null && (newSelStart != undoSelection || newSelEnd != undoSelection)) clearCorrectionUndo()
@@ -383,7 +393,7 @@ class UaiImeService : InputMethodService() {
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
                 setPadding(dp(11), dp(5), dp(11), dp(5))
                 contentDescription = if (clipboardOpen) "Voltar ao teclado" else "Área de transferência"
-                setOnClickListener { if (canUseClipboard()) { clearCorrectionState(); clipboardOpen = !clipboardOpen; render() } }
+                setOnClickListener { if (canUseClipboard()) { clearCorrectionState(); if (!clipboardOpen) captureClipboard(); clipboardOpen = !clipboardOpen; render() } }
             }
             tools.addView(icon, LinearLayout.LayoutParams(dp(45), dp(32)))
         }

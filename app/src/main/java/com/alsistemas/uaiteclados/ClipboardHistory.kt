@@ -12,6 +12,7 @@ internal class ClipboardHistory private constructor(context: Context) {
     private val prefs = Prefs(context)
     private val disk = context.getSharedPreferences("clipboard_pins", Context.MODE_PRIVATE)
     private val logic = ClipboardLogic { SystemClock.elapsedRealtime() }
+    private val captureRules = ClipboardCaptureRules()
     private val handler = Handler(Looper.getMainLooper())
     private val expire = Runnable { logic.prune(); scheduleExpiry() }
     init {
@@ -27,6 +28,12 @@ internal class ClipboardHistory private constructor(context: Context) {
         if (!enabled()) return false
         val recorded = logic.record(text); scheduleExpiry(); return recorded
     }
+    fun captureCurrent(manager: ClipboardManager): Boolean {
+        if (!enabled()) return false
+        val clip = readSafeClip(manager) ?: return false
+        val age = captureRules.ageIfNew(clip.timestamp, System.currentTimeMillis()) ?: return false
+        val recorded = logic.record(clip.text, age); scheduleExpiry(); return recorded
+    }
     fun togglePin(text: String): Boolean {
         if (!enabled() || !logic.togglePin(text)) return false
         savePins(); scheduleExpiry(); return true
@@ -40,7 +47,9 @@ internal class ClipboardHistory private constructor(context: Context) {
         fun get(context: Context): ClipboardHistory = instance ?: ClipboardHistory(context.applicationContext).also { instance = it }
         // The literal is also supported before API 33. Never coerce a URI or Intent into text.
         private const val SENSITIVE = "android.content.extra.IS_SENSITIVE"
-        fun readSafeText(manager: ClipboardManager): String? = try {
+        private data class SafeClip(val text: String, val timestamp: Long)
+        fun readSafeText(manager: ClipboardManager): String? = readSafeClip(manager)?.text
+        private fun readSafeClip(manager: ClipboardManager): SafeClip? = try {
             val description = manager.primaryClipDescription
             if (description == null || description.extras?.getBoolean(SENSITIVE, false) == true) null
             else {
@@ -49,7 +58,7 @@ internal class ClipboardHistory private constructor(context: Context) {
                 else clip.getItemAt(0).let { item ->
                     val text = item.text
                     if (item.uri != null || item.intent != null || text == null || text.length > ClipboardLogic.MAX_TEXT) null
-                    else text.toString().takeIf { ClipboardLogic.acceptable(it) }
+                    else text.toString().takeIf { ClipboardLogic.acceptable(it) }?.let { SafeClip(it, clip.description.timestamp) }
                 }
             }
         } catch (_: RuntimeException) { null }

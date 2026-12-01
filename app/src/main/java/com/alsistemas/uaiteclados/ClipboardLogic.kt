@@ -18,11 +18,11 @@ internal class ClipboardLogic(private val now: () -> Long) {
     fun entries(): List<Entry> { prune(); return pinned.map { Entry(it, true) } + recent.map { Entry(it.text, false) } }
     fun pins(): List<String> = pinned.toList()
     fun restorePins(values: List<String>) { pinned.clear(); pinned.addAll(values.filter(::acceptable).distinct().take(MAX_PINNED)); recent.removeAll { it.text in pinned } }
-    fun record(text: String): Boolean {
+    fun record(text: String, ageMs: Long = 0): Boolean {
         prune()
-        if (!acceptable(text) || text in pinned) return false
+        if (!acceptable(text) || text in pinned || ageMs !in 0 until TTL_MS) return false
         recent.removeAll { it.text == text }
-        recent.add(0, Recent(text, now()))
+        recent.add(0, Recent(text, now() - ageMs))
         if (recent.size > MAX_RECENT) recent.removeAt(recent.lastIndex)
         return true
     }
