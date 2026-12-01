@@ -15,9 +15,9 @@ object AutoCorrection {
             !selected && before != null && after != null && before.endsWith(expectedBefore) && after == expectedAfter
         // The guard is not removed. It helps detect unexpected cursor/editor changes.
     }
-    private val plainWord = Regex("[\\p{L}\\p{M}]{2,32}")
+    private val plainWord = Regex("[\\p{L}\\p{M}]{1,32}")
     private val accents = mapOf(
-        "nao" to "não", "tambem" to "também", "voce" to "você", "voces" to "vocês",
+        "estao" to "estão", "nao" to "não", "tambem" to "também", "voce" to "você", "voces" to "vocês",
         "propria" to "própria", "proprio" to "próprio", "proprias" to "próprias", "proprios" to "próprios",
         "coracao" to "coração", "coracoes" to "corações", "cafe" to "café", "cafes" to "cafés",
         "facil" to "fácil", "dificil" to "difícil", "informacao" to "informação", "informacoes" to "informações",
@@ -60,10 +60,8 @@ object AutoCorrection {
     )
     private val abbreviations = mapOf("vc" to "você", "vcs" to "vocês", "tbm" to "também", "tmb" to "também", "pfv" to "por favor")
     // Common valid alternatives: no dictionary-only accent conversion for these forms.
-    internal val ambiguous = setOf("e", "esta", "estas", "este", "estao", "tem", "vem", "por", "pode", "for", "forma", "sabia", "sabias", "secretaria", "secretarias", "pais", "avo", "avos", "publico", "publica", "numero", "numeros", "medico", "medica", "pratica", "pratico", "critica", "critico", "fabrica", "fabricas", "duvida", "duvidas", "musica", "musicas", "noticia", "noticias", "copia", "copias", "historico", "memoria", "inicio", "apoio", "apoia", "fluido", "gratuito", "ruim", "sai", "saia", "nunca", "pelo", "pela", "nos", "as", "a", "o", "se", "que", "como", "la", "da", "de", "do", "dos", "das")
+    internal val ambiguous = setOf("e", "esta", "estas", "este", "tem", "vem", "por", "pode", "for", "forma", "sabia", "sabias", "secretaria", "secretarias", "pais", "avo", "avos", "publico", "publica", "numero", "numeros", "medico", "medica", "pratica", "pratico", "critica", "critico", "fabrica", "fabricas", "duvida", "duvidas", "musica", "musicas", "noticia", "noticias", "copia", "copias", "historico", "memoria", "inicio", "apoio", "apoia", "fluido", "gratuito", "ruim", "sai", "saia", "nunca", "pelo", "pela", "nos", "as", "a", "o", "se", "que", "como", "la", "da", "de", "do", "dos", "das")
     // Resolve only a few unambiguous local phrase patterns; do not rewrite entire sentences.
-    private val nounCue = Regex("(?:^|[^\\p{L}])(?:o|a|um|uma|meu|minha|seu|sua|esse|essa|este|esta|aquele|aquela|muita)\\s+$", RegexOption.IGNORE_CASE)
-    private val contextualNouns = mapOf("duvida" to "dúvida", "numero" to "número", "musica" to "música", "noticia" to "notícia", "memoria" to "memória", "historico" to "histórico", "inicio" to "início")
     private val contextualInfinitive = Regex("(?:^|[^\\p{L}])(?:poderia|pode|podemos|deve|deveria|precisa|preciso|vamos)\\s+(?:atuar|revisar|verificar|analisar|trabalhar)\\s+e\\s+$", RegexOption.IGNORE_CASE)
     fun isBoundary(text: String) = text.length == 1 && text[0] in " \n\t,.;:!?"
     private fun cased(word: String, raw: String): String? {
@@ -75,7 +73,7 @@ object AutoCorrection {
             else -> null // identifiers and mixed case
         }
     }
-    fun decide(before: String, after: String, options: Options, ready: List<String> = emptyList(), requestedLength: Int = 96): Change? {
+    fun decide(before: String, after: String, options: Options, ready: List<String> = emptyList(), requestedLength: Int = 96, separator: String = ""): Change? {
         if (!options.enabled || (after.isNotEmpty() && !after[0].isWhitespace() && after[0] !in ",;!?)]}»”’")) return null
         val token = KeyboardLogic.editablePrefix(before, requestedLength) ?: return null
         if (!plainWord.matches(token)) return null
@@ -83,9 +81,11 @@ object AutoCorrection {
         // Never change a fragment of a URL, path, hashtag, identifier or number.
         if (left.isNotEmpty() && !left.last().isWhitespace() && left.last() !in "([{«“") return null
         val raw = Normalizer.normalize(token.lowercase(Locale.ROOT), Normalizer.Form.NFC)
+        val contextual = if (options.accents && raw in ambiguous) ContextualCorrection.accent(raw, left, after, separator, before.length >= requestedLength) else null
         val replacement = when {
             options.spelling && raw == "corrigi" && contextualInfinitive.containsMatchIn(left) -> "corrigir"
-            options.accents && raw in contextualNouns && nounCue.containsMatchIn(left) -> contextualNouns[raw]
+            contextual != null -> contextual
+            raw.length == 1 -> null
             options.accents && raw !in ambiguous && accents.containsKey(raw) -> accents[raw]
             options.spelling && typos.containsKey(raw) -> typos[raw]
             options.spelling && options.level != "safe" && abbreviations.containsKey(raw) -> abbreviations[raw]

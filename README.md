@@ -1,6 +1,12 @@
-# Uai Teclados — 0.1.0-alpha.19
+# Uai Teclados — 0.1.0-alpha.20
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.20 — acentos dependentes do contexto
+
+A autocorreção continua ativada por padrão e atua na palavra que está sendo finalizada, não na frase inteira. A política contextual foi extraída para `ContextualCorrection.kt`. Exemplos: `Como voce esta?` → `Como você está?`, `eles tem` → `eles têm`, `ela vem` permanece, `nosso pais` → `nosso país`, `meus pais` permanece, `meu avo` → `meu avô`, `minha avo` → `minha avó`, `o publico` → `o público`, `eu publico` permanece. `estao` → `estão` independentemente de contexto. Para `e` → `é`, exige-se uma pergunta local reconhecida finalizada com `?` (como `O que e?`) ou texto já existente à direita com predicado confiável; `isso e aquilo` não é reescrito. A regra de `esta` considera sujeito e texto à direita quando disponível (por exemplo, preserva `ele esta semana` ao editar texto existente); enquanto a frase está sendo digitada, ainda não conhece palavras futuras. Não garante correção gramatical geral. A tecla apagar continua disponível para desfazer. A opção Corrigir acentuação desativa essas regras, inclusive no modo Conservador. A leitura do texto à direita para autocorreção e desfazer passou de 8 para 24 caracteres; não há armazenamento nem transmissão do contexto.
+
+66 métodos Kotlin/JVM aprovados com adaptador JUnit local (60 anteriores + 6 novos). Testes abrangem maiúsculas, acentos combinantes, campos textuais simulados, palavras ambíguas, limites, preferências, pontuação e desfazer. A compilação Android e os testes de editor/IME no dispositivo permanecem pendentes (SDK/Gradle indisponíveis). Sem novas permissões. SDK 36, cinco APKs, assinatura e atualizador preservados.
 
 ## Alpha.19 — autocorreção local
 

@@ -100,14 +100,14 @@ class UaiImeService : InputMethodService() {
         val ic = currentInputConnection ?: return false
         if (cursorStart < 0 || cursorStart != cursorEnd || !ic.getSelectedText(0).isNullOrEmpty()) return false
         val before = ic.getTextBeforeCursor(96, 0)?.toString() ?: return false
-        val after = ic.getTextAfterCursor(8, 0)?.toString() ?: return false
+        val after = ic.getTextAfterCursor(24, 0)?.toString() ?: return false
         val restored = restoredWord
         if (restored != null && cursorStart == restoredSelection && cursorEnd == restoredSelection &&
             restored.matches(before, after, false)) { clearRestoredWord(); return false }
         clearRestoredWord()
         val context = if (shownWords.isNotEmpty()) KeyboardLogic.suggestionContext(before) else null
         val ready = if (context != null && context == shownContext) shownWords else emptyList()
-        val change = AutoCorrection.decide(before, after, correctionOptions(), ready) ?: return false
+        val change = AutoCorrection.decide(before, after, correctionOptions(), ready, separator = separator) ?: return false
         ic.beginBatchEdit()
         try {
             if (!ic.deleteSurroundingText(change.original.length, 0)) return false
@@ -130,7 +130,7 @@ class UaiImeService : InputMethodService() {
         clearCorrectionUndo()
         val ic = currentInputConnection ?: return false
         if (!canAutoCorrect() || expected < 0 || cursorStart != expected || cursorEnd != expected) return false
-        if (!undo.matches(ic.getTextBeforeCursor(96, 0)?.toString(), ic.getTextAfterCursor(8, 0)?.toString(),
+        if (!undo.matches(ic.getTextBeforeCursor(96, 0)?.toString(), ic.getTextAfterCursor(24, 0)?.toString(),
                 !ic.getSelectedText(0).isNullOrEmpty())) return false
         ic.beginBatchEdit()
         try {

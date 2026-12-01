@@ -1,3 +1,8 @@
+## 0.1.0-alpha.20
+- Regras locais para acentos dependentes do contexto: `esta/está`, `tem/têm`, `vem/vêm`, `e/é`, `pais/país`, `avo/avó/avô` e substantivos selecionados; `estao` recebe acento diretamente. Preserva usos sem acento quando a regra não reconhece contexto confiável. Não reescreve palavras anteriores nem frases inteiras; o texto futuro pode alterar a interpretação.
+- Política contextual extraída em `ContextualCorrection.kt`, com normalização de acentos, limites de contexto, uso do separador e leitura de até 24 caracteres à direita. Regras respeitam as opções de autocorreção e acentuação e o mecanismo de desfazer existente.
+- 66 métodos Kotlin/JVM aprovados com adaptador JUnit local (6 novos); build Android e teste de integração no aparelho pendentes. SDK 36, assinatura, cinco APKs, atualizador e permissões preservados.
+
 ## 0.1.0-alpha.19
 - Autocorreção habilitada por padrão, opções independentes de acentos/ortografia e três níveis (Conservador, Equilibrado, Agressivo). Atua ao finalizar palavra com espaço, pontuação ou Enter; não completa prefixos automaticamente nem reescreve frases.
 - Regras locais de acentos, grafias comuns, abreviações selecionadas e contextos pontuais. Correção por frequência e uma edição usa somente candidatos já calculados para o contexto atual; dicionário com acento único consultado por índice. Preserva formas ambíguas, campos privados e estruturados, seleção e texto à direita do cursor quando detectados.
