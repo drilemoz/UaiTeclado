@@ -135,6 +135,39 @@ class KeyboardLogicTest {
             assertTrue(result.size <= 3)
         } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
     }
+    @Test fun qwertyGeometry() {
+        assertEquals(0, KeyboardLogic.substitutionPenalty('s', 'd'))
+        assertEquals(0, KeyboardLogic.substitutionPenalty('x', 'c'))
+        assertEquals(0, KeyboardLogic.substitutionPenalty('e', 'd'))
+        assertEquals(0, KeyboardLogic.substitutionPenalty('d', 'e'))
+        assertEquals(2, KeyboardLogic.substitutionPenalty('s', 'p'))
+        assertEquals(2, KeyboardLogic.substitutionPenalty('q', 'm'))
+    }
+    @Test fun neighborsImproveOneEditRanking() {
+        try {
+            val fixture = "teclapo\t1000\nteclado\t900\n"
+            assertTrue(KeyboardLogic.installFrequencyDictionary(fixture.reader(), 2) > 0)
+            assertEquals(listOf("teclaso", "teclado", "teclapo"), KeyboardLogic.suggestions("teclaso"))
+            assertEquals(listOf("TECLASO", "TECLADO", "TECLAPO"), KeyboardLogic.suggestions("TECLASO"))
+            assertEquals("teclado", KeyboardLogic.suggestions("teclado").first())
+        } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
+    }
+    @Test fun neighborsImproveTwoEditRanking() {
+        try {
+            val fixture = "teplapo\t1000\nteclado\t900\n"
+            assertTrue(KeyboardLogic.installFrequencyDictionary(fixture.reader(), 2) > 0)
+            assertEquals(listOf("texlaso", "teclado", "teplapo"), KeyboardLogic.suggestions("texlaso"))
+            KeyboardLogic.clearSuggestionCache()
+            assertEquals(listOf("Texlaso", "Teclado", "Teplapo"), KeyboardLogic.suggestions("Texlaso"))
+        } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
+    }
+    @Test fun commonDistantWordStillCompetitive() {
+        try {
+            val fixture = "teclapo\t1000\naaa\t990\naab\t980\naac\t970\naad\t960\nteclado\t10\n"
+            assertTrue(KeyboardLogic.installFrequencyDictionary(fixture.reader(), 6) > 0)
+            assertEquals(listOf("teclaso", "teclapo", "teclado"), KeyboardLogic.suggestions("teclaso"))
+        } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
+    }
     @Test fun safeReplacement() {
         assertEquals("voce", KeyboardLogic.editablePrefix("Olá, voce"))
         assertEquals("", KeyboardLogic.editablePrefix("Olá, "))

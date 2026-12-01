@@ -172,87 +172,101 @@ object KeyboardLogic {
     private const val MAX_EDIT_LENGTH = 20
     private const val ALPHABET = "abcdefghijklmnopqrstuvwxyz"
 
-    // One edit (insertion, deletion, substitution or adjacent transposition).
-    // Probe only exact normalized forms in the existing sorted index, no full scan,
-    // no extra index and no unbounded recursive edit-distance search.
+    // Approximate physical QWERTY positions (in half-key units), matching the
+    // staggered rows of the IME. No touch coordinates or typing history retained.
+    private val neighborCosts: Array<IntArray> = run {
+        val x = IntArray(26)
+        val y = IntArray(26)
+        val offsets = intArrayOf(0, 1, 3)
+        letters.forEachIndexed { row, line -> line.forEachIndexed { col, c ->
+            x[c - 'a'] = col * 2 + offsets[row]
+            y[c - 'a'] = row
+        } }
+        Array(26) { a -> IntArray(26) { b ->
+            if (a == b || (kotlin.math.abs(y[a] - y[b]) <= 1 &&
+                    kotlin.math.abs(x[a] - x[b]) <= 2)) 0 else 2
+        } }
+    }
+    internal fun substitutionPenalty(typed: Char, expected: Char): Int =
+        if (typed in 'a'..'z' && expected in 'a'..'z') neighborCosts[typed - 'a'][expected - 'a'] else 2
+
+    private data class Correction(val entry: Entry, val penalty: Int) {
+        // Frequency remains important: a very common word can beat a rare neighbor.
+        val score: Long get() = (entry.rank.toLong() + 1) * (4 + penalty * 2)
+    }
+    private fun betterCorrection(a: Correction, b: Correction): Boolean =
+        a.score < b.score || (a.score == b.score && (a.penalty < b.penalty ||
+            (a.penalty == b.penalty && a.entry.rank < b.entry.rank)))
+    private fun offerCorrection(best: MutableList<Correction>, entry: Entry, penalty: Int, limit: Int) {
+        val candidate = Correction(entry, penalty)
+        val duplicate = best.indexOfFirst { it.entry.folded == entry.folded }
+        if (duplicate >= 0) {
+            if (!betterCorrection(candidate, best[duplicate])) return
+            best.removeAt(duplicate)
+        }
+        val insertion = best.indexOfFirst { betterCorrection(candidate, it) }.let { if (it < 0) best.size else it }
+        if (insertion < limit) {
+            best.add(insertion, candidate)
+            if (best.size > limit) best.removeAt(best.lastIndex)
+        }
+    }
+
+    // One edit: same candidate set as before, but rank by frequency and geometry.
     private fun nearbyWords(normalized: String, limit: Int): List<String> {
         if (limit <= 0 || normalized.length !in 4..MAX_EDIT_LENGTH ||
             normalized.any { it !in 'a'..'z' }) return emptyList()
-        val best = ArrayList<Entry>(limit)
-        fun probe(candidate: String) {
+        val best = ArrayList<Correction>(limit)
+        fun probe(candidate: String, penalty: Int) {
             if (candidate == normalized) return
             var i = lowerBound(candidate)
             while (i < dictionary.size && dictionary[i].folded == candidate) {
-                val entry = dictionary[i++]
-                val duplicate = best.indexOfFirst { it.folded == entry.folded }
-                if (duplicate >= 0) {
-                    if (best[duplicate].rank <= entry.rank) continue
-                    best.removeAt(duplicate)
-                }
-                val insertion = best.indexOfFirst { it.rank > entry.rank }.let { if (it < 0) best.size else it }
-                if (insertion < limit) {
-                    best.add(insertion, entry)
-                    if (best.size > limit) best.removeAt(best.lastIndex)
-                }
+                offerCorrection(best, dictionary[i++], penalty, limit)
             }
         }
         for (i in normalized.indices) {
             val left = normalized.substring(0, i)
             val right = normalized.substring(i + 1)
-            if (i == 0 || normalized[i] != normalized[i - 1]) probe(left + right)
+            if (i == 0 || normalized[i] != normalized[i - 1]) probe(left + right, 1)
             if (i + 1 < normalized.length && normalized[i] != normalized[i + 1]) {
-                probe(left + normalized[i + 1] + normalized[i] + normalized.substring(i + 2))
+                probe(left + normalized[i + 1] + normalized[i] + normalized.substring(i + 2), 0)
             }
-            for (c in ALPHABET) if (c != normalized[i]) probe(left + c + right)
+            for (c in ALPHABET) if (c != normalized[i]) probe(left + c + right, substitutionPenalty(normalized[i], c))
         }
         for (i in 0..normalized.length) {
             val left = normalized.substring(0, i)
             val right = normalized.substring(i)
-            for (c in ALPHABET) if (i == 0 || c != normalized[i - 1]) probe(left + c + right)
+            for (c in ALPHABET) if (i == 0 || c != normalized[i - 1]) probe(left + c + right, 1)
         }
-        return best.map { it.word }
+        return best.map { it.entry.word }
     }
 
-    // Two edits are a last resort, only for longer unknown words. Traverse the
-    // implicit trie of the existing sorted index; no large deletion map and no
-    // quadratic enumeration of pairs of edits. Rows are reused by depth.
+    // Two edits: traverse the implicit trie. Encode distance and geometry in
+    // one integer, so the primary edit-distance limit remains unchanged.
     private const val MAX_TWO_EDIT_LENGTH = 16
     private const val TWO_EDIT_NODE_BUDGET = 12000
+    private const val EDIT_UNIT = 128 // larger than any accumulated penalty at these lengths
     private fun twoEditWords(normalized: String, limit: Int, excluded: Set<String>): List<String> {
         if (limit <= 0 || normalized.length !in 6..MAX_TWO_EDIT_LENGTH ||
             normalized.any { it !in 'a'..'z' }) return emptyList()
         val length = normalized.length
         val maxDepth = length + 2
         val rows = Array(maxDepth + 1) { IntArray(length + 1) }
-        for (j in 0..length) rows[0][j] = j
-        val best = ArrayList<Entry>(limit)
-        // Fold exclusions as well: avoid repeating the same word with another accent.
+        for (j in 0..length) rows[0][j] = j * (EDIT_UNIT + 1)
+        val best = ArrayList<Correction>(limit)
         val excludedForms = excluded.mapTo(HashSet()) { fold(it) }
         var visited = 0
-        fun offer(entry: Entry) {
-            if (entry.folded in excludedForms) return
-            val duplicate = best.indexOfFirst { it.folded == entry.folded }
-            if (duplicate >= 0) {
-                if (best[duplicate].rank <= entry.rank) return
-                best.removeAt(duplicate)
-            }
-            val insertion = best.indexOfFirst { it.rank > entry.rank }.let { if (it < 0) best.size else it }
-            if (insertion < limit) {
-                best.add(insertion, entry)
-                if (best.size > limit) best.removeAt(best.lastIndex)
-            }
-        }
         fun visit(start: Int, end: Int, depth: Int, previousChar: Char) {
             var i = start
-            // Exact terminal forms precede longer words within a prefix range.
+            val terminalCost = rows[depth][length]
             while (i < end && dictionary[i].folded.length == depth) {
-                if (rows[depth][length] == 2) offer(dictionary[i])
+                if (terminalCost / EDIT_UNIT == 2 && dictionary[i].folded !in excludedForms) {
+                    offerCorrection(best, dictionary[i], terminalCost % EDIT_UNIT, limit)
+                }
                 i++
             }
             if (depth >= maxDepth) return
             while (i < end && visited < TWO_EDIT_NODE_BUDGET) {
                 val c = dictionary[i].folded[depth]
-                // Jump over the entire group sharing the next character.
                 var low = i + 1
                 var high = end
                 while (low < high) {
@@ -263,24 +277,24 @@ object KeyboardLogic {
                 visited++
                 val row = rows[depth + 1]
                 val prev = rows[depth]
-                row[0] = depth + 1
+                row[0] = (depth + 1) * (EDIT_UNIT + 1)
                 var minimum = row[0]
                 for (j in 1..length) {
-                    var cost = minOf(prev[j] + 1, row[j - 1] + 1,
-                        prev[j - 1] + if (c == normalized[j - 1]) 0 else 1)
-                    // Optimal string alignment: adjacent transpositions also cost one.
-                    if (depth > 0 && j > 1 && c == normalized[j - 2] && previousChar == normalized[j - 1]) {
-                        cost = minOf(cost, rows[depth - 1][j - 2] + 1)
+                    val typed = normalized[j - 1]
+                    val substitution = if (c == typed) 0 else EDIT_UNIT + substitutionPenalty(typed, c)
+                    var cost = minOf(prev[j] + EDIT_UNIT + 1, row[j - 1] + EDIT_UNIT + 1, prev[j - 1] + substitution)
+                    if (depth > 0 && j > 1 && c == normalized[j - 2] && previousChar == typed) {
+                        cost = minOf(cost, rows[depth - 1][j - 2] + EDIT_UNIT)
                     }
                     row[j] = cost
                     minimum = minOf(minimum, cost)
                 }
-                if (minimum <= 2) visit(i, next, depth + 1, c)
+                if (minimum / EDIT_UNIT <= 2) visit(i, next, depth + 1, c)
                 i = next
             }
         }
         visit(0, dictionary.size, 0, '\u0000')
-        return best.map { it.word }
+        return best.map { it.entry.word }
     }
 
     @Synchronized fun suggestions(prefix: String): List<String> {

@@ -1,4 +1,4 @@
-# Uai Teclados — 0.1.0-alpha.14
+# Uai Teclados — 0.1.0-alpha.15
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
 
@@ -22,6 +22,12 @@ Teste em aparelho: verifique release novo, pause no meio, feche popup, retome, i
 
 ## Teste da área de navegação
 Em Android 15/16, abra o teclado em um editor com navegação por três botões e por gestos, alterne letras, símbolos e emojis, e gire a tela. Confirme que a última linha e os ícones não ficam atrás da barra e que não há espaço duplicado. O padding utiliza os insets recebidos pela própria view IME, sem somar o inset do teclado do app hospedeiro.
+
+## Alpha.15 — proximidade das teclas
+
+A correção local de uma ou duas edições combina a posição no ranking de frequência com penalidades baseadas na geometria aproximada do QWERTY. A matriz de vizinhança é pré-calculada em unidades de meia tecla; por exemplo S/D e X/C são próximas, S/P não. Transposições também recebem menor penalidade. O ranking de frequência continua relevante, inclusive para palavras mais distantes. A geometria é estática e não utiliza coordenadas de toque. A palavra original e as regras de prioridade anteriores foram preservadas. Os limites de busca da alpha.13 permanecem.
+
+34 métodos Kotlin/JVM aprovados com adaptador JUnit local. A comparação isolada de 1.000 consultas sem cache e 50.782 entradas sintéticas, após aquecimento, obteve mediana de 1,627 ms (alpha.14) e 1,003 ms (alpha.15); p95 de 2,222 e 1,369 ms, respectivamente. Uma única medição por versão não garante o mesmo ganho em outras máquinas. Teste no Android: digite `teclaso`, `texlaso`, `biccleta`, `mensgaem` e `voce`; confira a posição das sugestões, caixa, acentos e aceitação manual. O corpus real pode produzir alternativas diferentes. Build Android e teste visual/latência no aparelho pendentes. Nenhuma nova permissão ou função de interface; atualizador e cinco APKs preservados.
 
 ## Alpha.14 — barra de ferramentas e área de transferência
 Em Aparência → Barra de ferramentas, é possível ocultar/exibir independentemente o globo, o atalho da área de transferência e a engrenagem. O ícone de clipboard aparece por padrão. O painel substitui a área de teclas e sugestões, mantendo a altura correspondente ao layout ativo e preservando os insets e a barra inferior. O botão Voltar ou o ícone permite voltar à digitação.

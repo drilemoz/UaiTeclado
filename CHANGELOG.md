@@ -1,3 +1,9 @@
+## 0.1.0-alpha.15
+- Correção aproximada de uma e duas edições passa a considerar a proximidade das letras no QWERTY, com matriz de custos pré-calculada e combinação com a posição no ranking de frequência. Trocas adjacentes e transposições recebem menor penalidade que substituições distantes; a frequência ainda pode prevalecer. A palavra original, prefixos, acentos, exceções e aceitação manual conservam a prioridade.
+- Busca de duas edições mantém o limite de 12.000 grupos e os limites de comprimento; usa custo composto para preservar a distância de edição como critério primário. Sem captura de coordenadas de toque nem histórico de digitação.
+- 34 métodos Kotlin/JVM aprovados (30 anteriores e 4 novos). Em uma execução comparativa de 1.000 consultas sintéticas sem cache (50.782 entradas), alpha.14 mediana 1,627 ms / p95 2,222 ms; alpha.15 mediana 1,003 ms / p95 1,369 ms. Medição isolada, sujeita a variação da JVM, não comprova latência no Android.
+- Área de transferência, atualizador, cinco variantes de APK, SDK 36, assinatura, workflow e permissões preservados. Build Android completo e testes no aparelho pendentes.
+
 ## 0.1.0-alpha.14
 - Barra de ferramentas configurável em Aparência: seletor de teclado, área de transferência e configurações. Painel usa a mesma altura das teclas e respeita insets existentes; ícone ao lado da engrenagem.
 - Colagem do conteúdo atual pelo editor, histórico opcional (desativado por padrão), captura somente com IME visível em editor não privado, ação explícita Guardar atual, até 20 recentes em RAM com expiração de uma hora e até 10 fixados no armazenamento privado. Limite de 4.096 caracteres por texto. Exclusão individual e limpeza total com confirmação; não apaga o clipboard do sistema.
