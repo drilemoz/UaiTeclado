@@ -44,8 +44,17 @@ class UaiImeService : InputMethodService() {
     private val letterViews = mutableListOf<Pair<Char, TextView>>()
     private var shiftKey: TextView? = null
     private var activeInput = false
+    private var windowVisible = false
     private var destroyed = false
     private var refreshPending = false
+    private data class SuggestionRequest(val context: KeyboardLogic.SuggestionContext, val cacheEpoch: Long)
+    private val suggestionExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { task ->
+        Thread(task, "uai-suggestions").apply { priority = Thread.NORM_PRIORITY - 1 }
+    }
+    private val suggestionWorker = LatestSuggestionWorker<SuggestionRequest, List<String>>(
+        suggestionExecutor, { task -> handler.post { task() } },
+        { request -> KeyboardLogic.suggestions(request.context, request.cacheEpoch) }
+    )
     private val suggestionRefresh = Runnable {
         refreshPending = false
         if (activeInput) refreshSuggestionsNow()
@@ -71,7 +80,8 @@ class UaiImeService : InputMethodService() {
     }
     private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardHistory.clear()
-        if (key in setOf("toolbar_language", "toolbar_clipboard", "toolbar_settings", "clipboard_history")) {
+        if (key == "suggestions" && !prefs.bool("suggestions")) { cancelSuggestionRefresh(); KeyboardLogic.clearSuggestionCache() }
+        if (key in setOf("toolbar_language", "toolbar_clipboard", "toolbar_settings", "clipboard_history", "suggestions")) {
             if (!prefs.bool("toolbar_clipboard")) clipboardOpen = false
             syncClipboardListener()
             if (activeInput && isInputViewShown) render()
@@ -94,14 +104,17 @@ class UaiImeService : InputMethodService() {
     private fun stopClipboardListener() {
         if (clipboardListening) { clipboard.removePrimaryClipChangedListener(clipboardListener); clipboardListening = false }
     }
-    override fun onWindowShown() { super.onWindowShown(); syncClipboardListener() }
+    override fun onWindowShown() { super.onWindowShown(); windowVisible = true; syncClipboardListener(); refreshSuggestions() }
     override fun onWindowHidden() {
+        windowVisible = false
         stopClipboardListener()
         if (clipboardOpen) { clipboardOpen = false; render() }
+        cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
         super.onWindowHidden()
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         // Stop capturing before the new editor's privacy flags have been evaluated.
+        activeInput = false; cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
         stopClipboardListener(); clipboardEditorReady = false; clipboardOpen = false
         clipboardList?.removeAllViews(); handler.removeCallbacks(clipboardExpiry)
         super.onStartInput(attribute, restarting)
@@ -182,14 +195,14 @@ class UaiImeService : InputMethodService() {
         clipboardEditorReady = false; clipboardOpen = false; clipboardList = null
         stopClipboardListener()
         handler.removeCallbacksAndMessages(null)
-        refreshPending = false
+        cancelSuggestionRefresh()
         closePopups()
         showSuggestions(null, emptyList())
         KeyboardLogic.clearSuggestionCache()
     }
     override fun onFinishInputView(finishingInput: Boolean) { clearInputState(); super.onFinishInputView(finishingInput) }
     override fun onFinishInput() { clearInputState(); super.onFinishInput() }
-    override fun onDestroy() { destroyed = true; prefs.store.unregisterOnSharedPreferenceChangeListener(toolPrefsListener); clearInputState(); super.onDestroy() }
+    override fun onDestroy() { destroyed = true; prefs.store.unregisterOnSharedPreferenceChangeListener(toolPrefsListener); clearInputState(); suggestionWorker.close(); suggestionExecutor.shutdownNow(); super.onDestroy() }
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         refreshSuggestions()
@@ -439,10 +452,13 @@ class UaiImeService : InputMethodService() {
     private fun cancelSuggestionRefresh() {
         handler.removeCallbacks(suggestionRefresh)
         refreshPending = false
+        suggestionWorker.invalidate()
     }
     // Coalesce commit/selection callbacks into a single short refresh; no unbounded debounce.
     private fun refreshSuggestions() {
-        if (!activeInput || suggestionBar == null || refreshPending) return
+        if (!activeInput || !windowVisible || suggestionBar == null) return
+        suggestionWorker.invalidate()
+        if (refreshPending) return
         refreshPending = true
         handler.postDelayed(suggestionRefresh, 12L)
     }
@@ -479,14 +495,24 @@ class UaiImeService : InputMethodService() {
         }
     }
     private fun refreshSuggestionsNow() {
-        if (suggestionBar == null) return
+        if (!activeInput || !windowVisible || !isInputViewShown || suggestionBar == null) return
         val ic = currentInputConnection
         if (privateField || !prefs.bool("suggestions") || ic == null || !ic.getSelectedText(0).isNullOrEmpty()) {
             showSuggestions(null, emptyList()); return
         }
         val context = readSuggestionContext()
         if (context == null) showSuggestions(null, emptyList())
-        else if (context != shownContext) showSuggestions(context, KeyboardLogic.suggestions(context))
+        else if (context != shownContext) {
+            // Do not leave a previous word tappable while the worker is busy.
+            showSuggestions(null, emptyList())
+            val request = SuggestionRequest(context, KeyboardLogic.suggestionCacheEpoch())
+            suggestionWorker.submit(request) { words ->
+                if (activeInput && windowVisible && isInputViewShown && !privateField && prefs.bool("suggestions") &&
+                    suggestionBar != null && request.cacheEpoch == KeyboardLogic.suggestionCacheEpoch()) {
+                    showSuggestions(context, words)
+                }
+            }
+        }
     }
     private fun acceptSuggestion(index: Int) {
         val context = shownContext ?: return

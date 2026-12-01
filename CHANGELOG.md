@@ -1,3 +1,15 @@
+## 0.1.0-alpha.17
+- Refinamento da classificação de sugestões: grafias raras do corpus (contagem inferior a 1.000) ou seus prefixos não bloqueiam uma correção próxima de uma edição, desde que a alternativa tenha contagem de pelo menos 1.000 e frequência 20 vezes superior à maior contagem dos prefixos encontrados. Busca limitada a 5–20 letras sem acento explícito, sem regra editorial prioritária nem correspondência com vocabulário editorial. A correção ocupa apenas uma vaga de sugestão; original intacto e aceitação manual.
+- Completações de dicionário e contexto respeitam acentos digitados explicitamente; normalização NFC evita duplicar grafias equivalentes e mantém maiúsculas mesmo com acentos combinantes. As regras explícitas e correções ortográficas existentes permanecem.
+- 45 métodos de teste Kotlin/JVM aprovados em execução local com adaptador JUnit, incluindo cinco novos casos. Frequências nos testes são sintéticas; limiares heurísticos não medem precisão no corpus real nem no aparelho.
+- SDK 36, workflow de cinco APKs, assinatura, atualizador, clipboard, processamento em segundo plano e permissões preservados. Build Android completo e testes em aparelho pendentes.
+
+## 0.1.0-alpha.16
+- Motor de sugestões executado em uma única thread dedicada; fila limitada a uma consulta pendente, substituída pela mais recente. Resultados obsoletos são descartados antes de serem exibidos. A leitura e substituição de texto do editor continuam na thread principal e são revalidadas no toque.
+- Índice imutável capturado por consulta, pesquisa fora do bloqueio do cache LRU e geração de cache invalidada ao trocar editor, fechar teclado ou substituir dicionário. Consultas antigas não restauram entradas apagadas. Reutilização da expressão regular de contexto.
+- 40 métodos de teste Kotlin/JVM aprovados com adaptador JUnit local, incluindo seis novos testes de fila, invalidação, recuperação de falha e cache. Simulação de 1.000 solicitações pendentes executa apenas a última. Build Android, latência, uso de memória e testes no aparelho pendentes.
+- SDK 36, cinco APKs, assinatura, área de transferência, atualizador e regras linguísticas preservados. Nenhuma nova permissão ou recurso visual.
+
 ## 0.1.0-alpha.15
 - Correção aproximada de uma e duas edições passa a considerar a proximidade das letras no QWERTY, com matriz de custos pré-calculada e combinação com a posição no ranking de frequência. Trocas adjacentes e transposições recebem menor penalidade que substituições distantes; a frequência ainda pode prevalecer. A palavra original, prefixos, acentos, exceções e aceitação manual conservam a prioridade.
 - Busca de duas edições mantém o limite de 12.000 grupos e os limites de comprimento; usa custo composto para preservar a distância de edição como critério primário. Sem captura de coordenadas de toque nem histórico de digitação.

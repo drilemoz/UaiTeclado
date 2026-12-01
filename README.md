@@ -1,4 +1,4 @@
-# Uai Teclados — 0.1.0-alpha.15
+# Uai Teclados — 0.1.0-alpha.17
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
 
@@ -22,6 +22,18 @@ Teste em aparelho: verifique release novo, pause no meio, feche popup, retome, i
 
 ## Teste da área de navegação
 Em Android 15/16, abra o teclado em um editor com navegação por três botões e por gestos, alterne letras, símbolos e emojis, e gire a tela. Confirme que a última linha e os ícones não ficam atrás da barra e que não há espaço duplicado. O padding utiliza os insets recebidos pela própria view IME, sem somar o inset do teclado do app hospedeiro.
+
+## Alpha.17 — precisão das sugestões
+
+O ranking conserva as frequências absolutas do corpus além da posição relativa. Quando todas as correspondências de prefixo medidas são raras (menos de 1.000 ocorrências), sem correspondência no vocabulário editorial nem regra de correção explícita, a busca de uma edição pode propor uma alternativa próxima com pelo menos 1.000 ocorrências e 20 vezes a maior frequência encontrada. A regra vale apenas para 5–20 letras sem acento explícito e penalidade de proximidade até 1 (teclas vizinhas, inserção, remoção ou transposição). A palavra original continua na primeira posição; a sugestão nunca altera texto automaticamente. Os limiares são heurísticos iniciais, não uma garantia de ortografia correta.
+
+As completações por prefixo do dicionário e do contexto respeitam acentos já digitados, inclusive em representação Unicode combinante. As posições não acentuadas continuam flexíveis; regras de correção explícitas e a busca ortográfica mantêm seu funcionamento. Normalização NFC evita sugestões equivalentes ao original e preserva maiúsculas. 45 testes Kotlin/JVM aprovados, com cinco novos métodos para acentos, contexto, grafias raras e evidência insuficiente. Teste em aparelho com corpus completo: confira `café`, `CAFÉ`, `teclaso`, `mensagwm` e `café da má`; compare precisão e latência em uso real. A compilação completa permanece pendente.
+
+## Alpha.16 — processamento de sugestões em segundo plano
+
+A leitura do trecho atual do editor permanece na thread principal; somente o processamento do motor é enviado a uma thread dedicada. A fila guarda no máximo uma consulta em execução e uma pendente, substituindo a pendente pela mais recente. A consulta em execução pode terminar, mas seu resultado é descartado se outra consulta ou alteração de ciclo de vida o invalidar. A barra é limpa quando a palavra muda e o resultado ainda não está disponível; aceitar sugestão continua exigindo revalidação do editor. O cache mantém 128 entradas e usa bloqueio curto, sem manter o bloqueio durante a pesquisa no índice imutável. Gerações impedem uma consulta antiga de repor texto no cache após sua limpeza ou a troca de dicionário. Não há aprendizado de histórico nem transmissão de texto pelo motor.
+
+40 métodos de teste Kotlin/JVM passaram usando adaptador JUnit local; seis novos métodos cobrem descarte de resultados em trânsito, troca de campo, fila limitada, encerramento, recuperação de falhas e invalidação do cache. Em cenário simulado de 1.000 solicitações antes da execução do worker, somente a última foi calculada. Não mede a velocidade real do teclado. Testes Android pendentes: digitar e apagar rapidamente, mover cursor, selecionar texto, alternar apps e campos de senha, ocultar/reabrir teclado, trocar layout e abrir/fechar clipboard. Verificar se a barra não exibe resultados antigos, se a digitação não trava e medir latência/consumo de memória no aparelho. O build completo depende do SDK Android e do dicionário preparado no workflow.
 
 ## Alpha.15 — proximidade das teclas
 

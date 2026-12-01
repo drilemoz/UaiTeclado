@@ -106,8 +106,18 @@ object KeyboardLogic {
         text.lowercase(locale), java.text.Normalizer.Form.NFD
     ).replace(marks, "")
 
-    private data class Entry(val word: String, val folded: String, val rank: Int)
+    private fun canonical(text: String): String = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC)
+    // The unaccented positions remain flexible; explicit accents constrain completions.
+    internal fun preservesTypedAccents(word: String, typed: String, foldedTyped: String): Boolean {
+        if (typed == foldedTyped) return true
+        if (typed.length != foldedTyped.length || word.length < typed.length) return false
+        return typed.indices.all { i -> typed[i] == foldedTyped[i] || word[i] == typed[i] }
+    }
+    private fun allUppercase(text: String): Boolean = text.count { it.isLetter() } > 1 &&
+        text.filter { it.isLetter() }.all { it.isUpperCase() }
+    private data class Entry(val word: String, val folded: String, val rank: Int, val frequency: Long? = null)
     // Built once; matching prefixes occupy a contiguous range in this index.
+    private val editorialWords = words.toHashSet()
     private val fallbackDictionary = words.mapIndexed { rank, word -> Entry(word, fold(word), rank) }
         .sortedBy { it.folded }
     private var dictionary = fallbackDictionary
@@ -129,23 +139,27 @@ object KeyboardLogic {
         if (frequencies.size < minimumEntries || frequencies.size > 50000) return 0
         val ranked = frequencies.entries.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key })
             .map { it.key } + words.filterNot { frequencies.containsKey(it) }
-        val index = ranked.mapIndexed { rank, word -> Entry(word, fold(word), rank) }.sortedBy { it.folded }
-        synchronized(this) { dictionary = index; cache.clear() }
+        val index = ranked.mapIndexed { rank, word -> Entry(word, fold(word), rank, frequencies[word]) }.sortedBy { it.folded }
+        synchronized(cacheLock) { dictionary = index; cache.clear(); cacheEpoch++ }
         return index.size
     }
 
-    @Synchronized internal fun resetFrequencyDictionaryForTest() {
+    internal fun resetFrequencyDictionaryForTest() = synchronized(cacheLock) {
         dictionary = fallbackDictionary
         cache.clear()
+        cacheEpoch++
     }
+    private val cacheLock = Any()
+    private var cacheEpoch = 0L
     private const val CACHE_LIMIT = 128
     private val cache = object : LinkedHashMap<String, List<String>>(CACHE_LIMIT, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>?): Boolean = size > CACHE_LIMIT
     }
 
-    @Synchronized fun clearSuggestionCache() = cache.clear()
+    fun clearSuggestionCache() { synchronized(cacheLock) { cache.clear(); cacheEpoch++ } }
+    internal fun suggestionCacheEpoch(): Long = synchronized(cacheLock) { cacheEpoch }
 
-    private fun lowerBound(prefix: String): Int {
+    private fun lowerBound(dictionary: List<Entry>, prefix: String): Int {
         var low = 0
         var high = dictionary.size
         while (low < high) {
@@ -212,15 +226,17 @@ object KeyboardLogic {
     }
 
     // One edit: same candidate set as before, but rank by frequency and geometry.
-    private fun nearbyWords(normalized: String, limit: Int): List<String> {
+    private fun nearbyWords(dictionary: List<Entry>, normalized: String, limit: Int,
+        accept: (Entry, Int) -> Boolean = { _, _ -> true }): List<String> {
         if (limit <= 0 || normalized.length !in 4..MAX_EDIT_LENGTH ||
             normalized.any { it !in 'a'..'z' }) return emptyList()
         val best = ArrayList<Correction>(limit)
         fun probe(candidate: String, penalty: Int) {
             if (candidate == normalized) return
-            var i = lowerBound(candidate)
+            var i = lowerBound(dictionary, candidate)
             while (i < dictionary.size && dictionary[i].folded == candidate) {
-                offerCorrection(best, dictionary[i++], penalty, limit)
+                val entry = dictionary[i++]
+                if (accept(entry, penalty)) offerCorrection(best, entry, penalty, limit)
             }
         }
         for (i in normalized.indices) {
@@ -245,7 +261,7 @@ object KeyboardLogic {
     private const val MAX_TWO_EDIT_LENGTH = 16
     private const val TWO_EDIT_NODE_BUDGET = 12000
     private const val EDIT_UNIT = 128 // larger than any accumulated penalty at these lengths
-    private fun twoEditWords(normalized: String, limit: Int, excluded: Set<String>): List<String> {
+    private fun twoEditWords(dictionary: List<Entry>, normalized: String, limit: Int, excluded: Set<String>): List<String> {
         if (limit <= 0 || normalized.length !in 6..MAX_TWO_EDIT_LENGTH ||
             normalized.any { it !in 'a'..'z' }) return emptyList()
         val length = normalized.length
@@ -297,16 +313,25 @@ object KeyboardLogic {
         return best.map { it.entry.word }
     }
 
-    @Synchronized fun suggestions(prefix: String): List<String> {
+    fun suggestions(prefix: String): List<String> = suggestions(prefix, suggestionCacheEpoch())
+
+    private fun suggestions(prefix: String, requestEpoch: Long): List<String> {
         if (prefix.isBlank()) return listOf("Eu", "Olá", "Tudo")
         if (prefix.length > 32) return listOf(prefix)
-        cache[prefix]?.let { return it }
-        val p = prefix.lowercase(locale)
+        // Capture an immutable dictionary snapshot. The expensive search never holds the cache lock.
+        val dictionary = synchronized(cacheLock) {
+            if (requestEpoch == cacheEpoch) cache[prefix]?.let { return it }
+            dictionary
+        }
+        val p = canonical(prefix.lowercase(locale))
         val normalized = fold(p)
         if (normalized.isEmpty()) return listOf(prefix)
         var first: Entry? = null
         var second: Entry? = null
         var knownWord = false
+        var highestFrequency = 0L
+        var trustedMatch = false
+        var measuredMatch = false
         fun score(e: Entry): Int = when {
             e.folded == normalized -> 0
             e.word.startsWith(p) -> 1
@@ -314,11 +339,17 @@ object KeyboardLogic {
         }
         fun better(e: Entry, other: Entry?): Boolean = other == null ||
             score(e) < score(other) || (score(e) == score(other) && e.rank < other.rank)
-        var i = lowerBound(normalized)
+        var i = lowerBound(dictionary, normalized)
         while (i < dictionary.size) {
             val entry = dictionary[i++]
             if (!entry.folded.startsWith(normalized)) break
             if (entry.folded == normalized) knownWord = true
+            if (!preservesTypedAccents(entry.word, p, normalized)) continue
+            if (entry.frequency != null) {
+                measuredMatch = true
+                highestFrequency = maxOf(highestFrequency, entry.frequency)
+            }
+            if (entry.word in editorialWords) trustedMatch = true
             if (entry.word == p) continue
             if (better(entry, first)) { second = first; first = entry }
             else if (better(entry, second)) second = entry
@@ -326,28 +357,42 @@ object KeyboardLogic {
         val options = LinkedHashSet<String>(2)
         val editorial = commonCorrections[p] ?: commonCorrections[normalized]
         if (editorial != null && editorial != p) options.add(editorial)
+        // A noisy subtitle spelling or rare completion should not hide a much
+        // more frequent close correction. Require measured evidence; never
+        // override the original text or the trusted editorial vocabulary.
+        if (editorial == null && p == normalized && normalized.length in 5..MAX_EDIT_LENGTH &&
+            measuredMatch && !trustedMatch && highestFrequency in 1..999) {
+            val strong = nearbyWords(dictionary, normalized, 1) { entry, penalty ->
+                val count = entry.frequency ?: 0L
+                penalty <= 1 && count >= 1000 && count / 20 >= highestFrequency
+            }
+            options.addAll(strong)
+        }
         listOfNotNull(first, second).forEach { if (options.size < 2) options.add(it.word) }
         // Keep ordinary completions and accent corrections ahead of fuzzy guesses.
         if (!knownWord && options.size < 2) {
-            nearbyWords(normalized, 2).forEach { if (options.size < 2 && it != p) options.add(it) }
+            nearbyWords(dictionary, normalized, 2).forEach { if (options.size < 2 && it != p) options.add(it) }
             if (options.size < 2) {
-                twoEditWords(normalized, 2 - options.size, options).forEach { options.add(it) }
+                twoEditWords(dictionary, normalized, 2 - options.size, options).forEach { options.add(it) }
             }
         }
-        val uppercase = prefix.length > 1 && prefix.all { it.isUpperCase() }
+        val uppercase = allUppercase(prefix)
         val result = listOf(prefix) + options.map { word ->
             when {
                 uppercase -> word.uppercase(locale)
                 prefix.first().isUpperCase() -> word.replaceFirstChar(Char::uppercaseChar)
                 else -> word
             }
-        }.filter { it != prefix }.distinct()
-        cache[prefix] = result
+        }.filter { canonical(it) != canonical(prefix) }.distinct()
+        synchronized(cacheLock) {
+            if (requestEpoch == cacheEpoch) cache[prefix] = result
+        }
         return result
     }
 
     // Only the current editor suffix is used; no phrase history or user learning.
     data class SuggestionContext(val prefix: String, val previous: List<String>)
+    private val previousWhitespace = Regex("[ \t]+")
     private val previousPattern = Regex("""(?<![\p{L}\p{M}\p{N}])(?:[\p{L}\p{M}]+[ \t]+){1,2}\z""")
 
     fun suggestionContext(before: String, requestedLength: Int = 96): SuggestionContext? {
@@ -355,7 +400,7 @@ object KeyboardLogic {
         val prior = before.dropLast(prefix.length)
         val match = previousPattern.find(prior)
         val previous = if (match == null) emptyList() else {
-            val tokens = match.value.trim().split(Regex("[ \t]+"))
+            val tokens = match.value.trim().split(previousWhitespace)
             // The first token may have been cut by the editor's length limit.
             val complete = if (before.length >= requestedLength && match.range.first == 0) tokens.drop(1) else tokens
             complete.filter { it.length <= 32 }.map { java.text.Normalizer.normalize(it.lowercase(locale), java.text.Normalizer.Form.NFC) }
@@ -363,26 +408,29 @@ object KeyboardLogic {
         return SuggestionContext(prefix, previous)
     }
 
-    fun suggestions(context: SuggestionContext): List<String> {
+    fun suggestions(context: SuggestionContext): List<String> = suggestions(context, suggestionCacheEpoch())
+
+    internal fun suggestions(context: SuggestionContext, requestEpoch: Long): List<String> {
         val prefix = context.prefix
         val previous = context.previous.takeLast(2)
         val predictions = ContextWords.predict(previous, prefix)
-        if (prefix.isEmpty()) return if (predictions.isEmpty()) suggestions(prefix) else predictions.take(3)
-        val base = suggestions(prefix)
+        if (prefix.isEmpty()) return if (predictions.isEmpty()) suggestions(prefix, requestEpoch) else predictions.take(3)
+        val base = suggestions(prefix, requestEpoch)
         if (predictions.isEmpty() || prefix.length > 32) return base
         val normalized = fold(prefix)
-        val lower = prefix.lowercase(locale)
+        val lower = canonical(prefix.lowercase(locale))
         val editorial = commonCorrections[lower] ?: commonCorrections[normalized]
         val options = LinkedHashSet<String>()
         // Keep explicit spelling and accent corrections ahead of contextual completions.
         base.drop(1).filter { fold(it) == normalized || (editorial != null && it.equals(editorial, ignoreCase = true)) }.forEach { options.add(it) }
         for (word in predictions) {
+            if (!preservesTypedAccents(word, lower, normalized)) continue
             val cased = when {
-                prefix.length > 1 && prefix.all { it.isUpperCase() } -> word.uppercase(locale)
+                allUppercase(prefix) -> word.uppercase(locale)
                 prefix.first().isUpperCase() -> word.replaceFirstChar(Char::uppercaseChar)
                 else -> word
             }
-            if (cased != prefix) options.add(cased)
+            if (canonical(cased) != canonical(prefix)) options.add(cased)
         }
         options.addAll(base.drop(1))
         return listOf(prefix) + options.take(2)

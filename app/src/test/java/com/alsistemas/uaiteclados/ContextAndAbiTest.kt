@@ -61,6 +61,11 @@ class ContextAndAbiTest {
         assertEquals(listOf("Eu", "Olá", "Tudo"), predict("preciso de\n"))
         assertEquals(KeyboardLogic.suggestions("zzz"), predict("preciso de zzz"))
     }
+    @Test fun contextualCompletionsRespectExplicitAccent() {
+        assertTrue("manhã" in predict("café da ma"))
+        assertFalse("manhã" in predict("café da má"))
+        assertTrue("MANHÃ" in predict("café da MA"))
+    }
     @Test fun compatibleAbiOrder() {
         val v = "0.1.0-alpha.12"
         val base = "UaiTeclados-v$v"
