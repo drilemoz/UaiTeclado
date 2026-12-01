@@ -1,3 +1,9 @@
+## 0.1.0-alpha.9
+- Atualizador interno com popup compacto, progresso, MB, velocidade, pausa/retomada, download automático opcional e instalação confirmada pelo Android.
+- Arquivo parcial privado persistente, retomada HTTP Range validada, recuperação após falha, espaço disponível, SHA-256 e conferência de pacote, versão e assinatura. Nenhuma instalação silenciosa.
+- Reintroduzida permissão de instalação de APKs e FileProvider limitado ao diretório verificado. Play Protect permanece ativo. Download continua enquanto o processo estiver vivo; retomada manual após encerramento.
+- Dicionário e desempenho da alpha.8 preservados; SDK 36, assinatura e workflow mantidos. Build Android e teste em aparelho pendentes.
+
 ## 0.1.0-alpha.8
 - Integração de dicionário de frequência pt-BR com fonte, revisão e integridade fixadas; geração automática durante o workflow e verificação do asset no APK.
 - Ordenação por frequência observada em legendas, com prioridade para acentos e preservação do vocabulário anterior; índice carregado em thread de trabalho, cache invalidado ao concluir.

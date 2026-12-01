@@ -46,7 +46,9 @@ private val blue = Color(0xFF3578E5)
     var theme by remember { mutableStateOf(prefs.theme()) }; val dark = theme == "dark" || (theme == "auto" && isSystemInDarkTheme())
     var screen by remember { mutableStateOf("Início") }; var sample by remember { mutableStateOf("") }
     var enabled by remember { mutableStateOf(false) }; var selected by remember { mutableStateOf(false) }
-    var release by remember { mutableStateOf<Updates.Release?>(null) }; var dismissed by remember { mutableStateOf("") }; var checking by remember { mutableStateOf(false) }; var updateMessage by remember { mutableStateOf("") }
+    val transfer = remember { UpdateTransfer.get(context) }; val transferState by transfer.state.collectAsState()
+    var autoDownload by remember { mutableStateOf(prefs.bool("auto_download_updates", false)) }
+    var release by remember { mutableStateOf<Updates.Release?>(transfer.state.value.release) }; var dismissed by remember { mutableStateOf("") }; var checking by remember { mutableStateOf(false) }; var updateMessage by remember { mutableStateOf("") }
     val imm = context.getSystemService(InputMethodManager::class.java)
     LifecycleResumeEffect(Unit) {
         enabled = imm.enabledInputMethodList.any { it.packageName == context.packageName }
@@ -56,10 +58,11 @@ private val blue = Color(0xFF3578E5)
     suspend fun check(manual: Boolean) {
         if(checking) return
         checking = true; if(manual) { dismissed = ""; updateMessage = "Verificando..." }
-        try { val found = Updates.check(); release = found; if(manual) updateMessage = if(found == null) "Nenhuma atualização disponível." else "Nova versão encontrada." }
+        try { val found = Updates.check(); release = transfer.state.value.release ?: found; if(manual) updateMessage = if(release == null) "Nenhuma atualização disponível." else "Nova versão encontrada." }
         catch(e: CancellationException) { throw e } catch(e: Exception) { if(manual) updateMessage = "Não foi possível verificar: ${e.message ?: "erro de conexão"}" } finally { checking = false }
     }
     LaunchedEffect(owner) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { while(true) { check(false); delay(120_000) } } }
+    LaunchedEffect(release, autoDownload) { val r = release; if(autoDownload && r != null && transfer.state.value.phase == UpdateTransfer.Phase.IDLE) transfer.start(r) }
     BackHandler(screen != "Início") { screen = if(screen == "Ajustes") "Início" else "Ajustes" }
     val colors = if(dark) darkColorScheme(primary=Color(0xFF9ABCFF), background=Color(0xFF17181C), surface=Color(0xFF23252A), surfaceVariant=Color(0xFF303238)) else lightColorScheme(primary=blue, background=Color(0xFFF2F2F7), surface=Color.White, surfaceVariant=Color(0xFFE8E9EE))
     MaterialTheme(colorScheme=colors) {
@@ -76,6 +79,11 @@ private val blue = Color(0xFF3578E5)
                             if(!enabled) Button(onClick={context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))}, modifier=Modifier.fillMaxWidth()) { Text("1. Ativar teclado") }
                             if(!selected) OutlinedButton(onClick={imm.showInputMethodPicker()},enabled=enabled,modifier=Modifier.fillMaxWidth()) { Text("2. Selecionar Uai Teclados") }
                         }
+                        if(transferState.release != null && dismissed == transferState.release?.version) Panel {
+                            Text("Atualização ${transferState.release?.version}", fontWeight=FontWeight.Medium)
+                            transferState.release?.let { TransferDetails(it,transferState) }
+                            OutlinedButton(onClick={screen="Atualizações"},modifier=Modifier.fillMaxWidth()) { Text("Acompanhar atualização") }
+                        }
                         val groups = listOf("◐" to "Aparência", "⌨" to "Digitação", "♪" to "Sons e vibração", "⌘" to "Privacidade")
                         groups.chunked(2).forEach { pair -> Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) { pair.forEach { (symbol,name) -> Card(Modifier.weight(1f).clickable { screen=name },shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=colors.surface)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) { Text(symbol,color=colors.primary,fontSize=25.sp); Text(name,fontWeight=FontWeight.Medium,fontSize=14.sp) } } } } }
                         Panel { Text("Experimente seu teclado",fontWeight=FontWeight.Medium); OutlinedTextField(sample,{sample=it},Modifier.fillMaxWidth(),placeholder={Text("Digite alguma coisa...")},shape=RoundedCornerShape(13.dp),maxLines=3); Preview(dark) }
@@ -85,28 +93,69 @@ private val blue = Color(0xFF3578E5)
                     "Aparência" -> { Panel { Text("Tema",fontWeight=FontWeight.SemiBold); listOf("auto" to "Automático","light" to "Claro","dark" to "Escuro").forEach { (value,name) -> Row(Modifier.fillMaxWidth().clickable { theme=value; prefs.put("theme",value) },verticalAlignment=Alignment.CenterVertically) { RadioButton(theme==value,{theme=value;prefs.put("theme",value)}); Text(name) } }; var h by remember { mutableFloatStateOf(prefs.height().toFloat()) }; Text("Altura das teclas: ${h.toInt()} dp"); Slider(h,{h=it;prefs.put("height",it.toInt())},valueRange=38f..60f); Preview(dark) } }
                     "Digitação" -> Panel { Toggle(prefs,"suggestions","Sugestões de palavras","Dicionário local em português, incluindo acentos"); Toggle(prefs,"capitalization","Maiúsculas automáticas","Quando solicitadas pelo campo de texto"); Toggle(prefs,"preview","Ampliação das teclas","Exibir a letra ao tocar"); Text("Toque em uma sugestão para completar a palavra. O texto não é corrigido automaticamente. Segure uma letra para escolher acentos; toque duas vezes em Shift para ativar Caps Lock.",style=MaterialTheme.typography.bodySmall) }
                     "Sons e vibração" -> Panel { Toggle(prefs,"vibration","Vibração","Respeita os ajustes do sistema"); Toggle(prefs,"sound","Som das teclas","Desativado por padrão",false) }
-                    "Privacidade" -> Panel { Text("Digitação local",fontWeight=FontWeight.SemiBold); Text("O teclado não registra histórico nem envia texto digitado. Sugestões locais são desativadas em campos de senha identificados pelo Android e em campos que pedem ausência de aprendizado. A internet é usada apenas para consultar atualizações do GitHub. O download e a instalação acontecem fora do teclado.") }
-                    "Atualizações" -> Panel { Text("Versão ${BuildConfig.VERSION_NAME}",fontWeight=FontWeight.SemiBold); Text("Verificação automática a cada dois minutos com o aplicativo aberto.",style=MaterialTheme.typography.bodySmall); Button(onClick={scope.launch{check(true)}},enabled=!checking) { Text(if(checking) "Verificando…" else "Verificar agora") }; if(updateMessage.isNotEmpty()) Text(updateMessage); if(release!=null) OutlinedButton(onClick={dismissed=""}) { Text("Ver atualização") } }
+                    "Privacidade" -> Panel { Text("Digitação local",fontWeight=FontWeight.SemiBold); Text("O teclado não registra histórico nem envia texto digitado. Sugestões locais são desativadas em campos de senha identificados pelo Android e em campos que pedem ausência de aprendizado. A internet é usada apenas para consultar e baixar atualizações do GitHub. O APK é verificado antes de solicitar a instalação ao Android.") }
+                    "Atualizações" -> {
+                        Panel { Text("Versão ${BuildConfig.VERSION_NAME}",fontWeight=FontWeight.SemiBold); Text("Verificação automática a cada dois minutos com o aplicativo aberto.",style=MaterialTheme.typography.bodySmall); Button(onClick={scope.launch{check(true)}},enabled=!checking) { Text(if(checking) "Verificando…" else "Verificar agora") }; if(updateMessage.isNotEmpty()) Text(updateMessage) }
+                        Panel { Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Download automático",fontWeight=FontWeight.Medium); Text("Baixar novas versões ao detectar uma atualização. A instalação sempre pede confirmação.",style=MaterialTheme.typography.bodySmall) }; Switch(autoDownload,{autoDownload=it;prefs.put("auto_download_updates",it)}) } }
+                        val r = transferState.release ?: release
+                        if(r != null) Panel {
+                            Text("Atualização ${r.version}",fontWeight=FontWeight.SemiBold)
+                            TransferDetails(r, transferState)
+                            TransferButtons(r,transferState,transfer,context)
+                            OutlinedButton(onClick={dismissed=""},modifier=Modifier.fillMaxWidth()) { Text("Ver detalhes") }
+                            if(transferState.release != null && transferState.phase in listOf(UpdateTransfer.Phase.PAUSED,UpdateTransfer.Phase.ERROR,UpdateTransfer.Phase.READY)) TextButton(onClick={transfer.discard();autoDownload=false;prefs.put("auto_download_updates",false);dismissed=r.version;release=r;scope.launch { check(false) }}) { Text("Excluir download") }
+                        }
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
             }
         }
-        val available = release
+        val available = transferState.release ?: release
         if(available != null && dismissed != available.version) AlertDialog(
             onDismissRequest = { dismissed = available.version },
             title = { Text("Nova atualização") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${BuildConfig.VERSION_NAME} → ${available.version}", fontWeight = FontWeight.SemiBold)
-                Text(available.notes.ifBlank { "Melhorias e correções." }.take(650), Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState()))
-                Text("Abra o release oficial para baixar a atualização. O Android controla a instalação.", style = MaterialTheme.typography.bodySmall)
-                if(updateMessage.isNotBlank()) Text(updateMessage, style = MaterialTheme.typography.bodySmall)
+                Text(available.notes.ifBlank { "Melhorias e correções." }.lineSequence().joinToString("\n") { it.trimStart().removePrefix("## ").removePrefix("# ").replace("**", "").let { line -> if(line.startsWith("- ")) "• " + line.drop(2) else line } }.take(700), Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState()), style=MaterialTheme.typography.bodySmall)
+                TransferDetails(available,transferState)
+                TransferButtons(available,transferState,transfer,context)
             } },
-            confirmButton = { Button(onClick = {
-                try { Updates.openRelease(context, available); dismissed = available.version; updateMessage = "" }
-                catch(e: Exception) { updateMessage = e.message ?: "Não foi possível abrir o GitHub." }
-            }) { Text("Abrir no GitHub") } },
-            dismissButton = { TextButton(onClick = { dismissed = available.version }) { Text("Depois") } }
+            confirmButton = { TextButton(onClick = { dismissed = available.version }) { Text(if(transferState.phase == UpdateTransfer.Phase.DOWNLOADING) "Minimizar" else "Fechar") } },
+            dismissButton = { TextButton(onClick = { dismissed = available.version; screen="Atualizações" }) { Text("Atualizações") } }
         )
+    }
+}
+@Composable private fun TransferDetails(r: Updates.Release, state: UpdateTransfer.State) {
+    val s = if(state.release?.version == r.version) state else UpdateTransfer.State()
+    val active = s.phase != UpdateTransfer.Phase.IDLE
+    val progress = (s.bytes.toDouble()/r.size).coerceIn(0.0,1.0).toFloat()
+    val title = when(s.phase) {
+        UpdateTransfer.Phase.IDLE -> "Pronto para baixar"
+        UpdateTransfer.Phase.DOWNLOADING -> "Baixando atualização…"
+        UpdateTransfer.Phase.PAUSING -> "Pausando…"
+        UpdateTransfer.Phase.PAUSED -> "Download pausado"
+        UpdateTransfer.Phase.VERIFYING -> "Verificando integridade…"
+        UpdateTransfer.Phase.READY -> "APK pronto para instalar"
+        UpdateTransfer.Phase.ERROR -> "Não foi possível concluir"
+    }
+    Text(title,fontWeight=FontWeight.Medium, color=if(s.phase==UpdateTransfer.Phase.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+    if(active) {
+        if(s.phase==UpdateTransfer.Phase.VERIFYING) LinearProgressIndicator(modifier=Modifier.fillMaxWidth())
+        else LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth())
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text("${(progress*100).toInt()}%",style=MaterialTheme.typography.labelMedium); Text("${mb(s.bytes)} / ${mb(r.size)}",style=MaterialTheme.typography.labelMedium) }
+        if(s.speed>0 && s.phase==UpdateTransfer.Phase.DOWNLOADING) Text("${mb(s.speed)}/s",style=MaterialTheme.typography.bodySmall)
+    } else Text("Tamanho: ${mb(r.size)}",style=MaterialTheme.typography.bodySmall)
+    if(s.message.isNotBlank()) Text(s.message,style=MaterialTheme.typography.bodySmall)
+}
+private fun mb(bytes: Long): String = String.format(java.util.Locale("pt","BR"),"%.1f MB",bytes/1048576.0)
+@Composable private fun TransferButtons(r: Updates.Release, state: UpdateTransfer.State, transfer: UpdateTransfer, context: android.content.Context) {
+    val phase = if(state.release?.version == r.version) state.phase else UpdateTransfer.Phase.IDLE
+    when(phase) {
+        UpdateTransfer.Phase.IDLE -> Button(onClick={transfer.start(r)},modifier=Modifier.fillMaxWidth()) { Text("Baixar atualização") }
+        UpdateTransfer.Phase.DOWNLOADING -> OutlinedButton(onClick={transfer.pause()},modifier=Modifier.fillMaxWidth()) { Text("Pausar download") }
+        UpdateTransfer.Phase.PAUSED, UpdateTransfer.Phase.ERROR -> Button(onClick={transfer.start(r)},modifier=Modifier.fillMaxWidth()) { Text("Retomar download") }
+        UpdateTransfer.Phase.READY -> Button(onClick={transfer.install(context)},modifier=Modifier.fillMaxWidth()) { Text("Instalar atualização") }
+        UpdateTransfer.Phase.PAUSING, UpdateTransfer.Phase.VERIFYING -> Unit
     }
 }
 @Composable private fun Panel(content:@Composable ColumnScope.()->Unit) { Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content) } }
