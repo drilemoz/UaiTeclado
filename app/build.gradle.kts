@@ -9,6 +9,7 @@ val keyPath = System.getenv("SIGNING_KEYSTORE_PATH")
 android {
     namespace = "com.alsistemas.uaiteclados"
     compileSdk = 36
+    buildToolsVersion = "36.0.0"
     defaultConfig {
         applicationId = "com.alsistemas.uaiteclados"
         minSdk = 26

@@ -1,3 +1,9 @@
+## 0.1.0-alpha.2
+- Corrigida a falha do GitHub Actions ao tentar instalar o pacote obsoleto `tools`.
+- Runner Ubuntu 26.04 fixado; SDK 36 e Build Tools 36.0.0 reaproveitados, com instalação seletiva quando ausentes.
+- Ações de checkout, Java e Gradle atualizadas; JDK 17, Gradle 8.13 e AGP 8.13.2 preservados.
+- Assinatura permanente, publicação direta do APK e atualizador mantidos.
+
 ## 0.1.0-alpha.1
 - Teclado QWERTY inspirado no iPhone, com temas claro, escuro e automático.
 - Teclas arredondadas, ampliação ao toque, acentuação, símbolos e painel inicial de emojis.
