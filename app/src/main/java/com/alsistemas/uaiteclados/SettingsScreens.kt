@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
     }
 }
 
-@Composable internal fun TypingSettings(prefs: Prefs) {
+@Composable internal fun TypingSettings(prefs: Prefs, onDictionary: () -> Unit) {
     Panel {
         Toggle(prefs,"suggestions","Sugestões de palavras","Dicionário local em português, com acentos e correções")
         var auto by remember { mutableStateOf(prefs.bool("autocorrect")) }
@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
             }
             Text("Apague imediatamente após uma autocorreção para recuperar a palavra original, quando o editor permitir.",style=MaterialTheme.typography.bodySmall)
         }
+        OutlinedButton(onClick=onDictionary,modifier=Modifier.fillMaxWidth()) { Text("Dicionário pessoal") }
         Toggle(prefs,"capitalization","Maiúsculas automáticas","Quando solicitadas pelo campo de texto")
         Toggle(prefs,"preview","Ampliação das teclas","Exibir a letra ao tocar")
         Text("Toque em uma sugestão para completar a palavra. Segure uma letra para escolher acentos; toque duas vezes em Shift para ativar Caps Lock.",style=MaterialTheme.typography.bodySmall)
@@ -56,5 +57,5 @@ import androidx.compose.ui.unit.dp
 }
 
 @Composable internal fun PrivacySettings() {
-    Panel { Text("Digitação local",fontWeight=FontWeight.SemiBold); Text("O teclado não registra histórico de digitação nem envia texto digitado ou copiado. O histórico opcional da área de transferência fica desativado por padrão. Quando ativo, com Uai como teclado padrão e seu serviço em execução, guarda textos simples recentes mesmo com teclado fechado em memória por até uma hora. Se o Android encerrar o serviço, apenas o último texto ainda disponível poderá ser recuperado; os fixados ficam no armazenamento privado do app até serem removidos. Conteúdo marcado como sensível pelo Android é ignorado. Sugestões e painel são desativados em campos de senha identificados pelo Android e campos que pedem ausência de aprendizado. Outros apps podem deixar de marcar dados sensíveis: evite guardar senhas e códigos. A internet é usada apenas para atualizações do GitHub, com verificação do APK antes da instalação.") }
+    Panel { Text("Digitação local",fontWeight=FontWeight.SemiBold); Text("O teclado não envia texto digitado ou copiado. O dicionário pessoal guarda somente palavras e endereços isolados no armazenamento privado do app, se cadastrados manualmente ou se você ativar o aprendizado opcional. E-mails e sites têm uma opção própria de aprendizado. Você pode desativar, excluir itens ou limpar o dicionário nos ajustes. Não guarde senhas ou códigos. O histórico opcional da área de transferência fica desativado por padrão. Quando ativo, com Uai como teclado padrão e seu serviço em execução, guarda textos simples recentes mesmo com teclado fechado em memória por até uma hora. Se o Android encerrar o serviço, apenas o último texto ainda disponível poderá ser recuperado; os fixados ficam no armazenamento privado do app até serem removidos. Conteúdo marcado como sensível pelo Android é ignorado. Sugestões e painel são desativados em campos de senha identificados pelo Android e campos que pedem ausência de aprendizado. Outros apps podem deixar de marcar dados sensíveis: evite guardar senhas e códigos. A internet é usada apenas para atualizações do GitHub, com verificação do APK antes da instalação.") }
 }

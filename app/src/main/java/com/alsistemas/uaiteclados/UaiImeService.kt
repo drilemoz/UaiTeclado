@@ -35,13 +35,20 @@ class UaiImeService : InputMethodService() {
     private var windowVisible = false
     private var destroyed = false
     private var refreshPending = false
-    private data class SuggestionRequest(val context: KeyboardLogic.SuggestionContext, val cacheEpoch: Long)
+    private data class SuggestionRequest(val context: KeyboardLogic.SuggestionContext, val cacheEpoch: Long,
+        val personal: List<PersonalDictionaryLogic.Entry>)
     private val suggestionExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { task ->
         Thread(task, "uai-suggestions").apply { priority = Thread.NORM_PRIORITY - 1 }
     }
     private val suggestionWorker = LatestSuggestionWorker<SuggestionRequest, List<String>>(
         suggestionExecutor, { task -> handler.post { task() } },
-        { request -> KeyboardLogic.suggestions(request.context, request.cacheEpoch) }
+        { request ->
+            val context = request.context
+            val personal = PersonalDictionaryLogic.suggest(request.personal, context.prefix, context.personalOnly)
+            if (context.personalOnly) personal
+            else if (personal.isEmpty()) KeyboardLogic.suggestions(context, request.cacheEpoch)
+            else (listOf(context.prefix) + personal + KeyboardLogic.suggestions(context, request.cacheEpoch).drop(1)).distinct().take(3)
+        }
     )
     private val suggestionRefresh = Runnable {
         refreshPending = false
@@ -66,15 +73,35 @@ class UaiImeService : InputMethodService() {
             else -> false
         }
     }
+    private val personalDictionary by lazy { PersonalDictionaryStore.get(this) }
+    private fun addressField(info: EditorInfo? = currentInputEditorInfo): Boolean {
+        if (info == null || isPrivateEditor(info)) return false
+        val type = info.inputType
+        if (type and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT ||
+            type and (InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE) != 0) return false
+        return (type and InputType.TYPE_MASK_VARIATION) in listOf(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS, InputType.TYPE_TEXT_VARIATION_URI)
+    }
+    private fun personalEnabled() = prefs.bool("personal_dictionary")
+    private fun learningAllowed() = activeInput && windowVisible && !privateField && personalEnabled() &&
+        prefs.bool("personal_learning", false) && currentInputEditorInfo?.packageName != packageName &&
+        (allowsLanguageTools(currentInputEditorInfo) || (addressField() && prefs.bool("personal_addresses", false)))
     private fun canAutoCorrect() = activeInput && !privateField && prefs.bool("autocorrect") && allowsLanguageTools(currentInputEditorInfo)
-    private fun canSuggest() = activeInput && !privateField && prefs.bool("suggestions") && allowsLanguageTools(currentInputEditorInfo)
+    private fun canSuggest() = activeInput && !privateField && prefs.bool("suggestions") &&
+        (allowsLanguageTools(currentInputEditorInfo) || (personalEnabled() && addressField()))
     private fun correctionOptions() = AutoCorrection.Options(prefs.bool("autocorrect"),
         prefs.bool("autocorrect_accents"), prefs.bool("autocorrect_spelling"),
-        prefs.store.getString("autocorrect_level", "balanced") ?: "balanced")
+        prefs.store.getString("autocorrect_level", "balanced") ?: "balanced",
+        protectedWord = { personalDictionary.protects(it) })
     private fun activeCorrectionOptions() = if (canAutoCorrect()) correctionOptions() else null
     private fun readySuggestions(before: String): List<String> {
         val context = if (shownWords.isNotEmpty()) KeyboardLogic.suggestionContext(before) else null
-        return if (context != null && context == shownContext) shownWords else emptyList()
+        return if (context != null && context == shownContext) {
+            if (personalEnabled()) {
+                val personal = PersonalDictionaryLogic.suggest(personalDictionary.entries(), context.prefix, false)
+                shownWords.filterNot { it in personal }
+            } else shownWords
+        } else emptyList()
     }
     private var clipboardOpen = false
     private var clipboardEditorReady = false
@@ -94,6 +121,14 @@ class UaiImeService : InputMethodService() {
         if (clipboardHistory.captureCurrent(clipboard) && clipboardOpen) clipboardPanel?.refresh()
     }
     private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key?.startsWith("personal_") == true) {
+            typing.resetLearning()
+            if (key != PersonalDictionaryStore.KEY) personalDictionary.clearPending()
+            cancelSuggestionRefresh(); showSuggestions(null, emptyList())
+            if (activeInput && isInputViewShown) {
+                if (key == "personal_dictionary") render() else refreshSuggestions()
+            }
+        }
         if (key?.startsWith("autocorrect") == true) typing.clearCorrectionState()
         if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardHistory.clear()
         if (key == "suggestions" && !prefs.bool("suggestions")) { cancelSuggestionRefresh(); KeyboardLogic.clearSuggestionCache() }
@@ -124,7 +159,7 @@ class UaiImeService : InputMethodService() {
     override fun onWindowHidden() {
         windowVisible = false
         pages.cancelInteractions()
-        typing.clearCorrectionState()
+        typing.clearCorrectionState(); typing.resetLearning()
         if (clipboardOpen) { clipboardOpen = false; render() }
         cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
         super.onWindowHidden()
@@ -297,7 +332,7 @@ class UaiImeService : InputMethodService() {
             prefs.bool("toolbar_settings"), clipboardOpen,
             onLanguage = { (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() },
             onClipboard = { if (canUseClipboard()) {
-                typing.clearCorrectionState(); if (!clipboardOpen) captureClipboard(); clipboardOpen = !clipboardOpen; render()
+                typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) captureClipboard(); clipboardOpen = !clipboardOpen; render()
             } },
             onSettings = { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
     }
@@ -306,7 +341,8 @@ class UaiImeService : InputMethodService() {
         updateCapitalization(); refreshSuggestions()
     }
     private fun commit(text: String) {
-        typing.commit(editorPort(), text, if (AutoCorrection.isBoundary(text)) activeCorrectionOptions() else null, ::readySuggestions)
+        typing.commit(editorPort(), text, if (AutoCorrection.isBoundary(text)) activeCorrectionOptions() else null, ::readySuggestions,
+            learn = if (learningAllowed()) personalDictionary::observe else null)
         updateCapitalization(); refreshSuggestions()
     }
     private fun updateCapitalization() {
@@ -316,7 +352,7 @@ class UaiImeService : InputMethodService() {
     }
     private fun readEditorSnapshot(): TypingController.EditorSnapshot? {
         if (!canSuggest()) return null
-        return typing.snapshot(editorPort())
+        return typing.snapshot(editorPort(), personalEnabled(), addressField())
     }
     private fun cancelSuggestionRefresh() {
         handler.removeCallbacks(suggestionRefresh)
@@ -346,7 +382,8 @@ class UaiImeService : InputMethodService() {
         else if (context != shownContext) {
             // Do not leave a previous word tappable while the worker is busy.
             showSuggestions(null, emptyList())
-            val request = SuggestionRequest(context, KeyboardLogic.suggestionCacheEpoch())
+            val request = SuggestionRequest(context, KeyboardLogic.suggestionCacheEpoch(),
+                if (personalEnabled()) personalDictionary.entries() else emptyList())
             suggestionWorker.submit(request) { words ->
                 if (activeInput && windowVisible && isInputViewShown && canSuggest() &&
                     suggestionStrip != null && request.cacheEpoch == KeyboardLogic.suggestionCacheEpoch()) {
@@ -359,7 +396,7 @@ class UaiImeService : InputMethodService() {
         val context = shownContext ?: return
         val word = shownWords.getOrNull(index) ?: return
         if (canSuggest()) {
-            typing.acceptSuggestion(editorPort(), context, word)
+            typing.acceptSuggestion(editorPort(), context, word, personalEnabled(), addressField())
         }
         showSuggestions(null, emptyList())
         updateCapitalization(); refreshSuggestions()
@@ -370,8 +407,14 @@ class UaiImeService : InputMethodService() {
         val options = currentInputEditorInfo?.imeOptions ?: 0
         val action = options and EditorInfo.IME_MASK_ACTION
         if (options and EditorInfo.IME_FLAG_NO_ENTER_ACTION == 0 && action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) {
-            typing.correctBoundary(editorPort(), "", activeCorrectionOptions(), ::readySuggestions)
-            if (sendDefaultEditorAction(true)) { typing.clearCorrectionState(); return }
+            val candidate = if (learningAllowed()) typing.learningCandidate(editorPort()) else null
+            val corrected = typing.correctBoundary(editorPort(), "", activeCorrectionOptions(), ::readySuggestions)
+            if (corrected) typing.resetLearning()
+            if (sendDefaultEditorAction(true)) {
+                typing.clearCorrectionState(); typing.resetLearning()
+                if (!corrected && candidate != null) personalDictionary.observe(candidate)
+                return
+            }
         }
         commit("\n")
     }

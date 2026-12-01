@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.31**, versionCode 31. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.32**, versionCode 32. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -28,6 +28,15 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.32
+
+- Dicionário pessoal local, com cadastro manual, busca paginada, exclusão e limpeza confirmada em Ajustes > Dicionário pessoal. Até 500 termos, dos quais até 300 aprendidos automaticamente; até 100 observações temporárias em RAM. Aprendizado automático e aprendizado de endereços desativados por padrão, com consentimentos separados.
+- Aprendizado de tokens completos digitados pelo próprio teclado, após duas observações, no espaço/enter; ignora colagem, seleção, senhas e campos sem sugestões ou com proibição de aprendizado. Não armazena frases, códigos exclusivamente numéricos, caminhos ou parâmetros de URLs. Termos pessoais são sugestões explícitas e palavras cadastradas são protegidas da autocorreção. Dados em SharedPreferences privados, sem sincronização ou backup; não são criptografados separadamente.
+- VERO adiado: download da fonte oficial falhou por DNS; não foi possível validar dicionário, afixos e licenças. SymSpellKt e pipeline de release preservados.
+- 42 arquivos Kotlin de produção, 3572 linhas físicas, serviço IME com 421 linhas.
+
+Validação alpha.32: 141 testes Kotlin/JVM aprovados, 7 novos, com adaptador JUnit local; três testes SymSpellKt reais, compilação Android, lint, persistência e integração IME/Compose em aparelho pendentes. Sem benchmark.
 
 ## Validação da alpha.31
 
@@ -69,11 +78,10 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 ## Próxima rodada
 
-1. Confirmar resolução e compilação do SymSpellKt 3.4.0 e execução dos três testes reais no CI. Corrigir logs antes de ampliar a integração.
-2. Alpha.32: estudar o vocabulário VERO no build, verificar licença, expansão de afixos, frequência e impacto; incorporar somente com validação das fontes e do pipeline. Hunspell nativo somente se houver benefício demonstrado.
-3. Medir RAM, carga e latência de sugestões em aparelhos modestos; comparar qualidade/ranking com alpha.29 e alpha.30, ajustar limites heurísticos.
-4. Validar layout compacto, temas, TalkBack e gestos reais da área de transferência. Não promover alpha a estável sem validação.
+1. Validar o build Android e os testes reais SymSpellKt no CI; corrigir logs.
+2. Incorporar VERO somente após verificar fontes, licença, afixos e tamanho.
+3. Testar aprendizado, persistência, privacidade e sugestões pessoais no aparelho; medir memória e latência.
 
 ## Texto para abrir o próximo chat
 
-> Continue o desenvolvimento do Uai Teclados a partir do ZIP alpha.31 anexado. Leia CONTINUIDADE.md, README.md e CHANGELOG.md e inspecione o código real antes de alterar. Vamos para a alpha.32, priorizando estabilidade, precisão, memória e desempenho e avaliando o vocabulário VERO. Preserve clipboard, autocorreção, atualizador, SDK 36, assinatura e cinco APKs. SymSpellKt 3.4.0 está integrado de forma híbrida com capacidade adaptativa, mas o artefato e o Android ainda precisam ser validados no CI. Se houver logs, corrija primeiro os erros reais. Entregue o ZIP completo com versão incrementada e informe testes executados e pendências.
+> Continue a partir do ZIP alpha.32, leia CONTINUIDADE.md e preserve todas as funções. Alpha.33: validar dicionário pessoal e incorporar VERO se a fonte puder ser verificada. Entregue ZIP completo com versão incrementada e informe testes e pendências.

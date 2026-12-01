@@ -6,7 +6,8 @@ import java.util.Locale
 /** Conservative word-boundary policy; never applies a prefix completion as a correction. */
 object AutoCorrection {
     data class Options(val enabled: Boolean = true, val accents: Boolean = true,
-        val spelling: Boolean = true, val level: String = "balanced")
+        val spelling: Boolean = true, val level: String = "balanced",
+        val protectedWord: (String) -> Boolean = { false })
     data class Change(val original: String, val replacement: String, val left: String, val right: String) {
         fun undo(separator: String) = Undo(original, left + replacement + separator, right, replacement.length + separator.length)
     }
@@ -91,7 +92,7 @@ object AutoCorrection {
     fun decide(before: String, after: String, options: Options, ready: List<String> = emptyList(), requestedLength: Int = 96, separator: String = ""): Change? {
         if (!options.enabled || !EditorTextRules.safeSuggestionRight(after)) return null
         val token = KeyboardLogic.editablePrefix(before, requestedLength) ?: return null
-        if (!plainWord.matches(token)) return null
+        if (!plainWord.matches(token) || options.protectedWord(token)) return null
         val left = before.dropLast(token.length)
         // Never change a fragment of a URL, path, hashtag, identifier or number.
         if (!EditorTextRules.safePrefixLeft(left)) return null

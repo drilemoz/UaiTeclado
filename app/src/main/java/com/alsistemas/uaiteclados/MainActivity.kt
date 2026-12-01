@@ -89,9 +89,10 @@ private val blue = Color(0xFF3578E5)
                         Panel { Text("Experimente seu teclado",fontWeight=FontWeight.Medium); OutlinedTextField(sample,{sample=it},Modifier.fillMaxWidth(),placeholder={Text("Digite alguma coisa...")},shape=RoundedCornerShape(13.dp),maxLines=3); Preview(dark,prefs) }
                         Text("Uai Teclados • ${BuildConfig.VERSION_NAME}",Modifier.align(Alignment.CenterHorizontally),style=MaterialTheme.typography.labelSmall,color=colors.onSurfaceVariant)
                     }
-                    "Ajustes" -> { Panel { listOf("Aparência","Digitação","Sons e vibração","Privacidade","Atualizações").forEach { name -> Row(Modifier.fillMaxWidth().clickable { screen=name }.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) { Text(name,Modifier.weight(1f)); Text("›",fontSize=22.sp,color=colors.primary) }; HorizontalDivider(color=colors.surfaceVariant) } } }
+                    "Ajustes" -> { Panel { listOf("Aparência","Digitação","Sons e vibração","Privacidade","Dicionário pessoal","Atualizações").forEach { name -> Row(Modifier.fillMaxWidth().clickable { screen=name }.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) { Text(name,Modifier.weight(1f)); Text("›",fontSize=22.sp,color=colors.primary) }; HorizontalDivider(color=colors.surfaceVariant) } } }
                     "Aparência" -> AppearanceSettings(prefs, dark, theme) { theme=it; prefs.put("theme",it) }
-                    "Digitação" -> TypingSettings(prefs)
+                    "Digitação" -> TypingSettings(prefs) { screen = "Dicionário pessoal" }
+                    "Dicionário pessoal" -> PersonalDictionarySettings(prefs)
                     "Sons e vibração" -> SoundSettings(prefs)
                     "Privacidade" -> PrivacySettings()
                     "Atualizações" -> {

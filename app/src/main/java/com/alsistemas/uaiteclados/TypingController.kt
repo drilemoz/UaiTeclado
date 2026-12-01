@@ -17,6 +17,8 @@ internal interface EditorPort {
 internal class TypingController {
     var cursorStart = -1; private set
     var cursorEnd = -1; private set
+    private val learning = PersonalLearningSession()
+    fun resetLearning() = learning.reset()
     private var correctionUndo: AutoCorrection.Undo? = null
     private var undoSelection = -1
     private var restoredWord: AutoCorrection.Undo? = null
@@ -25,7 +27,7 @@ internal class TypingController {
     private fun clearRestoredWord() { restoredWord = null; restoredSelection = -1 }
     fun clearCorrectionState() { clearCorrectionUndo(); clearRestoredWord() }
     fun reset(start: Int = -1, end: Int = -1) {
-        clearCorrectionState(); cursorStart = start; cursorEnd = end
+        clearCorrectionState(); resetLearning(); cursorStart = start; cursorEnd = end
     }
     fun ensureSelection(start: Int, end: Int) {
         if (cursorStart < 0 || cursorEnd < 0) reset(start, end)
@@ -33,6 +35,7 @@ internal class TypingController {
     fun updateSelection(start: Int, end: Int) {
         if (correctionUndo != null && (start != undoSelection || end != undoSelection)) clearCorrectionUndo()
         if (restoredWord != null && (start != restoredSelection || end != restoredSelection)) clearRestoredWord()
+        if (start != cursorStart || end != cursorEnd) resetLearning()
         cursorStart = start; cursorEnd = end
     }
     private fun trackCommit(removed: Int, inserted: Int) {
@@ -41,13 +44,25 @@ internal class TypingController {
             cursorStart = end; cursorEnd = end
         }
     }
-    fun commit(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>) {
+    fun commit(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
+        learn: ((String) -> Unit)? = null) {
         clearCorrectionUndo()
         if (editor == null) { reset(); return }
+        if (learn == null) resetLearning()
+        val boundary = text.length == 1 && text[0].isWhitespace()
+        val candidate = if (learn != null && boundary) learningCandidate(editor) else null
         if (!correctBoundary(editor, text, options, ready)) {
             clearRestoredWord()
-            if (editor.commit(text)) trackCommit(0, text.length) else reset()
-        }
+            if (editor.commit(text)) {
+                trackCommit(0, text.length)
+                if (boundary) { resetLearning(); if (candidate != null) learn?.invoke(candidate) }
+                else if (learn != null) learning.append(text)
+            } else reset()
+        } else resetLearning()
+    }
+    fun learningCandidate(editor: EditorPort?): String? {
+        if (editor == null || cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return null
+        return learning.candidate(editor.before(96), editor.after(24))
     }
     /** True means the delimiter was consumed; do not issue a second edit on failure. */
     fun correctBoundary(editor: EditorPort?, separator: String, options: AutoCorrection.Options?, ready: (String) -> List<String>): Boolean {
@@ -94,6 +109,7 @@ internal class TypingController {
         } finally { editor.endBatch() }
     }
     fun erase(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean) {
+        resetLearning()
         if (editor == null) { reset(); return }
         if (undoCorrection(editor, correctionAllowed && !privateField)) return
         clearRestoredWord()
@@ -115,21 +131,23 @@ internal class TypingController {
         }
     }
     data class EditorSnapshot(val context: KeyboardLogic.SuggestionContext, val after: String)
-    fun snapshot(editor: EditorPort?): EditorSnapshot? {
+    fun snapshot(editor: EditorPort?, personal: Boolean = false, addressField: Boolean = false): EditorSnapshot? {
         if (editor == null || (cursorStart >= 0 && cursorEnd >= 0 && cursorStart != cursorEnd) ||
             !editor.selectedText().isNullOrEmpty()) return null
         val after = editor.after(24) ?: return null
-        if (!EditorTextRules.safeSuggestionRight(after)) return null
         val before = editor.before(96) ?: return null
+        if (personal) PersonalDictionaryLogic.context(before, after, addressField)?.let { return EditorSnapshot(it, after) }
+        if (addressField || !EditorTextRules.safeSuggestionRight(after)) return null
         return EditorSnapshot(KeyboardLogic.suggestionContext(before) ?: return null, after)
     }
-    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String): Boolean {
+    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false): Boolean {
         if (editor == null) return false
-        val snapshot = snapshot(editor) ?: return false
+        val snapshot = snapshot(editor, personal, addressField) ?: return false
         if (snapshot.context != context) return false
         clearCorrectionState()
         val prefix = context.prefix
-        val text = EditorTextRules.suggestionText(word, snapshot.after)
+        resetLearning()
+        val text = if (addressField) word else EditorTextRules.suggestionText(word, snapshot.after)
         editor.beginBatch()
         try {
             if (prefix.isNotEmpty() && !editor.deleteBefore(prefix.length)) return false
@@ -142,6 +160,7 @@ internal class TypingController {
     /** Explicit paste never runs autocorrection or reads the editor. */
     fun paste(editor: EditorPort?, text: String): Boolean {
         clearCorrectionState()
+        resetLearning()
         val accepted = editor?.commit(text) == true
         if (accepted) trackCommit(0, text.length) else reset()
         return accepted

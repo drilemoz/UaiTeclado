@@ -1,3 +1,12 @@
+## 0.1.0-alpha.32 — dicionário pessoal
+
+- Dicionário pessoal local, com cadastro manual, busca paginada, exclusão e limpeza confirmada em Ajustes > Dicionário pessoal. Até 500 termos, dos quais até 300 aprendidos automaticamente; até 100 observações temporárias em RAM. Aprendizado automático e aprendizado de endereços desativados por padrão, com consentimentos separados.
+- Aprendizado de tokens completos digitados pelo próprio teclado, após duas observações, no espaço/enter; ignora colagem, seleção, senhas e campos sem sugestões ou com proibição de aprendizado. Não armazena frases, códigos exclusivamente numéricos, caminhos ou parâmetros de URLs. Termos pessoais são sugestões explícitas e palavras cadastradas são protegidas da autocorreção. Dados em SharedPreferences privados, sem sincronização ou backup; não são criptografados separadamente.
+- VERO adiado: download da fonte oficial falhou por DNS; não foi possível validar dicionário, afixos e licenças. SymSpellKt e pipeline de release preservados.
+- 42 arquivos Kotlin de produção, 3572 linhas físicas, serviço IME com 421 linhas.
+
+Validação alpha.32: 141 testes Kotlin/JVM aprovados, 7 novos, com adaptador JUnit local; três testes SymSpellKt reais, compilação Android, lint, persistência e integração IME/Compose em aparelho pendentes. Sem benchmark.
+
 ## 0.1.0-alpha.31 — estabilidade e memória do motor híbrido
 
 - `AuxiliaryIndexPolicy.kt` dimensiona o índice SymSpellKt segundo a classe de heap Android: desativa o índice auxiliar em dispositivo low-RAM ou classe de até 64 MB, limita a 6.000 formas até 128 MB e mantém 12.000 acima disso. São limites heurísticos de capacidade, não medições de RAM livre ou garantias de consumo. O dicionário principal e as regras do motor Uai continuam íntegros em todos os casos. A seleção prioriza formas medidas de alta frequência, sem duplicar acentos.

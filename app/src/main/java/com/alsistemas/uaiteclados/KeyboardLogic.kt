@@ -83,6 +83,14 @@ object KeyboardLogic {
         }
         return candidate
     }
+    internal fun isKnownWord(word: String): Boolean {
+        val raw = canonical(word.lowercase(locale))
+        val key = fold(raw)
+        val index = synchronized(cacheLock) { dictionary }
+        var i = lowerBound(index, key)
+        while (i < index.size && index[i].folded == key) if (index[i++].word == raw) return true
+        return false
+    }
     internal fun hasAccentChange(raw: String, replacement: String): Boolean =
         replacement != fold(replacement) && replacement != raw
 
@@ -159,9 +167,9 @@ object KeyboardLogic {
         return result
     }
 
-    // Only the current editor suffix is used; no phrase history or user learning.
+    // Personal vocabulary is merged outside this shared linguistic cache.
     data class SuggestionContext(val prefix: String, val previous: List<String>,
-        val clause: EditorTextRules.Clause? = null)
+        val clause: EditorTextRules.Clause? = null, val personalOnly: Boolean = false)
 
     fun suggestionContext(before: String, requestedLength: Int = 96): SuggestionContext? {
         val prefix = editablePrefix(before, requestedLength) ?: return null
