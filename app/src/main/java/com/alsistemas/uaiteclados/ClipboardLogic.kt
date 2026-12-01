@@ -3,6 +3,7 @@ package com.alsistemas.uaiteclados
 /** Bounded, local history. The caller supplies a monotonic clock. */
 internal class ClipboardLogic(private val now: () -> Long) {
     data class Entry(val text: String, val pinned: Boolean)
+    data class Removed(val entry: Entry, val index: Int, val time: Long?)
     private data class Recent(val text: String, val time: Long)
     private val recent = mutableListOf<Recent>()
     private val pinned = mutableListOf<String>()
@@ -32,6 +33,28 @@ internal class ClipboardLogic(private val now: () -> Long) {
         if (pinned.size >= MAX_PINNED || recent.none { it.text == text }) return false
         recent.removeAll { it.text == text }; pinned.add(0, text); return true
     }
-    fun remove(text: String) { pinned.remove(text); recent.removeAll { it.text == text } }
+    fun remove(text: String): Removed? {
+        prune()
+        val pinIndex = pinned.indexOf(text)
+        if (pinIndex >= 0) { pinned.removeAt(pinIndex); return Removed(Entry(text, true), pinIndex, null) }
+        val recentIndex = recent.indexOfFirst { it.text == text }
+        if (recentIndex < 0) return null
+        val removed = recent.removeAt(recentIndex)
+        return Removed(Entry(text, false), recentIndex, removed.time)
+    }
+    fun undoRemove(removed: Removed): Boolean {
+        prune()
+        val (entry, index, time) = removed
+        if (entry.text in pinned || recent.any { it.text == entry.text }) return false
+        if (entry.pinned) {
+            if (pinned.size >= MAX_PINNED) return false
+            pinned.add(index.coerceIn(0, pinned.size), entry.text)
+        } else {
+            if (time == null || now() - time !in 0 until TTL_MS || recent.size >= MAX_RECENT) return false
+            // Keep original timestamp and approximate list position; never renew the privacy limit.
+            recent.add(index.coerceIn(0, recent.size), Recent(entry.text, time))
+        }
+        return true
+    }
     fun clear() { pinned.clear(); recent.clear() }
 }

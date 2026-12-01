@@ -1,6 +1,24 @@
-# Uai Teclados — 0.1.0-alpha.27
+# Uai Teclados — 0.1.0-alpha.29
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.29 — área de transferência
+
+- Cabeçalho do clipboard em uma linha: voltar, título de até duas linhas, colar atual, guardar atual e limpar. Ícones vetoriais com áreas de toque de 48 dp, cores dos temas e descrições acessíveis; quando o histórico está desativado, só a colagem e o retorno ficam disponíveis.
+- Fixar/desafixar por ícone na esquerda de cada cartão; tocar no texto cola. Removido o botão ×. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` separam a interação Android da política de gestos testável: arraste horizontal em qualquer direção, eixo escolhido após o touch slop, limiar de 35% da largura (mínimo 72 dp), exclusão ao soltar, fundo vermelho durante o arraste, rolagem vertical/gesto cancelado sem exclusão. A ação acessível de dispensar permite excluir sem gesto físico.
+- Desfazer a última exclusão por até cinco segundos, limitado ao prazo restante do item recente. Preserva a condição de fixado e a data de captura original, não ultrapassa os limites de entradas nem restaura duplicados/expirados. A limpeza completa requer segundo toque em quatro segundos, cancela o desfazer e preserva a semântica anterior de apagar recentes e fixados. Liberação do painel cancela callbacks e descarta a referência temporária. Captura, privacidade e preferências permanecem inalteradas.
+- 36 arquivos Kotlin de produção, 3146 linhas físicas; serviço IME permanece com 372 linhas. SDK 36, assinatura, cinco APKs, workflow e motor ortográfico mantidos. SymSpellKt/VERO ainda não integrados, conforme prioridade visual aprovada.
+
+Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotlin 1.9.0/JVM 17 com adaptador JUnit local. Novos testes cobrem eixo, limiar, arrastes curtos, retorno, ambas as direções e restauração sem alterar TTL/limites. Não há SDK Android/Gradle local nem logs novos de CI: compilação, lint, renderização, gesto no aparelho, TalkBack, temas e medições continuam pendentes. A revisão visual é estática; nenhum teste instrumentado foi executado.
+
+## Alpha.28 — configurações, atualizador e autocorreção
+
+- Configurações divididas em `SettingsScreens.kt`, `SettingsComponents.kt` e `UpdateComponents.kt`. `MainActivity.kt` passou de 221 para 127 linhas físicas (-42,5%); mantidos textos, opções, chaves de preferências e layout. Altura das teclas continua com atualização ao arrastar, mas grava apenas quando muda o valor inteiro. Coleta do progresso da transferência respeita o ciclo de vida da Activity; o download continua independente da UI.
+- Atualizador: a fase PAUSING substitui o sinal de pausa separado. Transição por compare-and-set decide entre pausa e verificação do APK completo, impedindo que uma pausa tardia sobrescreva a verificação. A retomada compara versão, URL/ABI, tamanho e digest. APK de tamanho incorreto é removido antes de retomar; se falhar a reverificação na instalação, tenta remover o APK inválido. Verificações de hash, pacote, versionCode e certificado continuam obrigatórias. A descoberta de releases não substitui mais a identidade da transferência corrente nem reutiliza o release descartado como resultado da busca. A pausa ainda pode aguardar o timeout da leitura de rede.
+- Autocorreção: nove formas de acentuação e cinco erros explícitos adicionais (transferencia, dicionario, establidade, entre outros). A regra contextual de `corrigi` → `corrigir` usa o analisador compartilhado de contexto completo, evitando pistas de tokens estruturados ou truncados. Opções, níveis, caixa, undo e proteção de tokens preservados.
+- 34 arquivos Kotlin de produção, 2.939 linhas físicas. Serviço IME permanece com 372 linhas. Nenhuma dependência, permissão, identidade de pacote, assinatura, configuração SDK ou workflow alterado.
+
+Validação: 117 métodos Kotlin/JVM aprovados (113 anteriores + 4 novos), Kotlin 1.9.0/JVM 17 com adaptador JUnit local. Novos testes cobrem 14 regras explícitas, opções/caixa, contexto truncado/estruturado, identidade do artefato e decisão de conclusão com pausa. Os testes da transferência são de regras puras, não simulação de rede/corrida real. Sem SDK Android, Gradle ou logs de CI locais; Compose e integração do atualizador revisados estaticamente, não compilados. Build, lint, assinatura, download/pausa/retomada reais, corpus ampliado e medições de RAM/latência no aparelho pendentes.
 
 ## Alpha.27 — páginas de teclas, clipboard e edição segura
 

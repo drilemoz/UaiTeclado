@@ -78,4 +78,23 @@ trabalho	50000
         assertNull(fix("configuracão", options = defaults.copy(accents = false)))
         assertNull(fix("id_aplicatvio")); assertNull(fix("aplicatvio", ".apk"))
     }
+    @Test fun technicalAccentsAndTypos() {
+        for ((raw, expected) in mapOf("transferencia" to "transferência", "frequencia" to "frequência", "preferencia" to "preferência", "dicionario" to "dicionário", "dicionarios" to "dicionários", "ortografico" to "ortográfico", "ortografica" to "ortográfica", "latencia" to "latência", "disponiveis" to "disponíveis")) {
+            assertEquals(expected, fix(raw)); assertNull(fix(raw, options=defaults.copy(accents=false)))
+            assertEquals(expected.uppercase(), fix(raw.uppercase()))
+        }
+        for ((raw, expected) in mapOf("aplicatvo" to "aplicativo", "autocorrecaoo" to "autocorreção", "tranferencia" to "transferência", "establidade" to "estabilidade", "desempenhp" to "desempenho")) {
+            assertEquals(expected, fix(raw)); assertNull(fix(raw, options=defaults.copy(spelling=false)))
+            assertNull(fix("#$raw")); assertNull(fix(raw, ".apk"))
+        }
+    }
+    @Test fun infinitiveRequiresCompleteUnstructuredContext() {
+        assertEquals("corrigir", fix("ele poderia atuar e corrigi"))
+        assertEquals("corrigir", fix("vamos revisar e corrigi"))
+        assertNull(fix("url/poderia atuar e corrigi"))
+        assertNull(fix("#poderia atuar e corrigi"))
+        assertNull(AutoCorrection.decide("poderia atuar e corrigi", "", defaults, requestedLength = "poderia atuar e corrigi".length))
+        assertNull(fix("ele poderia atuar. e corrigi"))
+        assertNull(fix("ontem eu corrigi"))
+    }
 }

@@ -45,7 +45,10 @@ object AutoCorrection {
         "experiencia" to "experiência", "noticia" to "notícia", "noticias" to "notícias", "aniversario" to "aniversário",
         "sabado" to "sábado", "terca" to "terça", "mes" to "mês", "ferias" to "férias", "pao" to "pão",
         "feijao" to "feijão", "acucar" to "açúcar", "almoco" to "almoço", "ceu" to "céu", "arvore" to "árvore",
-        "passaro" to "pássaro", "caminhao" to "caminhão", "combustivel" to "combustível", "preco" to "preço"
+        "passaro" to "pássaro", "caminhao" to "caminhão", "combustivel" to "combustível", "preco" to "preço",
+        "transferencia" to "transferência", "frequencia" to "frequência", "preferencia" to "preferência",
+        "dicionario" to "dicionário", "dicionarios" to "dicionários", "ortografico" to "ortográfico",
+        "ortografica" to "ortográfica", "latencia" to "latência", "disponiveis" to "disponíveis"
     ).filter { it.key != it.value }
     private val typos = mapOf(
         "propra" to "própria", "propriaa" to "própria", "travalhe" to "trabalhe", "travalho" to "trabalho",
@@ -62,13 +65,19 @@ object AutoCorrection {
         "desenvolvimneto" to "desenvolvimento", "configuracão" to "configuração",
         "correçao" to "correção", "sugestaoes" to "sugestões", "tecllado" to "teclado",
         "desenvolvimetno" to "desenvolvimento", "aplicaitvo" to "aplicativo",
-        "autocoreção" to "autocorreção", "comfiguração" to "configuração"
+        "autocoreção" to "autocorreção", "comfiguração" to "configuração", "aplicatvo" to "aplicativo", "autocorrecaoo" to "autocorreção",
+        "tranferencia" to "transferência", "establidade" to "estabilidade", "desempenhp" to "desempenho"
     )
     private val abbreviations = mapOf("vc" to "você", "vcs" to "vocês", "tbm" to "também", "tmb" to "também", "pfv" to "por favor")
     // Common valid alternatives: no dictionary-only accent conversion for these forms.
     internal val ambiguous = setOf("e", "esta", "estas", "este", "tem", "vem", "por", "pode", "for", "forma", "sabia", "sabias", "secretaria", "secretarias", "pais", "avo", "avos", "publico", "publica", "numero", "numeros", "medico", "medica", "pratica", "pratico", "critica", "critico", "fabrica", "fabricas", "duvida", "duvidas", "musica", "musicas", "noticia", "noticias", "copia", "copias", "historico", "memoria", "inicio", "apoio", "apoia", "fluido", "gratuito", "ruim", "sai", "saia", "nunca", "pelo", "pela", "nos", "as", "a", "o", "se", "que", "como", "la", "da", "de", "do", "dos", "das")
     // Resolve only a few unambiguous local phrase patterns; do not rewrite entire sentences.
-    private val contextualInfinitive = Regex("(?:^|[^\\p{L}])(?:poderia|pode|podemos|deve|deveria|precisa|preciso|vamos)\\s+(?:atuar|revisar|verificar|analisar|trabalhar)\\s+e\\s+$", RegexOption.IGNORE_CASE)
+    private val modalCues = setOf("poderia", "pode", "podemos", "deve", "deveria", "precisa", "preciso", "vamos")
+    private val infinitiveCues = setOf("atuar", "revisar", "verificar", "analisar", "trabalhar")
+    private fun hasInfinitiveContext(left: String, truncated: Boolean): Boolean {
+        val words = CorrectionContext.words(left, truncated).takeLast(3)
+        return words.size == 3 && words[0] in modalCues && words[1] in infinitiveCues && words[2] == "e"
+    }
     fun isBoundary(text: String) = text.length == 1 && text[0] in " \n\t,.;:!?"
     private fun cased(word: String, raw: String): String? {
         val letters = raw.filter(Char::isLetter)
@@ -94,7 +103,7 @@ object AutoCorrection {
             PhraseCorrection.correct(raw, left, after, separator, before.length >= requestedLength, options.accents) else null
         val replacement = when {
             phrase != null -> phrase
-            options.spelling && raw == "corrigi" && contextualInfinitive.containsMatchIn(left) -> "corrigir"
+            options.spelling && raw == "corrigi" && hasInfinitiveContext(left, before.length >= requestedLength) -> "corrigir"
             agreement != null -> agreement
             contextual != null -> contextual
             raw.length == 1 -> null

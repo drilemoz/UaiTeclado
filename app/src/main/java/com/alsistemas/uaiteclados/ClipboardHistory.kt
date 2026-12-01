@@ -38,7 +38,17 @@ internal class ClipboardHistory private constructor(context: Context) {
         if (!enabled() || !logic.togglePin(text)) return false
         savePins(); scheduleExpiry(); return true
     }
-    fun remove(text: String) { logic.remove(text); savePins(); scheduleExpiry() }
+    fun remove(text: String): ClipboardLogic.Removed? {
+        if (!enabled()) return null
+        val removed = logic.remove(text) ?: return null
+        if (removed.entry.pinned) savePins()
+        scheduleExpiry(); return removed
+    }
+    fun undoRemove(removed: ClipboardLogic.Removed): Boolean {
+        if (!enabled() || !logic.undoRemove(removed)) return false
+        if (removed.entry.pinned) savePins()
+        scheduleExpiry(); return true
+    }
     fun clear() { logic.clear(); disk.edit().clear().apply(); handler.removeCallbacks(expire) }
     private fun savePins() { disk.edit().putString("pins", JSONArray(logic.pins()).toString()).apply() }
     private fun scheduleExpiry() { handler.removeCallbacks(expire); logic.nextExpiry()?.let { handler.postDelayed(expire, it) } }

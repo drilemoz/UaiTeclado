@@ -1,6 +1,17 @@
 package com.alsistemas.uaiteclados
 
 internal object TransferRules {
+    fun sameAsset(version: String, url: String, size: Long, digest: String,
+                  otherVersion: String, otherUrl: String, otherSize: Long, otherDigest: String): Boolean =
+        version == otherVersion && url == otherUrl && size == otherSize && digest.equals(otherDigest, ignoreCase = true)
+
+    enum class Completion { PAUSE, VERIFY, INCOMPLETE }
+    fun completion(pausing: Boolean, bytes: Long, size: Long): Completion = when {
+        pausing -> Completion.PAUSE
+        size > 0 && bytes == size -> Completion.VERIFY
+        else -> Completion.INCOMPLETE
+    }
+
     enum class Mode { RESTART, APPEND }
     fun responseMode(code: Int, offset: Long, size: Long, contentRange: String?): Mode {
         require(offset in 0 until size)

@@ -2,14 +2,20 @@ package com.alsistemas.uaiteclados
 
 import android.content.Context
 import android.graphics.Typeface
+import android.os.Bundle
 import android.os.Handler
+import android.os.SystemClock
+import android.text.TextUtils
 import android.view.Gravity
+import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
-/** Owns only the visible clipboard panel, not the system clipboard listener or editor. */
+/** Owns the visible panel, not the system clipboard listener or editor. */
 internal class ClipboardPanel(
     private val context: Context, private val views: KeyboardViews, private val handler: Handler,
     private val history: ClipboardHistory, private val allowed: () -> Boolean,
@@ -18,69 +24,122 @@ internal class ClipboardPanel(
 ) {
     private var clipboardList: LinearLayout? = null
     private var displayed: Pair<Boolean, List<ClipboardLogic.Entry>>? = null
+    private var clearButton: ImageView? = null
+    private var clearArmed = false
+    private var undoBar: LinearLayout? = null
+    private var removed: ClipboardLogic.Removed? = null
     private val clipboardExpiry = Runnable { refresh() }
+    private val clearExpiry = Runnable { disarmClear() }
+    private val undoExpiry = Runnable { dismissUndo() }
     private val ink get() = views.ink
-    private val keyColor get() = views.keyColor
-    private val specialColor get() = views.specialColor
     private fun dp(n: Int) = views.dp(n)
     private fun row(parent: LinearLayout, padding: Int = 0) = views.row(parent, padding)
-    private fun label(text: String, size: Float, color: Int) = views.label(text, size, color)
-    private fun rounded(color: Int) = views.rounded(color)
     fun release() {
         handler.removeCallbacks(clipboardExpiry)
+        disarmClear(); dismissUndo()
+        clearButton = null; undoBar = null
         clipboardList?.removeAllViews()
-        clipboardList = null
-        displayed = null
+        clipboardList = null; displayed = null
     }
     private fun usable() = clipboardList != null && allowed()
-    private fun clipboardButton(parent: LinearLayout, text: String, description: String = text, action: () -> Unit) {
-        val button = label(text, 13f, specialColor).apply { contentDescription = description; setPadding(dp(7), 0, dp(7), 0); elevation = 0f; setOnClickListener { if (usable() && isAttachedToWindow) action() } }
-        parent.addView(button, LinearLayout.LayoutParams(-2, dp(34)).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
+    private fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    private fun icon(parent: LinearLayout, res: Int, description: String, action: () -> Unit): ImageView {
+        val button = ImageView(context).apply {
+            setImageResource(res); setColorFilter(ink); contentDescription = description; tooltipText = description
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(11), dp(11), dp(11), dp(11))
+            background = views.rounded(views.specialColor, 8)
+            isFocusable = true
+            setOnClickListener { if (usable() && isAttachedToWindow) action() }
+        }
+        parent.addView(button, LinearLayout.LayoutParams(dp(48), dp(48)).apply { setMargins(dp(1), dp(1), dp(1), dp(1)) })
+        return button
+    }
+    private fun disarmClear() {
+        handler.removeCallbacks(clearExpiry); clearArmed = false
+        clearButton?.apply { setImageResource(R.drawable.ic_clip_trash); setColorFilter(ink); contentDescription = "Limpar histórico e fixados"; tooltipText = contentDescription }
+    }
+    private fun clearHistory() {
+        if (!history.enabled()) return
+        if (!clearArmed) {
+            clearArmed = true
+            clearButton?.apply { setImageResource(R.drawable.ic_clip_confirm); setColorFilter(if (views.dark) 0xFFFFB4AB.toInt() else 0xFFB3261E.toInt()); contentDescription = "Confirmar exclusão do histórico e fixados"; tooltipText = contentDescription }
+            toast("Toque novamente para limpar o histórico e os fixados.")
+            handler.postDelayed(clearExpiry, 4000L)
+        } else {
+            disarmClear(); dismissUndo(); history.clear(); refresh()
+        }
     }
     fun render(base: LinearLayout, height: Int) {
         release()
         val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         base.addView(panel, LinearLayout.LayoutParams(-1, height))
         val header = row(panel, 2)
-        clipboardButton(header, "‹", "Voltar ao teclado") { onClose(false) }
-        val title = TextView(context).apply { text = "Área de transferência"; textSize = 15f; setTextColor(ink); gravity = Gravity.CENTER_VERTICAL; typeface = Typeface.DEFAULT_BOLD; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
-        header.addView(title, LinearLayout.LayoutParams(0, dp(38), 1f))
+        icon(header, R.drawable.ic_clip_back, "Voltar ao teclado") { onClose(false) }
+        val title = TextView(context).apply {
+            text = "Área de transferência"; textSize = 13f; setTextColor(ink); gravity = Gravity.CENTER_VERTICAL
+            typeface = Typeface.DEFAULT_BOLD; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+            setPadding(dp(3), 0, dp(3), 0)
+        }
+        header.addView(title, LinearLayout.LayoutParams(0, dp(48), 1f))
+        icon(header, R.drawable.ic_clip_paste, "Colar atual") {
+            disarmClear()
+            // Explicit editor action only; sensitive text is never previewed or saved here.
+            if (onPasteCurrent()) onClose(true) else toast("O campo não aceitou a colagem.")
+        }
         if (history.enabled()) {
-            var confirmClear = false
-            val clear = label("Limpar", 13f, specialColor).apply {
-                contentDescription = "Limpar histórico e fixados"; elevation = 0f; setPadding(dp(7), 0, dp(7), 0)
+            icon(header, R.drawable.ic_clip_save, "Guardar atual") {
+                disarmClear()
+                val text = readCurrent()
+                if (text == null) toast("Nenhum texto simples elegível para guardar.")
+                else { history.record(text); refresh() }
             }
-            header.addView(clear, LinearLayout.LayoutParams(-2, dp(34)).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
-            clear.setOnClickListener {
-                if (usable() && clear.isAttachedToWindow) {
-                    if (!confirmClear) { confirmClear = true; clear.text = "Confirmar?"; clear.contentDescription = "Confirmar exclusão de todo o histórico e fixados" }
-                    else { history.clear(); confirmClear = false; clear.text = "Limpar"; clear.contentDescription = "Limpar histórico e fixados"; refresh() }
-                }
-            }
-        }
-        val actions = row(panel, 2)
-        clipboardButton(actions, "Colar atual") {
-            // Delegate to the editor on an explicit tap. Sensitive text is never previewed or saved.
-            val pasted = onPasteCurrent()
-            if (pasted) onClose(true)
-            else Toast.makeText(context, "O campo não aceitou a colagem.", Toast.LENGTH_SHORT).show()
-        }
-        if (history.enabled()) clipboardButton(actions, "Guardar atual") {
-            val text = readCurrent()
-            if (text == null) Toast.makeText(context, "Nenhum texto simples elegível para guardar.", Toast.LENGTH_SHORT).show()
-            else { history.record(text); refresh() }
+            clearButton = icon(header, R.drawable.ic_clip_trash, "Limpar histórico e fixados", ::clearHistory)
         }
         val scroll = ScrollView(context).apply { isFillViewport = false }
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(3), 0, dp(3), dp(3)) }
         scroll.addView(list, android.widget.FrameLayout.LayoutParams(-1, -2))
         panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        undoBar = row(panel, 4).apply {
+            visibility = View.GONE
+            val message = TextView(context).apply { text = "Item excluído"; textSize = 13f; setTextColor(ink); gravity = Gravity.CENTER_VERTICAL }
+            addView(message, LinearLayout.LayoutParams(0, dp(40), 1f))
+            val undo = views.label("Desfazer", 13f, views.specialColor).apply {
+                setPadding(dp(12), 0, dp(12), 0); isFocusable = true; elevation = 0f
+                setOnClickListener { if (usable() && isAttachedToWindow) undoDelete() }
+            }
+            addView(undo, LinearLayout.LayoutParams(-2, dp(48)))
+        }
         clipboardList = list
+        refresh()
+    }
+    private fun dismissUndo() {
+        handler.removeCallbacks(undoExpiry); removed = null; undoBar?.visibility = View.GONE
+    }
+    private fun undoDelete() {
+        val item = removed ?: return
+        dismissUndo(); disarmClear()
+        if (!history.undoRemove(item)) toast("Não foi possível restaurar o item (expirado, duplicado ou limite atingido).")
+        refresh()
+    }
+    private fun delete(entry: ClipboardLogic.Entry, source: View) {
+        if (!usable() || !source.isAttachedToWindow || !history.enabled()) return
+        if (history.entries().none { it == entry }) { refresh(); return }
+        disarmClear()
+        val deleted = history.remove(entry.text) ?: return
+        dismissUndo()
+        val duration = deleted.time?.let { minOf(5000L, ClipboardLogic.TTL_MS - (SystemClock.elapsedRealtime() - it)) } ?: 5000L
+        if (duration > 0) {
+            removed = deleted; undoBar?.visibility = View.VISIBLE
+            undoBar?.announceForAccessibility("Item excluído. Desfazer disponível.")
+            handler.postDelayed(undoExpiry, duration)
+        }
         refresh()
     }
     fun refresh() {
         handler.removeCallbacks(clipboardExpiry)
         val list = clipboardList ?: return
-        if (!allowed()) { list.removeAllViews(); displayed = null; return }
+        if (!allowed()) { list.removeAllViews(); displayed = null; dismissUndo(); disarmClear(); return }
         fun message(text: String) {
             val v = TextView(context).apply { this.text = text; textSize = 13f; setTextColor(ink); setPadding(dp(6), dp(5), dp(6), dp(5)) }
             list.addView(v, LinearLayout.LayoutParams(-1, -2))
@@ -88,37 +147,54 @@ internal class ClipboardPanel(
         val enabled = history.enabled()
         val entries = if (enabled) history.entries() else emptyList()
         val snapshot = enabled to entries
-        // Clipboard notifications may only renew expiration; do not rebuild identical rows.
         if (displayed == snapshot) { scheduleExpiry(); return }
-        displayed = snapshot
-        list.removeAllViews()
-        if (!enabled) { message("Histórico desativado. Ative em Aparência → Barra de ferramentas, se desejar."); return }
-        if (entries.isEmpty()) message("Sem textos guardados. Copie com o teclado aberto ou toque em Guardar atual.")
+        displayed = snapshot; list.removeAllViews()
+        if (!enabled) { dismissUndo(); disarmClear(); message("Histórico desativado. Ative em Aparência → Barra de ferramentas, se desejar."); return }
+        if (entries.isEmpty()) message("Sem textos guardados. Copie um texto ou toque em Guardar atual.")
         for (pinned in listOf(true, false)) {
             val group = entries.filter { it.pinned == pinned }
             if (group.isEmpty()) continue
             message(if (pinned) "Fixados" else "Recentes · até 1 hora")
-            for (entry in group) {
-                val item = row(list).apply { background = rounded(keyColor); setPadding(dp(3), 0, dp(3), 0) }
-                val text = TextView(context).apply {
-                    this.text = entry.text; textSize = 14f; setTextColor(ink); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
-                    gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(3), dp(4), dp(3))
-                    setOnClickListener {
-                        if (usable() && isAttachedToWindow && history.entries().any { it.text == entry.text }) {
-                            if (onPasteEntry(entry.text)) onClose(true)
-                        } else refresh()
+            for (entry in group) addEntry(list, entry)
+        }
+        if (entries.isNotEmpty()) message("Arraste um item para o lado para excluir.")
+        scheduleExpiry()
+    }
+    private fun addEntry(list: LinearLayout, entry: ClipboardLogic.Entry) {
+        lateinit var item: ClipboardSwipeRow
+        item = ClipboardSwipeRow(context, views) { delete(entry, item) }
+        icon(item.content, if (entry.pinned) R.drawable.ic_clip_pin_off else R.drawable.ic_clip_pin,
+            if (entry.pinned) "Desafixar texto" else "Fixar texto") {
+            disarmClear()
+            if (history.entries().none { it == entry }) { refresh() }
+            else if (!history.togglePin(entry.text)) toast("Limite de 10 fixados ou texto expirado.")
+            refresh()
+        }
+        val text = TextView(context).apply {
+            this.text = entry.text; textSize = 14f; setTextColor(ink); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(5), dp(3), dp(6), dp(3)); isFocusable = true
+            setOnClickListener {
+                if (usable() && isAttachedToWindow && history.entries().any { it == entry }) {
+                    disarmClear(); if (onPasteEntry(entry.text)) onClose(true)
+                } else refresh()
+            }
+            // Accessible deletion without a permanent X or a physical swipe (TalkBack etc.).
+            accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.isDismissable = true
+                    info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_DISMISS, "Excluir texto do histórico"))
+                }
+                override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
+                    if (action == AccessibilityNodeInfo.ACTION_DISMISS && usable() && host.isAttachedToWindow) {
+                        delete(entry, item); return true
                     }
+                    return super.performAccessibilityAction(host, action, args)
                 }
-                item.addView(text, LinearLayout.LayoutParams(0, dp(46), 1f))
-                clipboardButton(item, if (pinned) "Soltar" else "Fixar", if (pinned) "Desafixar texto" else "Fixar texto") {
-                    if (!history.togglePin(entry.text)) Toast.makeText(context, "Limite de 10 fixados ou texto expirado.", Toast.LENGTH_SHORT).show()
-                    refresh()
-                }
-                clipboardButton(item, "×", "Excluir texto do histórico") { history.remove(entry.text); refresh() }
-                (item.layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(3)
             }
         }
-        scheduleExpiry()
+        item.content.addView(text, LinearLayout.LayoutParams(0, dp(50), 1f))
+        list.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(3) })
     }
     private fun scheduleExpiry() { history.nextExpiry()?.let { handler.postDelayed(clipboardExpiry, it) } }
 }

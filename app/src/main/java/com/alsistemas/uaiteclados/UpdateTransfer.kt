@@ -15,7 +15,6 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.security.MessageDigest
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** Process-wide controller; never reads editor data. APKs remain in private storage. */
 internal class UpdateTransfer private constructor(private val context: Context) {
@@ -28,7 +27,6 @@ internal class UpdateTransfer private constructor(private val context: Context) 
     private val apk = File(apkDir, "update.apk")
     private val prefs = context.getSharedPreferences("update_transfer", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val pauseRequested = AtomicBoolean(false)
     private var job: Job? = null
     private val _state = MutableStateFlow(restore())
     val state = _state.asStateFlow()
@@ -48,22 +46,24 @@ internal class UpdateTransfer private constructor(private val context: Context) 
     fun start(release: Updates.Release) {
         if (job?.isActive == true || !Updates.valid(release)) return
         val old = _state.value.release
-        if (old == null || old.digest != release.digest || old.version != release.version) {
-            partial.delete(); apk.delete()
+        if (old == null || !TransferRules.sameAsset(old.version, old.url, old.size, old.digest, release.version, release.url, release.size, release.digest)) {
+            if ((partial.exists() && !partial.delete()) || (apk.exists() && !apk.delete())) {
+                _state.value = State(old, Phase.ERROR, message = "Não foi possível remover o download anterior.")
+                return
+            }
         }
         val meta = JSONObject().put("version", release.version).put("notes", release.notes)
             .put("url", release.url).put("size", release.size).put("digest", release.digest)
         if (!prefs.edit().putString("release", meta.toString()).commit()) {
-            _state.value = State(release, Phase.ERROR, message = "Não foi possível salvar o estado do download."); return
+            _state.value = State(old ?: release, Phase.ERROR, message = "Não foi possível salvar o estado do download."); return
         }
-        pauseRequested.set(false)
         _state.value = State(release, Phase.DOWNLOADING, if(apk.exists()) apk.length() else partial.length())
         job = scope.launch {
             try {
                 withContext(Dispatchers.IO) { transfer(release) }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
-                val paused = pauseRequested.get()
+                val paused = _state.value.phase == Phase.PAUSING
                 _state.value = State(release, if(paused) Phase.PAUSED else Phase.ERROR,
                     (if(apk.exists()) apk.length() else partial.length()).coerceIn(0, release.size),
                     message = if(paused) "Download pausado." else (e.message ?: "Falha no download."))
@@ -74,7 +74,6 @@ internal class UpdateTransfer private constructor(private val context: Context) 
     fun pause() {
         val s = _state.value
         if(s.phase == Phase.DOWNLOADING) {
-            pauseRequested.set(true)
             // Do not overwrite a terminal phase if the worker completed simultaneously.
             while(true) {
                 val current = _state.value
@@ -89,8 +88,9 @@ internal class UpdateTransfer private constructor(private val context: Context) 
     }
 
     private fun transfer(r: Updates.Release) {
-        if(apk.exists()) { verifyAndReady(r, apk); return }
-        if(partial.length() > r.size) partial.delete()
+        if(apk.exists() && apk.length() != r.size) require(apk.delete()) { "Não foi possível remover o APK inválido." }
+        if(apk.exists()) { finishDownload(r, apk); return }
+        if(partial.length() > r.size) require(partial.delete()) { "Não foi possível remover o download inválido." }
         var offset = partial.length()
         if(offset < r.size) {
             require(storage.usableSpace >= r.size - offset + 1024*1024) { "Espaço insuficiente para atualizar." }
@@ -105,12 +105,12 @@ internal class UpdateTransfer private constructor(private val context: Context) 
                 var bytes = offset; var tick = System.nanoTime(); var last = bytes
                 c.inputStream.use { input -> java.io.FileOutputStream(partial, offset > 0).use { output ->
                     val buffer = ByteArray(64*1024)
-                    while(!pauseRequested.get()) {
+                    while(_state.value.phase == Phase.DOWNLOADING) {
                         val n = input.read(buffer); if(n < 0) break
                         if(bytes + n > r.size) { throw IOException("Arquivo maior que o esperado.") }
                         output.write(buffer,0,n); bytes += n
                         val now = System.nanoTime(); val dt = now-tick
-                        if(dt >= 250_000_000 && !pauseRequested.get()) {
+                        if(dt >= 250_000_000 && _state.value.phase == Phase.DOWNLOADING) {
                             val previous = _state.value
                             if(previous.phase == Phase.DOWNLOADING) _state.compareAndSet(previous, State(r, Phase.DOWNLOADING, bytes, ((bytes-last)*1_000_000_000L/dt).coerceAtLeast(0)))
                             tick=now; last=bytes
@@ -120,13 +120,24 @@ internal class UpdateTransfer private constructor(private val context: Context) 
                 } }
             } finally { conn?.disconnect() }
         }
-        if(pauseRequested.get()) { _state.value = State(r, Phase.PAUSED, partial.length(), message="Download pausado."); return }
-        require(partial.length() == r.size) { "Download incompleto. Toque em retomar." }
-        verifyAndReady(r, partial)
+        finishDownload(r, partial)
+    }
+
+    private fun finishDownload(r: Updates.Release, file: File) {
+        while (true) {
+            val current = _state.value
+            val completion = TransferRules.completion(current.phase == Phase.PAUSING, file.length(), r.size)
+            if (completion == TransferRules.Completion.PAUSE) {
+                if (_state.compareAndSet(current, State(r, Phase.PAUSED, file.length().coerceIn(0, r.size), message="Download pausado."))) return
+            } else {
+                require(current.phase == Phase.DOWNLOADING && completion == TransferRules.Completion.VERIFY) { "Download incompleto. Toque em retomar." }
+                if (_state.compareAndSet(current, State(r, Phase.VERIFYING, r.size))) break
+            }
+        }
+        verifyAndReady(r, file)
     }
 
     private fun verifyAndReady(r: Updates.Release, file: File) {
-        _state.value = State(r, Phase.VERIFYING, r.size)
         try {
             // Android archive parser expects APK extension; never expose it before verification.
             verifyHash(r, file)
@@ -170,12 +181,15 @@ internal class UpdateTransfer private constructor(private val context: Context) 
         _state.value = s.copy(phase=Phase.VERIFYING, message="Conferindo o APK…")
         job = scope.launch {
             try {
-                withContext(Dispatchers.IO) { verifyHash(r,apk); validatePackage(r,apk) }
+                withContext(Dispatchers.IO) {
+                    try { verifyHash(r,apk); validatePackage(r,apk) }
+                    catch (e: Exception) { apk.delete(); throw e }
+                }
                 _state.value = s.copy(message="Confirme a atualização no instalador do Android.")
                 val uri = FileProvider.getUriForFile(context,"${context.packageName}.updates",apk)
                 activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
             } catch(e: CancellationException) { throw e }
-            catch(e: Exception) { _state.value = s.copy(phase=Phase.ERROR,message=e.message ?: "Não foi possível instalar.") }
+            catch(e: Exception) { _state.value = s.copy(phase=Phase.ERROR,bytes=apk.length().coerceIn(0,r.size),message=e.message ?: "Não foi possível instalar.") }
         }
     }
     companion object {

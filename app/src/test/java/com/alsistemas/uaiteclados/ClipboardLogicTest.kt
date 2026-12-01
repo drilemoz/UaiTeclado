@@ -41,4 +41,31 @@ class ClipboardLogicTest {
         clock = 100; history.record("texto"); clock = 99; assertFalse(history.togglePin("texto")); assertTrue(history.entries().isEmpty())
         history.record("outro"); clock += ClipboardLogic.TTL_MS; assertFalse(history.togglePin("outro"))
     }
+    @Test fun undoRecentKeepsOriginalExpiryAndPosition() {
+        history.record("a"); clock = 10; history.record("b")
+        val removed = history.remove("a")!!
+        assertEquals(listOf("b"), history.entries().map { it.text })
+        clock = 20; assertTrue(history.undoRemove(removed))
+        assertEquals(listOf("b", "a"), history.entries().map { it.text })
+        clock = ClipboardLogic.TTL_MS; assertEquals(listOf("b"), history.entries().map { it.text })
+    }
+    @Test fun undoPinnedRestoresPinAndPosition() {
+        history.restorePins(listOf("a", "b")); val removed = history.remove("a")!!
+        clock = ClipboardLogic.TTL_MS * 2; assertTrue(history.undoRemove(removed))
+        assertEquals(listOf("a", "b"), history.pins())
+    }
+    @Test fun undoRejectsExpiredDuplicateOrFull() {
+        history.record("a"); val expired = history.remove("a")!!
+        clock = ClipboardLogic.TTL_MS; assertFalse(history.undoRemove(expired))
+        history.record("b"); val duplicate = history.remove("b")!!; history.record("b")
+        assertFalse(history.undoRemove(duplicate))
+        history.record("c"); val full = history.remove("c")!!
+        repeat(ClipboardLogic.MAX_RECENT) { history.record("item $it") }
+        assertFalse(history.undoRemove(full)); assertEquals(ClipboardLogic.MAX_RECENT, history.entries().size)
+    }
+    @Test fun undoDoesNotExceedPinLimit() {
+        history.restorePins(listOf("a")); val removed = history.remove("a")!!
+        history.restorePins((1..ClipboardLogic.MAX_PINNED).map { "pin $it" })
+        assertFalse(history.undoRemove(removed)); assertEquals(ClipboardLogic.MAX_PINNED, history.pins().size)
+    }
 }
