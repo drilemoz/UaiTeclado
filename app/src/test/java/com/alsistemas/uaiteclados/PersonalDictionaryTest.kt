@@ -45,6 +45,34 @@ class PersonalDictionaryTest {
         assertTrue(d.protects("IGUATAMA")); assertTrue(d.remove("Iguatama")); assertFalse(d.protects("Iguatama"))
         d.add("iguatama.online"); assertFalse(d.protects("iguatama.online"))
     }
+    @Test fun immutableIndexReusedUntilMutation() {
+        val d = PersonalDictionaryLogic()
+        d.add("Iguaçu")
+        val old = d.suggestionIndex()
+        assertTrue(old === d.suggestionIndex())
+        assertFalse(d.add("Iguaçu"))
+        assertTrue(old === d.suggestionIndex())
+        d.add("Iguatama")
+        val updated = d.suggestionIndex()
+        assertFalse(old === updated)
+        assertEquals(listOf("Iguaçu"), old.suggest("igua", false))
+        assertEquals(listOf("Iguatama", "Iguaçu"), updated.suggest("igua", false))
+        d.remove("Iguatama")
+        assertEquals(listOf("Iguaçu"), d.suggestionIndex().suggest("igua", false))
+        d.clear()
+        assertTrue(d.suggestionIndex().suggest("igua", false).isEmpty())
+    }
+    @Test fun indexPreservesPriorityAccentsAndAddressPolicy() {
+        val d = PersonalDictionaryLogic()
+        d.add("café"); d.add("cafeteria.example"); d.add("cafeteira")
+        repeat(2) { d.observe("cafezal", false, false) }
+        val index = d.suggestionIndex()
+        assertEquals(listOf("cafeteira", "cafeteria.example"), index.suggest("cafe", false))
+        assertEquals(listOf("cafeteria.example"), index.suggest("cafe", true))
+        assertTrue(index.suggest("café", false).isEmpty())
+        d.remove("cafeteira"); d.remove("cafeteria.example")
+        assertEquals(listOf("café", "cafezal"), d.suggestionIndex().suggest("cafe", false))
+    }
     @Test fun boundedEntries() {
         val d = PersonalDictionaryLogic()
         repeat(550) { d.add("user$it@example.com") }

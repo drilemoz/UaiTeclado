@@ -8,10 +8,12 @@ internal class PersonalDictionaryLogic {
     data class Entry(val text: String, val manual: Boolean)
     private val items = LinkedHashMap<String, Entry>()
     private val pending = LinkedHashSet<String>()
+    private var cachedSnapshot: SuggestionIndex? = null
+    fun suggestionIndex(): SuggestionIndex = cachedSnapshot ?: SuggestionIndex(entries()).also { cachedSnapshot = it }
 
     fun entries(): List<Entry> = items.values.toList()
     fun protects(token: String): Boolean = items[key(token)]?.let { kind(it.text) == Kind.WORD } == true
-    fun restore(values: List<Entry>) { items.clear(); pending.clear(); values.forEach { insert(it) } }
+    fun restore(values: List<Entry>) { items.clear(); pending.clear(); cachedSnapshot = null; values.forEach { insert(it) } }
     fun add(text: String): Boolean = insert(Entry(text.trim(), true))
     private fun insert(entry: Entry): Boolean {
         if (kind(entry.text) == null) return false
@@ -20,10 +22,10 @@ internal class PersonalDictionaryLogic {
         if (old == entry || (old?.manual == true && !entry.manual)) return false
         if (!entry.manual && old == null && items.values.count { !it.manual } >= MAX_AUTO) return false
         if (old == null && items.size >= MAX_ENTRIES) return false
-        items[key] = entry; pending.remove(key); return true
+        items[key] = entry; pending.remove(key); cachedSnapshot = null; return true
     }
-    fun remove(text: String): Boolean { pending.remove(key(text)); return items.remove(key(text)) != null }
-    fun clear() { items.clear(); pending.clear() }
+    fun remove(text: String): Boolean { pending.remove(key(text)); return (items.remove(key(text)) != null).also { if (it) cachedSnapshot = null } }
+    fun clear() { items.clear(); pending.clear(); cachedSnapshot = null }
     fun clearPending() { pending.clear() }
     fun observe(text: String, allowAddresses: Boolean, knownWord: Boolean): Boolean {
         val kind = kind(text) ?: return false
@@ -34,6 +36,26 @@ internal class PersonalDictionaryLogic {
         if (pending.remove(key)) return insert(Entry(text, false))
         if (pending.size >= MAX_PENDING) pending.remove(pending.first())
         pending.add(key); return false
+    }
+    /** Immutable snapshot; safe to reuse in the suggestion worker after a mutation. */
+    class SuggestionIndex(values: List<Entry>) {
+        private data class Indexed(val text: String, val type: Kind, val key: String, val folded: String)
+        private val ranked = values.asReversed().let { newest ->
+            (newest.filter { it.manual } + newest.filterNot { it.manual }).mapNotNull { entry ->
+                kind(entry.text)?.let { type ->
+                    Indexed(entry.text, type, key(entry.text), if (type == Kind.WORD) WordForms.fold(entry.text) else "")
+                }
+            }
+        }
+        fun suggest(prefix: String, addressesOnly: Boolean): List<String> {
+            if (prefix.length < 2 || ranked.isEmpty()) return emptyList()
+            val lower = key(prefix)
+            val folded = WordForms.fold(lower)
+            return ranked.asSequence().filter { entry ->
+                (!addressesOnly || entry.type != Kind.WORD) && entry.key != lower &&
+                    (entry.key.startsWith(lower) || (entry.type == Kind.WORD && lower == folded && entry.folded.startsWith(folded)))
+            }.map { it.text }.distinct().take(2).toList()
+        }
     }
     companion object {
         const val MAX_ENTRIES = 500
@@ -61,19 +83,8 @@ internal class PersonalDictionaryLogic {
             if (!addressField && !structured) return null
             return KeyboardLogic.SuggestionContext(token, emptyList(), personalOnly = true)
         }
-        fun suggest(values: List<Entry>, prefix: String, addressesOnly: Boolean): List<String> {
-            if (prefix.length < 2) return emptyList()
-            val lower = key(prefix)
-            val folded = WordForms.fold(lower)
-            val newestFirst = values.asReversed().asSequence()
-            // Preserve manual-first ordering without sorting every match.
-            return (newestFirst.filter { it.manual } + newestFirst.filter { !it.manual }).filter { entry ->
-                val type = kind(entry.text)
-                val entryKey = key(entry.text)
-                type != null && (!addressesOnly || type != Kind.WORD) && entryKey != lower &&
-                    (entryKey.startsWith(lower) || (type == Kind.WORD && lower == folded && WordForms.fold(entry.text).startsWith(folded)))
-            }.map { it.text }.distinct().take(2).toList()
-        }
+        fun suggest(values: List<Entry>, prefix: String, addressesOnly: Boolean): List<String> =
+            SuggestionIndex(values).suggest(prefix, addressesOnly)
         fun protects(values: List<Entry>, token: String): Boolean = values.any { kind(it.text) == Kind.WORD && key(it.text) == key(token) }
     }
 }

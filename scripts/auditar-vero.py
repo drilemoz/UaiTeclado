@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Compare the pinned public frequency corpus against a local VERO dictionary.
 
-Diagnostic only: does not modify the APK asset or install/download anything.
+Diagnostic only: optionally exports an experimental frequency corpus to a new file.
+Does not modify the APK asset or install/download anything.
 """
 import argparse
 import hashlib
@@ -22,7 +23,7 @@ def load_frequency(source):
     return module.prepare(raw)
 
 
-def audit(entries, dictionary, executable='hunspell'):
+def audit(entries, dictionary, executable='hunspell', accepted_output=None):
     dictionary = dictionary.resolve()
     paths = [Path(str(dictionary) + ext) for ext in ('.aff', '.dic')]
     if not all(p.is_file() for p in paths):
@@ -41,6 +42,17 @@ def audit(entries, dictionary, executable='hunspell'):
     if control not in rejected or 'casa' in rejected or not rejected <= words | {control, 'casa'}:
         raise ValueError('Resposta inesperada do Hunspell; verifique a versão e o dicionário.')
     rejected.remove(control)
+    if accepted_output is not None:
+        # Preserve measured frequencies; never invent frequencies for VERO words.
+        # Prevent accidental replacement or creation of the production asset.
+        output = Path(accepted_output).resolve()
+        assets = (Path(__file__).resolve().parents[1] / 'app/src/main/assets').resolve()
+        if output == assets or assets in output.parents:
+            raise ValueError('O corpus experimental deve ficar fora dos assets do APK.')
+        with output.open('x', encoding='utf-8', newline='\n') as stream:
+            for word, count in entries:
+                if word not in rejected:
+                    stream.write(f'{word}\t{count}\n')
     return {'words': len(words), 'accepted': len(words - rejected), 'rejected': len(rejected),
             'dictionary_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
             'frequent_rejected': [word for word, _ in entries if word in rejected][:50]}
@@ -51,9 +63,10 @@ def main():
     parser.add_argument('--frequency', required=True, type=Path, help='Arquivo original FrequencyWords fixado')
     parser.add_argument('--vero', required=True, type=Path, help='Prefixo local pt_BR (sem extensão)')
     parser.add_argument('--hunspell', default='hunspell', help='Executável Hunspell local')
+    parser.add_argument('--accepted-output', type=Path, help='Novo TSV experimental, fora dos assets, sem sobrescrever arquivos')
     args = parser.parse_args()
     try:
-        report = audit(load_frequency(args.frequency), args.vero, args.hunspell)
+        report = audit(load_frequency(args.frequency), args.vero, args.hunspell, args.accepted_output)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         parser.exit(1, f'Auditoria não concluída: {exc}\n')
     print(json.dumps(report, ensure_ascii=False, indent=2))

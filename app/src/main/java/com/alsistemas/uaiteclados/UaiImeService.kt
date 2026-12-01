@@ -36,7 +36,7 @@ class UaiImeService : InputMethodService() {
     private var destroyed = false
     private var refreshPending = false
     private data class SuggestionRequest(val context: KeyboardLogic.SuggestionContext, val cacheEpoch: Long,
-        val personal: List<PersonalDictionaryLogic.Entry>)
+        val personal: PersonalDictionaryLogic.SuggestionIndex?)
     private val suggestionExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { task ->
         Thread(task, "uai-suggestions").apply { priority = Thread.NORM_PRIORITY - 1 }
     }
@@ -44,7 +44,7 @@ class UaiImeService : InputMethodService() {
         suggestionExecutor, { task -> handler.post { task() } },
         { request ->
             val context = request.context
-            val personal = PersonalDictionaryLogic.suggest(request.personal, context.prefix, context.personalOnly)
+            val personal = request.personal?.suggest(context.prefix, context.personalOnly).orEmpty()
             if (context.personalOnly) personal
             else if (personal.isEmpty()) KeyboardLogic.suggestions(context, request.cacheEpoch)
             else (listOf(context.prefix) + personal + KeyboardLogic.suggestions(context, request.cacheEpoch).drop(1)).distinct().take(3)
@@ -98,7 +98,7 @@ class UaiImeService : InputMethodService() {
         val context = if (shownWords.isNotEmpty()) KeyboardLogic.suggestionContext(before) else null
         return if (context != null && context == shownContext) {
             if (personalEnabled()) {
-                val personal = PersonalDictionaryLogic.suggest(personalDictionary.entries(), context.prefix, false)
+                val personal = personalDictionary.suggestionIndex().suggest(context.prefix, false)
                 shownWords.filterNot { it in personal }
             } else shownWords
         } else emptyList()
@@ -384,7 +384,7 @@ class UaiImeService : InputMethodService() {
             // Do not leave a previous word tappable while the worker is busy.
             showSuggestions(null, emptyList())
             val request = SuggestionRequest(context, KeyboardLogic.suggestionCacheEpoch(),
-                if (personalEnabled()) personalDictionary.entries() else emptyList())
+                if (personalEnabled()) personalDictionary.suggestionIndex() else null)
             suggestionWorker.submit(request) { words ->
                 if (activeInput && windowVisible && isInputViewShown && canSuggest() &&
                     suggestionStrip != null && request.cacheEpoch == KeyboardLogic.suggestionCacheEpoch()) {

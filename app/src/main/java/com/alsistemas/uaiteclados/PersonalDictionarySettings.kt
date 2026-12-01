@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
     }
     Panel {
         Text("Adicionar termo", fontWeight=FontWeight.SemiBold)
-        OutlinedTextField(text, { text = it.take(PersonalDictionaryLogic.MAX_TOKEN); message = "" }, Modifier.fillMaxWidth(), singleLine=true,
+        OutlinedTextField(text, { if (it.length <= PersonalDictionaryLogic.MAX_TOKEN) { text = it; message = "" } else message = "Termo acima de 80 unidades de texto." }, Modifier.fillMaxWidth(), singleLine=true,
             label={ Text("Palavra, e-mail ou site") })
         Button(onClick={
             if (dictionary.add(text)) { text = ""; entries = dictionary.entries(); page = 0; message = "Salvo." }

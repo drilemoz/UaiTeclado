@@ -17,8 +17,13 @@ internal class ClipboardHistory private constructor(context: Context) {
     private val expire = Runnable { logic.prune(); scheduleExpiry() }
     init {
         if (enabled()) {
-            val saved = runCatching { JSONArray(disk.getString("pins", "[]") ?: "[]") }.getOrNull()
-            if (saved != null) logic.restorePins((0 until minOf(saved.length(), ClipboardLogic.MAX_PINNED)).map { saved.optString(it) })
+            if (disk.contains(ClipboardPinSlots.LEGACY_KEY)) {
+                val saved = runCatching { JSONArray(disk.getString(ClipboardPinSlots.LEGACY_KEY, "[]") ?: "[]") }.getOrNull()
+                if (saved != null) {
+                    logic.restorePins((0 until minOf(saved.length(), ClipboardLogic.MAX_PINNED)).map { saved.optString(it) })
+                    savePins()
+                } else logic.restorePins(ClipboardPinSlots.read(::readSlot))
+            } else logic.restorePins(ClipboardPinSlots.read(::readSlot))
         } else disk.edit().clear().apply()
     }
     fun enabled() = prefs.bool("clipboard_history", false)
@@ -50,7 +55,17 @@ internal class ClipboardHistory private constructor(context: Context) {
         scheduleExpiry(); return true
     }
     fun clear() { logic.clear(); disk.edit().clear().apply(); handler.removeCallbacks(expire) }
-    private fun savePins() { disk.edit().putString("pins", JSONArray(logic.pins()).toString()).apply() }
+    private fun readSlot(key: String): String? = runCatching { disk.getString(key, null) }.getOrNull()
+    private fun savePins() {
+        val changes = ClipboardPinSlots.changes(::readSlot, logic.pins())
+        val migrate = disk.contains(ClipboardPinSlots.LEGACY_KEY)
+        if (changes.isEmpty() && !migrate) return
+        val edit = disk.edit()
+        changes.forEach { (key, value) -> if (value == null) edit.remove(key) else edit.putString(key, value) }
+        // Both formats change together in one preference edit.
+        if (migrate) edit.remove(ClipboardPinSlots.LEGACY_KEY)
+        edit.apply()
+    }
     private fun scheduleExpiry() { handler.removeCallbacks(expire); logic.nextExpiry()?.let { handler.postDelayed(expire, it) } }
     sealed interface CurrentText {
         data class Text(val text: String, val timestamp: Long) : CurrentText

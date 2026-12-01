@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.33**, versionCode 33. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.34**, versionCode 34. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -28,6 +28,15 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.34
+
+- `ClipboardPinSlots.kt`: fixados em até dez chaves ordenadas do mesmo SharedPreferences privado. Migração automática do JSON anterior em uma única edição com remoção da chave legada. Apenas slots modificados são enviados ao editor; o Android ainda pode regravar o XML inteiro. Texto comum permanece direto; caracteres incompatíveis com XML, CR, tabulações e pares substitutos inválidos usam escape Base64 das unidades UTF-16, sem criptografia. O limite de 100.000 unidades por item, ordem, gestos, TTL dos recentes e limpeza permanecem. Downgrade para versões antigas não lê o novo formato de fixados. Persistência Android/migração em aparelho ainda não testadas.
+- Dicionário pessoal: snapshot imutável reutilizado entre consultas; tipo, chave canônica, forma sem acento e prioridade calculados uma vez por alteração. O worker não recebe listas copiadas a cada tecla. Mantidos consentimentos, prioridade manual, busca de endereços e proteção de palavras. O campo de cadastro manual recusa entradas acima de 80 unidades em vez de truncar silenciosamente.
+- VERO: `scripts/auditar-vero.py` aceita `--accepted-output` para exportar um TSV experimental com palavras aceitas e frequências originais do corpus fixado. Não sobrescreve arquivos, não escreve nos assets e exige os controles da auditoria. Não é incorporação ao APK, não expande flexões nem inventa frequências. Fonte oficial continua inacessível por DNS; não foi possível executar Hunspell com o VERO real. O workflow e o dicionário de produção não foram alterados.
+- 43 arquivos Kotlin de produção, 3.677 linhas físicas; serviço IME com 422 linhas. SDK 36, assinatura e cinco variantes de APK preservados.
+
+Validação alpha.34: 153 métodos Kotlin/JVM aprovados (6 novos), com adaptador JUnit local; 3 testes Python de auditoria aprovados com simulação (1 novo). Três testes SymSpellKt reais, build Android, lint, migração de fixados em aparelho e benchmarks ainda pendentes. Sem logs novos de CI. Ganhos de desempenho são esperados pela redução de trabalho repetido, não medidos.
 
 ## Validação da alpha.33
 
@@ -95,4 +104,4 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 ## Texto para abrir o próximo chat
 
-> Continue a partir do ZIP alpha.33, leia CONTINUIDADE.md e preserve todas as funções. Alpha.34: verificar logs do CI, testar textos longos no aparelho e executar auditoria VERO antes de incorporar vocabulário. Entregue ZIP completo com versão incrementada e informe testes e pendências.
+> Continue a partir do ZIP alpha.34, leia CONTINUIDADE.md e preserve todas as funções. Alpha.35: verificar logs do CI, testar migração de fixados e textos longos no aparelho, validar corpus VERO real e aprimorar autocorreção contextual. Entregue ZIP completo com versão incrementada e informe testes e pendências.

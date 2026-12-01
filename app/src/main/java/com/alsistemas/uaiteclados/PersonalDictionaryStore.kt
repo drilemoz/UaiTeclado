@@ -15,6 +15,7 @@ internal class PersonalDictionaryStore private constructor(context: Context) {
         })
     }
     fun entries() = logic.entries()
+    fun suggestionIndex() = logic.suggestionIndex()
     fun add(text: String) = logic.add(text).also { if (it) save() }
     fun remove(text: String) = logic.remove(text).also { if (it) save() }
     fun clear() { logic.clear(); save() }

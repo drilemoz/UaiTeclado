@@ -1,6 +1,21 @@
-# Uai Teclados — 0.1.0-alpha.33
+# Uai Teclados — 0.1.0-alpha.34
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.34 — fixados e índice pessoal
+
+- `ClipboardPinSlots.kt`: fixados em até dez chaves ordenadas do mesmo SharedPreferences privado. Migração automática do JSON anterior em uma única edição com remoção da chave legada. Apenas slots modificados são enviados ao editor; o Android ainda pode regravar o XML inteiro. Texto comum permanece direto; caracteres incompatíveis com XML, CR, tabulações e pares substitutos inválidos usam escape Base64 das unidades UTF-16, sem criptografia. O limite de 100.000 unidades por item, ordem, gestos, TTL dos recentes e limpeza permanecem. Downgrade para versões antigas não lê o novo formato de fixados. Persistência Android/migração em aparelho ainda não testadas.
+- Dicionário pessoal: snapshot imutável reutilizado entre consultas; tipo, chave canônica, forma sem acento e prioridade calculados uma vez por alteração. O worker não recebe listas copiadas a cada tecla. Mantidos consentimentos, prioridade manual, busca de endereços e proteção de palavras. O campo de cadastro manual recusa entradas acima de 80 unidades em vez de truncar silenciosamente.
+- VERO: `scripts/auditar-vero.py` aceita `--accepted-output` para exportar um TSV experimental com palavras aceitas e frequências originais do corpus fixado. Não sobrescreve arquivos, não escreve nos assets e exige os controles da auditoria. Não é incorporação ao APK, não expande flexões nem inventa frequências. Fonte oficial continua inacessível por DNS; não foi possível executar Hunspell com o VERO real. O workflow e o dicionário de produção não foram alterados.
+- 43 arquivos Kotlin de produção, 3.677 linhas físicas; serviço IME com 422 linhas. SDK 36, assinatura e cinco variantes de APK preservados.
+
+Validação alpha.34: 153 métodos Kotlin/JVM aprovados (6 novos), com adaptador JUnit local; 3 testes Python de auditoria aprovados com simulação (1 novo). Três testes SymSpellKt reais, build Android, lint, migração de fixados em aparelho e benchmarks ainda pendentes. Sem logs novos de CI. Ganhos de desempenho são esperados pela redução de trabalho repetido, não medidos.
+
+Exemplo de exportação experimental (fora dos assets):
+
+```bash
+python3 scripts/auditar-vero.py --frequency /caminho/pt_br_50k.txt --vero /caminho/pt_BR --accepted-output /caminho/vero-experimental.tsv
+```
 
 ## Alpha.33 — textos longos e revisão de dicionários
 
