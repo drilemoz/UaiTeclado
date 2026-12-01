@@ -37,6 +37,14 @@ class PersonalDictionaryTest {
         assertNull(PersonalDictionaryLogic.context("abc@ex", "ample.com", false))
         assertNull(AutoCorrection.decide("nao", "", AutoCorrection.Options(protectedWord = { it == "nao" })))
     }
+    @Test fun manualFirstAndDirectProtection() {
+        val d = PersonalDictionaryLogic()
+        d.add("Iguatama"); d.add("Iguaçu")
+        repeat(2) { d.observe("iguana", false, false) }
+        assertEquals(listOf("Iguaçu", "Iguatama"), PersonalDictionaryLogic.suggest(d.entries(), "igu", false))
+        assertTrue(d.protects("IGUATAMA")); assertTrue(d.remove("Iguatama")); assertFalse(d.protects("Iguatama"))
+        d.add("iguatama.online"); assertFalse(d.protects("iguatama.online"))
+    }
     @Test fun boundedEntries() {
         val d = PersonalDictionaryLogic()
         repeat(550) { d.add("user$it@example.com") }

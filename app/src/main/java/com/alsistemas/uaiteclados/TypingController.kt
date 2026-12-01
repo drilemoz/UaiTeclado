@@ -161,7 +161,8 @@ internal class TypingController {
     fun paste(editor: EditorPort?, text: String): Boolean {
         clearCorrectionState()
         resetLearning()
-        val accepted = editor?.commit(text) == true
+        // A single commit avoids partial pastes or duplicate retries.
+        val accepted = try { editor?.commit(text) == true } catch (_: RuntimeException) { false }
         if (accepted) trackCommit(0, text.length) else reset()
         return accepted
     }

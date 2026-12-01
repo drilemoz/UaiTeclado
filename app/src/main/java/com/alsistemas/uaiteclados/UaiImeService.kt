@@ -314,8 +314,9 @@ class UaiImeService : InputMethodService() {
         if (clipboardOpen) {
             val height = 4 * (dp(prefs.height()) + 2 * dp(3)) + if (page == 0 && canSuggest()) dp(37) else 0
             clipboardPanel = ClipboardPanel(this, views, handler, clipboardHistory,
-                { clipboardOpen && canUseClipboard() }, { ClipboardHistory.readSafeText(clipboard) }, ::closeClipboard,
-                { (currentInputConnection?.performContextMenuAction(android.R.id.paste) == true).also { if (it) typing.reset() } },
+                { clipboardOpen && canUseClipboard() }, { ClipboardHistory.readCurrent(clipboard) }, ::closeClipboard,
+                { runCatching { currentInputConnection?.performContextMenuAction(android.R.id.paste) == true }
+                    .getOrDefault(false).also { typing.reset() } },
                 { typing.paste(editorPort(), it) }).also { it.render(base, height) }
             renderTools(base)
             return

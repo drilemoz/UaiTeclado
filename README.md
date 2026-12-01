@@ -1,6 +1,26 @@
-# Uai Teclados — 0.1.0-alpha.32
+# Uai Teclados — 0.1.0-alpha.33
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.33 — textos longos e revisão de dicionários
+
+- Corrigido o limite que rejeitava textos com mais de 4.096 unidades UTF-16: agora cada item aceita até 100.000 unidades, incluindo prompts, código e textos com quebras de linha. O texto é guardado e colado integralmente, sem autocorreção. A prévia visual é limitada a 320 unidades (sem separar pares substitutos), com reticências; não é o texto usado para colagem.
+- Até 20 recentes, com orçamento total de 500.000 unidades UTF-16 e expiração em até uma hora; itens mais antigos podem sair antes por esse orçamento. Até 10 fixados de até 100.000 unidades cada, preservados em armazenamento privado, sem expulsão por recentes. Limites são de comprimento, não benchmarks de RAM. Desfazer respeita o orçamento e o prazo original. A serialização dos fixados continua em SharedPreferences; custos reais ainda precisam ser medidos.
+- Guardar atual agora distingue excesso de tamanho de conteúdo indisponível. Colar atual continua delegando ao editor Android, sem o limite do histórico; a colagem de um item guardado usa uma única operação, sem divisão/repetição automática. Falhas relatadas pelo editor são tratadas; Android e aplicativo de destino ainda podem impor limites próprios ou recusar o conteúdo. Privacidade, gestos e temas preservados.
+- Dicionário pessoal: consulta de proteção direta por chave normalizada e seleção preguiçosa com prioridade manual, sem ordenar todos os candidatos. Mantidos os limites e os consentimentos anteriores.
+- VERO: preparado `scripts/auditar-vero.py`, auditoria opcional com arquivos locais `.aff`/`.dic`, Hunspell CLI e FrequencyWords na revisão fixada. Reporta cobertura, hashes e rejeições frequentes, sem mudar o corpus, o APK ou o workflow. Testes Python com respostas simuladas. O download do VERO continua indisponível por DNS; o dicionário oficial e o Hunspell real não foram executados, nem há incorporação no APK. Fonte oficial: https://github.com/LibreOffice/dictionaries/tree/master/pt_BR . Antes de distribuir dados derivados, verificar revisão, licença, afixos e impacto no vocabulário.
+- 42 arquivos Kotlin de produção, 3.603 linhas físicas; serviço IME com 422 linhas. SDK 36, identidade, assinatura e workflow único com cinco APKs preservados.
+
+Validação alpha.33: 147 métodos Kotlin/JVM aprovados, com adaptador JUnit local; 2 testes Python da auditoria aprovados com simulação. Três testes SymSpellKt reais, compilação Android, lint, persistência de textos longos, comportamento de colagem e memória/latência no aparelho pendentes. Sem benchmark ou logs novos de CI.
+
+### Auditoria opcional VERO (computador de desenvolvimento)
+
+```bash
+python3 scripts/auditar-vero.py --frequency /caminho/pt_br_50k.txt --vero /caminho/pt_BR
+python3 scripts/test-auditar-vero.py
+```
+
+O prefixo indicado deve apontar para os arquivos oficiais `pt_BR.aff` e `pt_BR.dic`; exige Hunspell CLI no PATH. Não modifica nenhum recurso do aplicativo. Os arquivos externos não estão incluídos neste ZIP.
 
 ## Alpha.32 — dicionário pessoal
 

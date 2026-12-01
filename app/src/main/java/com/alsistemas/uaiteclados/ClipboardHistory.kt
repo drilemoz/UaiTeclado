@@ -30,7 +30,7 @@ internal class ClipboardHistory private constructor(context: Context) {
     }
     fun captureCurrent(manager: ClipboardManager): Boolean {
         if (!enabled()) return false
-        val clip = readSafeClip(manager) ?: return false
+        val clip = readCurrent(manager) as? CurrentText.Text ?: return false
         val age = captureRules.ageIfNew(clip.timestamp, System.currentTimeMillis()) ?: return false
         val recorded = logic.record(clip.text, age); scheduleExpiry(); return recorded
     }
@@ -52,25 +52,32 @@ internal class ClipboardHistory private constructor(context: Context) {
     fun clear() { logic.clear(); disk.edit().clear().apply(); handler.removeCallbacks(expire) }
     private fun savePins() { disk.edit().putString("pins", JSONArray(logic.pins()).toString()).apply() }
     private fun scheduleExpiry() { handler.removeCallbacks(expire); logic.nextExpiry()?.let { handler.postDelayed(expire, it) } }
+    sealed interface CurrentText {
+        data class Text(val text: String, val timestamp: Long) : CurrentText
+        object TooLong : CurrentText
+        object Unavailable : CurrentText
+    }
     companion object {
         private var instance: ClipboardHistory? = null
         fun get(context: Context): ClipboardHistory = instance ?: ClipboardHistory(context.applicationContext).also { instance = it }
         // The literal is also supported before API 33. Never coerce a URI or Intent into text.
         private const val SENSITIVE = "android.content.extra.IS_SENSITIVE"
-        private data class SafeClip(val text: String, val timestamp: Long)
-        fun readSafeText(manager: ClipboardManager): String? = readSafeClip(manager)?.text
-        private fun readSafeClip(manager: ClipboardManager): SafeClip? = try {
+        fun readCurrent(manager: ClipboardManager): CurrentText = try {
             val description = manager.primaryClipDescription
-            if (description == null || description.extras?.getBoolean(SENSITIVE, false) == true) null
+            if (description == null || description.extras?.getBoolean(SENSITIVE, false) == true) CurrentText.Unavailable
             else {
                 val clip = manager.primaryClip
-                if (clip == null || clip.itemCount != 1 || clip.description.extras?.getBoolean(SENSITIVE, false) == true) null
+                if (clip == null || clip.itemCount != 1 || clip.description.extras?.getBoolean(SENSITIVE, false) == true) CurrentText.Unavailable
                 else clip.getItemAt(0).let { item ->
                     val text = item.text
-                    if (item.uri != null || item.intent != null || text == null || text.length > ClipboardLogic.MAX_TEXT) null
-                    else text.toString().takeIf { ClipboardLogic.acceptable(it) }?.let { SafeClip(it, clip.description.timestamp) }
+                    when {
+                        item.uri != null || item.intent != null || text == null -> CurrentText.Unavailable
+                        text.length > ClipboardLogic.MAX_TEXT -> CurrentText.TooLong
+                        text.isBlank() -> CurrentText.Unavailable
+                        else -> CurrentText.Text(text.toString(), clip.description.timestamp)
+                    }
                 }
             }
-        } catch (_: RuntimeException) { null }
+        } catch (_: RuntimeException) { CurrentText.Unavailable }
     }
 }

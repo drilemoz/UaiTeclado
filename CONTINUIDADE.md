@@ -1,13 +1,13 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.32**, versionCode 32. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.33**, versionCode 33. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
 - Priorizar precisão das sugestões, autocorreção em português brasileiro, fluidez, estabilidade e refatoração antes de novos recursos.
 - Autocorreção de acentos e erros comuns habilitada por padrão; respeitar as opções e permitir desfazer com apagar. Preservar palavras ambíguas quando não houver contexto suficiente.
 - Visual compacto, sem sobreposição à barra de navegação do Android; manter temas, atalhos opcionais e área de transferência ao lado da engrenagem.
-- Histórico da área de transferência opcional, desativado por padrão, com captura enquanto o serviço estiver ativo mesmo com teclado fechado; textos recentes em memória por uma hora, fixados locais, ignorar conteúdo marcado como sensível.
+- Histórico da área de transferência opcional, desativado por padrão, com captura enquanto o serviço estiver ativo mesmo com teclado fechado; textos recentes em memória por até uma hora e sujeitos ao orçamento de comprimento, fixados locais, ignorar conteúdo marcado como sensível.
 - Atualizador integrado com download, pausa, retomada, progresso, validação do APK e instalação mediante confirmação do Android. Não desativar Play Protect; verificar assinatura e digest.
 - Um workflow de release, SDK 36, minSdk 26, JDK 17, Gradle 8.13, AGP 8.13.2 e Kotlin 2.2.21. Publicar APKs separados arm64-v8a, armeabi-v7a, x86_64, x86 e universal diretamente no GitHub Releases. Manter o nome universal sem sufixo, a seleção automática de ABI e os quatro Secrets existentes de assinatura.
 - Repositório configurado: `drilemoz/UaiTeclado`; applicationId `com.alsistemas.uaiteclados`. Não alterar assinatura nem identidade do pacote.
@@ -16,7 +16,7 @@ Base atual: **0.1.0-alpha.32**, versionCode 32. Esta é uma versão de desenvolv
 
 Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Material 3. Sem API externa para sugestões e correções.
 
-- `UaiImeService.kt` (378 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
+- `UaiImeService.kt` (422 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
 - `TypingController.kt`, `AndroidEditorPort.kt`: edição, seleção, colagem, correção/desfazer e adaptação ao InputConnection.
 - `KeyboardLogic.kt`: fachada, cache LRU, geração do cache, troca sincronizada do índice, composição de sugestões. Preservar a API pública e o protocolo de geração.
 - `LexiconIndex.kt`, `WordForms.kt`, `SuggestionRanking.kt`, `SpellingSearch.kt`: dicionário, normalização, ranking, buscas ortográficas e proximidade QWERTY. Extraídos na alpha.25. `HybridSpellingSearch.kt` e `SymSpellKtAdapter.kt` adicionados na alpha.30 para a busca híbrida limitada de dois erros; `AuxiliaryIndexPolicy.kt` adapta a capacidade do índice ao dispositivo.
@@ -28,6 +28,17 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.33
+
+- Corrigido o limite que rejeitava textos com mais de 4.096 unidades UTF-16: agora cada item aceita até 100.000 unidades, incluindo prompts, código e textos com quebras de linha. O texto é guardado e colado integralmente, sem autocorreção. A prévia visual é limitada a 320 unidades (sem separar pares substitutos), com reticências; não é o texto usado para colagem.
+- Até 20 recentes, com orçamento total de 500.000 unidades UTF-16 e expiração em até uma hora; itens mais antigos podem sair antes por esse orçamento. Até 10 fixados de até 100.000 unidades cada, preservados em armazenamento privado, sem expulsão por recentes. Limites são de comprimento, não benchmarks de RAM. Desfazer respeita o orçamento e o prazo original. A serialização dos fixados continua em SharedPreferences; custos reais ainda precisam ser medidos.
+- Guardar atual agora distingue excesso de tamanho de conteúdo indisponível. Colar atual continua delegando ao editor Android, sem o limite do histórico; a colagem de um item guardado usa uma única operação, sem divisão/repetição automática. Falhas relatadas pelo editor são tratadas; Android e aplicativo de destino ainda podem impor limites próprios ou recusar o conteúdo. Privacidade, gestos e temas preservados.
+- Dicionário pessoal: consulta de proteção direta por chave normalizada e seleção preguiçosa com prioridade manual, sem ordenar todos os candidatos. Mantidos os limites e os consentimentos anteriores.
+- VERO: preparado `scripts/auditar-vero.py`, auditoria opcional com arquivos locais `.aff`/`.dic`, Hunspell CLI e FrequencyWords na revisão fixada. Reporta cobertura, hashes e rejeições frequentes, sem mudar o corpus, o APK ou o workflow. Testes Python com respostas simuladas. O download do VERO continua indisponível por DNS; o dicionário oficial e o Hunspell real não foram executados, nem há incorporação no APK. Fonte oficial: https://github.com/LibreOffice/dictionaries/tree/master/pt_BR . Antes de distribuir dados derivados, verificar revisão, licença, afixos e impacto no vocabulário.
+- 42 arquivos Kotlin de produção, 3.603 linhas físicas; serviço IME com 422 linhas. SDK 36, identidade, assinatura e workflow único com cinco APKs preservados.
+
+Validação alpha.33: 147 métodos Kotlin/JVM aprovados, com adaptador JUnit local; 2 testes Python da auditoria aprovados com simulação. Três testes SymSpellKt reais, compilação Android, lint, persistência de textos longos, comportamento de colagem e memória/latência no aparelho pendentes. Sem benchmark ou logs novos de CI.
 
 ## Validação da alpha.32
 
@@ -84,4 +95,4 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 ## Texto para abrir o próximo chat
 
-> Continue a partir do ZIP alpha.32, leia CONTINUIDADE.md e preserve todas as funções. Alpha.33: validar dicionário pessoal e incorporar VERO se a fonte puder ser verificada. Entregue ZIP completo com versão incrementada e informe testes e pendências.
+> Continue a partir do ZIP alpha.33, leia CONTINUIDADE.md e preserve todas as funções. Alpha.34: verificar logs do CI, testar textos longos no aparelho e executar auditoria VERO antes de incorporar vocabulário. Entregue ZIP completo com versão incrementada e informe testes e pendências.

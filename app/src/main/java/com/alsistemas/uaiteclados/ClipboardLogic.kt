@@ -11,7 +11,15 @@ internal class ClipboardLogic(private val now: () -> Long) {
         const val TTL_MS = 3_600_000L
         const val MAX_RECENT = 20
         const val MAX_PINNED = 10
-        const val MAX_TEXT = 4096
+        // UTF-16 units; preserve full text while bounding individual IPC payloads.
+        const val MAX_TEXT = 100_000
+        const val MAX_RECENT_UNITS = 500_000
+        const val MAX_PREVIEW = 320
+        fun preview(text: String): String {
+            if (text.length <= MAX_PREVIEW) return text
+            val end = if (Character.isHighSurrogate(text[MAX_PREVIEW - 1])) MAX_PREVIEW - 1 else MAX_PREVIEW
+            return text.substring(0, end) + "…"
+        }
         fun acceptable(text: String) = text.length <= MAX_TEXT && text.isNotBlank()
     }
     fun prune() { val time = now(); recent.removeAll { time - it.time >= TTL_MS || time < it.time } }
@@ -24,7 +32,9 @@ internal class ClipboardLogic(private val now: () -> Long) {
         if (!acceptable(text) || text in pinned || ageMs !in 0 until TTL_MS) return false
         recent.removeAll { it.text == text }
         recent.add(0, Recent(text, now() - ageMs))
-        if (recent.size > MAX_RECENT) recent.removeAt(recent.lastIndex)
+        while (recent.size > MAX_RECENT || recent.sumOf { it.text.length } > MAX_RECENT_UNITS) {
+            recent.removeAt(recent.lastIndex)
+        }
         return true
     }
     fun togglePin(text: String): Boolean {
@@ -45,12 +55,13 @@ internal class ClipboardLogic(private val now: () -> Long) {
     fun undoRemove(removed: Removed): Boolean {
         prune()
         val (entry, index, time) = removed
-        if (entry.text in pinned || recent.any { it.text == entry.text }) return false
+        if (!acceptable(entry.text) || entry.text in pinned || recent.any { it.text == entry.text }) return false
         if (entry.pinned) {
             if (pinned.size >= MAX_PINNED) return false
             pinned.add(index.coerceIn(0, pinned.size), entry.text)
         } else {
-            if (time == null || now() - time !in 0 until TTL_MS || recent.size >= MAX_RECENT) return false
+            if (time == null || now() - time !in 0 until TTL_MS || recent.size >= MAX_RECENT ||
+                recent.sumOf { it.text.length } + entry.text.length > MAX_RECENT_UNITS) return false
             // Keep original timestamp and approximate list position; never renew the privacy limit.
             recent.add(index.coerceIn(0, recent.size), Recent(entry.text, time))
         }

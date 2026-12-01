@@ -29,11 +29,32 @@ class ClipboardLogicTest {
         assertFalse(history.togglePin("item 15")); assertEquals(10, history.pins().size)
     }
     @Test fun rejectsBlankAndOversizeWithoutTruncating() {
-        assertFalse(history.record(" ")); assertFalse(history.record("x".repeat(4097)))
-        assertTrue(history.record("x".repeat(4096))); assertTrue(history.record("linha 1\nlinha 2"))
+        assertFalse(history.record(" ")); assertFalse(history.record("x".repeat(ClipboardLogic.MAX_TEXT + 1)))
+        assertTrue(history.record("x".repeat(ClipboardLogic.MAX_TEXT))); assertTrue(history.record("linha 1\nlinha 2"))
+    }
+    @Test fun longTextsRemainExactAndPinnedSurviveBudget() {
+        val text = "linha 😀\n".repeat(9000)
+        assertTrue(history.record(text)); assertTrue(history.togglePin(text))
+        repeat(8) { history.record("$it" + "a".repeat(ClipboardLogic.MAX_TEXT - 1)) }
+        assertEquals(text, history.pins().single())
+        assertEquals(5, history.entries().count { !it.pinned })
+        assertFalse(history.entries().any { it.text.startsWith("0a") })
+        assertEquals(ClipboardLogic.MAX_TEXT, history.entries()[1].text.length)
+    }
+    @Test fun longTextUndoRespectsBudget() {
+        val text = "x".repeat(ClipboardLogic.MAX_TEXT)
+        history.record(text); val removed = history.remove(text)!!
+        repeat(5) { history.record("$it" + text.drop(1)) }
+        assertFalse(history.undoRemove(removed)); assertEquals(5, history.entries().size)
+    }
+    @Test fun previewKeepsSurrogatePairAndOriginal() {
+        val text = "a".repeat(ClipboardLogic.MAX_PREVIEW - 1) + "😀restante"
+        assertEquals("a".repeat(ClipboardLogic.MAX_PREVIEW - 1) + "…", ClipboardLogic.preview(text))
+        history.record(text); assertEquals(text, history.entries().single().text)
+        assertEquals("curto", ClipboardLogic.preview("curto"))
     }
     @Test fun restoreFiltersDuplicatesAndInvalidItems() {
-        history.restorePins(listOf("a", "a", "", "x".repeat(4097), "b")); assertEquals(listOf("a", "b"), history.pins())
+        history.restorePins(listOf("a", "a", "", "x".repeat(ClipboardLogic.MAX_TEXT + 1), "b")); assertEquals(listOf("a", "b"), history.pins())
         assertFalse(history.record("a")); history.remove("a"); assertEquals(listOf("b"), history.pins())
         history.record("c"); history.clear(); assertTrue(history.entries().isEmpty()); assertTrue(history.pins().isEmpty())
     }

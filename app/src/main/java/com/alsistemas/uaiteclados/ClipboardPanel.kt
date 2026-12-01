@@ -19,7 +19,7 @@ import android.widget.Toast
 internal class ClipboardPanel(
     private val context: Context, private val views: KeyboardViews, private val handler: Handler,
     private val history: ClipboardHistory, private val allowed: () -> Boolean,
-    private val readCurrent: () -> String?, private val onClose: (Boolean) -> Unit,
+    private val readCurrent: () -> ClipboardHistory.CurrentText, private val onClose: (Boolean) -> Unit,
     private val onPasteCurrent: () -> Boolean, private val onPasteEntry: (String) -> Boolean
 ) {
     private var clipboardList: LinearLayout? = null
@@ -90,9 +90,14 @@ internal class ClipboardPanel(
         if (history.enabled()) {
             icon(header, R.drawable.ic_clip_save, "Guardar atual") {
                 disarmClear()
-                val text = readCurrent()
-                if (text == null) toast("Nenhum texto simples elegível para guardar.")
-                else { history.record(text); refresh() }
+                when (val current = readCurrent()) {
+                    is ClipboardHistory.CurrentText.Text -> {
+                        if (!history.record(current.text)) toast("Texto já fixado ou histórico indisponível.")
+                        refresh()
+                    }
+                    ClipboardHistory.CurrentText.TooLong -> toast("Texto acima de 100 mil unidades. Use Colar atual.")
+                    ClipboardHistory.CurrentText.Unavailable -> toast("Nenhum texto simples elegível para guardar.")
+                }
             }
             clearButton = icon(header, R.drawable.ic_clip_trash, "Limpar histórico e fixados", ::clearHistory)
         }
@@ -171,11 +176,13 @@ internal class ClipboardPanel(
             refresh()
         }
         val text = TextView(context).apply {
-            this.text = entry.text; textSize = 14f; setTextColor(ink); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+            this.text = ClipboardLogic.preview(entry.text); textSize = 14f; setTextColor(ink); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(5), dp(3), dp(6), dp(3)); isFocusable = true
             setOnClickListener {
                 if (usable() && isAttachedToWindow && history.entries().any { it == entry }) {
-                    disarmClear(); if (onPasteEntry(entry.text)) onClose(true)
+                    disarmClear()
+                    if (onPasteEntry(entry.text)) onClose(true)
+                    else toast("O campo não aceitou a colagem.")
                 } else refresh()
             }
             // Accessible deletion without a permanent X or a physical swipe (TalkBack etc.).

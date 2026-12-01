@@ -6,6 +6,8 @@ import org.junit.Test
 class TypingControllerTest {
     private class FakeEditor(var text: String, var start: Int = text.length, var end: Int = start) : EditorPort {
         var rejectedCommits = 0
+        var throwOnCommit = false
+        var commitCalls = 0
         var rejectDelete = false
         var codePointSupported = true
         var batches = 0
@@ -26,6 +28,8 @@ class TypingControllerTest {
             return deleteBefore(Character.charCount(text.codePointBefore(start)))
         }
         override fun commit(text: String): Boolean {
+            commitCalls++
+            if (throwOnCommit) throw IllegalStateException("editor unavailable")
             if (rejectedCommits > 0) { rejectedCommits--; return false }
             val at = minOf(start,end)
             this.text = this.text.replaceRange(at,maxOf(start,end),text)
@@ -94,6 +98,18 @@ class TypingControllerTest {
         assertEquals(0,e.reads); assertEquals(1,e.hardwareDeletes); assertEquals(-1,c.cursorStart)
         val f = FakeEditor("a😀"); val d = controller(f); d.erase(f,false,true)
         assertEquals("a",f.text); assertEquals(-1,d.cursorStart)
+    }
+    @Test fun longPasteIsSingleCommitAndUnchanged() {
+        val e = FakeEditor("abc", 1, 2); val c = controller(e)
+        val text = "nao 😀\n".repeat(12000)
+        assertTrue(c.paste(e, text)); assertEquals("a" + text + "c", e.text)
+        assertEquals(1, e.commitCalls); assertEquals(0, e.reads)
+        assertEquals(1 + text.length, c.cursorStart)
+    }
+    @Test fun failedLongPasteIsNotRetried() {
+        val e = FakeEditor("original"); val c = controller(e); e.throwOnCommit = true
+        assertFalse(c.paste(e, "x".repeat(ClipboardLogic.MAX_TEXT)))
+        assertEquals(1, e.commitCalls); assertEquals("original", e.text); assertEquals(-1, c.cursorStart)
     }
     @Test fun pasteDisarmsCorrectionAndDoesNotReadText() {
         val e = FakeEditor("nao"); val c = controller(e); c.commit(e," ",options,noSuggestions)

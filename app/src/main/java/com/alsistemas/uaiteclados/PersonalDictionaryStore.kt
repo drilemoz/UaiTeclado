@@ -23,7 +23,7 @@ internal class PersonalDictionaryStore private constructor(context: Context) {
         if (!prefs.bool("personal_dictionary") || !prefs.bool("personal_learning", false)) return
         if (logic.observe(text, prefs.bool("personal_addresses", false), KeyboardLogic.isKnownWord(text))) save()
     }
-    fun protects(token: String) = prefs.bool("personal_dictionary") && PersonalDictionaryLogic.protects(entries(), token)
+    fun protects(token: String) = prefs.bool("personal_dictionary") && logic.protects(token)
     private fun save() {
         val json = JSONArray()
         logic.entries().forEach { json.put(JSONObject().put("text", it.text).put("manual", it.manual)) }

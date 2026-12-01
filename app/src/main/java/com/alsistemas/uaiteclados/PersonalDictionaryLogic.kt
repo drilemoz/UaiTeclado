@@ -10,6 +10,7 @@ internal class PersonalDictionaryLogic {
     private val pending = LinkedHashSet<String>()
 
     fun entries(): List<Entry> = items.values.toList()
+    fun protects(token: String): Boolean = items[key(token)]?.let { kind(it.text) == Kind.WORD } == true
     fun restore(values: List<Entry>) { items.clear(); pending.clear(); values.forEach { insert(it) } }
     fun add(text: String): Boolean = insert(Entry(text.trim(), true))
     private fun insert(entry: Entry): Boolean {
@@ -64,11 +65,14 @@ internal class PersonalDictionaryLogic {
             if (prefix.length < 2) return emptyList()
             val lower = key(prefix)
             val folded = WordForms.fold(lower)
-            return values.asReversed().asSequence().filter { entry ->
+            val newestFirst = values.asReversed().asSequence()
+            // Preserve manual-first ordering without sorting every match.
+            return (newestFirst.filter { it.manual } + newestFirst.filter { !it.manual }).filter { entry ->
                 val type = kind(entry.text)
-                type != null && (!addressesOnly || type != Kind.WORD) && key(entry.text) != lower &&
-                    (key(entry.text).startsWith(lower) || (type == Kind.WORD && lower == folded && WordForms.fold(entry.text).startsWith(folded)))
-            }.sortedByDescending { it.manual }.map { it.text }.distinct().take(2).toList()
+                val entryKey = key(entry.text)
+                type != null && (!addressesOnly || type != Kind.WORD) && entryKey != lower &&
+                    (entryKey.startsWith(lower) || (type == Kind.WORD && lower == folded && WordForms.fold(entry.text).startsWith(folded)))
+            }.map { it.text }.distinct().take(2).toList()
         }
         fun protects(values: List<Entry>, token: String): Boolean = values.any { kind(it.text) == Kind.WORD && key(it.text) == key(token) }
     }

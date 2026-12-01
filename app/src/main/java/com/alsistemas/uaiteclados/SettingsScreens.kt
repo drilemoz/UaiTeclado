@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
         Toggle(prefs,"toolbar_clipboard","Área de transferência","Mostrar o atalho ao lado dos ajustes")
         Toggle(prefs,"toolbar_settings","Configurações","Mostrar a engrenagem")
         HorizontalDivider()
-        Toggle(prefs,"clipboard_history","Histórico da área de transferência","Opcional. Captura mesmo com teclado fechado enquanto Uai for o teclado padrão e seu serviço estiver ativo. Recentes em memória por até uma hora.",false) { on -> if (!on) ClipboardHistory.get(context).clear() }
+        Toggle(prefs,"clipboard_history","Histórico da área de transferência","Opcional. Captura mesmo com teclado fechado enquanto Uai for o teclado padrão e seu serviço estiver ativo. Recentes em memória por até uma hora. Até 100 mil unidades de texto por item; itens antigos podem sair antes por limite de memória.",false) { on -> if (!on) ClipboardHistory.get(context).clear() }
         var confirmClear by remember { mutableStateOf(false) }
         OutlinedButton(onClick={confirmClear=true},modifier=Modifier.fillMaxWidth()) { Text("Limpar histórico e fixados") }
         if(confirmClear) AlertDialog(onDismissRequest={confirmClear=false},title={Text("Limpar histórico?")},text={Text("Remove os textos guardados pelo teclado, inclusive os fixados. O conteúdo atual da área de transferência do Android não será alterado.")},confirmButton={TextButton(onClick={ClipboardHistory.get(context).clear(); confirmClear=false}){Text("Limpar")}},dismissButton={TextButton(onClick={confirmClear=false}){Text("Cancelar")}})
