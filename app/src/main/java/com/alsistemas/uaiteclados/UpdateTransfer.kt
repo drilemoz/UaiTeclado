@@ -1,6 +1,7 @@
 package com.alsistemas.uaiteclados
 
 import android.content.Context
+import com.alsistemas.core.CoreRepository
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -57,6 +58,8 @@ internal class UpdateTransfer private constructor(private val context: Context) 
         if (!prefs.edit().putString("release", meta.toString()).commit()) {
             _state.value = State(old ?: release, Phase.ERROR, message = "Não foi possível salvar o estado do download."); return
         }
+        // Store version-specific notes independently of the download cleanup on the next launch.
+        runCatching { CoreRepository(context).rememberRelease(BuildConfig.VERSION_NAME,release.version,release.notes) }
         _state.value = State(release, Phase.DOWNLOADING, if(apk.exists()) apk.length() else partial.length())
         job = scope.launch {
             try {

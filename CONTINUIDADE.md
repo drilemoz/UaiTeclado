@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.35**, versionCode 35. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.36**, versionCode 36. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -28,6 +28,16 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.36 — AL Sistemas Core
+
+- Central institucional local em Ajustes > Sobre e atalho na tela inicial. Pop-ups compactos de boas-vindas e atualização instalada, com frequência persistida e prioridade exclusiva na Activity; nenhum código novo no IME. Aviso de nova atualização existente adiado durante digitação no campo de teste ou diálogo institucional.
+- Identidade, contatos e Pix de e-mail centralizados no asset local. Copiar, compartilhar, sites, WhatsApp e e-mail; mural vazio sem nomes inventados, catálogo com acesso ao portal, comunicados, histórico, atualização, sugestões, problemas, privacidade e licenças. Sem cobrança, QR fictício, telemetria ou confirmação de doação.
+- Módulo lógico `com.alsistemas.core`: regras, parser JSON v1, armazenamento, cache, HTTPS com limite de resposta/tempo e JobScheduler com intervalo de 24h. Endpoint local vazio até existir API oficial; sem consultas ao portal nesta versão padrão. A identidade, contatos e pagamento remotos não substituem o asset confiável enquanto não houver autenticação assinada. Apenas registros de apoiadores publicados e autorizados são exibidos; cache remove campos não autorizados. Ícones remotos de catálogo e QR/Pix Copia e Cola reservados para configuração futura. `ACCESS_NETWORK_STATE` (permissão normal) adicionada para a restrição de rede do JobScheduler, sem permissões perigosas novas.
+- Notas reais do GitHub são extraídas pela versão e armazenadas antes da limpeza do download; fallback local específico da versão. Na migração de versões antigas, a versão anterior pode não estar registrada. SDK 36, assinatura, cinco APKs, workflow, clipboard, dicionário pessoal, SymSpellKt e lógica IME preservados.
+- Contrato e checklist em `docs/AL-SISTEMAS-CORE.md`. VERO deixa de ser prioridade; scripts experimentais mantidos fora do APK.
+
+Validação alpha.36: 166 métodos Kotlin/JVM aprovados (157 anteriores + 9 novos, adaptador JUnit local), 3 testes Python anteriores aprovados. Validação sintática do JSON local e manifesto, integridade do ZIP. Seis testes de parser JSON real e três testes SymSpellKt real aguardam Gradle/CI; Maven Central inacessível por DNS. Sem SDK Android ou Gradle local, não foram executados build, lint, testes instrumentados, fluxos de UI/contatos, cache/JobScheduler em aparelho nem rede real com a futura API. Dependência `org.json` adicionada exclusivamente aos testes JVM; Android usa o parser da plataforma. Sem benchmark novo.
 
 ## Validação da alpha.35
 
@@ -109,9 +119,9 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 ## Próxima rodada
 
 1. Validar o build Android e os testes reais SymSpellKt no CI; corrigir logs.
-2. Incorporar VERO somente após verificar fontes, licença, afixos e tamanho.
+2. VERO opcional, fora das prioridades imediatas. Retomar classificação de sugestões e contexto após validar o Core.
 3. Testar aprendizado, persistência, privacidade e sugestões pessoais no aparelho; medir memória e latência.
 
 ## Texto para abrir o próximo chat
 
-> Continue a partir do ZIP alpha.35, leia CONTINUIDADE.md e preserve todas as funções. Alpha.36: verificar logs do CI, medir latência, testar a comunicação com o editor e o clipboard no aparelho, validar corpus VERO real e aprimorar a classificação de sugestões. Entregue ZIP completo com versão incrementada e informe testes e pendências.
+> Continue a partir do ZIP alpha.36, leia CONTINUIDADE.md e preserve todas as funções, inclusive AL Sistemas Core. Alpha.37: validar CI, testar a central institucional e otimizar sugestões e dicionário pessoal. VERO fica opcional. Entregue ZIP completo com versão incrementada e informe testes e pendências.

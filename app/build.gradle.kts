@@ -14,8 +14,8 @@ android {
         applicationId = "com.alsistemas.uaiteclados"
         minSdk = 26
         targetSdk = 36
-        versionCode = 35
-        versionName = "0.1.0-alpha.35"
+        versionCode = 36
+        versionName = "0.1.0-alpha.36"
         require(versionCode == version.getProperty("versionCode").toInt() &&
                 versionName == version.getProperty("versionName")) {
             "Versões divergentes entre app/build.gradle.kts e version.properties"
@@ -53,4 +53,5 @@ dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303") // real JSON parser for JVM tests only
 }

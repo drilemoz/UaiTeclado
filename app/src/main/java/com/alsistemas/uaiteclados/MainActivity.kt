@@ -23,6 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.focus.onFocusChanged
+import com.alsistemas.core.CoreSession
+import com.alsistemas.core.CoreAbout
+import com.alsistemas.core.CoreDialog
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,6 +51,9 @@ private val blue = Color(0xFF3578E5)
     var theme by remember { mutableStateOf(prefs.theme()) }; val dark = theme == "dark" || (theme == "auto" && isSystemInDarkTheme())
     var screen by remember { mutableStateOf("Início") }; var sample by remember { mutableStateOf("") }
     var enabled by remember { mutableStateOf(false) }; var selected by remember { mutableStateOf(false) }
+    val core = remember { CoreSession(context, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, BuildConfig.BUILD_TYPE) }
+    var sampleFocused by remember { mutableStateOf(false) }; var initialReady by remember { mutableStateOf(false) }
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val transfer = remember { UpdateTransfer.get(context) }; val transferState by transfer.state.collectAsStateWithLifecycle()
     var autoDownload by remember { mutableStateOf(prefs.bool("auto_download_updates", false)) }
     var release by remember { mutableStateOf<Updates.Release?>(null) }; var dismissed by remember { mutableStateOf("") }; var checking by remember { mutableStateOf(false) }; var updateMessage by remember { mutableStateOf("") }
@@ -54,6 +62,15 @@ private val blue = Color(0xFF3578E5)
         enabled = imm.enabledInputMethodList.any { it.packageName == context.packageName }
         selected = Settings.Secure.getString(context.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/') == context.packageName
         onPauseOrDispose { }
+    }
+    LaunchedEffect(core, owner) {
+        core.repository.schedule()
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { core.refresh(false) }
+    }
+    LaunchedEffect(core, screen, sampleFocused, imeVisible, owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (!initialReady && screen == "Início" && !sampleFocused && !imeVisible) { core.openInitial(); initialReady = true }
+        }
     }
     suspend fun check(manual: Boolean) {
         if(checking) return
@@ -86,15 +103,16 @@ private val blue = Color(0xFF3578E5)
                         }
                         val groups = listOf("◐" to "Aparência", "⌨" to "Digitação", "♪" to "Sons e vibração", "⌘" to "Privacidade")
                         groups.chunked(2).forEach { pair -> Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) { pair.forEach { (symbol,name) -> Card(Modifier.weight(1f).clickable { screen=name },shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=colors.surface)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) { Text(symbol,color=colors.primary,fontSize=25.sp); Text(name,fontWeight=FontWeight.Medium,fontSize=14.sp) } } } } }
-                        Panel { Text("Experimente seu teclado",fontWeight=FontWeight.Medium); OutlinedTextField(sample,{sample=it},Modifier.fillMaxWidth(),placeholder={Text("Digite alguma coisa...")},shape=RoundedCornerShape(13.dp),maxLines=3); Preview(dark,prefs) }
-                        Text("Uai Teclados • ${BuildConfig.VERSION_NAME}",Modifier.align(Alignment.CenterHorizontally),style=MaterialTheme.typography.labelSmall,color=colors.onSurfaceVariant)
+                        Panel { Text("Experimente seu teclado",fontWeight=FontWeight.Medium); OutlinedTextField(sample,{sample=it},Modifier.fillMaxWidth().onFocusChanged { sampleFocused = it.isFocused },placeholder={Text("Digite alguma coisa...")},shape=RoundedCornerShape(13.dp),maxLines=3); Preview(dark,prefs) }
+                        TextButton(onClick={screen="Sobre"},modifier=Modifier.align(Alignment.CenterHorizontally)) { Text("Sobre • ${BuildConfig.VERSION_NAME}") }
                     }
-                    "Ajustes" -> { Panel { listOf("Aparência","Digitação","Sons e vibração","Privacidade","Dicionário pessoal","Atualizações").forEach { name -> Row(Modifier.fillMaxWidth().clickable { screen=name }.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) { Text(name,Modifier.weight(1f)); Text("›",fontSize=22.sp,color=colors.primary) }; HorizontalDivider(color=colors.surfaceVariant) } } }
+                    "Ajustes" -> { Panel { listOf("Aparência","Digitação","Sons e vibração","Privacidade","Dicionário pessoal","Atualizações","Sobre").forEach { name -> Row(Modifier.fillMaxWidth().clickable { screen=name }.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) { Text(name,Modifier.weight(1f)); Text("›",fontSize=22.sp,color=colors.primary) }; HorizontalDivider(color=colors.surfaceVariant) } } }
                     "Aparência" -> AppearanceSettings(prefs, dark, theme) { theme=it; prefs.put("theme",it) }
                     "Digitação" -> TypingSettings(prefs) { screen = "Dicionário pessoal" }
                     "Dicionário pessoal" -> PersonalDictionarySettings(prefs)
                     "Sons e vibração" -> SoundSettings(prefs)
                     "Privacidade" -> PrivacySettings()
+                    "Sobre" -> CoreAbout(core) { screen="Atualizações" }
                     "Atualizações" -> {
                         Panel { Text("Versão ${BuildConfig.VERSION_NAME}",fontWeight=FontWeight.SemiBold); Text("Verificação automática a cada dois minutos com o aplicativo aberto.",style=MaterialTheme.typography.bodySmall); Button(onClick={scope.launch{check(true)}},enabled=!checking) { Text(if(checking) "Verificando…" else "Verificar agora") }; if(updateMessage.isNotEmpty()) Text(updateMessage) }
                         Panel { Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Download automático",fontWeight=FontWeight.Medium); Text("Baixar novas versões ao detectar uma atualização. A instalação sempre pede confirmação.",style=MaterialTheme.typography.bodySmall) }; Switch(autoDownload,{autoDownload=it;prefs.put("auto_download_updates",it)}) } }
@@ -112,17 +130,18 @@ private val blue = Color(0xFF3578E5)
             }
         }
         val available = transferState.release ?: release
-        if(available != null && dismissed != available.version) AlertDialog(
+        if(initialReady && core.dialog == null && !imeVisible && (screen == "Atualizações" || (screen == "Início" && !sampleFocused)) && available != null && dismissed != available.version) AlertDialog(
             onDismissRequest = { dismissed = available.version },
             title = { Text("Nova atualização") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${BuildConfig.VERSION_NAME} → ${available.version}", fontWeight = FontWeight.SemiBold)
-                Text(available.notes.ifBlank { "Melhorias e correções." }.lineSequence().joinToString("\n") { it.trimStart().removePrefix("## ").removePrefix("# ").replace("**", "").let { line -> if(line.startsWith("- ")) "• " + line.drop(2) else line } }.take(700), Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState()), style=MaterialTheme.typography.bodySmall)
+                Text(available.notes.ifBlank { "Notas da versão indisponíveis." }.lineSequence().joinToString("\n") { it.trimStart().removePrefix("## ").removePrefix("# ").replace("**", "").let { line -> if(line.startsWith("- ")) "• " + line.drop(2) else line } }.take(700), Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState()), style=MaterialTheme.typography.bodySmall)
                 TransferDetails(available,transferState)
                 TransferButtons(available,transferState,transfer,context)
             } },
             confirmButton = { TextButton(onClick = { dismissed = available.version }) { Text(if(transferState.phase == UpdateTransfer.Phase.DOWNLOADING) "Minimizar" else "Fechar") } },
             dismissButton = { TextButton(onClick = { dismissed = available.version; screen="Atualizações" }) { Text("Atualizações") } }
         )
+        CoreDialog(core) { screen="Privacidade" }
     }
 }

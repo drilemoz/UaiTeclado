@@ -1,5 +1,6 @@
 package com.alsistemas.uaiteclados
 
+import com.alsistemas.core.CorePolicy
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -49,7 +50,7 @@ object Updates {
                 if(name !in names) continue
                 val url = a.optString("browser_download_url"); val size = a.optLong("size"); val digest = a.optString("digest")
                 if(url != "https://github.com/$repo/releases/download/v$v/$name" || size !in 1..maxBytes || !digest.matches(Regex("sha256:[a-fA-F0-9]{64}"))) continue
-                candidates[name] = Release(v,item.optString("body").take(1200),url,size,digest)
+                candidates[name] = Release(v,CorePolicy.releaseNotes(item.optString("body"),v),url,size,digest)
             }
             val compatible = names.firstNotNullOfOrNull { candidates[it] }
             if (compatible != null) best = compatible
