@@ -278,7 +278,7 @@ class UaiImeService : InputMethodService() {
         if(privateField || !prefs.bool("capitalization")) return false
         val flags = currentInputEditorInfo?.inputType ?: 0
         val requested = flags and (InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)
-        return requested != 0 && (currentInputConnection?.getCursorCapsMode(requested) ?: 0) != 0
+        return requested != 0 && try { (currentInputConnection?.getCursorCapsMode(requested) ?: 0) != 0 } catch (_: RuntimeException) { false }
     }
     private fun feedback(v: View) {
         if(prefs.bool("vibration")) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -404,6 +404,12 @@ class UaiImeService : InputMethodService() {
     }
     private fun returnLabel(): String = when(currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION)) { EditorInfo.IME_ACTION_SEARCH -> "buscar"; EditorInfo.IME_ACTION_SEND -> "enviar"; EditorInfo.IME_ACTION_GO -> "ir"; EditorInfo.IME_ACTION_DONE -> "OK"; EditorInfo.IME_ACTION_NEXT -> "próximo"; else -> "retorno" }
     private fun enter() {
+        try { enterInternal() } catch (_: RuntimeException) {
+            // The editor may already have consumed part of the operation. Do not retry.
+            typing.reset(); refreshSuggestions()
+        }
+    }
+    private fun enterInternal() {
         typing.clearCorrectionUndo()
         val options = currentInputEditorInfo?.imeOptions ?: 0
         val action = options and EditorInfo.IME_MASK_ACTION

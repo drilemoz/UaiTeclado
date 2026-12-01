@@ -59,4 +59,21 @@ class CorrectionPrecisionTest {
         }
         assertEquals("Teclado", fix("Tecllado"))
     }
+    @Test fun adverbsBetweenSubjectAndVerb() {
+        assertEquals("têm", fix("Eles ainda tem"))
+        assertEquals("vêm", fix("Vocês já vem"))
+        assertEquals("está", fix("Ela não esta"))
+        assertEquals("vamos", fix("Nós ainda não vai"))
+        assertEquals("preciso", fix("Eu também precisa"))
+        for (text in listOf("para eles ainda tem", "eu ou ele já vamos", "eles. ainda tem", "não a fabrica", "já o publico")) assertNull(text, fix(text))
+        assertNull(fix("Nós ainda vai", options = AutoCorrection.Options(level = "safe")))
+        assertNull(fix("Eles ainda tem", options = AutoCorrection.Options(accents = false)))
+        assertNull(fix("Ela ainda esta", " semana"))
+    }
+    @Test fun structuredTokensAreNotPredictionCues() {
+        for (text in listOf("@bom ", "#bom ", "site.bom ", "id_bom ", "x/bom "))
+            assertTrue(text, KeyboardLogic.suggestionContext(text)!!.previous.isEmpty())
+        assertEquals("", KeyboardLogic.suggestionContext("@ola, ")!!.clause!!.cue)
+        assertEquals("ola", KeyboardLogic.suggestionContext("Olá, ")!!.clause!!.cue)
+    }
 }

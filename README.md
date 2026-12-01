@@ -1,6 +1,16 @@
-# Uai Teclados — 0.1.0-alpha.34
+# Uai Teclados — 0.1.0-alpha.35
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.35 — contexto e estabilidade do editor
+
+- Autocorreção contextual: reconhece sujeito explícito mesmo com advérbios intermediários selecionados (não, já, ainda, nunca, sempre e também). Exemplos: “eles ainda tem” → “eles ainda têm”, “vocês já vem” → “vocês já vêm”, “nós ainda não vai” → “nós ainda não vamos”. Preserva as opções de acentuação, ortografia, nível seguro e proteção do dicionário pessoal. Mantém guardas para preposições, coordenação e contexto incompleto; preserva formas verbais ambíguas após pronomes precedidos de advérbios mesmo sem sujeito explícito. São heurísticas locais, não análise gramatical completa.
+- Previsão: não usa fragmentos de hashtags, endereços e identificadores como palavras de contexto; mantém sugestões genéricas quando não há pista válida.
+- Editor: operações de digitação, exclusão, consulta e aceitação de sugestões tratam RuntimeException, limpando estado de seleção, aprendizado e desfazer. Não repete automaticamente mutações de resultado incerto. A ação Enter e a leitura de caixa também têm proteção. Se o editor falhar após apagar texto ou antes de confirmar a escrita, a operação pode ficar parcial ou uma tecla pode ser perdida; não há garantia de transação atômica no InputConnection.
+- Preservados layout, clipboard (100.000 unidades UTF-16 por item), dicionário pessoal, SymSpellKt, SDK 36, workflow único, assinatura e cinco variantes de APK. Sem novas dependências. 43 arquivos Kotlin de produção, 3.711 linhas físicas; serviço IME com 428 linhas.
+- VERO: nova tentativa de acessar pt_BR.dic oficial falhou por DNS; scripts experimentais preservados, sem incorporação de corpus não validado.
+
+Validação alpha.35: 157 métodos Kotlin/JVM aprovados (4 novos), Kotlin 1.9.0/JVM 17 com adaptador JUnit local; 3 testes Python de auditoria aprovados com simulação. Sem falhas locais. Três testes com SymSpellKt real, compilação Android, lint, integração com editor real, migração do clipboard e benchmarks permanecem pendentes. Não foram fornecidos logs novos do CI. Não há ganhos de latência ou RAM medidos nesta rodada.
 
 ## Alpha.34 — fixados e índice pessoal
 

@@ -7,18 +7,21 @@ class TypingControllerTest {
     private class FakeEditor(var text: String, var start: Int = text.length, var end: Int = start) : EditorPort {
         var rejectedCommits = 0
         var throwOnCommit = false
+        var throwOnRead = false
+        var throwOnDelete = false
         var commitCalls = 0
         var rejectDelete = false
         var codePointSupported = true
         var batches = 0
         var reads = 0
         var hardwareDeletes = 0
-        override fun selectedText(): String? { reads++; return text.substring(minOf(start,end), maxOf(start,end)).ifEmpty { null } }
+        override fun selectedText(): String? { reads++; if (throwOnRead) throw IllegalStateException("editor gone"); return text.substring(minOf(start,end), maxOf(start,end)).ifEmpty { null } }
         override fun before(limit: Int): String { reads++; return text.substring(0, minOf(start,end)).takeLast(limit) }
         override fun after(limit: Int): String { reads++; return text.substring(maxOf(start,end)).take(limit) }
         override fun beginBatch() { batches++ }
         override fun endBatch() { batches-- }
         override fun deleteBefore(units: Int): Boolean {
+            if (throwOnDelete) throw IllegalStateException("editor gone")
             if (rejectDelete || start != end || units > start) return false
             text = text.removeRange(start-units,start); start -= units; end = start; return true
         }
@@ -160,5 +163,22 @@ class TypingControllerTest {
         val e = FakeEditor("abc",0); e.codePointSupported = false
         controller(e).erase(e,false,true)
         assertEquals("abc",e.text); assertEquals(0,e.hardwareDeletes)
+    }
+    @Test fun editorReadFailureClearsStateWithoutMutation() {
+        val e = FakeEditor("nao"); val c = controller(e)
+        e.throwOnRead = true
+        assertNull(c.snapshot(e)); assertEquals(-1, c.cursorStart)
+        c.reset(e.start, e.end); c.commit(e, " ", options, noSuggestions)
+        assertEquals("nao", e.text); assertEquals(0, e.commitCalls); assertEquals(-1, c.cursorStart)
+    }
+    @Test fun uncertainDeleteOrCommitIsNotRetried() {
+        val e = FakeEditor("nao"); val c = controller(e); e.throwOnDelete = true
+        c.commit(e, " ", options, noSuggestions)
+        assertEquals("nao", e.text); assertEquals(0, e.commitCalls); assertEquals(0, e.batches)
+        assertEquals(-1, c.cursorStart)
+        val f = FakeEditor("caf"); val d = controller(f); val ctx = d.snapshot(f)!!.context
+        f.throwOnCommit = true
+        assertFalse(d.acceptSuggestion(f, ctx, "café")); assertEquals(1, f.commitCalls)
+        assertEquals(0, f.batches); assertEquals(-1, d.cursorStart)
     }
 }

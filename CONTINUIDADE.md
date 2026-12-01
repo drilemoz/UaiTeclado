@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.34**, versionCode 34. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.35**, versionCode 35. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -16,7 +16,7 @@ Base atual: **0.1.0-alpha.34**, versionCode 34. Esta é uma versão de desenvolv
 
 Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Material 3. Sem API externa para sugestões e correções.
 
-- `UaiImeService.kt` (422 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
+- `UaiImeService.kt` (428 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
 - `TypingController.kt`, `AndroidEditorPort.kt`: edição, seleção, colagem, correção/desfazer e adaptação ao InputConnection.
 - `KeyboardLogic.kt`: fachada, cache LRU, geração do cache, troca sincronizada do índice, composição de sugestões. Preservar a API pública e o protocolo de geração.
 - `LexiconIndex.kt`, `WordForms.kt`, `SuggestionRanking.kt`, `SpellingSearch.kt`: dicionário, normalização, ranking, buscas ortográficas e proximidade QWERTY. Extraídos na alpha.25. `HybridSpellingSearch.kt` e `SymSpellKtAdapter.kt` adicionados na alpha.30 para a busca híbrida limitada de dois erros; `AuxiliaryIndexPolicy.kt` adapta a capacidade do índice ao dispositivo.
@@ -28,6 +28,16 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.35
+
+- Autocorreção contextual: reconhece sujeito explícito mesmo com advérbios intermediários selecionados (não, já, ainda, nunca, sempre e também). Exemplos: “eles ainda tem” → “eles ainda têm”, “vocês já vem” → “vocês já vêm”, “nós ainda não vai” → “nós ainda não vamos”. Preserva as opções de acentuação, ortografia, nível seguro e proteção do dicionário pessoal. Mantém guardas para preposições, coordenação e contexto incompleto; preserva formas verbais ambíguas após pronomes precedidos de advérbios mesmo sem sujeito explícito. São heurísticas locais, não análise gramatical completa.
+- Previsão: não usa fragmentos de hashtags, endereços e identificadores como palavras de contexto; mantém sugestões genéricas quando não há pista válida.
+- Editor: operações de digitação, exclusão, consulta e aceitação de sugestões tratam RuntimeException, limpando estado de seleção, aprendizado e desfazer. Não repete automaticamente mutações de resultado incerto. A ação Enter e a leitura de caixa também têm proteção. Se o editor falhar após apagar texto ou antes de confirmar a escrita, a operação pode ficar parcial ou uma tecla pode ser perdida; não há garantia de transação atômica no InputConnection.
+- Preservados layout, clipboard (100.000 unidades UTF-16 por item), dicionário pessoal, SymSpellKt, SDK 36, workflow único, assinatura e cinco variantes de APK. Sem novas dependências. 43 arquivos Kotlin de produção, 3.711 linhas físicas; serviço IME com 428 linhas.
+- VERO: nova tentativa de acessar pt_BR.dic oficial falhou por DNS; scripts experimentais preservados, sem incorporação de corpus não validado.
+
+Validação alpha.35: 157 métodos Kotlin/JVM aprovados (4 novos), Kotlin 1.9.0/JVM 17 com adaptador JUnit local; 3 testes Python de auditoria aprovados com simulação. Sem falhas locais. Três testes com SymSpellKt real, compilação Android, lint, integração com editor real, migração do clipboard e benchmarks permanecem pendentes. Não foram fornecidos logs novos do CI. Não há ganhos de latência ou RAM medidos nesta rodada.
 
 ## Validação da alpha.34
 
@@ -104,4 +114,4 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 ## Texto para abrir o próximo chat
 
-> Continue a partir do ZIP alpha.34, leia CONTINUIDADE.md e preserve todas as funções. Alpha.35: verificar logs do CI, testar migração de fixados e textos longos no aparelho, validar corpus VERO real e aprimorar autocorreção contextual. Entregue ZIP completo com versão incrementada e informe testes e pendências.
+> Continue a partir do ZIP alpha.35, leia CONTINUIDADE.md e preserve todas as funções. Alpha.36: verificar logs do CI, medir latência, testar a comunicação com o editor e o clipboard no aparelho, validar corpus VERO real e aprimorar a classificação de sugestões. Entregue ZIP completo com versão incrementada e informe testes e pendências.

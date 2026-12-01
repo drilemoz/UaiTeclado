@@ -14,17 +14,21 @@ internal object AgreementCorrection {
     fun correct(raw: String, left: String, truncated: Boolean): String? {
         val words = CorrectionContext.words(left, truncated)
         val cue = words.lastOrNull() ?: return null
+        val subjectWords = CorrectionContext.verbSubjectWords(words)
+        val subject = subjectWords.lastOrNull()
         // Avoid interpreting object pronouns or coordinated subjects as agreement cues.
-        if (cue in subjects && CorrectionContext.unsafeSubject(words)) return null
+        if (subject in subjects && CorrectionContext.unsafeSubject(subjectWords)) return null
         if (CorrectionContext.objectPronoun(words)) return null
-        return when (cue) {
+        return when (subject) {
             "eu" -> first[raw]
             "ele", "ela", "você", "voce" -> singular[raw]
             "eles", "elas", "vocês", "voces" -> plural[raw]
             "nós" -> we[raw] // 'nos' can be an object pronoun; do not infer 'nós'.
-            in mascCues -> masculine[raw]
-            in femCues -> feminine[raw]
-            else -> null
+            else -> when (cue) {
+                in mascCues -> masculine[raw]
+                in femCues -> feminine[raw]
+                else -> null
+            }
         }
     }
 }

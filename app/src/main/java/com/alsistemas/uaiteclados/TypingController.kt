@@ -44,8 +44,18 @@ internal class TypingController {
             cursorStart = end; cursorEnd = end
         }
     }
+    private inline fun <T> editorOperation(fallback: T, block: () -> T): T = try {
+        block()
+    } catch (_: RuntimeException) {
+        reset()
+        fallback
+    }
     fun commit(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
         learn: ((String) -> Unit)? = null) {
+        editorOperation(Unit) { commitInternal(editor, text, options, ready, learn) }
+    }
+    private fun commitInternal(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
+        learn: ((String) -> Unit)?) {
         clearCorrectionUndo()
         if (editor == null) { reset(); return }
         if (learn == null) resetLearning()
@@ -109,6 +119,9 @@ internal class TypingController {
         } finally { editor.endBatch() }
     }
     fun erase(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean) {
+        editorOperation(Unit) { eraseInternal(editor, privateField, correctionAllowed) }
+    }
+    private fun eraseInternal(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean) {
         resetLearning()
         if (editor == null) { reset(); return }
         if (undoCorrection(editor, correctionAllowed && !privateField)) return
@@ -131,7 +144,9 @@ internal class TypingController {
         }
     }
     data class EditorSnapshot(val context: KeyboardLogic.SuggestionContext, val after: String)
-    fun snapshot(editor: EditorPort?, personal: Boolean = false, addressField: Boolean = false): EditorSnapshot? {
+    fun snapshot(editor: EditorPort?, personal: Boolean = false, addressField: Boolean = false): EditorSnapshot? =
+        editorOperation(null) { snapshotInternal(editor, personal, addressField) }
+    private fun snapshotInternal(editor: EditorPort?, personal: Boolean, addressField: Boolean): EditorSnapshot? {
         if (editor == null || (cursorStart >= 0 && cursorEnd >= 0 && cursorStart != cursorEnd) ||
             !editor.selectedText().isNullOrEmpty()) return null
         val after = editor.after(24) ?: return null
@@ -140,7 +155,9 @@ internal class TypingController {
         if (addressField || !EditorTextRules.safeSuggestionRight(after)) return null
         return EditorSnapshot(KeyboardLogic.suggestionContext(before) ?: return null, after)
     }
-    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false): Boolean {
+    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false): Boolean =
+        editorOperation(false) { acceptSuggestionInternal(editor, context, word, personal, addressField) }
+    private fun acceptSuggestionInternal(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean, addressField: Boolean): Boolean {
         if (editor == null) return false
         val snapshot = snapshot(editor, personal, addressField) ?: return false
         if (snapshot.context != context) return false

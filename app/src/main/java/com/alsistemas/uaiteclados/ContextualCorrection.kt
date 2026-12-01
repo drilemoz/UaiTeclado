@@ -24,19 +24,22 @@ internal object ContextualCorrection {
         val previous = words.lastOrNull() ?: return null
         val earlier = words.getOrNull(words.lastIndex - 1)
         val next = initialWord.find(right)?.groupValues?.get(1)?.let(::fold)
+        val subjectWords = CorrectionContext.verbSubjectWords(words)
+        val subject = subjectWords.lastOrNull()
+        val subjectEarlier = subjectWords.getOrNull(subjectWords.lastIndex - 1)
         val hasRightText = right.any { !it.isWhitespace() }
         fun question() = separator == "?" && !hasRightText
-        if (raw in setOf("esta", "tem", "vem") && CorrectionContext.unsafeSubject(words)) return null
+        if (raw in setOf("esta", "tem", "vem") && CorrectionContext.unsafeSubject(subjectWords)) return null
         return when (raw) {
             // When right-hand text already exists, require a known predicate.
             // While typing a new sentence, explicit subject cues may still be ambiguous.
-            "esta" -> "está".takeIf { previous in thirdPerson &&
-                (next in predicates || (!hasRightText && (question() || earlier in setOf("como", "onde", "ja") || previous in setOf("voce", "ele", "ela")))) }
-            "tem" -> "têm".takeIf { previous in plural }
-            "vem" -> "vêm".takeIf { previous in plural }
+            "esta" -> "está".takeIf { subject in thirdPerson &&
+                (next in predicates || (!hasRightText && (question() || subjectEarlier in setOf("como", "onde", "ja") || subject in setOf("voce", "ele", "ela")))) }
+            "tem" -> "têm".takeIf { subject in plural }
+            "vem" -> "vêm".takeIf { subject in plural }
             "e" -> "é".takeIf {
                 (question() && (previous == "como" || (previous == "que" && earlier == "o"))) ||
-                    (previous in copulaSubjects && next in copulaPredicates)
+                    (subject in copulaSubjects && next in copulaPredicates)
             }
             "avo" -> when (previous) { "meu", "seu", "nosso" -> "avô"; "minha", "sua", "nossa" -> "avó"; else -> null }
             "pais" -> "país".takeIf { previous in setOf("nosso", "meu", "seu", "neste", "nesse", "naquele", "cada") }
