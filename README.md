@@ -1,6 +1,18 @@
-# Uai Teclados — 0.1.0-alpha.17
+# Uai Teclados — 0.1.0-alpha.19
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.19 — autocorreção local
+
+Em **Digitação → Correção automática**, a autocorreção está ligada por padrão, com acentos e ortografia habilitados e nível Equilibrado. As substituições são avaliadas ao finalizar uma palavra com espaço, pontuação ou Enter; o teclado não reescreve a frase inteira. Exemplos: `nao` → `não`, `tambem` → `também`, `essa propra` → `essa própria`, `travalhe` → `trabalhe`, `concerteza` → `com certeza`. A regra contextual para `ele poderia atuar e corrigi` propõe `corrigir`; `ontem eu corrigi` é preservado. Algumas formas ambíguas, como `esta`, `e`, `secretaria` e `sabia`, não são convertidas indiscriminadamente. O contexto simples de artigo/possessivo resolve alguns substantivos (`uma duvida` → `uma dúvida`). Não há inserção de palavras omitidas nem revisão gramatical completa.
+
+Conservador usa regras editoriais explícitas; Equilibrado acrescenta abreviações selecionadas, acentos únicos confiáveis do dicionário e correções aproximadas de uma edição com evidência forte; Agressivo relaxa limiares de frequência. Correções aproximadas só aproveitam candidatos já disponíveis da consulta de sugestões exatamente correspondente ao contexto atual, com checagem de frequência e distância, sem esperar o worker nem executar busca ortográfica nova na thread principal. Se a consulta não estiver pronta ou a barra estiver desativada, permanecem as regras explícitas e, conforme o nível, o índice de acentos. A palavra parcial não é completada automaticamente. A escolha pode ser imperfeita, sobretudo em nomes e vocabulário raro; desative a autocorreção ou use Conservador se necessário.
+
+Desfazer: toque em apagar imediatamente após uma correção para restaurar a grafia original e remover o separador; o próximo separador preserva essa grafia se o cursor e os textos adjacentes permanecerem compatíveis. A restauração depende do editor e dos callbacks de seleção, não funciona após envio de ação e é descartada ao mudar de campo, mover cursor, editar ou ocultar o teclado. A autocorreção só ocorre em campos de texto elegíveis com seleção conhecida e recolhida; campos privados, senha, e-mail, URL, número, sem sugestões ou com autocompletar próprio são excluídos. Tokens com caracteres de estrutura à esquerda e palavra/identificador à direita são evitados; não é possível reconhecer todo endereço ainda incompleto digitado em campo comum. A substituição usa batch edit e valida o contexto, com recuperação de melhor esforço se um editor rejeitar a inserção depois de aceitar a exclusão. Sem histórico persistente de digitação, sem rede e sem novas permissões.
+
+60 métodos Kotlin/JVM passaram com adaptador JUnit local (51 anteriores + 9 novos), incluindo frase simulada, acentuação, caixa, regras ambíguas, configurações, frequência sintética, limites e validação do conteúdo para desfazer. A integração Android não foi compilada nem testada neste ambiente (SDK/Gradle indisponíveis). Verificar no aparelho: WhatsApp/editor comum, envio via ação IME, digitação rápida, apagar imediatamente e redigitar espaço, mudança de cursor/seleção, campos privados e URLs, desativar opções e comparar os três níveis. Os cinco APKs continuam previstos no workflow existente.
+
+Refatoração: `AutoCorrection.kt` concentra política linguística independente do Android; o serviço IME ainda coordena edição, ciclo de vida e estado temporário de desfazer. Próximo passo estrutural recomendado: extrair controlador de edição/autocorreção do serviço e adicionar testes de integração com InputConnection.
 
 ## Publicação
 1. Extraia o ZIP do código-fonte e envie os arquivos à raiz do repositório público `drilemoz/UaiTeclado` (inclusive `.github`).
@@ -22,6 +34,16 @@ Teste em aparelho: verifique release novo, pause no meio, feche popup, retome, i
 
 ## Teste da área de navegação
 Em Android 15/16, abra o teclado em um editor com navegação por três botões e por gestos, alterne letras, símbolos e emojis, e gire a tela. Confirme que a última linha e os ícones não ficam atrás da barra e que não há espaço duplicado. O padding utiliza os insets recebidos pela própria view IME, sem somar o inset do teclado do app hospedeiro.
+
+## Alpha.18 — pontuação e espaçamento
+
+As sugestões após vírgula, ponto e vírgula e dois-pontos passam a usar continuidades editoriais de oração, por exemplo `Olá, ` → tudo, como, bom; `Bom, ` → então, vamos, eu. O contexto anterior é interrompido por pontuação final e quebras de linha. Não sugere uma nova palavra imediatamente após símbolos ou números sem separador. Não há inserção automática de pontuação nem correção automática. Ao escolher uma sugestão, a regra preserva espaços e pontuação já existentes à direita do cursor; não altera caracteres posteriores. Maiúsculas são recalculadas ao apagar e retornar à página de letras, respeitando a configuração e as flags do editor.
+
+51 métodos Kotlin/JVM passaram com adaptador JUnit local. No Android, verificar aceitação antes de vírgula/ponto/espaço já existente, retorno de símbolos após ponto, exclusão no início de frase, Caps Lock, campos privados e digitação rápida. Compilação e teste de integração pendentes.
+
+### Estado da refatoração
+
+13 arquivos Kotlin de produção, 2.035 linhas físicas, sem contar recursos, scripts ou testes. `UaiImeService.kt` (544 linhas) concentra montagem de teclas, popups, clipboard, ciclo de vida, entrada e sugestões. `KeyboardLogic.kt` (454) concentra índice, cache, normalização e busca ortográfica, além de utilidades de versão. `MainActivity.kt` (202) concentra telas e coordenação de atualizações; `UpdateTransfer.kt` (187) concentra a transferência. Já foram separados `EditorTextRules`, `ContextWords`, `LatestSuggestionWorker`, `ClipboardLogic`/`ClipboardHistory`, `TransferRules`, `ReleaseAssets`, `Updates` e `Prefs`. A divisão é por arquivos no mesmo pacote/módulo Gradle, não por módulos independentes. Prioridades: separar UI do IME e controlador de entrada/clipboard; dividir índice, ranking, correção e comparação de versões; decompor as telas Compose e a coordenação de atualizações. Manter testes de regressão antes de movimentações maiores; não há percentual objetivo de refatoração concluída.
 
 ## Alpha.17 — precisão das sugestões
 
@@ -95,7 +117,7 @@ Teste no aparelho: confira altura com navegação por gestos/três botões, modo
 - Teste no aparelho: digitar rapidamente, apagar mantendo pressionado, trocar maiúsculas/acentos/símbolos, conferir prévia, tocar sugestões durante digitação rápida, mover cursor, selecionar texto, alternar editores e senhas e reabrir o teclado. Conferir também navegação por gestos e três botões.
 
 ## Limitações da alpha
-Sugestões por prefixo com vocabulário ampliado, busca tolerante a acentos, correções manuais e opções de capitalização (não autocorreção); emojis em painel inicial; com área de transferência opcional, sem voz, swipe, dicionário personalizado ou modo de uma mão. O teclado não registra histórico de digitação nem transmite texto digitado ou copiado. O serviço usa um pequeno trecho antes do cursor e verifica o caractere seguinte e a seleção para sugestões, exceto em campos de senha ou sem aprendizado. A interface é inspirada no iOS, não uma cópia exata; precisa de teste em dispositivo para validar insets, popups e compatibilidade com editores.
+Sugestões por prefixo com vocabulário ampliado, busca tolerante a acentos, correções manuais e automáticas e opções de capitalização; emojis em painel inicial; com área de transferência opcional, sem voz, swipe, dicionário personalizado ou modo de uma mão. O teclado não registra histórico de digitação nem transmite texto digitado ou copiado. O serviço usa um pequeno trecho antes do cursor e verifica o caractere seguinte e a seleção para sugestões, exceto em campos de senha ou sem aprendizado. A interface é inspirada no iOS, não uma cópia exata; precisa de teste em dispositivo para validar insets, popups e compatibilidade com editores.
 
 ## Identidade e assinatura
 

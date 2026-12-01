@@ -313,6 +313,61 @@ object KeyboardLogic {
         return best.map { it.entry.word }
     }
 
+    // Exact-token lookups only: these are safe to use at the space key, without a fuzzy scan.
+    internal fun uniqueAutomaticAccent(raw: String): String? {
+        if (raw != fold(raw) || raw.length !in 3..32) return null
+        val index = synchronized(cacheLock) { dictionary }
+        var i = lowerBound(index, raw)
+        var candidate: String? = null
+        while (i < index.size && index[i].folded == raw) {
+            val entry = index[i++]
+            if (entry.word == raw) return null // do not change an independently valid spelling
+            if (candidate != null && candidate != entry.word) return null
+            // Require a trusted editorial word or measured corpus evidence.
+            if (entry.word in editorialWords || (entry.frequency ?: 0) >= 1000) candidate = entry.word
+            else return null
+        }
+        return candidate
+    }
+    internal fun hasAccentChange(raw: String, replacement: String): Boolean =
+        replacement != fold(replacement) && replacement != raw
+
+    // Balanced and strong modes use only already computed candidates, not a new fuzzy scan on the UI thread.
+    internal fun confidentAutomaticTypo(raw: String, ready: List<String>, strong: Boolean): String? {
+        if (raw != fold(raw) || raw.length !in 5..20 || raw in editorialWords) return null
+        val index = synchronized(cacheLock) { dictionary }
+        fun exact(word: String): Entry? {
+            val key = fold(word); var i = lowerBound(index, key)
+            while (i < index.size && index[i].folded == key) {
+                val entry = index[i++]; if (entry.word == word) return entry
+            }
+            return null
+        }
+        val originalCount = exact(raw)?.frequency ?: 0L
+        if (originalCount >= 1000 || (!strong && exact(raw) != null)) return null
+        val candidates = ready.map { canonical(it.lowercase(locale)) }.distinct().filter { word ->
+            word != raw && !fold(word).startsWith(raw) && oneCloseEdit(raw, fold(word))
+        }.mapNotNull { exact(it) }.sortedByDescending { it.frequency ?: 0L }
+        val best = candidates.firstOrNull() ?: return null
+        val count = best.frequency ?: return null
+        val second = candidates.getOrNull(1)?.frequency ?: 0L
+        val minCount = if (strong) 5000L else 20000L
+        val ratio = if (strong) 10 else 20
+        return best.word.takeIf { count >= minCount && count / 20 >= originalCount && count / ratio >= second }
+    }
+    private fun oneCloseEdit(a: String, b: String): Boolean {
+        if (a == b || a.any { it !in 'a'..'z' } || b.any { it !in 'a'..'z' }) return false
+        if (a.length == b.length) {
+            val differences = a.indices.filter { a[it] != b[it] }
+            return (differences.size == 1 && substitutionPenalty(a[differences[0]], b[differences[0]]) == 0) ||
+                (differences.size == 2 && differences[1] == differences[0]+1 && a[differences[0]] == b[differences[1]] && a[differences[1]] == b[differences[0]])
+        }
+        if (kotlin.math.abs(a.length - b.length) != 1) return false
+        val longer = if (a.length > b.length) a else b
+        val shorter = if (a.length > b.length) b else a
+        return longer.indices.any { longer.removeRange(it, it+1) == shorter }
+    }
+
     fun suggestions(prefix: String): List<String> = suggestions(prefix, suggestionCacheEpoch())
 
     private fun suggestions(prefix: String, requestEpoch: Long): List<String> {
@@ -391,21 +446,12 @@ object KeyboardLogic {
     }
 
     // Only the current editor suffix is used; no phrase history or user learning.
-    data class SuggestionContext(val prefix: String, val previous: List<String>)
-    private val previousWhitespace = Regex("[ \t]+")
-    private val previousPattern = Regex("""(?<![\p{L}\p{M}\p{N}])(?:[\p{L}\p{M}]+[ \t]+){1,2}\z""")
+    data class SuggestionContext(val prefix: String, val previous: List<String>,
+        val clause: EditorTextRules.Clause? = null)
 
     fun suggestionContext(before: String, requestedLength: Int = 96): SuggestionContext? {
         val prefix = editablePrefix(before, requestedLength) ?: return null
-        val prior = before.dropLast(prefix.length)
-        val match = previousPattern.find(prior)
-        val previous = if (match == null) emptyList() else {
-            val tokens = match.value.trim().split(previousWhitespace)
-            // The first token may have been cut by the editor's length limit.
-            val complete = if (before.length >= requestedLength && match.range.first == 0) tokens.drop(1) else tokens
-            complete.filter { it.length <= 32 }.map { java.text.Normalizer.normalize(it.lowercase(locale), java.text.Normalizer.Form.NFC) }
-        }
-        return SuggestionContext(prefix, previous)
+        return EditorTextRules.context(before, prefix, requestedLength)
     }
 
     fun suggestions(context: SuggestionContext): List<String> = suggestions(context, suggestionCacheEpoch())
@@ -413,7 +459,8 @@ object KeyboardLogic {
     internal fun suggestions(context: SuggestionContext, requestEpoch: Long): List<String> {
         val prefix = context.prefix
         val previous = context.previous.takeLast(2)
-        val predictions = ContextWords.predict(previous, prefix)
+        val predictions = context.clause?.let { EditorTextRules.predictClause(it, prefix) }
+            ?: ContextWords.predict(previous, prefix)
         if (prefix.isEmpty()) return if (predictions.isEmpty()) suggestions(prefix, requestEpoch) else predictions.take(3)
         val base = suggestions(prefix, requestEpoch)
         if (predictions.isEmpty() || prefix.length > 32) return base

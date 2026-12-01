@@ -1,3 +1,15 @@
+## 0.1.0-alpha.19
+- Autocorreção habilitada por padrão, opções independentes de acentos/ortografia e três níveis (Conservador, Equilibrado, Agressivo). Atua ao finalizar palavra com espaço, pontuação ou Enter; não completa prefixos automaticamente nem reescreve frases.
+- Regras locais de acentos, grafias comuns, abreviações selecionadas e contextos pontuais. Correção por frequência e uma edição usa somente candidatos já calculados para o contexto atual; dicionário com acento único consultado por índice. Preserva formas ambíguas, campos privados e estruturados, seleção e texto à direita do cursor quando detectados.
+- Desfazer imediatamente com apagar, restaurando original sem separador; próximo separador preserva original se o editor mantiver a seleção/contexto. Estado somente em RAM e invalidado na troca de campo ou movimento. Integração depende do editor e requer teste Android.
+- 60 métodos Kotlin/JVM aprovados com adaptador JUnit local (9 novos); build Android e testes no aparelho pendentes. SDK 36, assinatura, workflow de cinco APKs, atualizador e área de transferência preservados. Nenhuma nova permissão.
+
+## 0.1.0-alpha.18
+- Sugestões após vírgula, ponto e vírgula e dois-pontos com regras locais de continuidade. Pontos finais, exclamações, interrogações e quebras de linha reiniciam o contexto. Não propõe uma nova palavra imediatamente após símbolos ou números sem separador.
+- Aceitação manual respeita espaços e sinais de pontuação já existentes à direita do cursor, sem inserir espaço redundante. Revalidação do contexto e seleção preservadas. Atualização de maiúsculas ao apagar e retornar às letras, respeitando as flags do editor e Caps Lock.
+- Extração das regras de contexto e espaçamento para `EditorTextRules.kt`, independente de Android. 51 métodos de teste Kotlin/JVM aprovados (45 anteriores e 6 novos), via adaptador JUnit local. Build Android e teste de integração no aparelho pendentes.
+- SDK 36, cinco APKs, assinatura, workflow, atualizador e área de transferência preservados. Nenhuma nova permissão.
+
 ## 0.1.0-alpha.17
 - Refinamento da classificação de sugestões: grafias raras do corpus (contagem inferior a 1.000) ou seus prefixos não bloqueiam uma correção próxima de uma edição, desde que a alternativa tenha contagem de pelo menos 1.000 e frequência 20 vezes superior à maior contagem dos prefixos encontrados. Busca limitada a 5–20 letras sem acento explícito, sem regra editorial prioritária nem correspondência com vocabulário editorial. A correção ocupa apenas uma vaga de sugestão; original intacto e aceitação manual.
 - Completações de dicionário e contexto respeitam acentos digitados explicitamente; normalização NFC evita duplicar grafias equivalentes e mantém maiúsculas mesmo com acentos combinantes. As regras explícitas e correções ortográficas existentes permanecem.

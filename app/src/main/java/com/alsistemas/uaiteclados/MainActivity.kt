@@ -106,7 +106,26 @@ private val blue = Color(0xFF3578E5)
                             Preview(dark,prefs)
                         }
                     }
-                    "Digitação" -> Panel { Toggle(prefs,"suggestions","Sugestões de palavras","Dicionário local em português, com acentos e correções"); Toggle(prefs,"capitalization","Maiúsculas automáticas","Quando solicitadas pelo campo de texto"); Toggle(prefs,"preview","Ampliação das teclas","Exibir a letra ao tocar"); Text("Toque em uma sugestão para completar ou corrigir a palavra. O texto não é corrigido automaticamente. Segure uma letra para escolher acentos; toque duas vezes em Shift para ativar Caps Lock.",style=MaterialTheme.typography.bodySmall) }
+                    "Digitação" -> Panel {
+                        Toggle(prefs,"suggestions","Sugestões de palavras","Dicionário local em português, com acentos e correções")
+                        var auto by remember { mutableStateOf(prefs.bool("autocorrect")) }
+                        Toggle(prefs,"autocorrect","Correção automática","Corrigir ao finalizar a palavra com espaço, pontuação ou Enter",onChanged={auto=it})
+                        if (auto) {
+                            Toggle(prefs,"autocorrect_accents","Corrigir acentuação","Restaurar acentos em palavras confiáveis")
+                            Toggle(prefs,"autocorrect_spelling","Corrigir ortografia","Erros comuns e abreviações conforme o nível")
+                            var level by remember { mutableStateOf(prefs.store.getString("autocorrect_level","balanced") ?: "balanced") }
+                            Text("Nível de correção",fontWeight=FontWeight.Medium)
+                            listOf("safe" to "Conservador — regras conhecidas", "balanced" to "Equilibrado — acentos e erros de alta confiança", "strong" to "Agressivo — inclui correções aproximadas confiáveis").forEach { (value,name) ->
+                                Row(Modifier.fillMaxWidth().clickable { level=value; prefs.put("autocorrect_level",value) },verticalAlignment=Alignment.CenterVertically) {
+                                    RadioButton(level==value,{level=value;prefs.put("autocorrect_level",value)}); Text(name)
+                                }
+                            }
+                            Text("Apague imediatamente após uma autocorreção para recuperar a palavra original, quando o editor permitir.",style=MaterialTheme.typography.bodySmall)
+                        }
+                        Toggle(prefs,"capitalization","Maiúsculas automáticas","Quando solicitadas pelo campo de texto")
+                        Toggle(prefs,"preview","Ampliação das teclas","Exibir a letra ao tocar")
+                        Text("Toque em uma sugestão para completar a palavra. Segure uma letra para escolher acentos; toque duas vezes em Shift para ativar Caps Lock.",style=MaterialTheme.typography.bodySmall)
+                    }
                     "Sons e vibração" -> Panel { Toggle(prefs,"vibration","Vibração","Respeita os ajustes do sistema"); Toggle(prefs,"sound","Som das teclas","Desativado por padrão",false) }
                     "Privacidade" -> Panel { Text("Digitação local",fontWeight=FontWeight.SemiBold); Text("O teclado não registra histórico de digitação nem envia texto digitado ou copiado. O histórico opcional da área de transferência fica desativado por padrão. Quando ativo e com teclado visível, guarda textos simples recentes em memória por até uma hora; os fixados ficam no armazenamento privado do app até serem removidos. Conteúdo marcado como sensível pelo Android é ignorado. Sugestões e painel são desativados em campos de senha identificados pelo Android e campos que pedem ausência de aprendizado. Outros apps podem deixar de marcar dados sensíveis: evite guardar senhas e códigos. A internet é usada apenas para atualizações do GitHub, com verificação do APK antes da instalação.") }
                     "Atualizações" -> {

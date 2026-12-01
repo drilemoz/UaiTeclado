@@ -65,6 +65,85 @@ class UaiImeService : InputMethodService() {
     private var lastShift = 0L
     private var page = 0
     private var privateField = false
+    private var correctionUndo: AutoCorrection.Undo? = null
+    private var undoSelection = -1
+    private var restoredWord: AutoCorrection.Undo? = null
+    private var restoredSelection = -1
+    private var cursorStart = -1
+    private var cursorEnd = -1
+    private fun clearCorrectionUndo() { correctionUndo = null; undoSelection = -1 }
+    private fun clearRestoredWord() { restoredWord = null; restoredSelection = -1 }
+    private fun clearCorrectionState() { clearCorrectionUndo(); clearRestoredWord() }
+    private fun trackCommit(removed: Int, inserted: Int) {
+        if (cursorStart >= 0 && cursorEnd >= 0) {
+            val end = (minOf(cursorStart, cursorEnd) - removed + inserted).coerceAtLeast(0)
+            cursorStart = end; cursorEnd = end
+        }
+    }
+    private fun canAutoCorrect(): Boolean {
+        val info = currentInputEditorInfo ?: return false
+        val type = info.inputType
+        if (!activeInput || privateField || isPrivateEditor(info) || !prefs.bool("autocorrect")) return false
+        if (type and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT ||
+            type and (InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE) != 0) return false
+        return (type and InputType.TYPE_MASK_VARIATION) in listOf(
+            InputType.TYPE_TEXT_VARIATION_NORMAL, InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE,
+            InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE, InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT,
+            InputType.TYPE_TEXT_VARIATION_EMAIL_SUBJECT)
+    }
+    private fun correctionOptions() = AutoCorrection.Options(prefs.bool("autocorrect"),
+        prefs.bool("autocorrect_accents"), prefs.bool("autocorrect_spelling"),
+        prefs.store.getString("autocorrect_level", "balanced") ?: "balanced")
+    // Returns true only when we consumed the delimiter in an attempted correction.
+    private fun correctBoundary(separator: String): Boolean {
+        if (!canAutoCorrect() || (separator.isNotEmpty() && !AutoCorrection.isBoundary(separator))) return false
+        val ic = currentInputConnection ?: return false
+        if (cursorStart < 0 || cursorStart != cursorEnd || !ic.getSelectedText(0).isNullOrEmpty()) return false
+        val before = ic.getTextBeforeCursor(96, 0)?.toString() ?: return false
+        val after = ic.getTextAfterCursor(8, 0)?.toString() ?: return false
+        val restored = restoredWord
+        if (restored != null && cursorStart == restoredSelection && cursorEnd == restoredSelection &&
+            restored.matches(before, after, false)) { clearRestoredWord(); return false }
+        clearRestoredWord()
+        val context = if (shownWords.isNotEmpty()) KeyboardLogic.suggestionContext(before) else null
+        val ready = if (context != null && context == shownContext) shownWords else emptyList()
+        val change = AutoCorrection.decide(before, after, correctionOptions(), ready) ?: return false
+        ic.beginBatchEdit()
+        try {
+            if (!ic.deleteSurroundingText(change.original.length, 0)) return false
+            if (ic.commitText(change.replacement + separator, 1)) {
+                trackCommit(change.original.length, change.replacement.length + separator.length)
+                if (separator.isNotEmpty() && cursorStart >= 0) {
+                    correctionUndo = change.undo(separator); undoSelection = cursorStart
+                }
+            } else {
+                // Best-effort recovery for editors that reject commit after accepting deletion.
+                if (ic.commitText(change.original + separator, 1)) trackCommit(change.original.length, change.original.length + separator.length)
+                else { cursorStart = -1; cursorEnd = -1 }
+            }
+            return true
+        } finally { ic.endBatchEdit() }
+    }
+    private fun undoCorrection(): Boolean {
+        val undo = correctionUndo ?: return false
+        val expected = undoSelection
+        clearCorrectionUndo()
+        val ic = currentInputConnection ?: return false
+        if (!canAutoCorrect() || expected < 0 || cursorStart != expected || cursorEnd != expected) return false
+        if (!undo.matches(ic.getTextBeforeCursor(96, 0)?.toString(), ic.getTextAfterCursor(8, 0)?.toString(),
+                !ic.getSelectedText(0).isNullOrEmpty())) return false
+        ic.beginBatchEdit()
+        try {
+            if (!ic.deleteSurroundingText(undo.deleteLength, 0)) return false
+            if (ic.commitText(undo.original, 1)) {
+                trackCommit(undo.deleteLength, undo.original.length)
+                restoredWord = AutoCorrection.Undo(undo.original, undo.expectedBefore.dropLast(undo.deleteLength) + undo.original, undo.expectedAfter, undo.original.length)
+                restoredSelection = cursorStart
+            }
+            else { ic.commitText(undo.expectedBefore.takeLast(undo.deleteLength), 1); cursorStart = -1; cursorEnd = -1 }
+            return true
+        } finally { ic.endBatchEdit() }
+    }
     private var clipboardOpen = false
     private var clipboardEditorReady = false
     private val clipboard by lazy { getSystemService(CLIPBOARD_SERVICE) as ClipboardManager }
@@ -79,6 +158,7 @@ class UaiImeService : InputMethodService() {
         }
     }
     private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key?.startsWith("autocorrect") == true) clearCorrectionState()
         if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardHistory.clear()
         if (key == "suggestions" && !prefs.bool("suggestions")) { cancelSuggestionRefresh(); KeyboardLogic.clearSuggestionCache() }
         if (key in setOf("toolbar_language", "toolbar_clipboard", "toolbar_settings", "clipboard_history", "suggestions")) {
@@ -107,6 +187,7 @@ class UaiImeService : InputMethodService() {
     override fun onWindowShown() { super.onWindowShown(); windowVisible = true; syncClipboardListener(); refreshSuggestions() }
     override fun onWindowHidden() {
         windowVisible = false
+        clearCorrectionState()
         stopClipboardListener()
         if (clipboardOpen) { clipboardOpen = false; render() }
         cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
@@ -114,6 +195,7 @@ class UaiImeService : InputMethodService() {
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         // Stop capturing before the new editor's privacy flags have been evaluated.
+        clearCorrectionState(); cursorStart = attribute?.initialSelStart ?: -1; cursorEnd = attribute?.initialSelEnd ?: -1
         activeInput = false; cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
         stopClipboardListener(); clipboardEditorReady = false; clipboardOpen = false
         clipboardList?.removeAllViews(); handler.removeCallbacks(clipboardExpiry)
@@ -178,6 +260,7 @@ class UaiImeService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         activeInput = true
+        if (cursorStart < 0 || cursorEnd < 0) { cursorStart = info?.initialSelStart ?: -1; cursorEnd = info?.initialSelEnd ?: -1 }
         cancelSuggestionRefresh()
         KeyboardLogic.clearSuggestionCache()
         val type = info?.inputType ?: 0
@@ -191,6 +274,7 @@ class UaiImeService : InputMethodService() {
         syncClipboardListener()
     }
     private fun clearInputState() {
+        clearCorrectionState(); cursorStart = -1; cursorEnd = -1
         activeInput = false
         clipboardEditorReady = false; clipboardOpen = false; clipboardList = null
         stopClipboardListener()
@@ -205,6 +289,9 @@ class UaiImeService : InputMethodService() {
     override fun onDestroy() { destroyed = true; prefs.store.unregisterOnSharedPreferenceChangeListener(toolPrefsListener); clearInputState(); suggestionWorker.close(); suggestionExecutor.shutdownNow(); super.onDestroy() }
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        if (correctionUndo != null && (newSelStart != undoSelection || newSelEnd != undoSelection)) clearCorrectionUndo()
+        if (restoredWord != null && (newSelStart != restoredSelection || newSelEnd != restoredSelection)) clearRestoredWord()
+        cursorStart = newSelStart; cursorEnd = newSelEnd
         refreshSuggestions()
     }
     private fun shouldCapitalize(): Boolean {
@@ -233,6 +320,11 @@ class UaiImeService : InputMethodService() {
         parent.addView(v, LinearLayout.LayoutParams(0, dp(prefs.height()), weight).apply { setMargins(dp(2), dp(3), dp(2), dp(3)) })
         v.setOnClickListener { feedback(v); action() }
         return v
+    }
+    private fun switchPage(next: Int) {
+        page = next
+        if (page == 0 && !caps) shift = shouldCapitalize()
+        render()
     }
     private fun render() {
         val base = root ?: return
@@ -266,8 +358,8 @@ class UaiImeService : InputMethodService() {
             else -> listOf(listOf("😀","😂","😍","🤣","😊","🥰","😎","😭"),listOf("❤️","👍","🙏","🔥","🎉","💙","🤔","😅"),listOf("😡","😴","😳","🙄","💩","👏","🚲","✅")).forEach { emojis -> val r = row(base); emojis.forEach { e -> key(r,e, size = 22f) { commit(e) } } }
         }
         val bottom = row(base)
-        key(bottom, if(page == 0) "123" else "ABC", 1.35f, true) { page = if(page == 0) 1 else 0; render() }
-        key(bottom, if(page == 3) "ABC" else "☺", 1f, true, 21f) { page = if(page == 3) 0 else 3; render() }
+        key(bottom, if(page == 0) "123" else "ABC", 1.35f, true) { switchPage(if(page == 0) 1 else 0) }
+        key(bottom, if(page == 3) "ABC" else "☺", 1f, true, 21f) { switchPage(if(page == 3) 0 else 3) }
         key(bottom, "espaço", 4.8f, size = 15f) { commit(" ") }
         key(bottom, returnLabel(), 2.1f, true, 14f) { enter() }
         if(page == 3) deleteKey(bottom)
@@ -291,7 +383,7 @@ class UaiImeService : InputMethodService() {
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
                 setPadding(dp(11), dp(5), dp(11), dp(5))
                 contentDescription = if (clipboardOpen) "Voltar ao teclado" else "Área de transferência"
-                setOnClickListener { if (canUseClipboard()) { clipboardOpen = !clipboardOpen; render() } }
+                setOnClickListener { if (canUseClipboard()) { clearCorrectionState(); clipboardOpen = !clipboardOpen; render() } }
             }
             tools.addView(icon, LinearLayout.LayoutParams(dp(45), dp(32)))
         }
@@ -430,9 +522,27 @@ class UaiImeService : InputMethodService() {
             else -> true
         } }
     }
-    private fun erase() { val ic = currentInputConnection ?: return; if(!privateField && !ic.getSelectedText(0).isNullOrEmpty()) ic.commitText("",1) else if(privateField) { ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DEL)); ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_DEL)) } else if(!ic.deleteSurroundingTextInCodePoints(1,0)) ic.deleteSurroundingText(1,0); refreshSuggestions() }
+    private fun erase() {
+        if (undoCorrection()) { updateCapitalization(); refreshSuggestions(); return }
+        clearRestoredWord()
+        val ic = currentInputConnection ?: return
+        if (!privateField && !ic.getSelectedText(0).isNullOrEmpty()) {
+            if (ic.commitText("", 1)) trackCommit(0, 0)
+        } else if (privateField) {
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL)); ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
+        } else {
+            if (!ic.deleteSurroundingTextInCodePoints(1, 0)) ic.deleteSurroundingText(1, 0)
+            // A code point may span two UTF-16 units; wait for the editor's selection update.
+            cursorStart = -1; cursorEnd = -1
+        }
+        updateCapitalization(); refreshSuggestions()
+    }
     private fun commit(text: String) {
-        currentInputConnection?.commitText(text,1)
+        clearCorrectionUndo()
+        if (!correctBoundary(text)) {
+            clearRestoredWord()
+            if (currentInputConnection?.commitText(text, 1) == true) trackCommit(0, text.length)
+        }
         updateCapitalization()
         refreshSuggestions()
     }
@@ -441,13 +551,15 @@ class UaiImeService : InputMethodService() {
         val next = shouldCapitalize()
         if (shift != next) { shift = next; updateCase() }
     }
-    private fun readSuggestionContext(): KeyboardLogic.SuggestionContext? {
+    private data class EditorSnapshot(val context: KeyboardLogic.SuggestionContext, val after: String)
+    private fun readEditorSnapshot(): EditorSnapshot? {
         if(privateField || !prefs.bool("suggestions")) return null
         val connection = currentInputConnection ?: return null
         val after = connection.getTextAfterCursor(1,0)?.toString() ?: return null
         if(KeyboardLogic.isInsideWord(after)) return null
         val before = connection.getTextBeforeCursor(96,0)?.toString() ?: return null
-        return KeyboardLogic.suggestionContext(before)
+        val context = KeyboardLogic.suggestionContext(before) ?: return null
+        return EditorSnapshot(context, after)
     }
     private fun cancelSuggestionRefresh() {
         handler.removeCallbacks(suggestionRefresh)
@@ -500,7 +612,7 @@ class UaiImeService : InputMethodService() {
         if (privateField || !prefs.bool("suggestions") || ic == null || !ic.getSelectedText(0).isNullOrEmpty()) {
             showSuggestions(null, emptyList()); return
         }
-        val context = readSuggestionContext()
+        val context = readEditorSnapshot()?.context
         if (context == null) showSuggestions(null, emptyList())
         else if (context != shownContext) {
             // Do not leave a previous word tappable while the worker is busy.
@@ -520,17 +632,28 @@ class UaiImeService : InputMethodService() {
         val word = shownWords.getOrNull(index) ?: return
         val connection = currentInputConnection ?: return
         // Re-read the editor at tap time; delayed UI never authorizes stale replacements.
-        if (!activeInput || privateField || context != readSuggestionContext() || !connection.getSelectedText(0).isNullOrEmpty()) {
+        val snapshot = readEditorSnapshot()
+        if (!activeInput || privateField || snapshot == null || context != snapshot.context || !connection.getSelectedText(0).isNullOrEmpty()) {
             showSuggestions(null, emptyList()); refreshSuggestions(); return
         }
+        clearCorrectionState()
         connection.beginBatchEdit()
         try {
-            if (p.isEmpty() || connection.deleteSurroundingText(p.length, 0)) connection.commitText("$word ", 1)
+            if (p.isEmpty() || connection.deleteSurroundingText(p.length, 0)) connection.commitText(EditorTextRules.suggestionText(word, snapshot.after), 1)
         } finally { connection.endBatchEdit() }
         showSuggestions(null, emptyList())
         updateCapitalization()
         refreshSuggestions()
     }
     private fun returnLabel(): String = when(currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION)) { EditorInfo.IME_ACTION_SEARCH -> "buscar"; EditorInfo.IME_ACTION_SEND -> "enviar"; EditorInfo.IME_ACTION_GO -> "ir"; EditorInfo.IME_ACTION_DONE -> "OK"; EditorInfo.IME_ACTION_NEXT -> "próximo"; else -> "retorno" }
-    private fun enter() { if(!sendDefaultEditorAction(true)) commit("\n") }
+    private fun enter() {
+        clearCorrectionUndo()
+        val options = currentInputEditorInfo?.imeOptions ?: 0
+        val action = options and EditorInfo.IME_MASK_ACTION
+        if (options and EditorInfo.IME_FLAG_NO_ENTER_ACTION == 0 && action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) {
+            correctBoundary("")
+            if (sendDefaultEditorAction(true)) { clearCorrectionState(); return }
+        }
+        commit("\n")
+    }
 }
