@@ -102,20 +102,29 @@ internal class TypingController {
         } else if (privateField) {
             editor.sendDelete(); reset()
         } else {
-            if (!editor.deleteCodePoint()) editor.deleteBefore(1)
+            if (!editor.deleteCodePoint()) {
+                val before = editor.before(2)
+                if (before == null || (before.length == 1 && Character.isLowSurrogate(before[0]))) editor.sendDelete()
+                else if (before.isNotEmpty()) {
+                    val units = Character.charCount(before.codePointBefore(before.length))
+                    if (!editor.deleteBefore(units)) editor.sendDelete()
+                }
+            }
             // UTF-16 selection may change by two units. Wait for editor acknowledgement.
             reset()
         }
     }
     data class EditorSnapshot(val context: KeyboardLogic.SuggestionContext, val after: String)
     fun snapshot(editor: EditorPort?): EditorSnapshot? {
-        val after = editor?.after(1) ?: return null
-        if (KeyboardLogic.isInsideWord(after)) return null
+        if (editor == null || (cursorStart >= 0 && cursorEnd >= 0 && cursorStart != cursorEnd) ||
+            !editor.selectedText().isNullOrEmpty()) return null
+        val after = editor.after(24) ?: return null
+        if (!EditorTextRules.safeSuggestionRight(after)) return null
         val before = editor.before(96) ?: return null
         return EditorSnapshot(KeyboardLogic.suggestionContext(before) ?: return null, after)
     }
     fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String): Boolean {
-        if (editor == null || !editor.selectedText().isNullOrEmpty()) return false
+        if (editor == null) return false
         val snapshot = snapshot(editor) ?: return false
         if (snapshot.context != context) return false
         clearCorrectionState()

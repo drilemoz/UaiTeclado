@@ -23,6 +23,10 @@ object KeyboardLogic {
     internal fun substitutionPenalty(typed: Char, expected: Char): Int =
         SpellingSearch.substitutionPenalty(typed, expected)
 
+    private val lexiconLoadGate = LexiconLoadGate()
+    internal fun ensureFrequencyDictionary(open: () -> java.io.Reader): Int =
+        lexiconLoadGate.ensure { open().use { installFrequencyDictionary(it) } }
+
     internal fun installFrequencyDictionary(reader: java.io.Reader, minimumEntries: Int = 30000): Int {
         val index = LexiconIndex.load(reader, minimumEntries) ?: return 0
         synchronized(cacheLock) { dictionary = index; cache.clear(); cacheEpoch++ }

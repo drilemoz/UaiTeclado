@@ -56,7 +56,13 @@ object AutoCorrection {
         "ancioso" to "ansioso", "anciosa" to "ansiosa", "paralização" to "paralisação", "atraz" to "atrás",
         "muinto" to "muito", "tecaldo" to "teclado", "teclaso" to "teclado", "biccleta" to "bicicleta",
         "menssagem" to "mensagem", "mensgaem" to "mensagem", "coracoa" to "coração", "computdor" to "computador",
-        "atualizcao" to "atualização", "atualizacão" to "atualização", "corrigirir" to "corrigir"
+        "atualizcao" to "atualização", "atualizacão" to "atualização", "corrigirir" to "corrigir",
+        "digtiar" to "digitar", "aplicatvio" to "aplicativo", "funcioan" to "funciona",
+        "travallho" to "trabalho", "tecldao" to "teclado", "corrreção" to "correção",
+        "desenvolvimneto" to "desenvolvimento", "configuracão" to "configuração",
+        "correçao" to "correção", "sugestaoes" to "sugestões", "tecllado" to "teclado",
+        "desenvolvimetno" to "desenvolvimento", "aplicaitvo" to "aplicativo",
+        "autocoreção" to "autocorreção", "comfiguração" to "configuração"
     )
     private val abbreviations = mapOf("vc" to "você", "vcs" to "vocês", "tbm" to "também", "tmb" to "também", "pfv" to "por favor")
     // Common valid alternatives: no dictionary-only accent conversion for these forms.
@@ -74,12 +80,12 @@ object AutoCorrection {
         }
     }
     fun decide(before: String, after: String, options: Options, ready: List<String> = emptyList(), requestedLength: Int = 96, separator: String = ""): Change? {
-        if (!options.enabled || !CorrectionContext.safeRight(after)) return null
+        if (!options.enabled || !EditorTextRules.safeSuggestionRight(after)) return null
         val token = KeyboardLogic.editablePrefix(before, requestedLength) ?: return null
         if (!plainWord.matches(token)) return null
         val left = before.dropLast(token.length)
         // Never change a fragment of a URL, path, hashtag, identifier or number.
-        if (left.isNotEmpty() && !left.last().isWhitespace() && left.last() !in "([{«“") return null
+        if (!EditorTextRules.safePrefixLeft(left)) return null
         val raw = Normalizer.normalize(token.lowercase(Locale.ROOT), Normalizer.Form.NFC)
         val contextual = if (options.accents && raw in ambiguous) ContextualCorrection.accent(raw, left, after, separator, before.length >= requestedLength) else null
         val agreement = if (options.spelling && options.level != "safe") AgreementCorrection.correct(raw, left, before.length >= requestedLength) else null

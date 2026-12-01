@@ -105,4 +105,44 @@ class TypingControllerTest {
         val e = FakeEditor("nao"); val c = controller(e); c.commit(e," ",options,noSuggestions)
         c.reset(e.start,e.end); c.erase(e,false,true); assertEquals("não",e.text)
     }
+    @Test fun structuredFragmentsAndSuffixesAreNotReplaceable() {
+        for ((text, cursor) in listOf("teste@caf" to 9, "caf.com" to 3, "caf123" to 3,
+            "caf:8080" to 3, "#caf" to 4, "caf_aux" to 3, "caf/foo" to 3)) {
+            val e = FakeEditor(text, cursor); val c = controller(e)
+            assertNull(c.snapshot(e))
+            assertFalse(c.acceptSuggestion(e, KeyboardLogic.SuggestionContext("caf", emptyList()), "café"))
+            assertEquals(text, e.text)
+        }
+    }
+    @Test fun structuredSuffixAddedAfterSuggestionDisablesOldTap() {
+        val e = FakeEditor("caf"); val c = controller(e); val ctx = c.snapshot(e)!!.context
+        e.text = "caf.com"
+        assertFalse(c.acceptSuggestion(e, ctx, "café")); assertEquals("caf.com", e.text)
+    }
+    @Test fun selectedTextDoesNotProduceSnapshot() {
+        val e = FakeEditor("cafe", 0, 4); val c = controller(e)
+        assertNull(c.snapshot(e)); assertEquals(0, e.reads)
+    }
+    @Test fun punctuationAndQuotesStillAllowSuggestions() {
+        for (text in listOf("caf.", "caf: ", "caf!", "caf\"", "caf…")) {
+            val e = FakeEditor(text, 3); val c = controller(e)
+            val ctx = c.snapshot(e)!!.context
+            assertTrue(c.acceptSuggestion(e, ctx, "café")); assertEquals("café" + text.drop(3), e.text)
+        }
+    }
+    @Test fun fallbackDeletionKeepsSurrogatePairsIntact() {
+        val e = FakeEditor("a😀"); e.codePointSupported = false
+        val c = controller(e); c.erase(e,false,true)
+        assertEquals("a",e.text); assertEquals(0,e.hardwareDeletes)
+    }
+    @Test fun fallbackDeletionUsesKeyEventIfEditorRejects() {
+        val e = FakeEditor("abc"); e.codePointSupported = false; e.rejectDelete = true
+        controller(e).erase(e,false,true)
+        assertEquals("abc",e.text); assertEquals(1,e.hardwareDeletes)
+    }
+    @Test fun fallbackDeletionAtBeginningDoesNotDeleteFollowingText() {
+        val e = FakeEditor("abc",0); e.codePointSupported = false
+        controller(e).erase(e,false,true)
+        assertEquals("abc",e.text); assertEquals(0,e.hardwareDeletes)
+    }
 }

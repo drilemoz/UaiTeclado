@@ -44,4 +44,19 @@ class CorrectionPrecisionTest {
         assertTrue(change.undo(" ").matches("Eu não ", ".", false))
         assertFalse(change.undo(" ").matches("Eu não ", ".com", false))
     }
+    @Test fun correctionAndSuggestionsAgreeOnClosingQuotesAndEllipsis() {
+        for (suffix in listOf("\"", "'", "…", ": ", "\".")) {
+            assertEquals(suffix, "não", fix("nao", suffix))
+            assertTrue(EditorTextRules.safeSuggestionRight(suffix))
+        }
+        for (suffix in listOf(":8080", "'s", "\"id", "…abc")) assertNull(suffix, fix("nao", suffix))
+    }
+    @Test fun additionalExplicitTyposRespectOptionsAndCapitalization() {
+        for ((raw, expected) in mapOf("correçao" to "correção", "sugestaoes" to "sugestões", "tecllado" to "teclado", "desenvolvimetno" to "desenvolvimento", "aplicaitvo" to "aplicativo", "autocoreção" to "autocorreção", "comfiguração" to "configuração")) {
+            assertEquals(raw, expected, fix(raw))
+            assertNull(raw, fix(raw, options = AutoCorrection.Options(spelling = false, accents = false)))
+            assertNull(raw, fix("#" + raw))
+        }
+        assertEquals("Teclado", fix("Tecllado"))
+    }
 }

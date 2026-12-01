@@ -84,4 +84,18 @@ class LatestSuggestionWorkerTest {
         assertTrue(cache.containsKey("bicic"))
         KeyboardLogic.clearSuggestionCache()
     }
+    @Test fun stalledUiKeepsOnlyOneDeliveryAndNewestResult() {
+        val work = ManualExecutor(); val ui = ManualExecutor(); val shown = mutableListOf<Int>()
+        val worker = LatestSuggestionWorker<Int, Int>(work, { ui.execute { it() } }, { it })
+        repeat(1000) { worker.submit(it) { shown.add(it) }; work.drain() }
+        assertEquals(1, ui.queue.size)
+        ui.drain(); assertEquals(listOf(999), shown)
+    }
+    @Test fun invalidationDoesNotStrandFutureDelivery() {
+        val work = ManualExecutor(); val ui = ManualExecutor(); val shown = mutableListOf<Int>()
+        val worker = LatestSuggestionWorker<Int, Int>(work, { ui.execute { it() } }, { it })
+        worker.submit(1) { shown.add(it) }; work.drain(); worker.invalidate()
+        worker.submit(2) { shown.add(it) }; work.drain(); ui.drain()
+        assertEquals(listOf(2), shown)
+    }
 }

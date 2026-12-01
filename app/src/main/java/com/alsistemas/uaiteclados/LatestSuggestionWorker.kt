@@ -13,6 +13,8 @@ internal class LatestSuggestionWorker<Q, R>(
     private var generation = 0L
     private var pending: Job<Q, R>? = null
     private var running = false
+    private var delivery: Pair<Job<Q, R>, R>? = null
+    private var deliveryPosted = false
     private var closed = false
 
     // Lifecycle/submit and delivery are called on the same UI thread in the IME.
@@ -20,14 +22,23 @@ internal class LatestSuggestionWorker<Q, R>(
         val launch = synchronized(lock) {
             if (closed) return
             pending = Job(++generation, query, deliver)
+            delivery = null
             if (running) false else { running = true; true }
         }
         if (launch) executor.execute { drain() }
     }
 
-    fun invalidate() { synchronized(lock) { generation++; pending = null } }
-    fun close() { synchronized(lock) { closed = true; generation++; pending = null } }
+    fun invalidate() { synchronized(lock) { generation++; pending = null; delivery = null } }
+    fun close() { synchronized(lock) { closed = true; generation++; pending = null; delivery = null } }
     private fun current(id: Long) = synchronized(lock) { !closed && id == generation }
+
+    private fun deliverLatest() {
+        val next = synchronized(lock) {
+            deliveryPosted = false
+            delivery.also { delivery = null }
+        } ?: return
+        if (current(next.first.id)) next.first.deliver(next.second)
+    }
 
     private fun drain() {
         while (true) {
@@ -39,9 +50,14 @@ internal class LatestSuggestionWorker<Q, R>(
             } ?: return
             if (!current(job.id)) continue
             val result = try { compute(job.query) } catch (_: RuntimeException) { continue }
-            if (current(job.id)) post {
-                if (current(job.id)) job.deliver(result)
+            // A stalled UI must not accumulate result callbacks and editor contexts.
+            val notify = synchronized(lock) {
+                if (closed || job.id != generation) false else {
+                    delivery = job to result
+                    if (deliveryPosted) false else { deliveryPosted = true; true }
+                }
             }
+            if (notify) post { deliverLatest() }
         }
     }
 }

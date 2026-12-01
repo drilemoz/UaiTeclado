@@ -1,0 +1,129 @@
+package com.alsistemas.uaiteclados
+
+import android.content.Context
+import android.os.Handler
+import android.view.MotionEvent
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.PopupWindow
+import android.widget.TextView
+
+/** Native key pages and transient touch state; the service owns editor and page selection. */
+internal class KeyboardPages(
+    private val context: Context, private val prefs: Prefs, private val views: KeyboardViews,
+    private val handler: Handler, private val interactive: () -> Boolean,
+    private val previewAllowed: () -> Boolean, private val feedback: (View) -> Unit,
+    private val commit: (String) -> Unit, private val erase: () -> Unit,
+    private val onShift: () -> Unit, private val onPage: (Int) -> Unit, private val enter: () -> Unit
+) {
+    private val letterViews = mutableListOf<Pair<Char, TextView>>()
+    private var shiftKey: TextView? = null
+    private var shift = false
+    private var caps = false
+    private var popup: PopupWindow? = null
+    private var preview: PopupWindow? = null
+    private var previewLabel: TextView? = null
+    private val board get() = views.board
+    private val keyColor get() = views.keyColor
+    private val specialColor get() = views.specialColor
+    private fun dp(n: Int) = views.dp(n)
+    private fun rounded(color: Int, radius: Int = 6) = views.rounded(color, radius)
+    private fun row(parent: LinearLayout, padding: Int = 0) = views.row(parent, padding)
+    private fun label(text: String, size: Float, color: Int) = views.label(text, size, color)
+    fun cancelInteractions() {
+        stopDeleteRepeat()
+        popup?.dismiss(); popup = null
+        preview?.dismiss(); preview = null; previewLabel = null
+    }
+    fun release() { cancelInteractions(); letterViews.clear(); shiftKey = null }
+    fun render(base: LinearLayout, page: Int, shift: Boolean, caps: Boolean, returnLabel: String) {
+        release()
+        this.shift = shift; this.caps = caps
+        when(page) {
+            0 -> {
+                KeyboardLogic.letters.forEachIndexed { index, letters ->
+                    val r = row(base, if(index == 1) 16 else 0)
+                    if(index == 2) shiftKey = key(r, if(caps || shift) "⬆" else "⇧", 1.35f, true, 24f) { onShift() }
+                    letters.forEach { c -> letterKey(r, if(shift || caps) c.uppercaseChar().toString() else c.toString(), c) }
+                    if(index == 2) deleteKey(r)
+                }
+            }
+            1, 2 -> {
+                val rows = if(page == 1) listOf("1234567890", "-/:;()$&@\"", ".,?!'") else listOf("[]{}#%^*+=", "_\\|~<>€£¥•", ".,?!'")
+                rows.forEachIndexed { i, line -> val r = row(base); if(i == 2) key(r, if(page == 1) "#+=" else "123", 1.5f, true) { onPage(if(page == 1) 2 else 1) }; line.forEach { c -> letterKey(r, c.toString(), null) }; if(i == 2) deleteKey(r) }
+            }
+            else -> listOf(listOf("😀","😂","😍","🤣","😊","🥰","😎","😭"),listOf("❤️","👍","🙏","🔥","🎉","💙","🤔","😅"),listOf("😡","😴","😳","🙄","💩","👏","🚲","✅")).forEach { emojis -> val r = row(base); emojis.forEach { e -> key(r,e, size = 22f) { commit(e) } } }
+        }
+        val bottom = row(base)
+        key(bottom, if(page == 0) "123" else "ABC", 1.35f, true) { onPage(if(page == 0) 1 else 0) }
+        key(bottom, if(page == 3) "ABC" else "☺", 1f, true, 21f) { onPage(if(page == 3) 0 else 3) }
+        key(bottom, "espaço", 4.8f, size = 15f) { commit(" ") }
+        key(bottom, returnLabel, 2.1f, true, 14f) { enter() }
+        if(page == 3) deleteKey(bottom)
+    }
+    private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else 23f, action: () -> Unit): TextView {
+        val v = label(text, size, if(special) specialColor else keyColor)
+        v.contentDescription = when(text) { "⌫" -> "Apagar"; "⇧", "⬆" -> "Maiúsculas"; "↵" -> "Retorno"; "☺" -> "Emojis"; "🌐" -> "Trocar teclado"; "⚙" -> "Ajustes"; else -> text }
+        parent.addView(v, LinearLayout.LayoutParams(0, dp(prefs.height()), weight).apply { setMargins(dp(2), dp(3), dp(2), dp(3)) })
+        v.setOnClickListener { if (interactive() && v.isAttachedToWindow) { feedback(v); action() } }
+        return v
+    }
+    private fun displayLetter(letter: Char): String = (if (shift || caps) letter.uppercaseChar() else letter).toString()
+    fun updateCase(shift: Boolean, caps: Boolean) {
+        this.shift = shift; this.caps = caps
+        letterViews.forEach { (letter, view) ->
+            val text = displayLetter(letter)
+            if (view.text.toString() != text) { view.text = text; view.contentDescription = text }
+        }
+        shiftKey?.let { it.text = if (caps || shift) "⬆" else "⇧" }
+    }
+    private fun letterKey(row: LinearLayout, text: String, letter: Char?) {
+        val v = key(row, text) { commit(letter?.let { displayLetter(it) } ?: text) }
+        if (letter != null) letterViews.add(letter to v)
+        val accents = letter?.let { KeyboardLogic.accents[it] }
+        if(accents != null) v.setOnLongClickListener { if (!interactive() || !v.isAttachedToWindow) false else { preview?.dismiss(); feedback(v); showAccents(v, if(shift || caps) accents.uppercase() else accents); true } }
+        v.setOnTouchListener { _, event ->
+            when(event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> if(interactive() && previewAllowed()) showPreview(v)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> preview?.dismiss()
+            }; false
+        }
+    }
+    private fun showPreview(anchor: TextView) {
+        preview?.dismiss()
+        if (preview == null) {
+            val content = label("", 33f, keyColor)
+            previewLabel = content
+            preview = PopupWindow(content, dp(48), dp(62), false).apply {
+                isTouchable = false; elevation = dp(6).toFloat()
+                enterTransition = null; exitTransition = null
+            }
+        }
+        previewLabel?.text = anchor.text
+        preview?.showAsDropDown(anchor, (anchor.width-dp(48))/2, -anchor.height-dp(64))
+    }
+    private fun showAccents(anchor: View, accents: String) {
+        popup?.dismiss()
+        val panel = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(4),dp(4),dp(4),dp(4)); background = rounded(board, 10) }
+        accents.forEach { c -> val v = label(c.toString(),24f,keyColor); panel.addView(v,LinearLayout.LayoutParams(dp(40),dp(48)).apply { setMargins(dp(2),0,dp(2),0) }); v.setOnClickListener { if (interactive() && anchor.isAttachedToWindow && popup?.contentView === panel) { popup?.dismiss(); commit(c.toString()) } } }
+        popup = PopupWindow(panel, -2, -2, true).apply { setBackgroundDrawable(rounded(board,10)); isOutsideTouchable = true; elevation = dp(8).toFloat(); showAsDropDown(anchor, 0, -anchor.height-dp(60)) }
+    }
+    private var deleteRepeat: Runnable? = null
+    private var pressedDelete: TextView? = null
+    private fun stopDeleteRepeat() {
+        deleteRepeat?.let { handler.removeCallbacks(it) }
+        deleteRepeat = null
+        pressedDelete?.isPressed = false; pressedDelete = null
+    }
+    private fun deleteKey(row: LinearLayout) {
+        val v = key(row,"⌫",1.35f,true,23f) { erase() }
+        var repeated = false
+        val repeat = object : Runnable { override fun run() { if (!interactive() || !v.isAttachedToWindow || deleteRepeat !== this) return; repeated = true; erase(); if (deleteRepeat === this) handler.postDelayed(this, 55) } }
+        v.setOnTouchListener { _, e -> when(e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { if (!interactive()) return@setOnTouchListener false; stopDeleteRepeat(); repeated = false; deleteRepeat = repeat; handler.postDelayed(repeat, 380); pressedDelete = v; v.isPressed = true; true }
+            MotionEvent.ACTION_UP -> { val valid = deleteRepeat === repeat; if (valid) stopDeleteRepeat(); v.isPressed = false; if(valid && !repeated && interactive()) v.performClick(); true }
+            MotionEvent.ACTION_CANCEL -> { if (deleteRepeat === repeat) stopDeleteRepeat(); v.isPressed = false; true }
+            else -> true
+        } }
+    }
+}

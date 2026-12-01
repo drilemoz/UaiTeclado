@@ -71,4 +71,11 @@ trabalho	50000
             assertNull(fix("Trabslho",ready=listOf("Trabslho","Trabalho")))
         } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
     }
+    @Test fun newCuratedTyposAndQuotedWords() {
+        assertEquals("digitar", fix("digtiar")); assertEquals("aplicativo", fix("aplicatvio"))
+        assertEquals("desenvolvimento", fix("desenvolvimneto")); assertEquals("não", fix("\"nao"))
+        assertNull(fix("digtiar", options = defaults.copy(spelling = false)))
+        assertNull(fix("configuracão", options = defaults.copy(accents = false)))
+        assertNull(fix("id_aplicatvio")); assertNull(fix("aplicatvio", ".apk"))
+    }
 }

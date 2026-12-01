@@ -22,8 +22,18 @@ object EditorTextRules {
         "obrigado" to listOf("amigo", "pela", "de"),
         "obrigada" to listOf("amiga", "pela", "de")
     )
+    internal fun safePrefixLeft(left: String): Boolean =
+        left.isEmpty() || left.last().isWhitespace() || left.last() in "([{«“\""
+
+    internal fun safeSuggestionRight(after: String): Boolean =
+        CorrectionContext.safeRight(after) || when (after.firstOrNull()) {
+            '"', '\'', '…', ':' -> after.length == 1 || after[1].isWhitespace() || after[1] in ".,;!?)]}»”’"
+            else -> false
+        }
+
     fun context(before: String, prefix: String, requestedLength: Int): KeyboardLogic.SuggestionContext? {
         val prior = before.dropLast(prefix.length)
+        if (prefix.isNotEmpty() && !safePrefixLeft(prior)) return null
         // Do not predict a new word immediately after a symbol without a separator.
         // This avoids joining predictions to URLs, decimals and punctuation.
         if (prefix.isEmpty() && prior.isNotEmpty() && !prior.last().isWhitespace()) return null
