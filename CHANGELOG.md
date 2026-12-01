@@ -1,3 +1,8 @@
+## 0.1.0-alpha.6
+- Corrigida a colisão entre InputMethodService.Insets e androidx.core.graphics.Insets com alias explícito AndroidXInsets e tipo declarado.
+- Preservados os insets dinâmicos, SDK 36, assinatura, permissões e workflow.
+- Incrementadas as versões Gradle e version.properties.
+
 ## 0.1.0-alpha.5
 - Corrigidas as duas referências `Insets.NONE` não resolvidas no log do build 4, usando `Insets.of(0, 0, 0, 0)` da API AndroidX.
 - Mantido o tratamento de margens da navegação introduzido na alpha.4, assim como as permissões reduzidas, a assinatura permanente e o workflow.

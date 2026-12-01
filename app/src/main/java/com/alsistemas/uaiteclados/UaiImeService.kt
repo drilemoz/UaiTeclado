@@ -20,7 +20,7 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
 import android.media.AudioManager
-import androidx.core.graphics.Insets
+import androidx.core.graphics.Insets as AndroidXInsets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnAttach
@@ -29,7 +29,8 @@ class UaiImeService : InputMethodService() {
     private val prefs by lazy { Prefs(this) }
     private val handler = Handler(Looper.getMainLooper())
     private var root: LinearLayout? = null
-    private var safeInsets = Insets.of(0, 0, 0, 0)
+    // InputMethodService has its own nested Insets class; use the AndroidX alias explicitly.
+    private var safeInsets: AndroidXInsets = AndroidXInsets.of(0, 0, 0, 0)
     private var suggestionBar: LinearLayout? = null
     private var shift = false
     private var caps = false
@@ -49,7 +50,7 @@ class UaiImeService : InputMethodService() {
     override fun onCreateInputView(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         root = this
-        safeInsets = Insets.of(0, 0, 0, 0)
+        safeInsets = AndroidXInsets.of(0, 0, 0, 0)
         ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
             // Use the insets delivered to this IME view, not a fixed navbar height
             // or the host application's IME inset (which includes this keyboard).
