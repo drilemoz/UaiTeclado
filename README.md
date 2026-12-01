@@ -1,4 +1,4 @@
-# Uai Teclados — 0.1.0-alpha.12
+# Uai Teclados — 0.1.0-alpha.14
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
 
@@ -22,6 +22,21 @@ Teste em aparelho: verifique release novo, pause no meio, feche popup, retome, i
 
 ## Teste da área de navegação
 Em Android 15/16, abra o teclado em um editor com navegação por três botões e por gestos, alterne letras, símbolos e emojis, e gire a tela. Confirme que a última linha e os ícones não ficam atrás da barra e que não há espaço duplicado. O padding utiliza os insets recebidos pela própria view IME, sem somar o inset do teclado do app hospedeiro.
+
+## Alpha.14 — barra de ferramentas e área de transferência
+Em Aparência → Barra de ferramentas, é possível ocultar/exibir independentemente o globo, o atalho da área de transferência e a engrenagem. O ícone de clipboard aparece por padrão. O painel substitui a área de teclas e sugestões, mantendo a altura correspondente ao layout ativo e preservando os insets e a barra inferior. O botão Voltar ou o ícone permite voltar à digitação.
+
+Colar atual delega a operação ao editor Android sem capturar o conteúdo para o histórico. O histórico opcional vem desligado. Ao ativá-lo, o teclado guarda apenas textos simples copiados enquanto está visível em campo não privado e com o atalho ativo. Guardar atual permite adicionar explicitamente um texto já copiado, inclusive quando o teclado estava fechado. Recentes ficam apenas em RAM (máximo 20, uma hora a partir da última captura, ou até o processo terminar); até 10 textos fixados ficam em SharedPreferences privadas, sem criptografia adicional, até desafixar/remover/limpar. Limite de 4.096 caracteres por item; itens maiores, vazios, URI/Intent e clips marcados como sensíveis são ignorados. A proteção depende das marcações do Android e dos apps de origem; não guarde senhas ou códigos. Em campos privados, painel e coleta são desativados. Desativar o histórico elimina recentes e fixados. Limpar o histórico não altera a área de transferência do sistema. Nenhum conteúdo copiado é enviado à rede.
+
+Teste no aparelho: confira altura com navegação por gestos/três botões, modo escuro e claro; alterne os três atalhos, abra o painel com histórico desligado, teste Colar atual em vários editores, ative histórico, copie textos com teclado visível, use Guardar atual após copiar com teclado fechado, verifique duplicação, fixação após reinício, exclusão e expiração; desative o histórico e confirme limpeza. Teste campo de senha e clips com a marca de sensibilidade; confira que não há captura/preview. Os 30 métodos de teste JVM (7 novos da lógica de histórico e 23 anteriores) passaram; a integração Android, a compilação completa e o comportamento visual ainda dependem de teste real.
+
+## Alpha.13 — correção de dois erros
+
+- Busca aproximada de distância dois (Optimal String Alignment) percorrendo grupos de prefixos do índice existente e reutilizando linhas de distância. Não gera todas as combinações de duas alterações e não cria um segundo dicionário.
+- Somente palavras desconhecidas de 6 a 16 letras e somente quando sobram posições após as alternativas anteriores. Limite de 12.000 grupos visitados por consulta; resultados podem ser incompletos quando o limite é atingido. Palavras curtas, conhecidas ou com sugestões suficientes não acionam essa etapa. O ranking de uma edição permanece prioritário.
+- Exemplos na base local: `biccletx` → bicicleta; `menssagme` → mensagem; `computdorx` → computador; `atualizcxo` → atualização. Aceitação manual, caixa e acentos preservados. O corpus pode conter grafias informais, e as alternativas reais podem variar por frequência.
+- 23 métodos de teste Kotlin/JVM passaram com adaptador JUnit local. Medição isolada: 1.000 consultas de dois erros, cache limpo, índice sintético de 50.782 entradas e JVM aquecida: mediana 1,557 ms; p95 2,096 ms; máximo 6,874 ms. Não é uma medida de latência no celular. O motor ainda executa as consultas na thread do IME; a busca é limitada, mas o desempenho no aparelho ainda deve ser validado.
+- Sem alterações de permissões, interface, atualizador, assinatura, SDK 36 ou workflow de cinco APKs. Gradle/SDK Android indisponíveis localmente; compilação e teste real pendentes.
 
 ## Alpha.12 — expansão contextual
 
@@ -62,7 +77,7 @@ Em Android 15/16, abra o teclado em um editor com navegação por três botões 
 - Teste no aparelho: digitar rapidamente, apagar mantendo pressionado, trocar maiúsculas/acentos/símbolos, conferir prévia, tocar sugestões durante digitação rápida, mover cursor, selecionar texto, alternar editores e senhas e reabrir o teclado. Conferir também navegação por gestos e três botões.
 
 ## Limitações da alpha
-Sugestões por prefixo com vocabulário ampliado, busca tolerante a acentos, correções manuais e opções de capitalização (não autocorreção); emojis em painel inicial; sem histórico de clipboard, voz, swipe, dicionário personalizado ou modo de uma mão. O teclado não registra nem transmite texto. O serviço usa um pequeno trecho antes do cursor e verifica o caractere seguinte e a seleção para sugestões, exceto em campos de senha ou sem aprendizado. A interface é inspirada no iOS, não uma cópia exata; precisa de teste em dispositivo para validar insets, popups e compatibilidade com editores.
+Sugestões por prefixo com vocabulário ampliado, busca tolerante a acentos, correções manuais e opções de capitalização (não autocorreção); emojis em painel inicial; com área de transferência opcional, sem voz, swipe, dicionário personalizado ou modo de uma mão. O teclado não registra histórico de digitação nem transmite texto digitado ou copiado. O serviço usa um pequeno trecho antes do cursor e verifica o caractere seguinte e a seleção para sugestões, exceto em campos de senha ou sem aprendizado. A interface é inspirada no iOS, não uma cópia exata; precisa de teste em dispositivo para validar insets, popups e compatibilidade com editores.
 
 ## Identidade e assinatura
 

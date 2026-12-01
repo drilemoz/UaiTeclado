@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,14 +87,28 @@ private val blue = Color(0xFF3578E5)
                         }
                         val groups = listOf("◐" to "Aparência", "⌨" to "Digitação", "♪" to "Sons e vibração", "⌘" to "Privacidade")
                         groups.chunked(2).forEach { pair -> Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) { pair.forEach { (symbol,name) -> Card(Modifier.weight(1f).clickable { screen=name },shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=colors.surface)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) { Text(symbol,color=colors.primary,fontSize=25.sp); Text(name,fontWeight=FontWeight.Medium,fontSize=14.sp) } } } } }
-                        Panel { Text("Experimente seu teclado",fontWeight=FontWeight.Medium); OutlinedTextField(sample,{sample=it},Modifier.fillMaxWidth(),placeholder={Text("Digite alguma coisa...")},shape=RoundedCornerShape(13.dp),maxLines=3); Preview(dark) }
+                        Panel { Text("Experimente seu teclado",fontWeight=FontWeight.Medium); OutlinedTextField(sample,{sample=it},Modifier.fillMaxWidth(),placeholder={Text("Digite alguma coisa...")},shape=RoundedCornerShape(13.dp),maxLines=3); Preview(dark,prefs) }
                         Text("Uai Teclados • ${BuildConfig.VERSION_NAME}",Modifier.align(Alignment.CenterHorizontally),style=MaterialTheme.typography.labelSmall,color=colors.onSurfaceVariant)
                     }
                     "Ajustes" -> { Panel { listOf("Aparência","Digitação","Sons e vibração","Privacidade","Atualizações").forEach { name -> Row(Modifier.fillMaxWidth().clickable { screen=name }.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) { Text(name,Modifier.weight(1f)); Text("›",fontSize=22.sp,color=colors.primary) }; HorizontalDivider(color=colors.surfaceVariant) } } }
-                    "Aparência" -> { Panel { Text("Tema",fontWeight=FontWeight.SemiBold); listOf("auto" to "Automático","light" to "Claro","dark" to "Escuro").forEach { (value,name) -> Row(Modifier.fillMaxWidth().clickable { theme=value; prefs.put("theme",value) },verticalAlignment=Alignment.CenterVertically) { RadioButton(theme==value,{theme=value;prefs.put("theme",value)}); Text(name) } }; var h by remember { mutableFloatStateOf(prefs.height().toFloat()) }; Text("Altura das teclas: ${h.toInt()} dp"); Slider(h,{h=it;prefs.put("height",it.toInt())},valueRange=38f..60f); Preview(dark) } }
+                    "Aparência" -> {
+                        Panel { Text("Tema",fontWeight=FontWeight.SemiBold); listOf("auto" to "Automático","light" to "Claro","dark" to "Escuro").forEach { (value,name) -> Row(Modifier.fillMaxWidth().clickable { theme=value; prefs.put("theme",value) },verticalAlignment=Alignment.CenterVertically) { RadioButton(theme==value,{theme=value;prefs.put("theme",value)}); Text(name) } }; var h by remember { mutableFloatStateOf(prefs.height().toFloat()) }; Text("Altura das teclas: ${h.toInt()} dp"); Slider(h,{h=it;prefs.put("height",it.toInt())},valueRange=38f..60f) }
+                        Panel {
+                            Text("Barra de ferramentas",fontWeight=FontWeight.SemiBold)
+                            Toggle(prefs,"toolbar_language","Seletor de teclado","Mostrar o globo na barra inferior")
+                            Toggle(prefs,"toolbar_clipboard","Área de transferência","Mostrar o atalho ao lado dos ajustes")
+                            Toggle(prefs,"toolbar_settings","Configurações","Mostrar a engrenagem")
+                            HorizontalDivider()
+                            Toggle(prefs,"clipboard_history","Histórico da área de transferência","Opcional. Recentes em memória por até uma hora. Somente fixados permanecem no aparelho.",false) { on -> if (!on) ClipboardHistory.get(context).clear() }
+                            var confirmClear by remember { mutableStateOf(false) }
+                            OutlinedButton(onClick={confirmClear=true},modifier=Modifier.fillMaxWidth()) { Text("Limpar histórico e fixados") }
+                            if(confirmClear) AlertDialog(onDismissRequest={confirmClear=false},title={Text("Limpar histórico?")},text={Text("Remove os textos guardados pelo teclado, inclusive os fixados. O conteúdo atual da área de transferência do Android não será alterado.")},confirmButton={TextButton(onClick={ClipboardHistory.get(context).clear(); confirmClear=false}){Text("Limpar")}},dismissButton={TextButton(onClick={confirmClear=false}){Text("Cancelar")}})
+                            Preview(dark,prefs)
+                        }
+                    }
                     "Digitação" -> Panel { Toggle(prefs,"suggestions","Sugestões de palavras","Dicionário local em português, com acentos e correções"); Toggle(prefs,"capitalization","Maiúsculas automáticas","Quando solicitadas pelo campo de texto"); Toggle(prefs,"preview","Ampliação das teclas","Exibir a letra ao tocar"); Text("Toque em uma sugestão para completar ou corrigir a palavra. O texto não é corrigido automaticamente. Segure uma letra para escolher acentos; toque duas vezes em Shift para ativar Caps Lock.",style=MaterialTheme.typography.bodySmall) }
                     "Sons e vibração" -> Panel { Toggle(prefs,"vibration","Vibração","Respeita os ajustes do sistema"); Toggle(prefs,"sound","Som das teclas","Desativado por padrão",false) }
-                    "Privacidade" -> Panel { Text("Digitação local",fontWeight=FontWeight.SemiBold); Text("O teclado não registra histórico nem envia texto digitado. Sugestões locais são desativadas em campos de senha identificados pelo Android e em campos que pedem ausência de aprendizado. A internet é usada apenas para consultar e baixar atualizações do GitHub. O APK é verificado antes de solicitar a instalação ao Android.") }
+                    "Privacidade" -> Panel { Text("Digitação local",fontWeight=FontWeight.SemiBold); Text("O teclado não registra histórico de digitação nem envia texto digitado ou copiado. O histórico opcional da área de transferência fica desativado por padrão. Quando ativo e com teclado visível, guarda textos simples recentes em memória por até uma hora; os fixados ficam no armazenamento privado do app até serem removidos. Conteúdo marcado como sensível pelo Android é ignorado. Sugestões e painel são desativados em campos de senha identificados pelo Android e campos que pedem ausência de aprendizado. Outros apps podem deixar de marcar dados sensíveis: evite guardar senhas e códigos. A internet é usada apenas para atualizações do GitHub, com verificação do APK antes da instalação.") }
                     "Atualizações" -> {
                         Panel { Text("Versão ${BuildConfig.VERSION_NAME}",fontWeight=FontWeight.SemiBold); Text("Verificação automática a cada dois minutos com o aplicativo aberto.",style=MaterialTheme.typography.bodySmall); Button(onClick={scope.launch{check(true)}},enabled=!checking) { Text(if(checking) "Verificando…" else "Verificar agora") }; if(updateMessage.isNotEmpty()) Text(updateMessage) }
                         Panel { Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Download automático",fontWeight=FontWeight.Medium); Text("Baixar novas versões ao detectar uma atualização. A instalação sempre pede confirmação.",style=MaterialTheme.typography.bodySmall) }; Switch(autoDownload,{autoDownload=it;prefs.put("auto_download_updates",it)}) } }
@@ -159,14 +174,29 @@ private fun mb(bytes: Long): String = String.format(java.util.Locale("pt","BR"),
     }
 }
 @Composable private fun Panel(content:@Composable ColumnScope.()->Unit) { Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content) } }
-@Composable private fun Toggle(prefs:Prefs,key:String,title:String,description:String,default:Boolean=true) { var on by remember(key){mutableStateOf(prefs.bool(key,default))}; Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(title,fontWeight=FontWeight.Medium); Text(description,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(on,{on=it;prefs.put(key,it)}) } }
-@Composable private fun Preview(dark:Boolean) {
+@Composable private fun Toggle(prefs:Prefs,key:String,title:String,description:String,default:Boolean=true,onChanged:(Boolean)->Unit = {}) { var on by remember(key){mutableStateOf(prefs.bool(key,default))}; Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(title,fontWeight=FontWeight.Medium); Text(description,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(on,{on=it;prefs.put(key,it);onChanged(it)}) } }
+@Composable private fun Preview(dark:Boolean,prefs:Prefs) {
+    var language by remember(prefs) { mutableStateOf(prefs.bool("toolbar_language")) }
+    var clipboard by remember(prefs) { mutableStateOf(prefs.bool("toolbar_clipboard")) }
+    var settings by remember(prefs) { mutableStateOf(prefs.bool("toolbar_settings")) }
+    DisposableEffect(prefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            language = prefs.bool("toolbar_language"); clipboard = prefs.bool("toolbar_clipboard"); settings = prefs.bool("toolbar_settings")
+        }
+        prefs.store.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.store.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     val board=if(dark)Color(0xFF292A2D)else Color(0xFFD1D3DA); val key=if(dark)Color(0xFF515256)else Color.White; val special=if(dark)Color(0xFF3A3B40)else Color(0xFFAAB0BB); val ink=if(dark)Color.White else Color(0xFF17181C)
     Column(Modifier.fillMaxWidth().background(board,RoundedCornerShape(12.dp)).padding(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){listOf("Eu","Olá","Tudo").forEach{Text(it,color=ink,fontSize=13.sp)}}
         for((i,letters) in listOf("QWERTYUIOP","ASDFGHJKL","ZXCVBNM").withIndex()) Row(Modifier.fillMaxWidth().padding(horizontal=if(i==1) 12.dp else 0.dp),horizontalArrangement=Arrangement.spacedBy(3.dp)) { if(i==2) PreviewKey("⇧",special,ink,Modifier.weight(1.4f)); letters.forEach{PreviewKey(it.toString(),key,ink,Modifier.weight(1f))}; if(i==2) PreviewKey("⌫",special,ink,Modifier.weight(1.4f)) }
         Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){PreviewKey("123",special,ink,Modifier.weight(1.4f));PreviewKey("☺",special,ink,Modifier.weight(1f));PreviewKey("espaço",key,ink,Modifier.weight(4f));PreviewKey("retorno",special,ink,Modifier.weight(2f))}
-        Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),horizontalArrangement=Arrangement.SpaceBetween){Text("🌐",color=ink);Text("⚙",color=ink)}
+        if (language || clipboard || settings) Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            if (language) Text("🌐",color=ink)
+            Spacer(Modifier.weight(1f))
+            if (clipboard) Icon(painterResource(R.drawable.ic_clipboard),"Área de transferência",tint=ink,modifier=Modifier.size(20.dp))
+            if (settings) Text("⚙",color=ink)
+        }
     }
 }
 @Composable private fun PreviewKey(text:String,bg:Color,ink:Color,modifier:Modifier) { Box(modifier.height(32.dp).background(bg,RoundedCornerShape(5.dp)),contentAlignment=Alignment.Center){Text(text,color=ink,fontSize=if(text.length>1)10.sp else 16.sp,maxLines=1)} }

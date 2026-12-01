@@ -1,3 +1,15 @@
+## 0.1.0-alpha.14
+- Barra de ferramentas configurável em Aparência: seletor de teclado, área de transferência e configurações. Painel usa a mesma altura das teclas e respeita insets existentes; ícone ao lado da engrenagem.
+- Colagem do conteúdo atual pelo editor, histórico opcional (desativado por padrão), captura somente com IME visível em editor não privado, ação explícita Guardar atual, até 20 recentes em RAM com expiração de uma hora e até 10 fixados no armazenamento privado. Limite de 4.096 caracteres por texto. Exclusão individual e limpeza total com confirmação; não apaga o clipboard do sistema.
+- Ignora conteúdo sinalizado como sensível pelo Android e itens URI/Intent; oculta painel e interrompe captura em campos privados. Não envia conteúdo à rede. Fixados não têm criptografia adicional; desative o histórico para limpar todos os textos guardados pelo teclado.
+- 30 métodos Kotlin/JVM aprovados (23 anteriores e 7 novos, instâncias isoladas com adaptador local JUnit). Build Android e teste do painel em dispositivo pendentes. Motor de sugestões, atualizador, cinco APKs, SDK 36, assinatura e permissões preservados.
+
+## 0.1.0-alpha.13
+- Correção aproximada de até duas edições (inserção, remoção, substituição e transposição adjacente via Optimal String Alignment), depois das sugestões por prefixo, acento, exceções e uma edição. A palavra original continua disponível; aceitação manual.
+- Busca de duas edições restrita a palavras desconhecidas de 6 a 16 letras, com limite de 12.000 grupos de prefixo por consulta. Reutiliza o índice ordenado e linhas de distância por profundidade, sem criar índice de todas as variações. Ranking por frequência, deduplicação normalizada e cache preservados. A busca pode omitir candidatos ao atingir o limite ou se a barra estiver preenchida.
+- 23 métodos de teste Kotlin/JVM aprovados com adaptador JUnit local. Em 1.000 consultas sintéticas de dois erros, sem cache e após aquecimento, com 50.782 entradas: mediana 1,557 ms, p95 2,096 ms; não mede latência Android. Build completo e testes no aparelho pendentes.
+- SDK 36, assinatura, atualizador e workflow dos cinco APKs preservados. Nenhuma função ou permissão adicional.
+
 ## 0.1.0-alpha.12
 - Base contextual editorial ampliada de 48 para 297 regras (249 novas), incluindo conversas cotidianas, expressões, trabalho e tecnologia.
 - Reconhecimento de contextos sem acento quando a chave normalizada não é ambígua; grafia exata tem prioridade. Ao digitar um prefixo, busca primeiro combinações de duas palavras e depois alternativas da última palavra, sem duplicação.

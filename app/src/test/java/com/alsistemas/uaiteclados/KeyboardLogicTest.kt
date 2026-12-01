@@ -92,6 +92,49 @@ class KeyboardLogicTest {
             assertEquals(listOf("casx", "casa", "caso"), KeyboardLogic.suggestions("casx"))
         } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
     }
+    @Test fun twoEditCorrections() {
+        val examples = mapOf("bicicleta" to listOf("biccletx", "bicicelat"),
+            "mensagem" to listOf("mensgme", "menssagme"),
+            "atualização" to listOf("atualizcxo"), "computador" to listOf("computdorx"),
+            "coração" to listOf("coraacox"), "obrigado" to listOf("obrigdox"))
+        examples.forEach { (expected, inputs) -> inputs.forEach { input ->
+            val suggestions = KeyboardLogic.suggestions(input)
+            assertEquals(input, suggestions.first())
+            assertTrue("$input -> $suggestions; esperado $expected", expected in suggestions)
+            assertTrue(suggestions.size <= 3)
+            assertEquals(suggestions.distinct(), suggestions)
+        } }
+        assertTrue("COMPUTADOR" in KeyboardLogic.suggestions("COMPUATDOR"))
+        assertTrue("Coração" in KeyboardLogic.suggestions("Coraacox"))
+        assertEquals(listOf("zzzzzzzz"), KeyboardLogic.suggestions("zzzzzzzz"))
+    }
+    @Test fun twoEditPriorityAndFrequency() {
+        try {
+            val fixture = "abacaxi\t400\nabacate\t200\nabacaxu\t10\nabacayu\t1\n"
+            assertTrue(KeyboardLogic.installFrequencyDictionary(fixture.reader(), 4) > 0)
+            assertEquals(listOf("abacayz", "abacayu", "abacaxi"), KeyboardLogic.suggestions("abacayz"))
+            assertTrue(KeyboardLogic.suggestions("abacaxi").size <= 3)
+            KeyboardLogic.clearSuggestionCache()
+            assertEquals(listOf("abacayz", "abacayu", "abacaxi"), KeyboardLogic.suggestions("abacayz"))
+        } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
+    }
+    @Test fun twoEditsLargeDictionary() {
+        // Deterministic diverse synthetic lexicon, including the intended spelling.
+        val random = java.util.Random(13)
+        val words = LinkedHashSet<String>()
+        while (words.size < 49918) words.add(CharArray(6 + random.nextInt(7)) { 'a' + random.nextInt(26) }.concatToString())
+        val fixture = buildString {
+            append("computador\t1000000\n")
+            words.forEach { append(it).append("\t1\n") }
+        }
+        try {
+            assertTrue(KeyboardLogic.installFrequencyDictionary(fixture.reader()) >= 49919)
+            assertTrue("computador" in KeyboardLogic.suggestions("computdorx"))
+            val result = KeyboardLogic.suggestions("zzzzzzzzzz")
+            assertEquals("zzzzzzzzzz", result.first())
+            assertTrue(result.size <= 3)
+        } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
+    }
     @Test fun safeReplacement() {
         assertEquals("voce", KeyboardLogic.editablePrefix("Olá, voce"))
         assertEquals("", KeyboardLogic.editablePrefix("Olá, "))

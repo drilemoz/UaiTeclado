@@ -213,6 +213,76 @@ object KeyboardLogic {
         return best.map { it.word }
     }
 
+    // Two edits are a last resort, only for longer unknown words. Traverse the
+    // implicit trie of the existing sorted index; no large deletion map and no
+    // quadratic enumeration of pairs of edits. Rows are reused by depth.
+    private const val MAX_TWO_EDIT_LENGTH = 16
+    private const val TWO_EDIT_NODE_BUDGET = 12000
+    private fun twoEditWords(normalized: String, limit: Int, excluded: Set<String>): List<String> {
+        if (limit <= 0 || normalized.length !in 6..MAX_TWO_EDIT_LENGTH ||
+            normalized.any { it !in 'a'..'z' }) return emptyList()
+        val length = normalized.length
+        val maxDepth = length + 2
+        val rows = Array(maxDepth + 1) { IntArray(length + 1) }
+        for (j in 0..length) rows[0][j] = j
+        val best = ArrayList<Entry>(limit)
+        // Fold exclusions as well: avoid repeating the same word with another accent.
+        val excludedForms = excluded.mapTo(HashSet()) { fold(it) }
+        var visited = 0
+        fun offer(entry: Entry) {
+            if (entry.folded in excludedForms) return
+            val duplicate = best.indexOfFirst { it.folded == entry.folded }
+            if (duplicate >= 0) {
+                if (best[duplicate].rank <= entry.rank) return
+                best.removeAt(duplicate)
+            }
+            val insertion = best.indexOfFirst { it.rank > entry.rank }.let { if (it < 0) best.size else it }
+            if (insertion < limit) {
+                best.add(insertion, entry)
+                if (best.size > limit) best.removeAt(best.lastIndex)
+            }
+        }
+        fun visit(start: Int, end: Int, depth: Int, previousChar: Char) {
+            var i = start
+            // Exact terminal forms precede longer words within a prefix range.
+            while (i < end && dictionary[i].folded.length == depth) {
+                if (rows[depth][length] == 2) offer(dictionary[i])
+                i++
+            }
+            if (depth >= maxDepth) return
+            while (i < end && visited < TWO_EDIT_NODE_BUDGET) {
+                val c = dictionary[i].folded[depth]
+                // Jump over the entire group sharing the next character.
+                var low = i + 1
+                var high = end
+                while (low < high) {
+                    val mid = (low + high) ushr 1
+                    if (dictionary[mid].folded[depth] <= c) low = mid + 1 else high = mid
+                }
+                val next = low
+                visited++
+                val row = rows[depth + 1]
+                val prev = rows[depth]
+                row[0] = depth + 1
+                var minimum = row[0]
+                for (j in 1..length) {
+                    var cost = minOf(prev[j] + 1, row[j - 1] + 1,
+                        prev[j - 1] + if (c == normalized[j - 1]) 0 else 1)
+                    // Optimal string alignment: adjacent transpositions also cost one.
+                    if (depth > 0 && j > 1 && c == normalized[j - 2] && previousChar == normalized[j - 1]) {
+                        cost = minOf(cost, rows[depth - 1][j - 2] + 1)
+                    }
+                    row[j] = cost
+                    minimum = minOf(minimum, cost)
+                }
+                if (minimum <= 2) visit(i, next, depth + 1, c)
+                i = next
+            }
+        }
+        visit(0, dictionary.size, 0, '\u0000')
+        return best.map { it.word }
+    }
+
     @Synchronized fun suggestions(prefix: String): List<String> {
         if (prefix.isBlank()) return listOf("Eu", "Olá", "Tudo")
         if (prefix.length > 32) return listOf(prefix)
@@ -246,6 +316,9 @@ object KeyboardLogic {
         // Keep ordinary completions and accent corrections ahead of fuzzy guesses.
         if (!knownWord && options.size < 2) {
             nearbyWords(normalized, 2).forEach { if (options.size < 2 && it != p) options.add(it) }
+            if (options.size < 2) {
+                twoEditWords(normalized, 2 - options.size, options).forEach { options.add(it) }
+            }
         }
         val uppercase = prefix.length > 1 && prefix.all { it.isUpperCase() }
         val result = listOf(prefix) + options.map { word ->

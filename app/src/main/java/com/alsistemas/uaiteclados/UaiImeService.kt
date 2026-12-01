@@ -1,6 +1,8 @@
 package com.alsistemas.uaiteclados
 
 import android.content.Intent
+import android.content.ClipboardManager
+import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -17,6 +19,9 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
+import android.widget.ImageView
+import android.widget.ScrollView
+import android.widget.Toast
 import android.widget.PopupWindow
 import android.widget.TextView
 import android.media.AudioManager
@@ -51,6 +56,56 @@ class UaiImeService : InputMethodService() {
     private var lastShift = 0L
     private var page = 0
     private var privateField = false
+    private var clipboardOpen = false
+    private var clipboardEditorReady = false
+    private val clipboard by lazy { getSystemService(CLIPBOARD_SERVICE) as ClipboardManager }
+    private val clipboardHistory by lazy { ClipboardHistory.get(this) }
+    private var clipboardListening = false
+    private var clipboardList: LinearLayout? = null
+    private val clipboardExpiry = Runnable { refreshClipboardList() }
+    private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
+        if (canUseClipboard() && prefs.bool("clipboard_history", false)) {
+            ClipboardHistory.readSafeText(clipboard)?.let { clipboardHistory.record(it) }
+            if (clipboardOpen) refreshClipboardList()
+        }
+    }
+    private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardHistory.clear()
+        if (key in setOf("toolbar_language", "toolbar_clipboard", "toolbar_settings", "clipboard_history")) {
+            if (!prefs.bool("toolbar_clipboard")) clipboardOpen = false
+            syncClipboardListener()
+            if (activeInput && isInputViewShown) render()
+        }
+    }
+    private fun isPrivateEditor(info: EditorInfo?): Boolean {
+        if (info == null) return true
+        val type = info.inputType
+        val variation = type and InputType.TYPE_MASK_VARIATION
+        val klass = type and InputType.TYPE_MASK_CLASS
+        return (klass == InputType.TYPE_CLASS_TEXT && variation in listOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) || (klass == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) || (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0)
+    }
+    private fun canUseClipboard() = activeInput && clipboardEditorReady && isInputViewShown && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard")
+    private fun syncClipboardListener() {
+        val wanted = canUseClipboard() && prefs.bool("clipboard_history", false)
+        if (wanted && !clipboardListening) {
+            clipboard.addPrimaryClipChangedListener(clipboardListener); clipboardListening = true
+        } else if (!wanted) stopClipboardListener()
+    }
+    private fun stopClipboardListener() {
+        if (clipboardListening) { clipboard.removePrimaryClipChangedListener(clipboardListener); clipboardListening = false }
+    }
+    override fun onWindowShown() { super.onWindowShown(); syncClipboardListener() }
+    override fun onWindowHidden() {
+        stopClipboardListener()
+        if (clipboardOpen) { clipboardOpen = false; render() }
+        super.onWindowHidden()
+    }
+    override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        // Stop capturing before the new editor's privacy flags have been evaluated.
+        stopClipboardListener(); clipboardEditorReady = false; clipboardOpen = false
+        clipboardList?.removeAllViews(); handler.removeCallbacks(clipboardExpiry)
+        super.onStartInput(attribute, restarting)
+    }
     private var popup: PopupWindow? = null
     private var preview: PopupWindow? = null
     private val dark get() = prefs.dark()
@@ -62,6 +117,7 @@ class UaiImeService : InputMethodService() {
     private fun rounded(color: Int, radius: Int = 6) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     override fun onCreate() {
         super.onCreate()
+        prefs.store.registerOnSharedPreferenceChangeListener(toolPrefsListener)
         // Asset is bundled at build time. Load it off the UI thread, without editor data.
         val assetManager = applicationContext.assets
         Thread({
@@ -112,15 +168,19 @@ class UaiImeService : InputMethodService() {
         cancelSuggestionRefresh()
         KeyboardLogic.clearSuggestionCache()
         val type = info?.inputType ?: 0
-        val variation = type and InputType.TYPE_MASK_VARIATION
         val klass = type and InputType.TYPE_MASK_CLASS
-        privateField = (klass == InputType.TYPE_CLASS_TEXT && variation in listOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) || (klass == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) || ((info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0)
+        privateField = isPrivateEditor(info)
+        clipboardEditorReady = true
+        clipboardOpen = false
         page = if(klass in listOf(InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME)) 1 else 0
         caps = false; lastShift = 0; shift = shouldCapitalize(); render()
         root?.let { ViewCompat.requestApplyInsets(it) }
+        syncClipboardListener()
     }
     private fun clearInputState() {
         activeInput = false
+        clipboardEditorReady = false; clipboardOpen = false; clipboardList = null
+        stopClipboardListener()
         handler.removeCallbacksAndMessages(null)
         refreshPending = false
         closePopups()
@@ -129,7 +189,7 @@ class UaiImeService : InputMethodService() {
     }
     override fun onFinishInputView(finishingInput: Boolean) { clearInputState(); super.onFinishInputView(finishingInput) }
     override fun onFinishInput() { clearInputState(); super.onFinishInput() }
-    override fun onDestroy() { destroyed = true; clearInputState(); super.onDestroy() }
+    override fun onDestroy() { destroyed = true; prefs.store.unregisterOnSharedPreferenceChangeListener(toolPrefsListener); clearInputState(); super.onDestroy() }
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         refreshSuggestions()
@@ -167,6 +227,13 @@ class UaiImeService : InputMethodService() {
         closePopups(); base.removeAllViews(); base.setBackgroundColor(board); applyBoardPadding(base); suggestionBar = null
         suggestionViews.clear(); suggestionDividers.clear(); letterViews.clear(); shiftKey = null
         shownContext = null; shownWords = emptyList()
+        handler.removeCallbacks(clipboardExpiry); clipboardList = null
+        if (clipboardOpen && !canUseClipboard()) clipboardOpen = false
+        if (clipboardOpen) {
+            renderClipboard(base)
+            renderTools(base)
+            return
+        }
         if(prefs.bool("suggestions") && !privateField && page == 0) {
             suggestionBar = row(base).apply { minimumHeight = dp(37) }; createSuggestionViews(); refreshSuggestions()
         }
@@ -191,14 +258,114 @@ class UaiImeService : InputMethodService() {
         key(bottom, "espaço", 4.8f, size = 15f) { commit(" ") }
         key(bottom, returnLabel(), 2.1f, true, 14f) { enter() }
         if(page == 3) deleteKey(bottom)
+        renderTools(base)
+    }
+    private fun renderTools(base: LinearLayout) {
+        val language = prefs.bool("toolbar_language")
+        val clip = prefs.bool("toolbar_clipboard") && !privateField
+        val settings = prefs.bool("toolbar_settings")
+        if (!language && !clip && !settings) return
         val tools = row(base, 8)
         fun tool(text: String, description: String, action: () -> Unit) {
             val v = TextView(this).apply { this.text = text; textSize = 21f; setTextColor(ink); gravity = Gravity.CENTER; contentDescription = description; setOnClickListener { action() } }
             tools.addView(v, LinearLayout.LayoutParams(dp(45), dp(32)))
         }
-        tool("🌐", "Trocar teclado") { (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() }
+        if (language) tool("🌐", "Trocar teclado") { (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() }
         tools.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        tool("⚙", "Ajustes") { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        if (clip) {
+            val icon = ImageView(this).apply {
+                setImageResource(R.drawable.ic_clipboard); setColorFilter(if (clipboardOpen) 0xFF3578E5.toInt() else ink)
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                setPadding(dp(11), dp(5), dp(11), dp(5))
+                contentDescription = if (clipboardOpen) "Voltar ao teclado" else "Área de transferência"
+                setOnClickListener { if (canUseClipboard()) { clipboardOpen = !clipboardOpen; render() } }
+            }
+            tools.addView(icon, LinearLayout.LayoutParams(dp(45), dp(32)))
+        }
+        if (settings) tool("⚙", "Ajustes") { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+    private fun clipboardButton(parent: LinearLayout, text: String, description: String = text, action: () -> Unit) {
+        val button = label(text, 13f, specialColor).apply { contentDescription = description; setPadding(dp(7), 0, dp(7), 0); elevation = 0f; setOnClickListener { if (canUseClipboard()) action() } }
+        parent.addView(button, LinearLayout.LayoutParams(-2, dp(34)).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
+    }
+    private fun renderClipboard(base: LinearLayout) {
+        // Same height as four key rows plus the optional suggestion strip; toolbar/insets unchanged.
+        val height = 4 * (dp(prefs.height()) + 2 * dp(3)) + if (page == 0 && prefs.bool("suggestions")) dp(37) else 0
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        base.addView(panel, LinearLayout.LayoutParams(-1, height))
+        val header = row(panel, 2)
+        clipboardButton(header, "‹", "Voltar ao teclado") { clipboardOpen = false; render() }
+        val title = TextView(this).apply { text = "Área de transferência"; textSize = 15f; setTextColor(ink); gravity = Gravity.CENTER_VERTICAL; typeface = Typeface.DEFAULT_BOLD; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        header.addView(title, LinearLayout.LayoutParams(0, dp(38), 1f))
+        if (clipboardHistory.enabled()) {
+            var confirmClear = false
+            val clear = label("Limpar", 13f, specialColor).apply {
+                contentDescription = "Limpar histórico e fixados"; elevation = 0f; setPadding(dp(7), 0, dp(7), 0)
+            }
+            header.addView(clear, LinearLayout.LayoutParams(-2, dp(34)).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
+            clear.setOnClickListener {
+                if (canUseClipboard()) {
+                    if (!confirmClear) { confirmClear = true; clear.text = "Confirmar?"; clear.contentDescription = "Confirmar exclusão de todo o histórico e fixados" }
+                    else { clipboardHistory.clear(); confirmClear = false; clear.text = "Limpar"; clear.contentDescription = "Limpar histórico e fixados"; refreshClipboardList() }
+                }
+            }
+        }
+        val actions = row(panel, 2)
+        clipboardButton(actions, "Colar atual") {
+            // Delegate to the editor on an explicit tap. Sensitive text is never previewed or saved.
+            val pasted = currentInputConnection?.performContextMenuAction(android.R.id.paste) == true
+            if (pasted) { clipboardOpen = false; render(); updateCapitalization(); refreshSuggestions() }
+            else Toast.makeText(this, "O campo não aceitou a colagem.", Toast.LENGTH_SHORT).show()
+        }
+        if (clipboardHistory.enabled()) clipboardButton(actions, "Guardar atual") {
+            val text = ClipboardHistory.readSafeText(clipboard)
+            if (text == null) Toast.makeText(this, "Nenhum texto simples elegível para guardar.", Toast.LENGTH_SHORT).show()
+            else { clipboardHistory.record(text); refreshClipboardList() }
+        }
+        val scroll = ScrollView(this).apply { isFillViewport = false }
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(3), 0, dp(3), dp(3)) }
+        scroll.addView(list, android.widget.FrameLayout.LayoutParams(-1, -2))
+        panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        clipboardList = list
+        refreshClipboardList()
+    }
+    private fun refreshClipboardList() {
+        handler.removeCallbacks(clipboardExpiry)
+        val list = clipboardList ?: return
+        list.removeAllViews()
+        if (!clipboardOpen || !canUseClipboard()) return
+        fun message(text: String) {
+            val v = TextView(this).apply { this.text = text; textSize = 13f; setTextColor(ink); setPadding(dp(6), dp(5), dp(6), dp(5)) }
+            list.addView(v, LinearLayout.LayoutParams(-1, -2))
+        }
+        if (!clipboardHistory.enabled()) { message("Histórico desativado. Ative em Aparência → Barra de ferramentas, se desejar."); return }
+        val entries = clipboardHistory.entries()
+        if (entries.isEmpty()) message("Sem textos guardados. Copie com o teclado aberto ou toque em Guardar atual.")
+        for (pinned in listOf(true, false)) {
+            val group = entries.filter { it.pinned == pinned }
+            if (group.isEmpty()) continue
+            message(if (pinned) "Fixados" else "Recentes · até 1 hora")
+            for (entry in group) {
+                val item = row(list).apply { background = rounded(keyColor); setPadding(dp(3), 0, dp(3), 0) }
+                val text = TextView(this).apply {
+                    this.text = entry.text; textSize = 14f; setTextColor(ink); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+                    gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(3), dp(4), dp(3))
+                    setOnClickListener {
+                        if (canUseClipboard() && clipboardHistory.entries().any { it.text == entry.text }) {
+                            if (currentInputConnection?.commitText(entry.text, 1) == true) { clipboardOpen = false; render(); updateCapitalization(); refreshSuggestions() }
+                        } else refreshClipboardList()
+                    }
+                }
+                item.addView(text, LinearLayout.LayoutParams(0, dp(46), 1f))
+                clipboardButton(item, if (pinned) "Soltar" else "Fixar", if (pinned) "Desafixar texto" else "Fixar texto") {
+                    if (!clipboardHistory.togglePin(entry.text)) Toast.makeText(this, "Limite de 10 fixados ou texto expirado.", Toast.LENGTH_SHORT).show()
+                    refreshClipboardList()
+                }
+                clipboardButton(item, "×", "Excluir texto do histórico") { clipboardHistory.remove(entry.text); refreshClipboardList() }
+                (item.layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(3)
+            }
+        }
+        clipboardHistory.nextExpiry()?.let { handler.postDelayed(clipboardExpiry, it) }
     }
     private fun displayLetter(letter: Char): String = (if (shift || caps) letter.uppercaseChar() else letter).toString()
     private fun updateCase() {
