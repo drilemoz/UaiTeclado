@@ -1,3 +1,8 @@
+## 0.1.0-alpha.5
+- Corrigidas as duas referências `Insets.NONE` não resolvidas no log do build 4, usando `Insets.of(0, 0, 0, 0)` da API AndroidX.
+- Mantido o tratamento de margens da navegação introduzido na alpha.4, assim como as permissões reduzidas, a assinatura permanente e o workflow.
+- Versões Gradle e version.properties incrementadas em conjunto.
+
 ## 0.1.0-alpha.4
 - Margens dinâmicas da barra de navegação na view IME, preservadas durante a reconstrução do teclado; consumo de padding do Scaffold na tela de configuração.
 - Removida a permissão de instalação de APKs e o FileProvider de atualização. Verificação automática preservada; instalação passa pela página oficial do release. Não garante a remoção de alertas do Play Protect.

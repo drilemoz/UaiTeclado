@@ -29,7 +29,7 @@ class UaiImeService : InputMethodService() {
     private val prefs by lazy { Prefs(this) }
     private val handler = Handler(Looper.getMainLooper())
     private var root: LinearLayout? = null
-    private var safeInsets = Insets.NONE
+    private var safeInsets = Insets.of(0, 0, 0, 0)
     private var suggestionBar: LinearLayout? = null
     private var shift = false
     private var caps = false
@@ -49,7 +49,7 @@ class UaiImeService : InputMethodService() {
     override fun onCreateInputView(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         root = this
-        safeInsets = Insets.NONE
+        safeInsets = Insets.of(0, 0, 0, 0)
         ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
             // Use the insets delivered to this IME view, not a fixed navbar height
             // or the host application's IME inset (which includes this keyboard).

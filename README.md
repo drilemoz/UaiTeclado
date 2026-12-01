@@ -1,4 +1,4 @@
-# Uai Teclados — 0.1.0-alpha.4
+# Uai Teclados — 0.1.0-alpha.5
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
 
