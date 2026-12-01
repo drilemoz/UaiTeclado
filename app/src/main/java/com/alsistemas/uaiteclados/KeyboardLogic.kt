@@ -108,8 +108,36 @@ object KeyboardLogic {
 
     private data class Entry(val word: String, val folded: String, val rank: Int)
     // Built once; matching prefixes occupy a contiguous range in this index.
-    private val dictionary = words.mapIndexed { rank, word -> Entry(word, fold(word), rank) }
+    private val fallbackDictionary = words.mapIndexed { rank, word -> Entry(word, fold(word), rank) }
         .sortedBy { it.folded }
+    private var dictionary = fallbackDictionary
+    private val validWord = Regex("[a-záàâãéêíóôõúüç]{1,32}")
+
+    // Parse and sort outside the monitor so typing can continue on the fallback.
+    // Entries with corpus counts rank ahead of unmeasured editorial words.
+    internal fun installFrequencyDictionary(reader: java.io.Reader, minimumEntries: Int = 30000): Int {
+        val frequencies = HashMap<String, Long>()
+        reader.buffered().useLines { lines ->
+            lines.forEach { line ->
+                val fields = line.split('\t', limit = 2)
+                if (fields.size == 2 && validWord.matches(fields[0])) {
+                    val count = fields[1].toLongOrNull() ?: 0L
+                    if (count > 0) frequencies[fields[0]] = maxOf(count, frequencies[fields[0]] ?: 0L)
+                }
+            }
+        }
+        if (frequencies.size < minimumEntries || frequencies.size > 50000) return 0
+        val ranked = frequencies.entries.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key })
+            .map { it.key } + words.filterNot { frequencies.containsKey(it) }
+        val index = ranked.mapIndexed { rank, word -> Entry(word, fold(word), rank) }.sortedBy { it.folded }
+        synchronized(this) { dictionary = index; cache.clear() }
+        return index.size
+    }
+
+    @Synchronized internal fun resetFrequencyDictionaryForTest() {
+        dictionary = fallbackDictionary
+        cache.clear()
+    }
     private const val CACHE_LIMIT = 128
     private val cache = object : LinkedHashMap<String, List<String>>(CACHE_LIMIT, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>?): Boolean = size > CACHE_LIMIT

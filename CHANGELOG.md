@@ -1,3 +1,9 @@
+## 0.1.0-alpha.8
+- Integração de dicionário de frequência pt-BR com fonte, revisão e integridade fixadas; geração automática durante o workflow e verificação do asset no APK.
+- Ordenação por frequência observada em legendas, com prioridade para acentos e preservação do vocabulário anterior; índice carregado em thread de trabalho, cache invalidado ao concluir.
+- Sem funções novas, permissões adicionais ou alterações de interface. SDK 36, Secrets e assinatura preservados.
+- Base integral não incluída no ZIP-fonte; compilação completa e testes no aparelho pendentes.
+
 ## 0.1.0-alpha.7
 - Motor local indexado por prefixo normalizado com cache LRU limitado a 128 consultas; ordem das sugestões preservada em 8.151 entradas de teste comparativo.
 - Reutilização das células de sugestão, das teclas ao mudar caixa e da janela de prévia; agrupamento de atualizações em 12 ms e revalidação do editor ao aceitar sugestões.

@@ -27,6 +27,34 @@ class KeyboardLogicTest {
         samples.forEach { assertEquals(first[it], KeyboardLogic.suggestions(it)) }
         assertEquals(listOf("x".repeat(33)), KeyboardLogic.suggestions("x".repeat(33)))
     }
+    @Test fun frequencyRankingAndFallback() {
+        try {
+            val before = KeyboardLogic.suggestions("car")
+            val fixture = "carambola\t1\ncarteira\t20\ncarro\t50\ncarteira\t10\ncaractere\t0\ncafé\t40\ninvalid!\t90\n"
+            assertEquals(0, KeyboardLogic.installFrequencyDictionary(fixture.reader()))
+            assertEquals(before, KeyboardLogic.suggestions("car"))
+            assertTrue(KeyboardLogic.installFrequencyDictionary(fixture.reader(), minimumEntries = 4) > 0)
+            assertEquals(listOf("car", "carro", "carteira"), KeyboardLogic.suggestions("car"))
+            assertEquals(listOf("CAR", "CARRO", "CARTEIRA"), KeyboardLogic.suggestions("CAR"))
+            assertTrue(KeyboardLogic.suggestions("cafe").contains("café"))
+            assertTrue(KeyboardLogic.suggestions("voce").contains("você"))
+        } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
+    }
+    @Test fun largeDictionaryIndex() {
+        val fixture = buildString {
+            repeat(49919) { index ->
+                var n = index
+                val suffix = CharArray(4) { val c = 'a' + n % 26; n /= 26; c }
+                append("test").append(suffix.concatToString()).append('\t').append(50000 - index).append('\n')
+            }
+        }
+        try {
+            assertTrue(KeyboardLogic.installFrequencyDictionary(fixture.reader()) >= 49919)
+            assertEquals(listOf("test", "testaaaa", "testbaaa"), KeyboardLogic.suggestions("test"))
+            KeyboardLogic.clearSuggestionCache()
+            assertEquals(listOf("test", "testaaaa", "testbaaa"), KeyboardLogic.suggestions("test"))
+        } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
+    }
     @Test fun safeReplacement() {
         assertEquals("voce", KeyboardLogic.editablePrefix("Olá, voce"))
         assertEquals("", KeyboardLogic.editablePrefix("Olá, "))

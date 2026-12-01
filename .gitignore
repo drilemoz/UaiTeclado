@@ -5,3 +5,6 @@ local.properties
 *.jks
 *.keystore
 secrets.local.*
+
+# Generated from pinned upstream data
+/app/src/main/assets/lexicon/pt_br.tsv

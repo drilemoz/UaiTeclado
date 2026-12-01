@@ -39,6 +39,7 @@ class UaiImeService : InputMethodService() {
     private val letterViews = mutableListOf<Pair<Char, TextView>>()
     private var shiftKey: TextView? = null
     private var activeInput = false
+    private var destroyed = false
     private var refreshPending = false
     private val suggestionRefresh = Runnable {
         refreshPending = false
@@ -59,6 +60,28 @@ class UaiImeService : InputMethodService() {
     private val specialColor get() = if(dark) 0xFF3A3B40.toInt() else 0xFFAAB0BB.toInt()
     private fun dp(n: Int) = (n * resources.displayMetrics.density + .5f).toInt()
     private fun rounded(color: Int, radius: Int = 6) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
+    override fun onCreate() {
+        super.onCreate()
+        // Asset is bundled at build time. Load it off the UI thread, without editor data.
+        val assetManager = applicationContext.assets
+        Thread({
+            val count = try {
+                assetManager.open("lexicon/pt_br.tsv").reader(Charsets.UTF_8).use {
+                    KeyboardLogic.installFrequencyDictionary(it)
+                }
+            } catch (e: java.io.IOException) {
+                android.util.Log.w("UaiTeclados", "Dicionário ampliado indisponível; usando base local", e)
+                0
+            }
+            if (count > 0) handler.post {
+                if (!destroyed && activeInput) {
+                    // Invalidate the displayed prefix, not the current editor selection.
+                    showSuggestions(null, emptyList())
+                    refreshSuggestions()
+                }
+            }
+        }, "uai-lexicon").apply { priority = Thread.MIN_PRIORITY; start() }
+    }
     override fun onEvaluateFullscreenMode() = false
     override fun onCreateInputView(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -106,7 +129,7 @@ class UaiImeService : InputMethodService() {
     }
     override fun onFinishInputView(finishingInput: Boolean) { clearInputState(); super.onFinishInputView(finishingInput) }
     override fun onFinishInput() { clearInputState(); super.onFinishInput() }
-    override fun onDestroy() { clearInputState(); super.onDestroy() }
+    override fun onDestroy() { destroyed = true; clearInputState(); super.onDestroy() }
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         refreshSuggestions()

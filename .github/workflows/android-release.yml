@@ -2,7 +2,7 @@ name: Android APK Release
 on:
   push:
     branches: [main, master]
-    paths: ['app/**', 'version.properties', '*.gradle.kts', 'gradle.properties', 'scripts/preparar-sdk.sh', '.github/workflows/android-release.yml']
+    paths: ['app/**', 'version.properties', '*.gradle.kts', 'gradle.properties', 'scripts/**', '.github/workflows/android-release.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -23,6 +23,8 @@ jobs:
           gradle-version: '8.13'
       - name: Verificar SDK 36 do runner
         run: bash scripts/preparar-sdk.sh
+      - name: Preparar dicionário pt-BR incorporado ao APK
+        run: python3 scripts/preparar-dicionario.py
       - name: Preparar assinatura permanente
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -51,6 +53,8 @@ jobs:
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-alpha\.[0-9]+)?$ ]]
           source=app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$source"
+          unzip -p "$source" assets/lexicon/pt_br.tsv > "$RUNNER_TEMP/uai-lexicon.tsv"
+          cmp app/src/main/assets/lexicon/pt_br.tsv "$RUNNER_TEMP/uai-lexicon.tsv"
           mkdir -p release
           name="UaiTeclados-v$version.apk"
           cp "$source" "release/$name"

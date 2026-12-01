@@ -1,0 +1,5 @@
+FrequencyWords — Hermit Dave (2018), Brazilian Portuguese (pt_br).
+Source: https://github.com/hermitdave/FrequencyWords/blob/525f9b560de45753a5ea01069454e72e9aa541c6/content/2018/pt_br/pt_br_50k.txt
+Based on OpenSubtitles 2018: https://opus.nlpl.eu/OpenSubtitles-v2018.php
+FrequencyWords content is licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/
+The generated pt_br.tsv is adapted from this data: UTF-8 NFC lowercase, limited character set and word lengths, duplicate removal, tab-separated and frequency sorted. The adapted data is distributed under the same CC BY-SA 4.0 license. The application code is separate from the data.

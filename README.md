@@ -1,4 +1,4 @@
-# Uai Teclados — 0.1.0-alpha.7
+# Uai Teclados — 0.1.0-alpha.8
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
 
@@ -20,6 +20,14 @@ A permissão de instalação de APKs foi removida do teclado, mantendo a verific
 
 ## Teste da área de navegação
 Em Android 15/16, abra o teclado em um editor com navegação por três botões e por gestos, alterne letras, símbolos e emojis, e gire a tela. Confirme que a última linha e os ícones não ficam atrás da barra e que não há espaço duplicado. O padding utiliza os insets recebidos pela própria view IME, sem somar o inset do teclado do app hospedeiro.
+
+## Dicionário por frequência (alpha.8)
+
+- Base FrequencyWords pt_br (OpenSubtitles 2018), revisão fixa `525f9b560de45753a5ea01069454e72e9aa541c6`, licenciada CC BY-SA 4.0. A lista original tem 50.000 registros; 49.919 passam pelo filtro de caracteres, comprimento e duplicatas na inspeção da fonte. Não é um dicionário ortográfico revisado: pode conter nomes, estrangeirismos e grafias informais.
+- O GitHub Actions executa `python3 scripts/preparar-dicionario.py` antes da compilação, confere o SHA-1 do objeto Git e valida a quantidade, gera `app/src/main/assets/lexicon/pt_br.tsv` e verifica se o APK contém o arquivo exato. Não há download no dispositivo. O arquivo integral não está no ZIP-fonte; é obtido durante o build. Para build local, execute o mesmo script (ou use `--source` com a cópia original exata). Sem o asset, a versão usa o vocabulário básico anterior.
+- Carregamento do dicionário em thread de trabalho; o índice anterior fica disponível enquanto carrega. Frequências reais ordenam as alternativas de prefixo, mantendo prioridade para correspondências exatas e correções de acento. O vocabulário editorial anterior é preservado como complemento. Cache é invalidado na troca de índice. Sem autocorreção, novos recursos ou permissões.
+- Créditos e licença da base em `app/src/main/assets/lexicon/NOTICE.txt` (incluído no APK).
+- A preparação integral e a compilação Android ainda precisam ser verificadas no GitHub Actions. Os testes locais usam amostras e uma base sintética de grande volume, não o arquivo integral.
 
 ## Otimização de digitação (alpha.7)
 - Índice por prefixo normalizado, ranking editorial preservado e seleção dos dois melhores candidatos sem ordenar a lista de resultados. Cache LRU de 128 consultas, em memória apenas, limpo ao iniciar/encerrar a sessão de entrada. A pesquisa continua na thread do IME; não há tarefas de rede ou escrita em disco para sugestões.
