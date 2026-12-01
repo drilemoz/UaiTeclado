@@ -1,4 +1,4 @@
-# Uai Teclados — 0.1.0-alpha.11
+# Uai Teclados — 0.1.0-alpha.12
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
 
@@ -22,6 +22,13 @@ Teste em aparelho: verifique release novo, pause no meio, feche popup, retome, i
 
 ## Teste da área de navegação
 Em Android 15/16, abra o teclado em um editor com navegação por três botões e por gestos, alterne letras, símbolos e emojis, e gire a tela. Confirme que a última linha e os ícones não ficam atrás da barra e que não há espaço duplicado. O padding utiliza os insets recebidos pela própria view IME, sem somar o inset do teclado do app hospedeiro.
+
+## Alpha.12 — expansão contextual
+
+- `ContextWords.kt` contém 297 regras editoriais de português brasileiro (antes 48), cada uma com três possíveis continuidades. São regras manuais, não probabilidades treinadas em corpus de frases.
+- Exemplos: `preciso de` → ajuda, tempo, dinheiro; `fim de` → semana, ano, mês; `café da` → manhã, tarde, padaria; `estou com` → fome, sono, dúvida.
+- Contextos sem acento são reconhecidos por chaves normalizadas únicas quando não existe correspondência exata. Para prefixos, considera primeiro o contexto de duas palavras e depois o de uma palavra; preserva correções explícitas e acentos, sem substituir automaticamente.
+- 20 métodos de teste Kotlin/JVM aprovados com adaptador local de asserções JUnit. Build Android e medição no aparelho pendentes. Atualizador, cinco APKs, workflow e assinatura não foram alterados.
 
 ## Alpha.11 — contexto local e APKs por arquitetura
 

@@ -1,3 +1,9 @@
+## 0.1.0-alpha.12
+- Base contextual editorial ampliada de 48 para 297 regras (249 novas), incluindo conversas cotidianas, expressões, trabalho e tecnologia.
+- Reconhecimento de contextos sem acento quando a chave normalizada não é ambígua; grafia exata tem prioridade. Ao digitar um prefixo, busca primeiro combinações de duas palavras e depois alternativas da última palavra, sem duplicação.
+- Mantém prioridade de correções editoriais e acentos, palavra original e aceitação manual. Não armazena histórico, não usa API e não adiciona permissões.
+- 20 métodos de teste Kotlin/JVM aprovados com adaptador JUnit local. Build Android e desempenho no aparelho pendentes. SDK 36, assinatura, atualizador e workflow dos cinco APKs preservados.
+
 ## 0.1.0-alpha.11
 - Sugestões contextuais locais com até duas palavras anteriores e complementos por prefixo; correção ortográfica, acentos, texto original e aceitação manual preservados.
 - Contexto limitado ao trecho atual do editor, sem histórico ou transmissão; revalidação no toque e proteções de campos privados mantidas.

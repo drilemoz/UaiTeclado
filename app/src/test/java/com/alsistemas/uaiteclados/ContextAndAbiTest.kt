@@ -31,8 +31,38 @@ class ContextAndAbiTest {
         assertEquals(listOf("você"), KeyboardLogic.suggestionContext("Como, você ")!!.previous)
         assertEquals(listOf("você"), KeyboardLogic.suggestionContext("você ")!!.previous)
     }
+    @Test fun expandedContext() {
+        assertEquals(297, ContextWords.count)
+        assertEquals(listOf("ajuda", "tempo", "dinheiro"), predict("preciso de "))
+        assertEquals(listOf("semana", "ano", "mês"), predict("fim de "))
+        assertEquals(listOf("manhã", "tarde", "padaria"), predict("café da "))
+        assertEquals(listOf("aplicativo", "sistema", "arquivo"), predict("atualizar o "))
+        assertEquals(listOf("fome", "sono", "dúvida"), predict("estou com "))
+        assertEquals(listOf("aniversário", "natal", "ano"), predict("feliz "))
+    }
+    @Test fun accentlessContextAndBackoff() {
+        assertEquals(predict("Como você "), predict("Como voce "))
+        assertEquals(predict("não sei "), predict("nao sei "))
+        assertEquals(predict("café da "), predict("cafe da "))
+        assertEquals("quer", predict("como você qu")[1])
+        assertEquals("QUER", predict("como voce QU")[1])
+        assertEquals("semana", predict("fim de se")[1])
+        assertEquals("você", predict("como voce")[1])
+        assertEquals("preciso", predict("eu presiso")[1])
+    }
+    @Test fun contextBoundariesAndUniqueOptions() {
+        for (phrase in listOf("bom ", "boa tarde ", "preciso de ", "nao sei ", "como voce qu", "café da ma")) {
+            val results = predict(phrase)
+            assertTrue(results.size <= 3)
+            assertEquals(results.distinct(), results)
+            assertTrue(results.all { it == it.trim() })
+        }
+        assertEquals(listOf("Eu", "Olá", "Tudo"), predict("preciso de! "))
+        assertEquals(listOf("Eu", "Olá", "Tudo"), predict("preciso de\n"))
+        assertEquals(KeyboardLogic.suggestions("zzz"), predict("preciso de zzz"))
+    }
     @Test fun compatibleAbiOrder() {
-        val v = "0.1.0-alpha.11"
+        val v = "0.1.0-alpha.12"
         val base = "UaiTeclados-v$v"
         assertEquals(listOf("$base-arm64-v8a.apk", "$base-armeabi-v7a.apk", "$base.apk"), ReleaseAssets.preferredNames(v, listOf("arm64-v8a", "armeabi-v7a")))
         assertEquals(listOf("$base-armeabi-v7a.apk", "$base.apk"), ReleaseAssets.preferredNames(v, listOf("armeabi-v7a")))

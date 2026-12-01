@@ -262,56 +262,6 @@ object KeyboardLogic {
     // Only the current editor suffix is used; no phrase history or user learning.
     data class SuggestionContext(val prefix: String, val previous: List<String>)
     private val previousPattern = Regex("""(?<![\p{L}\p{M}\p{N}])(?:[\p{L}\p{M}]+[ \t]+){1,2}\z""")
-    private val contextualWords = mapOf(
-        "bom" to listOf("dia", "trabalho", "demais"),
-        "boa" to listOf("tarde", "noite", "sorte"),
-        "como" to listOf("você", "assim", "está"),
-        "como você" to listOf("está", "sabe", "conseguiu"),
-        "você" to listOf("está", "pode", "quer"),
-        "eu" to listOf("estou", "quero", "preciso"),
-        "eu preciso" to listOf("de", "fazer", "comprar"),
-        "preciso" to listOf("de", "fazer", "comprar"),
-        "muito" to listOf("obrigado", "bem", "tempo"),
-        "tudo" to listOf("bem", "certo", "pronto"),
-        "por" to listOf("favor", "isso", "que"),
-        "com" to listOf("certeza", "você", "isso"),
-        "até" to listOf("amanhã", "logo", "mais"),
-        "não" to listOf("sei", "quero", "consigo"),
-        "não sei" to listOf("se", "como", "onde"),
-        "estou" to listOf("bem", "aqui", "indo"),
-        "vou" to listOf("fazer", "ver", "lá"),
-        "vamos" to listOf("lá", "fazer", "continuar"),
-        "quero" to listOf("saber", "fazer", "comprar"),
-        "a gente" to listOf("vai", "pode", "precisa"),
-        "já" to listOf("estou", "sei", "fiz"),
-        "me" to listOf("ajuda", "avise", "diga"),
-        "de" to listOf("novo", "acordo", "manhã"),
-        "um" to listOf("pouco", "dia", "exemplo"),
-        "uma" to listOf("vez", "coisa", "ideia"),
-        "obrigado" to listOf("pela", "por", "mesmo"),
-        "muito obrigado" to listOf("pela", "por", "mesmo"),
-        "boa noite" to listOf("para", "amigo", "pessoal"),
-        "bom dia" to listOf("para", "pessoal", "amigo"),
-        "por favor" to listOf("me", "envie", "confirme"),
-        "tudo bem" to listOf("com", "por", "aqui"),
-        "pode" to listOf("ser", "fazer", "enviar"),
-        "tem" to listOf("que", "como", "certeza"),
-        "qual" to listOf("é", "seria", "o"),
-        "onde" to listOf("fica", "está", "você"),
-        "quando" to listOf("você", "chegar", "for"),
-        "se" to listOf("você", "for", "puder"),
-        "isso" to listOf("é", "mesmo", "funciona"),
-        "o que" to listOf("é", "você", "aconteceu"),
-        "que" to listOf("bom", "tal", "isso"),
-        "vou fazer" to listOf("isso", "agora", "amanhã"),
-        "está" to listOf("bem", "certo", "funcionando"),
-        "mais" to listOf("uma", "tarde", "tempo"),
-        "agora" to listOf("vou", "sim", "não"),
-        "enviar" to listOf("a", "o", "uma"),
-        "atualizar" to listOf("o", "a", "agora"),
-        "baixar" to listOf("o", "a", "arquivo"),
-        "funciona" to listOf("bem", "assim", "normalmente")
-    )
 
     fun suggestionContext(before: String, requestedLength: Int = 96): SuggestionContext? {
         val prefix = editablePrefix(before, requestedLength) ?: return null
@@ -329,7 +279,7 @@ object KeyboardLogic {
     fun suggestions(context: SuggestionContext): List<String> {
         val prefix = context.prefix
         val previous = context.previous.takeLast(2)
-        val predictions = contextualWords[previous.joinToString(" ")] ?: contextualWords[previous.lastOrNull()] ?: emptyList()
+        val predictions = ContextWords.predict(previous, prefix)
         if (prefix.isEmpty()) return if (predictions.isEmpty()) suggestions(prefix) else predictions.take(3)
         val base = suggestions(prefix)
         if (predictions.isEmpty() || prefix.length > 32) return base
@@ -339,7 +289,7 @@ object KeyboardLogic {
         val options = LinkedHashSet<String>()
         // Keep explicit spelling and accent corrections ahead of contextual completions.
         base.drop(1).filter { fold(it) == normalized || (editorial != null && it.equals(editorial, ignoreCase = true)) }.forEach { options.add(it) }
-        for (word in predictions) if (fold(word).startsWith(normalized)) {
+        for (word in predictions) {
             val cased = when {
                 prefix.length > 1 && prefix.all { it.isUpperCase() } -> word.uppercase(locale)
                 prefix.first().isUpperCase() -> word.replaceFirstChar(Char::uppercaseChar)

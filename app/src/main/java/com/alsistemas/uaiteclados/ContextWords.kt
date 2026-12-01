@@ -1,0 +1,331 @@
+package com.alsistemas.uaiteclados
+
+/** Editorial Brazilian Portuguese combinations; not derived from typed history. */
+internal object ContextWords {
+    private val rules = """
+        bom|dia|trabalho|demais
+        boa|tarde|noite|sorte
+        como|você|assim|está
+        como você|está|sabe|conseguiu
+        você|está|pode|quer
+        eu|estou|quero|preciso
+        eu preciso|de|fazer|comprar
+        preciso|de|fazer|comprar
+        muito|obrigado|bem|tempo
+        tudo|bem|certo|pronto
+        por|favor|isso|que
+        com|certeza|você|isso
+        até|amanhã|logo|mais
+        não|sei|quero|consigo
+        não sei|se|como|onde
+        estou|bem|aqui|indo
+        vou|fazer|ver|lá
+        vamos|lá|fazer|continuar
+        quero|saber|fazer|comprar
+        a gente|vai|pode|precisa
+        já|estou|sei|fiz
+        me|ajuda|avise|diga
+        de|novo|acordo|manhã
+        um|pouco|dia|exemplo
+        uma|vez|coisa|ideia
+        obrigado|pela|por|mesmo
+        muito obrigado|pela|por|mesmo
+        boa noite|para|amigo|pessoal
+        bom dia|para|pessoal|amigo
+        por favor|me|envie|confirme
+        tudo bem|com|por|aqui
+        pode|ser|fazer|enviar
+        tem|que|como|certeza
+        qual|é|seria|o
+        onde|fica|está|você
+        quando|você|chegar|for
+        se|você|for|puder
+        isso|é|mesmo|funciona
+        o que|é|você|aconteceu
+        que|bom|tal|isso
+        vou fazer|isso|agora|amanhã
+        está|bem|certo|funcionando
+        mais|uma|tarde|tempo
+        agora|vou|sim|não
+        enviar|a|o|uma
+        atualizar|o|a|agora
+        baixar|o|a|arquivo
+        funciona|bem|assim|normalmente
+        olá|tudo|como|pessoal
+        oi|tudo|como|amigo
+        até amanhã|então|cedo|amigo
+        boa tarde|pessoal|para|amigo
+        bom trabalho|hoje|para|aí
+        como vai|você|indo|isso
+        como está|você|indo|tudo
+        como foi|seu|a|o
+        como faço|para|isso|agora
+        como posso|ajudar|fazer|saber
+        como vamos|fazer|chegar|resolver
+        você está|bem|aqui|certo
+        você pode|me|fazer|enviar
+        você quer|que|ir|comer
+        você sabe|como|onde|que
+        você tem|certeza|tempo|alguma
+        você vai|fazer|conseguir|voltar
+        eu estou|bem|aqui|tentando
+        eu quero|saber|fazer|ver
+        eu vou|fazer|tentar|ver
+        eu tenho|certeza|que|uma
+        eu acho|que|isso|melhor
+        eu sei|que|como|disso
+        eu gosto|de|muito|disso
+        eu não|sei|quero|consigo
+        eu posso|fazer|ir|ajudar
+        eu ainda|não|estou|tenho
+        eu também|quero|acho|gosto
+        eu já|sei|fiz|tenho
+        nós|vamos|temos|podemos
+        nós vamos|fazer|conseguir|ver
+        eles|estão|foram|têm
+        elas|estão|foram|têm
+        você não|precisa|sabe|quer
+        não quero|mais|isso|ir
+        não consigo|fazer|entender|encontrar
+        não tenho|certeza|tempo|dinheiro
+        não está|funcionando|certo|disponível
+        não precisa|de|fazer|se
+        não pode|ser|fazer|ficar
+        não foi|possível|isso|assim
+        não deu|certo|tempo|para
+        não é|assim|isso|verdade
+        não tem|problema|como|nada
+        sem|problema|dúvida|pressa
+        sem dúvida|alguma|é|foi
+        com certeza|vou|sim|isso
+        por isso|que|não|eu
+        por enquanto|não|está|sim
+        por causa|de|do|da
+        por que|você|não|isso
+        porque|eu|não|você
+        mas|não|eu|você
+        então|vamos|eu|tá
+        se você|quiser|puder|precisar
+        se for|possível|assim|necessário
+        se precisar|de|me|posso
+        quando você|chegar|puder|quiser
+        quando chegar|me|em|lá
+        assim|que|mesmo|como
+        assim que|chegar|possível|terminar
+        antes|de|disso|que
+        antes de|sair|fazer|dormir
+        depois|de|eu|ainda
+        depois de|amanhã|fazer|comer
+        até mais|tarde|amigo|pessoal
+        agora mesmo|eu|vou|aqui
+        hoje|eu|vou|tem
+        amanhã|eu|vou|cedo
+        ontem|eu|foi|à
+        hoje eu|vou|estou|tenho
+        amanhã eu|vou|tenho|posso
+        mais tarde|eu|vou|ainda
+        mais uma|vez|coisa|pergunta
+        mais um|dia|pouco|exemplo
+        um pouco|de|mais|melhor
+        uma vez|que|por|só
+        alguma|coisa|dúvida|ideia
+        algum|dia|tempo|problema
+        outra|vez|coisa|pessoa
+        outro|dia|lado|lugar
+        mesma|coisa|forma|hora
+        mesmo|assim|tempo|dia
+        mesmo assim|eu|não|vou
+        cada|vez|dia|um
+        cada vez|mais|menos|que
+        todo|dia|mundo|ano
+        toda|vez|hora|semana
+        todo mundo|sabe|tem|quer
+        toda vez|que|eu|você
+        queria|saber|fazer|ver
+        gostaria|de|que|muito
+        gostaria de|saber|pedir|fazer
+        preciso de|ajuda|tempo|dinheiro
+        precisa|de|ser|fazer
+        precisa de|ajuda|mais|uma
+        quero saber|se|como|qual
+        quer saber|como|se|mais
+        quero fazer|isso|uma|um
+        quero ver|se|como|o
+        vou tentar|fazer|novamente|resolver
+        vou ver|se|isso|agora
+        vou ter|que|uma|tempo
+        vou sair|agora|mais|daqui
+        vou comprar|um|uma|o
+        vou mandar|uma|o|a
+        vamos ver|se|como|isso
+        vamos fazer|isso|uma|um
+        vamos continuar|com|amanhã|agora
+        vamos lá|então|agora|pessoal
+        pode me|ajudar|enviar|dizer
+        pode ser|agora|amanhã|assim
+        pode fazer|isso|agora|assim
+        poderia|me|ser|fazer
+        poderia me|ajudar|dizer|enviar
+        posso|fazer|ajudar|ir
+        posso te|ajudar|ligar|mandar
+        me ajuda|a|com|por
+        me avise|quando|se|assim
+        me manda|uma|o|a
+        me envie|o|a|uma
+        me diga|se|como|qual
+        me fala|como|se|o
+        me desculpe|por|pela|se
+        comigo|hoje|amanhã|aqui
+        obrigada|pela|por|mesmo
+        muito obrigada|pela|por|mesmo
+        obrigado pela|ajuda|atenção|resposta
+        obrigada pela|ajuda|atenção|resposta
+        obrigado por|tudo|avisar|ajudar
+        muito bem|feito|mesmo|assim
+        muito bom|mesmo|isso|dia
+        muito boa|ideia|mesmo|essa
+        que bom|que|saber|isso
+        que tal|a|um|uma
+        qual é|o|a|seu
+        qual seria|o|a|melhor
+        onde fica|o|a|isso
+        onde está|o|a|você
+        que você|acha|quer|precisa
+        que é|isso|necessário|melhor
+        isso é|bom|verdade|importante
+        isso não|é|funciona|faz
+        está tudo|bem|certo|pronto
+        estou bem|obrigado|obrigada|sim
+        estou aqui|esperando|para|agora
+        estou tentando|fazer|entender|resolver
+        estou com|fome|sono|dúvida
+        estou indo|para|agora|lá
+        está funcionando|bem|normalmente|agora
+        já está|pronto|funcionando|disponível
+        já estou|indo|aqui|pronto
+        já fiz|isso|tudo|uma
+        já tenho|uma|um|o
+        tem que|fazer|ser|ter
+        tenho que|fazer|ir|trabalhar
+        tenho|certeza|que|uma
+        tenho certeza|de|que|disso
+        tinha|que|uma|um
+        ter|que|certeza|tempo
+        fazer|isso|uma|um
+        fez|isso|um|uma
+        fiz|isso|uma|um
+        saber|se|como|mais
+        ver|se|como|o
+        ver se|funciona|consigo|tem
+        achar|que|uma|um
+        acho|que|isso|melhor
+        acho que|sim|não|vou
+        espero|que|isso|você
+        espero que|sim|esteja|funcione
+        acabei|de|fazendo|agora
+        acabei de|chegar|ver|fazer
+        acabou|de|agora|o
+        começar|a|com|agora
+        terminar|de|o|a
+        trabalhar|amanhã|hoje|com
+        falar|com|sobre|isso
+        falar com|você|ele|ela
+        conversar|com|sobre|mais
+        ligar|para|o|a
+        mandar|uma|o|a
+        receber|o|uma|a
+        uma mensagem|para|de|no
+        a mensagem|foi|está|que
+        o arquivo|está|foi|não
+        arquivo|pdf|zip|original
+        nova versão|do|está|foi
+        novo aplicativo|de|para|está
+        o aplicativo|está|não|funciona
+        a atualização|está|foi|do
+        atualização|do|de|disponível
+        atualizar o|aplicativo|sistema|arquivo
+        baixar o|aplicativo|arquivo|vídeo
+        instalar|o|a|uma
+        instalar o|aplicativo|teclado|sistema
+        corrigir|o|a|os
+        corrigir o|erro|problema|texto
+        melhorar|o|a|as
+        melhorar a|qualidade|digitação|conexão
+        o teclado|está|não|funciona
+        sem internet|não|aqui|hoje
+        energia|solar|elétrica|renovável
+        painel|solar|de|principal
+        energia solar|é|para|em
+        carregar|a|o|uma
+        bateria|do|de|está
+        de manhã|cedo|eu|vou
+        à noite|eu|vou|hoje
+        à tarde|eu|vou|hoje
+        em casa|agora|hoje|com
+        para casa|agora|mais|hoje
+        para mim|é|também|não
+        para você|é|também|ver
+        ir para|casa|lá|o
+        na rua|agora|hoje|com
+        na cidade|de|tem|hoje
+        no trabalho|hoje|agora|amanhã
+        na escola|hoje|amanhã|agora
+        no final|de|do|da
+        no começo|de|do|da
+        final de|semana|ano|mês
+        fim de|semana|ano|mês
+        segunda|feira|vez|parte
+        sexta|feira|à|de
+        sábado|de|à|eu
+        domingo|de|à|eu
+        semana que|vem|passou|começa
+        ano que|vem|passou|começa
+        mês que|vem|passou|começa
+        copo de|água|leite|suco
+        xícara de|café|chá|leite
+        café da|manhã|tarde|padaria
+        bom apetite|pessoal|amigo|então
+        com licença|posso|por|senhor
+        boa sorte|com|na|no
+        feliz|aniversário|natal|ano
+        feliz aniversário|para|amigo|querida
+        parabéns|pelo|pela|para
+        saudade|de|da|do
+        saudades|de|da|do
+        sinto|muito|que|falta
+        sinto muito|por|mesmo|isso
+        fica|bem|aqui|lá
+        fique|bem|tranquilo|atento
+        cuide|de|bem|da
+        até logo|amigo|pessoal|então
+        abraço|para|forte|amigo
+        beijos|para|amigo|querida
+    """.trimIndent().lineSequence().associate { line ->
+        val parts = line.split('|')
+        parts.first() to parts.drop(1)
+    }
+
+    private val marks = Regex("\\p{M}+")
+    private fun fold(text: String): String = java.text.Normalizer.normalize(
+        text.lowercase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD
+    ).replace(marks, "")
+
+    // Only unambiguous accentless aliases; exact spellings always win.
+    private val aliases = rules.keys.groupBy(::fold).filterValues { it.size == 1 }
+        .mapValues { (_, keys) -> rules.getValue(keys.single()) }
+
+    private fun lookup(key: String): List<String> = rules[key]
+        ?: if (key == fold(key)) aliases[key].orEmpty() else emptyList()
+
+    internal val count: Int get() = rules.size
+
+    fun predict(previous: List<String>, prefix: String): List<String> {
+        val last = previous.lastOrNull() ?: return emptyList()
+        val specific = if (previous.size >= 2) lookup(previous.takeLast(2).joinToString(" ")) else emptyList()
+        val general = lookup(last)
+        if (prefix.isEmpty()) return specific.ifEmpty { general }
+        // Match both context levels; a specific phrase takes priority, then the last word.
+        val normalized = fold(prefix)
+        return (specific + general).distinct().filter { fold(it).startsWith(normalized) }
+    }
+}
