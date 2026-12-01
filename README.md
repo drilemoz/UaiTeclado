@@ -1,6 +1,16 @@
-# Uai Teclados — 0.1.0-alpha.30
+# Uai Teclados — 0.1.0-alpha.31
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.31 — estabilidade e memória do motor híbrido
+
+- `AuxiliaryIndexPolicy.kt` dimensiona o índice SymSpellKt segundo a classe de heap Android: desativa o índice auxiliar em dispositivo low-RAM ou classe de até 64 MB, limita a 6.000 formas até 128 MB e mantém 12.000 acima disso. São limites heurísticos de capacidade, não medições de RAM livre ou garantias de consumo. O dicionário principal e as regras do motor Uai continuam íntegros em todos os casos. A seleção prioriza formas medidas de alta frequência, sem duplicar acentos.
+- Quando o provedor retorna menos candidatos válidos que o número de vagas, o motor Uai inicia a busca com esses candidatos e classifica ambos os conjuntos pelo mesmo ranking. Não promove automaticamente uma palavra rara do índice auxiliar. Se já houver candidatos suficientes, mantém o caminho rápido da alpha.30; esse caminho ainda pode omitir formas mais relevantes ausentes do índice auxiliar. A busca Uai também permanece limitada pelo orçamento de nós.
+- O verificador de distância de dois erros usa três linhas reutilizáveis por consulta em vez de uma matriz por candidato, com a mesma penalização de geometria QWERTY e transposição. Resultados da biblioteca não são filtrados por igualdade de distância em ponto flutuante: a validação Uai continua exigindo dois erros reais. O fallback de exceção/linkage permanece; não captura OOM. Nenhuma nova permissão, alteração visual ou mudança de política de autocorreção automática.
+- Workflow único preservado. O teste JVM Gradle (incluindo a dependência real) foi separado e colocado antes da preparação da chave de assinatura; lint, build, assinatura e publicação dos cinco APKs permanecem obrigatórios. `--stacktrace` melhora o diagnóstico do CI. SDK 36 e identidade do pacote preservados.
+- 39 arquivos Kotlin de produção, 3.290 linhas físicas; serviço IME com 378 linhas.
+
+Validação alpha.31: 134 métodos Kotlin/JVM aprovados (130 anteriores + 4 novos), Kotlin 1.9.0/JVM 17 com adaptador JUnit local. Os quatro novos cobrem política de heap, seleção limitada de vocabulário, ranking conjunto e equivalência do verificador com a busca Uai em casos de edição mistos. Três testes com a biblioteca real (dois anteriores e um novo de limite) aguardam execução Gradle. A publicação 3.4.0 foi confirmada no Maven Central (https://central.sonatype.com/artifact/com.darkrockstudios/symspellkt/3.4.0), mas o download local falhou por DNS; Gradle/SDK Android continuam indisponíveis. Não houve build Android, lint, benchmark de latência/RAM nem confirmação de compatibilidade do artefato. Nenhum log novo de CI foi fornecido. VERO/Hunspell continuam pendentes.
 
 ## Alpha.30 — integração híbrida SymSpellKt
 

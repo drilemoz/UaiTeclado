@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.30**, versionCode 30. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.31**, versionCode 31. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -16,10 +16,10 @@ Base atual: **0.1.0-alpha.30**, versionCode 30. Esta é uma versão de desenvolv
 
 Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Material 3. Sem API externa para sugestões e correções.
 
-- `UaiImeService.kt` (372 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
+- `UaiImeService.kt` (378 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
 - `TypingController.kt`, `AndroidEditorPort.kt`: edição, seleção, colagem, correção/desfazer e adaptação ao InputConnection.
 - `KeyboardLogic.kt`: fachada, cache LRU, geração do cache, troca sincronizada do índice, composição de sugestões. Preservar a API pública e o protocolo de geração.
-- `LexiconIndex.kt`, `WordForms.kt`, `SuggestionRanking.kt`, `SpellingSearch.kt`: dicionário, normalização, ranking, buscas ortográficas e proximidade QWERTY. Extraídos na alpha.25. `HybridSpellingSearch.kt` e `SymSpellKtAdapter.kt` adicionados na alpha.30 para a busca híbrida limitada de dois erros.
+- `LexiconIndex.kt`, `WordForms.kt`, `SuggestionRanking.kt`, `SpellingSearch.kt`: dicionário, normalização, ranking, buscas ortográficas e proximidade QWERTY. Extraídos na alpha.25. `HybridSpellingSearch.kt` e `SymSpellKtAdapter.kt` adicionados na alpha.30 para a busca híbrida limitada de dois erros; `AuxiliaryIndexPolicy.kt` adapta a capacidade do índice ao dispositivo.
 - `LatestSuggestionWorker.kt`: trabalhador de sugestões, uma consulta pendente, uma entrega pendente na UI e descarte de resultados obsoletos. `LexiconLoadGate.kt`: coordenação de carga única do dicionário por processo.
 - `ContextWords.kt`, `EditorTextRules.kt`: regras de previsão contextual e pontuação/espaçamento. Base contextual com 297 combinações.
 - `AutoCorrection.kt`, `ContextualCorrection.kt`, `AgreementCorrection.kt`, `PhraseCorrection.kt`, `CorrectionContext.kt`: autocorreção de grafia, acentuação, concordância e omissões selecionadas. Regras heurísticas locais, não revisão gramatical completa.
@@ -28,6 +28,16 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.31
+
+- `AuxiliaryIndexPolicy.kt` dimensiona o índice SymSpellKt segundo a classe de heap Android: desativa o índice auxiliar em dispositivo low-RAM ou classe de até 64 MB, limita a 6.000 formas até 128 MB e mantém 12.000 acima disso. São limites heurísticos de capacidade, não medições de RAM livre ou garantias de consumo. O dicionário principal e as regras do motor Uai continuam íntegros em todos os casos. A seleção prioriza formas medidas de alta frequência, sem duplicar acentos.
+- Quando o provedor retorna menos candidatos válidos que o número de vagas, o motor Uai inicia a busca com esses candidatos e classifica ambos os conjuntos pelo mesmo ranking. Não promove automaticamente uma palavra rara do índice auxiliar. Se já houver candidatos suficientes, mantém o caminho rápido da alpha.30; esse caminho ainda pode omitir formas mais relevantes ausentes do índice auxiliar. A busca Uai também permanece limitada pelo orçamento de nós.
+- O verificador de distância de dois erros usa três linhas reutilizáveis por consulta em vez de uma matriz por candidato, com a mesma penalização de geometria QWERTY e transposição. Resultados da biblioteca não são filtrados por igualdade de distância em ponto flutuante: a validação Uai continua exigindo dois erros reais. O fallback de exceção/linkage permanece; não captura OOM. Nenhuma nova permissão, alteração visual ou mudança de política de autocorreção automática.
+- Workflow único preservado. O teste JVM Gradle (incluindo a dependência real) foi separado e colocado antes da preparação da chave de assinatura; lint, build, assinatura e publicação dos cinco APKs permanecem obrigatórios. `--stacktrace` melhora o diagnóstico do CI. SDK 36 e identidade do pacote preservados.
+- 39 arquivos Kotlin de produção, 3.290 linhas físicas; serviço IME com 378 linhas.
+
+Validação alpha.31: 134 métodos Kotlin/JVM aprovados (130 anteriores + 4 novos), Kotlin 1.9.0/JVM 17 com adaptador JUnit local. Os quatro novos cobrem política de heap, seleção limitada de vocabulário, ranking conjunto e equivalência do verificador com a busca Uai em casos de edição mistos. Três testes com a biblioteca real (dois anteriores e um novo de limite) aguardam execução Gradle. A publicação 3.4.0 foi confirmada no Maven Central (https://central.sonatype.com/artifact/com.darkrockstudios/symspellkt/3.4.0), mas o download local falhou por DNS; Gradle/SDK Android continuam indisponíveis. Não houve build Android, lint, benchmark de latência/RAM nem confirmação de compatibilidade do artefato. Nenhum log novo de CI foi fornecido. VERO/Hunspell continuam pendentes.
 
 ## Validação da alpha.30
 
@@ -59,11 +69,11 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 ## Próxima rodada
 
-1. Alpha.31: confirmar resolução e compilação do SymSpellKt 3.4.0 e execução dos dois testes reais no CI. Corrigir logs antes de ampliar a integração.
-2. Medir RAM, tempo de carga e latência de sugestões em aparelhos modestos; comparar qualidade e ranking com a alpha.29, ajustar limites se necessário.
-3. Estudar uso do vocabulário VERO no build; verificar licença, expansão de afixos, frequência e impacto. Hunspell nativo somente se houver benefício demonstrado.
+1. Confirmar resolução e compilação do SymSpellKt 3.4.0 e execução dos três testes reais no CI. Corrigir logs antes de ampliar a integração.
+2. Alpha.32: estudar o vocabulário VERO no build, verificar licença, expansão de afixos, frequência e impacto; incorporar somente com validação das fontes e do pipeline. Hunspell nativo somente se houver benefício demonstrado.
+3. Medir RAM, carga e latência de sugestões em aparelhos modestos; comparar qualidade/ranking com alpha.29 e alpha.30, ajustar limites heurísticos.
 4. Validar layout compacto, temas, TalkBack e gestos reais da área de transferência. Não promover alpha a estável sem validação.
 
 ## Texto para abrir o próximo chat
 
-> Continue o desenvolvimento do Uai Teclados a partir do ZIP alpha.30 anexado. Leia CONTINUIDADE.md, README.md e CHANGELOG.md e inspecione o código real antes de alterar. Vamos para a alpha.31, priorizando estabilidade, precisão, memória e desempenho. Preserve clipboard, autocorreção, atualizador, SDK 36, assinatura e cinco APKs. O SymSpellKt 3.4.0 foi integrado de forma híbrida, mas o artefato e o Android ainda precisam ser validados no CI. Se houver logs, corrija primeiro os erros reais. Entregue o ZIP completo com versão incrementada e informe testes executados e pendências.
+> Continue o desenvolvimento do Uai Teclados a partir do ZIP alpha.31 anexado. Leia CONTINUIDADE.md, README.md e CHANGELOG.md e inspecione o código real antes de alterar. Vamos para a alpha.32, priorizando estabilidade, precisão, memória e desempenho e avaliando o vocabulário VERO. Preserve clipboard, autocorreção, atualizador, SDK 36, assinatura e cinco APKs. SymSpellKt 3.4.0 está integrado de forma híbrida com capacidade adaptativa, mas o artefato e o Android ainda precisam ser validados no CI. Se houver logs, corrija primeiro os erros reais. Entregue o ZIP completo com versão incrementada e informe testes executados e pendências.

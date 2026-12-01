@@ -1,5 +1,6 @@
 package com.alsistemas.uaiteclados
 
+import android.app.ActivityManager
 import android.content.Intent
 import android.content.ClipboardManager
 import android.content.ComponentName
@@ -147,9 +148,14 @@ class UaiImeService : InputMethodService() {
         syncClipboardListener()
         // Asset is bundled at build time. Load it off the UI thread, without editor data.
         val assetManager = applicationContext.assets
+        val activityManager = getSystemService(ActivityManager::class.java)
+        val auxiliaryLimit = AuxiliaryIndexPolicy.termLimit(activityManager?.isLowRamDevice ?: true,
+            activityManager?.memoryClass ?: 0)
         Thread({
             val count = try {
-                KeyboardLogic.ensureFrequencyDictionary(SymSpellKtAdapter::build) { assetManager.open("lexicon/pt_br.tsv").reader(Charsets.UTF_8) }
+                KeyboardLogic.ensureFrequencyDictionary(factory = { dictionary ->
+                    SymSpellKtAdapter.build(dictionary, auxiliaryLimit)
+                }) { assetManager.open("lexicon/pt_br.tsv").reader(Charsets.UTF_8) }
             } catch (e: java.io.IOException) {
                 android.util.Log.w("UaiTeclados", "Dicionário ampliado indisponível; usando base local", e)
                 0

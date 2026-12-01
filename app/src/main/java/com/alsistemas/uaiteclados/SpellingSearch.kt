@@ -64,7 +64,8 @@ internal object SpellingSearch {
     private const val MAX_TWO_EDIT_LENGTH = 16
     private const val TWO_EDIT_NODE_BUDGET = 12000
     private const val EDIT_UNIT = 128 // larger than any accumulated penalty at these lengths
-    fun twoEditWords(dictionary: List<Entry>, normalized: String, limit: Int, excluded: Set<String>): List<String> {
+    fun twoEditWords(dictionary: List<Entry>, normalized: String, limit: Int, excluded: Set<String>,
+        seeds: List<Correction> = emptyList()): List<String> {
         if (limit <= 0 || normalized.length !in 6..MAX_TWO_EDIT_LENGTH ||
             normalized.any { it !in 'a'..'z' }) return emptyList()
         val length = normalized.length
@@ -73,6 +74,9 @@ internal object SpellingSearch {
         for (j in 0..length) rows[0][j] = j * (EDIT_UNIT + 1)
         val best = ArrayList<Correction>(limit)
         val excludedForms = excluded.mapTo(HashSet()) { fold(it) }
+        for (seed in seeds) if (seed.entry.folded !in excludedForms) {
+            offerCorrection(best, seed.entry, seed.penalty, limit)
+        }
         var visited = 0
         fun visit(start: Int, end: Int, depth: Int, previousChar: Char) {
             var i = start
@@ -114,6 +118,32 @@ internal object SpellingSearch {
         }
         visit(0, dictionary.size, 0, '\u0000')
         return best.map { it.entry.word }
+    }
+
+    /** A query-local verifier: three reusable rows rather than a matrix per candidate. */
+    class TwoEditVerifier(private val typed: String) {
+        private val rows = Array(3) { IntArray(typed.length + 1) }
+        fun penalty(candidate: String): Int? {
+            if (kotlin.math.abs(candidate.length - typed.length) > 2) return null
+            for (j in 0..typed.length) rows[0][j] = j * (EDIT_UNIT + 1)
+            for (i in 1..candidate.length) {
+                val row = rows[i % 3]
+                val prev = rows[(i - 1) % 3]
+                row[0] = i * (EDIT_UNIT + 1)
+                val c = candidate[i - 1]
+                for (j in 1..typed.length) {
+                    val t = typed[j - 1]
+                    val sub = if (c == t) 0 else EDIT_UNIT + substitutionPenalty(t, c)
+                    var cost = minOf(prev[j] + EDIT_UNIT + 1, row[j - 1] + EDIT_UNIT + 1, prev[j - 1] + sub)
+                    if (i > 1 && j > 1 && c == typed[j - 2] && candidate[i - 2] == t) {
+                        cost = minOf(cost, rows[(i - 2) % 3][j - 2] + EDIT_UNIT)
+                    }
+                    row[j] = cost
+                }
+            }
+            val cost = rows[candidate.length % 3][typed.length]
+            return if (cost / EDIT_UNIT == 2) cost % EDIT_UNIT else null
+        }
     }
 
     fun oneCloseEdit(a: String, b: String): Boolean {

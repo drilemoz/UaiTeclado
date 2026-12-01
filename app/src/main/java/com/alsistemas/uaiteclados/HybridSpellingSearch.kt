@@ -21,42 +21,24 @@ internal class HybridSpellingSearch(private var lookup: ((String) -> List<String
         if (typed != normalized || normalized.length !in 6..16 || normalized.any { it !in 'a'..'z' }) {
             return SpellingSearch.twoEditWords(dictionary, normalized, limit, excluded)
         }
+        val candidates = query(normalized)
+        if (candidates.isEmpty()) return SpellingSearch.twoEditWords(dictionary, normalized, limit, excluded)
         val used = excluded.mapTo(HashSet()) { fold(it) }
         val best = ArrayList<Correction>(limit)
-        for (candidate in query(normalized).take(24).distinct()) {
+        val verifier = SpellingSearch.TwoEditVerifier(normalized)
+        for (candidate in candidates.take(24)) {
             if (candidate in used || candidate.length !in (normalized.length - 2)..(normalized.length + 2) ||
                 candidate.any { it !in 'a'..'z' }) continue
-            val penalty = twoEditPenalty(normalized, candidate) ?: continue
+            used.add(candidate)
+            val penalty = verifier.penalty(candidate) ?: continue
             var i = LexiconIndex.lowerBound(dictionary, candidate)
             while (i < dictionary.size && dictionary[i].folded == candidate) {
                 offerCorrection(best, dictionary[i++], penalty, limit)
             }
         }
-        val result = best.map { it.entry.word }
-        if (result.size == limit) return result
-        return result + SpellingSearch.twoEditWords(dictionary, normalized, limit - result.size, excluded + result)
-    }
-
-    // Match the optimal-string-alignment distance and keyboard geometry of the Uai trie.
-    private fun twoEditPenalty(typed: String, candidate: String): Int? {
-        val unit = 128
-        val rows = Array(candidate.length + 1) { IntArray(typed.length + 1) }
-        for (j in 0..typed.length) rows[0][j] = j * (unit + 1)
-        for (i in 1..candidate.length) {
-            val c = candidate[i - 1]
-            rows[i][0] = i * (unit + 1)
-            for (j in 1..typed.length) {
-                val t = typed[j - 1]
-                val sub = if (c == t) 0 else unit + SpellingSearch.substitutionPenalty(t, c)
-                var cost = minOf(rows[i - 1][j] + unit + 1, rows[i][j - 1] + unit + 1, rows[i - 1][j - 1] + sub)
-                if (i > 1 && j > 1 && c == typed[j - 2] && candidate[i - 2] == t) {
-                    cost = minOf(cost, rows[i - 2][j - 2] + unit)
-                }
-                rows[i][j] = cost
-            }
-        }
-        val cost = rows[candidate.length][typed.length]
-        return if (cost / unit == 2) cost % unit else null
+        if (best.size == limit) return best.map { it.entry.word }
+        // If the partial index misses candidates, rank both engines together in one pass.
+        return SpellingSearch.twoEditWords(dictionary, normalized, limit, excluded, seeds = best)
     }
 
     companion object {

@@ -40,4 +40,28 @@ class HybridSpellingSearchTest {
         assertEquals(SpellingSearch.twoEditWords(dictionary, "aplicaoo", 2, emptySet()),
             search.twoEdits(dictionary, "aplicaoo", "aplicaoo", 2, emptySet()))
     }
+    @Test fun partialProviderDoesNotPromoteRareCandidateAboveNativeRanking() {
+        val words = listOf(
+            LexiconIndex.Entry("aplicação", "aplicacao", 0, 200000),
+            LexiconIndex.Entry("aplicador", "aplicador", 50, 1000)
+        ).sortedBy { it.folded }
+        val expected = SpellingSearch.twoEditWords(words, "aplicaoo", 2, emptySet())
+        assertEquals(listOf("aplicação", "aplicador"), expected)
+        val search = HybridSpellingSearch { listOf("aplicador") }
+        assertEquals(expected, search.twoEdits(words, "aplicaoo", "aplicaoo", 2, emptySet()))
+    }
+    @Test fun reusableVerifierMatchesTrieForMixedEdits() {
+        val typed = "teclado"
+        val verifier = SpellingSearch.TwoEditVerifier(typed)
+        val variants = listOf("teclado", "tecldao", "telcdao", "tecladdoo", "tclad", "teclxdo", "teckxdo", "zzzzzzz", "tecladoabc", "teclaodx")
+        repeat(3) { round ->
+            for (word in variants.shuffled(kotlin.random.Random(round))) {
+                val entry = LexiconIndex.Entry(word, word, 0, 1000)
+                assertEquals("$typed -> $word", SpellingSearch.twoEditWords(listOf(entry), typed, 1, emptySet()).isNotEmpty(), verifier.penalty(word) != null)
+            }
+        }
+        assertEquals(0, verifier.penalty("telcdao"))
+        assertEquals(2, verifier.penalty("tecladdoo"))
+        assertNull(verifier.penalty("tecldao"))
+    }
 }

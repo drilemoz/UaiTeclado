@@ -15,4 +15,14 @@ class SymSpellKtAdapterTest {
     @Test fun emptyMeasuredDictionaryDoesNotCreateIndex() {
         assertNull(SymSpellKtAdapter.build(LexiconIndex.fallbackDictionary))
     }
+    @Test fun realIndexHonorsVocabularyBudget() {
+        val dictionary = listOf(
+            LexiconIndex.Entry("aplicação", "aplicacao", 0, 200000),
+            LexiconIndex.Entry("aplicador", "aplicador", 1, 100000)
+        )
+        assertNull(SymSpellKtAdapter.build(dictionary, 0))
+        val lookup = requireNotNull(SymSpellKtAdapter.build(dictionary, 1))
+        assertTrue(lookup("aplicaoo").contains("aplicacao"))
+        assertFalse(lookup("aplicaoo").contains("aplicador"))
+    }
 }
