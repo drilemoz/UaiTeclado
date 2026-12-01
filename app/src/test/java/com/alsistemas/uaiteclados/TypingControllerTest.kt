@@ -1,0 +1,108 @@
+package com.alsistemas.uaiteclados
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class TypingControllerTest {
+    private class FakeEditor(var text: String, var start: Int = text.length, var end: Int = start) : EditorPort {
+        var rejectedCommits = 0
+        var rejectDelete = false
+        var codePointSupported = true
+        var batches = 0
+        var reads = 0
+        var hardwareDeletes = 0
+        override fun selectedText(): String? { reads++; return text.substring(minOf(start,end), maxOf(start,end)).ifEmpty { null } }
+        override fun before(limit: Int): String { reads++; return text.substring(0, minOf(start,end)).takeLast(limit) }
+        override fun after(limit: Int): String { reads++; return text.substring(maxOf(start,end)).take(limit) }
+        override fun beginBatch() { batches++ }
+        override fun endBatch() { batches-- }
+        override fun deleteBefore(units: Int): Boolean {
+            if (rejectDelete || start != end || units > start) return false
+            text = text.removeRange(start-units,start); start -= units; end = start; return true
+        }
+        override fun deleteCodePoint(): Boolean {
+            if (!codePointSupported) return false
+            if (start == 0) return true
+            return deleteBefore(Character.charCount(text.codePointBefore(start)))
+        }
+        override fun commit(text: String): Boolean {
+            if (rejectedCommits > 0) { rejectedCommits--; return false }
+            val at = minOf(start,end)
+            this.text = this.text.replaceRange(at,maxOf(start,end),text)
+            start = at + text.length; end = start; return true
+        }
+        override fun sendDelete() { hardwareDeletes++ }
+    }
+    private val options = AutoCorrection.Options()
+    private val noSuggestions: (String) -> List<String> = { emptyList() }
+    private fun controller(e: FakeEditor) = TypingController().apply { reset(e.start,e.end) }
+
+    @Test fun correctionUndoAndOriginalSurvivesNextDelimiter() {
+        val e = FakeEditor("Eu nao"); val c = controller(e)
+        c.commit(e," ",options,noSuggestions)
+        assertEquals("Eu não ",e.text); assertEquals(e.start,c.cursorStart)
+        c.updateSelection(e.start,e.end)
+        c.erase(e,false,true)
+        assertEquals("Eu nao",e.text)
+        c.updateSelection(e.start,e.end)
+        c.commit(e," ",options,noSuggestions)
+        assertEquals("Eu nao ",e.text); assertEquals(0,e.batches)
+    }
+    @Test fun selectionMoveDisarmsUndo() {
+        val e = FakeEditor("nao"); val c = controller(e)
+        c.commit(e," ",options,noSuggestions)
+        e.start=2; e.end=2; c.updateSelection(2,2)
+        c.erase(e,false,true)
+        assertEquals("no ",e.text); assertEquals(-1,c.cursorStart)
+    }
+    @Test fun selectionAndDisabledCorrectionArePreserved() {
+        val e = FakeEditor("nao ABC",4,7); val c = controller(e)
+        c.commit(e," ",options,noSuggestions)
+        assertEquals("nao  ",e.text)
+        val f = FakeEditor("nao"); val d = controller(f)
+        d.commit(f," ",null,noSuggestions)
+        assertEquals("nao ",f.text); assertEquals(0,f.reads)
+    }
+    @Test fun failedCorrectionCommitRestoresOriginalAndDelimiter() {
+        val e = FakeEditor("nao"); val c = controller(e); e.rejectedCommits=1
+        c.commit(e," ",options,noSuggestions)
+        assertEquals("nao ",e.text); assertEquals(e.start,c.cursorStart); assertEquals(0,e.batches)
+        c.erase(e,false,true); assertEquals("nao",e.text)
+    }
+    @Test fun rejectedDeletionFallsBackToPlainDelimiter() {
+        val e = FakeEditor("nao"); val c = controller(e); e.rejectDelete=true
+        c.commit(e," ",options,noSuggestions)
+        assertEquals("nao ",e.text); assertEquals(0,e.batches)
+    }
+    @Test fun staleSuggestionNeverEditsNewText() {
+        val e = FakeEditor("caf"); val c = controller(e); val ctx = c.snapshot(e)!!.context
+        e.text="car"; assertFalse(c.acceptSuggestion(e,ctx,"café")); assertEquals("car",e.text)
+        assertEquals(0,e.batches)
+    }
+    @Test fun acceptsSuggestionAndTracksCursorWithoutExtraSpaceBeforePunctuation() {
+        val e = FakeEditor("caf.",3); val c = controller(e); val ctx = c.snapshot(e)!!.context
+        assertTrue(c.acceptSuggestion(e,ctx,"café")); assertEquals("café.",e.text)
+        assertEquals(4,c.cursorStart); assertEquals(0,e.batches)
+    }
+    @Test fun rejectedSuggestionRestoresDeletedPrefix() {
+        val e = FakeEditor("caf"); val c = controller(e); val ctx = c.snapshot(e)!!.context; e.rejectedCommits=1
+        assertFalse(c.acceptSuggestion(e,ctx,"café")); assertEquals("caf",e.text); assertEquals(0,e.batches)
+        assertEquals(3,c.cursorStart)
+    }
+    @Test fun privateDeleteNeverReadsTextAndUnicodeDeleteInvalidatesCursor() {
+        val e = FakeEditor("segredo"); val c = controller(e); c.erase(e,true,false)
+        assertEquals(0,e.reads); assertEquals(1,e.hardwareDeletes); assertEquals(-1,c.cursorStart)
+        val f = FakeEditor("a😀"); val d = controller(f); d.erase(f,false,true)
+        assertEquals("a",f.text); assertEquals(-1,d.cursorStart)
+    }
+    @Test fun pasteDisarmsCorrectionAndDoesNotReadText() {
+        val e = FakeEditor("nao"); val c = controller(e); c.commit(e," ",options,noSuggestions)
+        val reads = e.reads; assertTrue(c.paste(e,"nao")); assertEquals(reads,e.reads)
+        assertEquals("não nao",e.text); assertEquals(e.start,c.cursorStart)
+        c.erase(e,false,true); assertEquals("não na",e.text)
+    }
+    @Test fun resetPreventsOldEditorUndo() {
+        val e = FakeEditor("nao"); val c = controller(e); c.commit(e," ",options,noSuggestions)
+        c.reset(e.start,e.end); c.erase(e,false,true); assertEquals("não",e.text)
+    }
+}

@@ -1,3 +1,13 @@
+## 0.1.0-alpha.25
+- Refatoração do motor: `LexiconIndex.kt` (vocabulário/importação/índice), `WordForms.kt` (normalização), `SuggestionRanking.kt` (ranking), `SpellingSearch.kt` (busca ortográfica e proximidade QWERTY). `KeyboardLogic.kt` conserva API, cache, troca do índice e composição das sugestões.
+- 99 métodos Kotlin/JVM anteriores aprovados via adaptador JUnit local; 7.438 entradas comparadas com a alpha.24, sem divergência nas sugestões diretas e contextuais da base editorial. KeyboardLogic: 509 → 214 linhas físicas. 25 arquivos Kotlin de produção, 2.643 linhas físicas.
+- SDK 36, assinatura, cinco variantes de APK, workflow, atualizador, clipboard e autocorreção preservados. Nenhuma nova permissão. Build Android, lint, corpus completo e validação no aparelho pendentes. Documento `CONTINUIDADE.md` incluído.
+
+## 0.1.0-alpha.24
+- Refatoração do fluxo de digitação: `TypingController.kt` concentra seleção, inserção, exclusão, autocorreção e desfazer, validação de sugestões e colagem; `AndroidEditorPort.kt` adapta um InputConnection por operação, sem reter a conexão entre eventos. O serviço mantém a interface, ciclo de vida, opções e política de privacidade.
+- Aceitação de sugestões atualiza o cursor previsto e tenta recuperar o prefixo removido quando o editor rejeita a inserção. Colagem e troca de campo invalidam o estado de desfazer conforme a operação. Exclusão privada continua sem leitura do texto e exclusão Unicode aguarda confirmação da seleção.
+- 99 métodos Kotlin/JVM aprovados via adaptador JUnit local (88 anteriores e 11 novos com editor simulado). UaiImeService: 669 → 576 linhas físicas; 21 arquivos Kotlin de produção, 2.585 linhas físicas. Build Android, lint e integração com editores reais pendentes. SDK 36, workflow de cinco APKs, assinatura, dicionário, atualizador, área de transferência e permissões preservados.
+
 ## 0.1.0-alpha.23
 - Política compartilhada `CorrectionContext.kt` para reduzir falsos positivos de acentuação contextual, concordância e omissão: pistas completas, sujeitos precedidos de preposição ou conjunção, pronomes de objeto com advérbios, proteção de contexto truncado e identificadores. Permite correção antes de ponto final existente sem aceitar extensões/domínios como pontuação.
 - 88 métodos Kotlin/JVM aprovados via adaptador JUnit local (6 novos). Build Android e testes no aparelho pendentes. SDK 36, assinatura, cinco APKs, atualizador, área de transferência e permissões preservados.

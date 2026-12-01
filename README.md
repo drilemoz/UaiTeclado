@@ -1,6 +1,22 @@
-# Uai Teclados — 0.1.0-alpha.23
+# Uai Teclados — 0.1.0-alpha.25
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.25 — refatoração do motor ortográfico
+
+`KeyboardLogic.kt` permanece a fachada utilizada pelo serviço, controlador, atualizador e testes. A base editorial, importação e índice ordenado foram extraídos para `LexiconIndex.kt`; `WordForms.kt` concentra normalização e preservação de acentos; `SuggestionRanking.kt` classifica prefixos e candidatos; `SpellingSearch.kt` contém buscas de uma e duas edições e a penalidade QWERTY. O cache e a troca atômica do índice permanecem na fachada, preservando o protocolo de geração e o processamento fora do bloqueio. Não foram alterados os limiares linguísticos, a interface, a autocorreção ou as permissões.
+
+99 métodos Kotlin/JVM anteriores aprovados via adaptador JUnit local. Comparação entre os executáveis JVM da alpha.24 e alpha.25: 7.438 entradas derivadas do dicionário editorial (prefixos, caixa, acentos, erros e contextos), com resultados idênticos tanto na consulta direta quanto na consulta contextual quando disponível. Não é teste do corpus completo nem do Android. KeyboardLogic: 509 → 214 linhas físicas (-58,0%); 25 arquivos Kotlin de produção, 2.643 linhas físicas. O workflow, assinatura, cinco variantes de APK e SDK 36 permanecem inalterados. Build, lint e testes reais pendentes. Consulte `CONTINUIDADE.md` para retomar em outro chat.
+
+## Alpha.24 — controlador de digitação
+
+O `TypingController.kt` encapsula o estado de seleção, edição, autocorreção e reversão, colagem e aceitação de sugestões. O contrato `EditorPort` é independente do Android e pode ser testado com um editor simulado. `AndroidEditorPort.kt` adapta as operações ao `InputConnection` atual, sem armazenar conexões antigas no controlador. `UaiImeService.kt` continua responsável pela interface, atalhos, ciclo de vida, privacidade, configuração, ações IME e agendamento de sugestões.
+
+A aceitação de sugestões confere novamente o contexto antes de alterar o texto, acompanha a posição prevista do cursor e tenta recuperar o prefixo caso o editor recuse a inserção. A recuperação é de melhor esforço, dependente da cooperação do editor. A colagem explícita não aplica autocorreção; troca de campo, movimentação e exclusão invalidam o estado de reversão quando necessário. Nenhum novo histórico de texto é criado. As regras linguísticas e a interface não foram modificadas.
+
+99 métodos de teste Kotlin/JVM aprovados via adaptador JUnit local: 88 anteriores e 11 novos cobrindo correção/desfazer, mudança de seleção, campos privados, rejeição de edição, restauração de prefixo, sugestões antigas, exclusão Unicode e colagem. Não equivale a teste de integração Android; build, lint e comportamento no aparelho permanecem pendentes. Workflow, SDK 36, assinatura, cinco variantes de APK, atualizador e permissões mantidos.
+
+Refatoração: 21 arquivos Kotlin de produção, 2.585 linhas físicas; UaiImeService caiu de 669 para 576 linhas (-13,9%). O projeto continua em um módulo Gradle. Próxima prioridade: separar o dicionário, ranking e correção ortográfica de KeyboardLogic; posteriormente dividir renderização e telas de configurações.
 
 ## Alpha.23 — precisão da autocorreção
 
