@@ -1,3 +1,9 @@
+## 0.1.0-alpha.7
+- Motor local indexado por prefixo normalizado com cache LRU limitado a 128 consultas; ordem das sugestões preservada em 8.151 entradas de teste comparativo.
+- Reutilização das células de sugestão, das teclas ao mudar caixa e da janela de prévia; agrupamento de atualizações em 12 ms e revalidação do editor ao aceitar sugestões.
+- Limpeza de cache e callbacks ao finalizar entrada; nenhuma nova permissão, função ou alteração de vocabulário. SDK 36, assinatura, workflow e correções anteriores preservados.
+- Testes Kotlin/JVM locais concluídos; compilação Android e validação no aparelho pendentes.
+
 ## 0.1.0-alpha.6
 - Corrigida a colisão entre InputMethodService.Insets e androidx.core.graphics.Insets com alias explícito AndroidXInsets e tipo declarado.
 - Preservados os insets dinâmicos, SDK 36, assinatura, permissões e workflow.

@@ -15,6 +15,18 @@ class KeyboardLogicTest {
         assertTrue(KeyboardLogic.suggestions("atualiz").any { it.startsWith("atualiz") && it != "atualiz" })
         assertEquals(listOf("zzzz"), KeyboardLogic.suggestions("zzzz"))
     }
+    @Test fun indexedRankingAndCache() {
+        val samples = listOf("a", "atualiz", "voce", "Voce", "CAFE", "coracao", "zzzz")
+        val first = samples.associateWith { KeyboardLogic.suggestions(it) }
+        assertTrue(first.getValue("voce").contains("você"))
+        assertTrue(first.getValue("CAFE").contains("CAFÉ"))
+        assertTrue(first.values.all { it.size <= 3 })
+        repeat(200) { KeyboardLogic.suggestions("teste$it") }
+        samples.forEach { assertEquals(first[it], KeyboardLogic.suggestions(it)) }
+        KeyboardLogic.clearSuggestionCache()
+        samples.forEach { assertEquals(first[it], KeyboardLogic.suggestions(it)) }
+        assertEquals(listOf("x".repeat(33)), KeyboardLogic.suggestions("x".repeat(33)))
+    }
     @Test fun safeReplacement() {
         assertEquals("voce", KeyboardLogic.editablePrefix("Olá, voce"))
         assertEquals("", KeyboardLogic.editablePrefix("Olá, "))

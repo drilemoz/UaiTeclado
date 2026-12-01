@@ -100,32 +100,68 @@ object KeyboardLogic {
         aproximadamente completamente diretamente automaticamente manualmente
     """).trim().split(Regex("\\s+")).map { it.lowercase(java.util.Locale.ROOT) }.distinct()
 
+    private val locale = java.util.Locale.ROOT
+    private val marks = Regex("\\p{M}+")
     private fun fold(text: String): String = java.text.Normalizer.normalize(
-        text.lowercase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD
-    ).replace(Regex("\\p{M}+"), "")
+        text.lowercase(locale), java.text.Normalizer.Form.NFD
+    ).replace(marks, "")
 
-    private data class Entry(val word: String, val folded: String)
-    private val dictionary = words.map { Entry(it, fold(it)) }
+    private data class Entry(val word: String, val folded: String, val rank: Int)
+    // Built once; matching prefixes occupy a contiguous range in this index.
+    private val dictionary = words.mapIndexed { rank, word -> Entry(word, fold(word), rank) }
+        .sortedBy { it.folded }
+    private const val CACHE_LIMIT = 128
+    private val cache = object : LinkedHashMap<String, List<String>>(CACHE_LIMIT, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>?): Boolean = size > CACHE_LIMIT
+    }
 
-    fun suggestions(prefix: String): List<String> {
+    @Synchronized fun clearSuggestionCache() = cache.clear()
+
+    private fun lowerBound(prefix: String): Int {
+        var low = 0
+        var high = dictionary.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (dictionary[mid].folded < prefix) low = mid + 1 else high = mid
+        }
+        return low
+    }
+
+    @Synchronized fun suggestions(prefix: String): List<String> {
         if (prefix.isBlank()) return listOf("Eu", "Olá", "Tudo")
-        val p = prefix.lowercase(java.util.Locale.ROOT)
+        if (prefix.length > 32) return listOf(prefix)
+        cache[prefix]?.let { return it }
+        val p = prefix.lowercase(locale)
         val normalized = fold(p)
-        // Correções de acento só aparecem como opções; nunca substituem a digitação.
-        val matches = dictionary.asSequence()
-            .filter { it.word != p && it.folded.startsWith(normalized) }
-            .sortedBy { when {
-                it.folded == normalized -> 0
-                it.word.startsWith(p) -> 1
-                else -> 2
-            } }.take(2).map { entry ->
-                when {
-                    prefix.length > 1 && prefix.all { it.isUpperCase() } -> entry.word.uppercase(java.util.Locale.ROOT)
-                    prefix.first().isUpperCase() -> entry.word.replaceFirstChar(Char::uppercaseChar)
-                    else -> entry.word
-                }
-            }.toList()
-        return listOf(prefix) + matches
+        if (normalized.isEmpty()) return listOf(prefix)
+        // Preserve the old editorial ranking without sorting the whole match set.
+        var first: Entry? = null
+        var second: Entry? = null
+        fun score(e: Entry): Int = when {
+            e.folded == normalized -> 0
+            e.word.startsWith(p) -> 1
+            else -> 2
+        }
+        fun better(e: Entry, other: Entry?): Boolean = other == null ||
+            score(e) < score(other) || (score(e) == score(other) && e.rank < other.rank)
+        var i = lowerBound(normalized)
+        while (i < dictionary.size) {
+            val entry = dictionary[i++]
+            if (!entry.folded.startsWith(normalized)) break
+            if (entry.word == p) continue
+            if (better(entry, first)) { second = first; first = entry }
+            else if (better(entry, second)) second = entry
+        }
+        val uppercase = prefix.length > 1 && prefix.all { it.isUpperCase() }
+        val result = listOf(prefix) + listOfNotNull(first, second).map { entry ->
+            when {
+                uppercase -> entry.word.uppercase(locale)
+                prefix.first().isUpperCase() -> entry.word.replaceFirstChar(Char::uppercaseChar)
+                else -> entry.word
+            }
+        }
+        cache[prefix] = result
+        return result
     }
 
     // null: contexto indisponível ou palavra possivelmente truncada; não substituir.

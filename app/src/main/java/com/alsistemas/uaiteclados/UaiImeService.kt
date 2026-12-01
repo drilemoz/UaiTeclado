@@ -32,6 +32,19 @@ class UaiImeService : InputMethodService() {
     // InputMethodService has its own nested Insets class; use the AndroidX alias explicitly.
     private var safeInsets: AndroidXInsets = AndroidXInsets.of(0, 0, 0, 0)
     private var suggestionBar: LinearLayout? = null
+    private val suggestionViews = mutableListOf<TextView>()
+    private val suggestionDividers = mutableListOf<View>()
+    private var shownPrefix: String? = null
+    private var shownWords: List<String> = emptyList()
+    private val letterViews = mutableListOf<Pair<Char, TextView>>()
+    private var shiftKey: TextView? = null
+    private var activeInput = false
+    private var refreshPending = false
+    private val suggestionRefresh = Runnable {
+        refreshPending = false
+        if (activeInput) refreshSuggestionsNow()
+    }
+    private var previewLabel: TextView? = null
     private var shift = false
     private var caps = false
     private var lastShift = 0L
@@ -72,6 +85,9 @@ class UaiImeService : InputMethodService() {
     }
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        activeInput = true
+        cancelSuggestionRefresh()
+        KeyboardLogic.clearSuggestionCache()
         val type = info?.inputType ?: 0
         val variation = type and InputType.TYPE_MASK_VARIATION
         val klass = type and InputType.TYPE_MASK_CLASS
@@ -80,8 +96,17 @@ class UaiImeService : InputMethodService() {
         caps = false; lastShift = 0; shift = shouldCapitalize(); render()
         root?.let { ViewCompat.requestApplyInsets(it) }
     }
-    override fun onFinishInputView(finishingInput: Boolean) { handler.removeCallbacksAndMessages(null); closePopups(); super.onFinishInputView(finishingInput) }
-    override fun onDestroy() { handler.removeCallbacksAndMessages(null); closePopups(); super.onDestroy() }
+    private fun clearInputState() {
+        activeInput = false
+        handler.removeCallbacksAndMessages(null)
+        refreshPending = false
+        closePopups()
+        showSuggestions(null, emptyList())
+        KeyboardLogic.clearSuggestionCache()
+    }
+    override fun onFinishInputView(finishingInput: Boolean) { clearInputState(); super.onFinishInputView(finishingInput) }
+    override fun onFinishInput() { clearInputState(); super.onFinishInput() }
+    override fun onDestroy() { clearInputState(); super.onDestroy() }
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         refreshSuggestions()
@@ -92,7 +117,7 @@ class UaiImeService : InputMethodService() {
         val requested = flags and (InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)
         return requested != 0 && (currentInputConnection?.getCursorCapsMode(requested) ?: 0) != 0
     }
-    private fun closePopups() { popup?.dismiss(); popup = null; preview?.dismiss(); preview = null }
+    private fun closePopups() { popup?.dismiss(); popup = null; preview?.dismiss(); preview = null; previewLabel = null }
     private fun row(parent: LinearLayout, horizontalPadding: Int = 0) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(dp(horizontalPadding), 0, dp(horizontalPadding), 0)
         parent.addView(this, LinearLayout.LayoutParams(-1, -2))
@@ -115,15 +140,18 @@ class UaiImeService : InputMethodService() {
     }
     private fun render() {
         val base = root ?: return
+        cancelSuggestionRefresh()
         closePopups(); base.removeAllViews(); base.setBackgroundColor(board); applyBoardPadding(base); suggestionBar = null
+        suggestionViews.clear(); suggestionDividers.clear(); letterViews.clear(); shiftKey = null
+        shownPrefix = null; shownWords = emptyList()
         if(prefs.bool("suggestions") && !privateField && page == 0) {
-            suggestionBar = row(base).apply { minimumHeight = dp(37) }; refreshSuggestions()
+            suggestionBar = row(base).apply { minimumHeight = dp(37) }; createSuggestionViews(); refreshSuggestions()
         }
         when(page) {
             0 -> {
                 KeyboardLogic.letters.forEachIndexed { index, letters ->
                     val r = row(base, if(index == 1) 16 else 0)
-                    if(index == 2) key(r, if(caps || shift) "⬆" else "⇧", 1.35f, true, 24f) { val now = SystemClock.elapsedRealtime(); if(now - lastShift < 350 && lastShift != 0L) { caps = true; shift = true } else { shift = !shift; caps = false }; lastShift = now; render() }
+                    if(index == 2) shiftKey = key(r, if(caps || shift) "⬆" else "⇧", 1.35f, true, 24f) { val now = SystemClock.elapsedRealtime(); if(now - lastShift < 350 && lastShift != 0L) { caps = true; shift = true } else { shift = !shift; caps = false }; lastShift = now; updateCase() }
                     letters.forEach { c -> letterKey(r, if(shift || caps) c.uppercaseChar().toString() else c.toString(), c) }
                     if(index == 2) deleteKey(r)
                 }
@@ -149,16 +177,38 @@ class UaiImeService : InputMethodService() {
         tools.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         tool("⚙", "Ajustes") { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
+    private fun displayLetter(letter: Char): String = (if (shift || caps) letter.uppercaseChar() else letter).toString()
+    private fun updateCase() {
+        letterViews.forEach { (letter, view) ->
+            val text = displayLetter(letter)
+            if (view.text.toString() != text) { view.text = text; view.contentDescription = text }
+        }
+        shiftKey?.let { it.text = if (caps || shift) "⬆" else "⇧" }
+    }
     private fun letterKey(row: LinearLayout, text: String, letter: Char?) {
-        val v = key(row, text) { commit(text) }
+        val v = key(row, text) { commit(letter?.let { displayLetter(it) } ?: text) }
+        if (letter != null) letterViews.add(letter to v)
         val accents = letter?.let { KeyboardLogic.accents[it] }
         if(accents != null) v.setOnLongClickListener { preview?.dismiss(); feedback(v); showAccents(v, if(shift || caps) accents.uppercase() else accents); true }
         v.setOnTouchListener { _, event ->
             when(event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> if(!privateField && prefs.bool("preview")) { preview?.dismiss(); preview = PopupWindow(label(text, 33f, keyColor), dp(48), dp(62), false).apply { isTouchable = false; elevation = dp(6).toFloat(); showAsDropDown(v, (v.width-dp(48))/2, -v.height-dp(64)) } }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { preview?.dismiss(); preview = null }
+                MotionEvent.ACTION_DOWN -> if(!privateField && prefs.bool("preview")) showPreview(v)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> preview?.dismiss()
             }; false
         }
+    }
+    private fun showPreview(anchor: TextView) {
+        preview?.dismiss()
+        if (preview == null) {
+            val content = label("", 33f, keyColor)
+            previewLabel = content
+            preview = PopupWindow(content, dp(48), dp(62), false).apply {
+                isTouchable = false; elevation = dp(6).toFloat()
+                enterTransition = null; exitTransition = null
+            }
+        }
+        previewLabel?.text = anchor.text
+        preview?.showAsDropDown(anchor, (anchor.width-dp(48))/2, -anchor.height-dp(64))
     }
     private fun showAccents(anchor: View, accents: String) {
         popup?.dismiss()
@@ -169,7 +219,7 @@ class UaiImeService : InputMethodService() {
     private fun deleteKey(row: LinearLayout) {
         val v = key(row,"⌫",1.35f,true,23f) { erase() }
         var repeated = false
-        val repeat = object : Runnable { override fun run() { repeated = true; erase(); handler.postDelayed(this, 55) } }
+        val repeat = object : Runnable { override fun run() { if (!activeInput || !v.isAttachedToWindow) return; repeated = true; erase(); handler.postDelayed(this, 55) } }
         v.setOnTouchListener { _, e -> when(e.actionMasked) {
             MotionEvent.ACTION_DOWN -> { repeated = false; handler.postDelayed(repeat, 380); v.isPressed = true; true }
             MotionEvent.ACTION_UP -> { handler.removeCallbacks(repeat); v.isPressed = false; if(!repeated) v.performClick(); true }
@@ -178,7 +228,16 @@ class UaiImeService : InputMethodService() {
         } }
     }
     private fun erase() { val ic = currentInputConnection ?: return; if(!privateField && !ic.getSelectedText(0).isNullOrEmpty()) ic.commitText("",1) else if(privateField) { ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DEL)); ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_DEL)) } else if(!ic.deleteSurroundingTextInCodePoints(1,0)) ic.deleteSurroundingText(1,0); refreshSuggestions() }
-    private fun commit(text: String) { currentInputConnection?.commitText(text,1); val next = if(caps) true else shouldCapitalize(); if(page == 0 && shift != next) { shift = next; render() } else refreshSuggestions() }
+    private fun commit(text: String) {
+        currentInputConnection?.commitText(text,1)
+        updateCapitalization()
+        refreshSuggestions()
+    }
+    private fun updateCapitalization() {
+        if (page != 0 || caps) return
+        val next = shouldCapitalize()
+        if (shift != next) { shift = next; updateCase() }
+    }
     private fun prefix(): String? {
         if(privateField || !prefs.bool("suggestions")) return null
         val connection = currentInputConnection ?: return null
@@ -187,33 +246,73 @@ class UaiImeService : InputMethodService() {
         val before = connection.getTextBeforeCursor(48,0)?.toString() ?: return null
         return KeyboardLogic.editablePrefix(before)
     }
+    private fun cancelSuggestionRefresh() {
+        handler.removeCallbacks(suggestionRefresh)
+        refreshPending = false
+    }
+    // Coalesce commit/selection callbacks into a single short refresh; no unbounded debounce.
     private fun refreshSuggestions() {
+        if (!activeInput || suggestionBar == null || refreshPending) return
+        refreshPending = true
+        handler.postDelayed(suggestionRefresh, 12L)
+    }
+    private fun createSuggestionViews() {
         val bar = suggestionBar ?: return
-        bar.removeAllViews()
-        if(privateField || !prefs.bool("suggestions")) return
-        val ic = currentInputConnection ?: return
-        if(!ic.getSelectedText(0).isNullOrEmpty()) return
-        val p = prefix() ?: return
-        KeyboardLogic.suggestions(p).forEachIndexed { index, word ->
-            if(index > 0) bar.addView(View(this).apply { setBackgroundColor(specialColor) }, LinearLayout.LayoutParams(dp(1), dp(20)))
-            val v = TextView(this).apply {
-                text = word; textSize = 15f; gravity = Gravity.CENTER; setTextColor(ink); maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setOnClickListener {
-                    val connection = currentInputConnection ?: return@setOnClickListener
-                    if(privateField || !KeyboardLogic.canReplaceSuggestion(p, prefix(), !connection.getSelectedText(0).isNullOrEmpty())) {
-                        refreshSuggestions(); return@setOnClickListener
-                    }
-                    connection.beginBatchEdit()
-                    try {
-                        if(p.isEmpty() || connection.deleteSurroundingText(p.length,0)) connection.commitText("$word ",1)
-                    } finally { connection.endBatchEdit() }
-                    val next = caps || shouldCapitalize()
-                    if(shift != next) { shift = next; render() } else refreshSuggestions()
-                }
+        repeat(3) { index ->
+            if (index > 0) {
+                val divider = View(this).apply { setBackgroundColor(specialColor); visibility = View.GONE }
+                suggestionDividers.add(divider)
+                bar.addView(divider, LinearLayout.LayoutParams(dp(1), dp(20)))
             }
-            bar.addView(v, LinearLayout.LayoutParams(0, dp(37),1f))
+            val slot = TextView(this).apply {
+                textSize = 15f; gravity = Gravity.CENTER; setTextColor(ink); maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                visibility = View.GONE
+                setOnClickListener { acceptSuggestion(index) }
+            }
+            suggestionViews.add(slot)
+            bar.addView(slot, LinearLayout.LayoutParams(0, dp(37), 1f))
         }
+    }
+    private fun showSuggestions(prefix: String?, words: List<String>) {
+        if (shownPrefix == prefix && shownWords == words) return
+        shownPrefix = prefix; shownWords = words
+        suggestionViews.forEachIndexed { index, view ->
+            val word = words.getOrNull(index)
+            if (view.text.toString() != word.orEmpty()) view.text = word.orEmpty()
+            val visible = if (word == null) View.GONE else View.VISIBLE
+            if (view.visibility != visible) view.visibility = visible
+        }
+        suggestionDividers.forEachIndexed { index, view ->
+            val visible = if (words.size > index + 1) View.VISIBLE else View.GONE
+            if (view.visibility != visible) view.visibility = visible
+        }
+    }
+    private fun refreshSuggestionsNow() {
+        if (suggestionBar == null) return
+        val ic = currentInputConnection
+        if (privateField || !prefs.bool("suggestions") || ic == null || !ic.getSelectedText(0).isNullOrEmpty()) {
+            showSuggestions(null, emptyList()); return
+        }
+        val p = prefix()
+        if (p == null) showSuggestions(null, emptyList())
+        else if (p != shownPrefix) showSuggestions(p, KeyboardLogic.suggestions(p))
+    }
+    private fun acceptSuggestion(index: Int) {
+        val p = shownPrefix ?: return
+        val word = shownWords.getOrNull(index) ?: return
+        val connection = currentInputConnection ?: return
+        // Re-read the editor at tap time; delayed UI never authorizes stale replacements.
+        if (!activeInput || privateField || !KeyboardLogic.canReplaceSuggestion(p, prefix(), !connection.getSelectedText(0).isNullOrEmpty())) {
+            showSuggestions(null, emptyList()); refreshSuggestions(); return
+        }
+        connection.beginBatchEdit()
+        try {
+            if (p.isEmpty() || connection.deleteSurroundingText(p.length, 0)) connection.commitText("$word ", 1)
+        } finally { connection.endBatchEdit() }
+        showSuggestions(null, emptyList())
+        updateCapitalization()
+        refreshSuggestions()
     }
     private fun returnLabel(): String = when(currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION)) { EditorInfo.IME_ACTION_SEARCH -> "buscar"; EditorInfo.IME_ACTION_SEND -> "enviar"; EditorInfo.IME_ACTION_GO -> "ir"; EditorInfo.IME_ACTION_DONE -> "OK"; EditorInfo.IME_ACTION_NEXT -> "próximo"; else -> "retorno" }
     private fun enter() { if(!sendDefaultEditorAction(true)) commit("\n") }
