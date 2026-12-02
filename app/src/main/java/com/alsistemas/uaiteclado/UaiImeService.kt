@@ -414,13 +414,13 @@ class UaiImeService : InputMethodService() {
         refreshPending = false
         suggestionWorker.invalidate()
     }
-    // Coalesce commit/selection callbacks into a single short refresh; no unbounded debounce.
+    // Fixed 40 ms window coalesces commit/selection callbacks without postponing indefinitely.
     private fun refreshSuggestions() {
         if (!activeInput || !windowVisible || suggestionStrip == null) return
         suggestionWorker.invalidate()
         if (refreshPending) return
         refreshPending = true
-        handler.postDelayed(suggestionRefresh, 12L)
+        handler.postDelayed(suggestionRefresh, 40L)
     }
     private fun showSuggestions(context: KeyboardLogic.SuggestionContext?, words: List<String>, linguistic: List<String> = words) {
         shownLinguisticWords = linguistic

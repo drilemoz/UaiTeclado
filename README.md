@@ -1,6 +1,12 @@
-# Uai Teclado — 0.1.0-beta.12
+# Uai Teclado — 0.1.0-beta.13
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## 0.1.0-beta.13 — Redução de trabalho durante a digitação
+
+- Base beta.12 (70); beta.13 (71). Revisão motivada por travamentos intermitentes relatados durante a digitação. `EditorReadCache` compartilha leituras do editor somente dentro de uma operação síncrona, invalidando antes de qualquer edição e ao encerrar lote; não mantém texto entre teclas. `TypingController` reutiliza a janela maior da memória de expressões na leitura de sugestões, com fallback para a janela curta se indisponível. Preserva verificação após a edição, autocorreção e aprendizado.
+- Solicitações de sugestões são agrupadas em janela fixa de 40 ms (antes 12 ms), sem atrasar intencionalmente a inserção de caracteres; mantém invalidação de resultados obsoletos e worker existente. A primeira sugestão pode levar 28 ms a mais por esse agrupamento. `PhraseMemory.Index` organiza continuações por contexto de forma preguiçosa no worker de sugestões, reaproveitando normalização e ordenação no mesmo snapshot. Mantidos limites, frequência, prioridade por comprimento e recência em empates.
+- Validação local: 89 métodos Kotlin em oito classes, incluindo quatro testes novos, passaram com adaptador JUnit mínimo e editor simulado; 16 testes Python de distribuição passaram. No teste de finalização de palavra com ambos os aprendizados, quatro leituras (três antes e uma após edição); no snapshot de expressões, três leituras. Não é benchmark de latência real. Sem Gradle/SDK Android, lint, APK, CI ou teste físico. As causas de travadas no aparelho não foram confirmadas; som/vibração e persistência do aprendizado não foram alterados. Consulte `docs/VALIDACAO-BETA13.md`.
 
 ## 0.1.0-beta.12 — Feedback ajustável e telas compactas
 

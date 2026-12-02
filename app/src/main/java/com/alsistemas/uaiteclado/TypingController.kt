@@ -55,7 +55,10 @@ internal class TypingController {
     }
     fun commit(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
         learnContext: ((String, String) -> Unit)? = null, learnPhrase: ((List<String>) -> Unit)? = null, learn: ((String) -> Unit)? = null) {
-        editorOperation(Unit) { commitInternal(editor, text, options, ready, learn, learnContext, learnPhrase) }
+        editorOperation(Unit) {
+            val scoped = if (editor != null && AutoCorrection.isBoundary(text) && (learn != null || learnPhrase != null)) EditorReadCache(editor) else editor
+            commitInternal(scoped, text, options, ready, learn, learnContext, learnPhrase)
+        }
     }
     private fun commitInternal(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
         learn: ((String) -> Unit)?, learnContext: ((String, String) -> Unit)?, learnPhrase: ((List<String>) -> Unit)?) {
@@ -192,9 +195,12 @@ internal class TypingController {
         if (editor == null || (cursorStart >= 0 && cursorEnd >= 0 && cursorStart != cursorEnd) ||
             !editor.selectedText().isNullOrEmpty()) return null
         val after = editor.after(24) ?: return null
-        val before = editor.before(96) ?: return null
-        val phrase = if (phrases && !addressField && !search && EditorTextRules.safeSuggestionRight(after))
-            editor.before(PhraseMemory.READ_LIMIT)?.let(PhraseMemory::query) else null
+        // The phrase window contains the shorter spelling window. Reuse it when
+        // available; a host that rejects the larger read still gets normal suggestions.
+        val phraseBefore = if (phrases && !addressField && !search && EditorTextRules.safeSuggestionRight(after))
+            editor.before(PhraseMemory.READ_LIMIT) else null
+        val before = phraseBefore?.takeLast(96) ?: editor.before(96) ?: return null
+        val phrase = phraseBefore?.let(PhraseMemory::query)
         // Numeric prefixes in ordinary prose are eligible only for the phrase memory.
         if (phrase != null && phrase.prefix.isNotEmpty() && phrase.prefix.all(Char::isDigit))
             return EditorSnapshot(KeyboardLogic.SuggestionContext(phrase.prefix, emptyList(), phrase = phrase, phraseOnly = true), after)

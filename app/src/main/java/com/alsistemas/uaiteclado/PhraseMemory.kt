@@ -46,26 +46,41 @@ class PhraseMemory {
     }
     fun index(): Index = cached ?: Index(entries.values.toList()).also { cached = it }
     class Index(entries: List<Entry>) {
-        private val repeated = entries.asReversed().filter { it.count >= MIN_COUNT }.map { it to it.text.split(' ') }
+        private data class Completion(val text: String, val key: String, val first: String, val folded: String, val count: Int, val words: Int)
+        // Construct the lookup lazily on the suggestion worker, never while preparing a request on the IME thread.
+        private val byContext by lazy {
+            val result = HashMap<List<String>, MutableList<Completion>>()
+            for (entry in entries.asReversed()) {
+                if (entry.count < MIN_COUNT) continue
+                val tokens = entry.text.split(' ')
+                val keys = tokens.map(::key)
+                for (n in maxOf(2, tokens.size - MAX_COMPLETION)..minOf(MAX_CONTEXT, tokens.size - 1)) {
+                    val tail = tokens.drop(n)
+                    val completion = tail.joinToString(" ")
+                    val first = tail.first().lowercase(WordForms.locale)
+                    result.getOrPut(keys.take(n)) { mutableListOf() }.add(
+                        Completion(completion, key(completion), first, WordForms.fold(first), entry.count, tail.size))
+                }
+            }
+            // Stable sort retains recency for equal counts and completion lengths.
+            result.values.forEach { it.sortWith(compareByDescending<Completion> { it.count }.thenByDescending { it.words }) }
+            result
+        }
         fun suggest(query: Query): List<String> {
-            val prefix = query.prefix
+            val prefix = query.prefix.lowercase(WordForms.locale)
             val prior = query.previous.map(::key)
             val folded = WordForms.fold(prefix)
+            val prefixKey = key(prefix)
             for (n in minOf(MAX_CONTEXT, prior.size) downTo 2) {
-                val context = prior.takeLast(n)
-                val matches = repeated.mapNotNull { (entry, tokens) ->
-                    if (tokens.size <= n || tokens.size > n + MAX_COMPLETION || tokens.take(n).map(::key) != context) return@mapNotNull null
-                    val tail = tokens.drop(n)
-                    val first = tail.first()
-                    if (!WordForms.fold(first).startsWith(folded) || !WordForms.preservesTypedAccents(first.lowercase(WordForms.locale), prefix.lowercase(WordForms.locale), folded)) return@mapNotNull null
-                    val completion = tail.joinToString(" ")
-                    if (key(completion) == key(prefix)) null else entry to completion
-                }.sortedWith(compareByDescending<Pair<Entry,String>> { it.first.count }.thenByDescending { it.second.count { c -> c == ' ' } })
-                if (matches.isNotEmpty()) return matches.map { it.second }.distinctBy(::key).take(3)
+                val matches = byContext[prior.takeLast(n)].orEmpty().asSequence()
+                    .filter { it.key != prefixKey && it.folded.startsWith(folded) && WordForms.preservesTypedAccents(it.first, prefix, folded) }
+                    .distinctBy { it.key }.take(3).map { it.text }.toList()
+                if (matches.isNotEmpty()) return matches
             }
             return emptyList()
         }
     }
+
     companion object {
         const val LIMIT = 600
         const val MAX_CONTEXT = 5

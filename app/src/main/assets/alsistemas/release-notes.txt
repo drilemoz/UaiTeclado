@@ -1,4 +1,5 @@
-0.1.0-beta.12
-- Som próprio com volume ajustável.
-- Intensidade da vibração ajustável e testes separados.
-- Sobre em grade compacta e ícones de Ajustes corrigidos.
+0.1.0-beta.13
+- Redução de leituras repetidas do editor.
+- Agrupamento das consultas de sugestões.
+- Índice de expressões otimizado.
+- Mantidos autocorreção, aprendizado, som e vibração.

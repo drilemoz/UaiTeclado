@@ -57,4 +57,17 @@ class PhraseMemoryTest {
         val result = SuggestionPipeline.compute(SuggestionRequest(context,KeyboardLogic.suggestionCacheEpoch(),null,null,null,null,memory.index()))
         assertTrue(result.words.contains("300 caracteres pro")); assertTrue(result.linguistic.isEmpty())
     }
+
+    @Test fun cachedIndexPreservesRankingAndSnapshotIsolation() {
+        val memory = PhraseMemory()
+        train(memory, 4, "quero uma descrição curta")
+        train(memory, 4, "quero uma descrição longa")
+        val index = memory.index()
+        val query = PhraseMemory.query("quero uma ")!!
+        val before = index.suggest(query)
+        assertEquals("descrição longa", before.first { it.contains(' ') })
+        train(memory, 5, "quero uma descrição curta")
+        assertEquals(before, index.suggest(query))
+        assertEquals("descrição curta", memory.index().suggest(query).first { it.contains(' ') })
+    }
 }

@@ -321,4 +321,34 @@ class TypingControllerTest {
         assertTrue(c.acceptSuggestion(e,ctx,"300 caracteres pro",personal = true,phrases = true))
         assertEquals("Uma descrição de 300 caracteres pro ",e.text)
     }
+
+    @Test fun phraseSnapshotSharesOneSurroundingRead() {
+        val e = FakeEditor("uma descrição de 300 caracteres pro Git")
+        val c = controller(e)
+        assertNotNull(c.snapshot(e, phrases = true))
+        assertEquals(3, e.reads)
+    }
+    @Test fun boundaryWithBothLearnersReusesReadsAndVerifiesAfterCommit() {
+        val e = FakeEditor(""); val c = controller(e)
+        val phrases = mutableListOf<List<String>>()
+        val pairs = mutableListOf<Pair<String, String>>()
+        fun type(text: String) = text.forEach { ch -> c.commit(e, ch.toString(), options, noSuggestions,
+            learnContext = { a, b -> pairs.add(a to b) }, learnPhrase = { phrases.add(it) }, learn = {}) }
+        type("bom dia amigo")
+        e.reads = 0; type(" ")
+        assertEquals("bom dia amigo ", e.text)
+        assertEquals(4, e.reads)
+        assertEquals(listOf("bom", "dia", "amigo"), phrases.last())
+        assertEquals("dia" to "amigo", pairs.last())
+    }
+    @Test fun cachedReadsAreDiscardedEvenWhenAnEditFails() {
+        val e = FakeEditor("abc"); val cache = EditorReadCache(e)
+        assertEquals("abc", cache.before(96)); assertEquals("bc", cache.before(2))
+        assertEquals(1, e.reads)
+        e.rejectedCommits = 1
+        assertFalse(cache.commit("x"))
+        e.text = "xyz"
+        assertEquals("xyz", cache.before(96)); assertEquals(2, e.reads)
+        assertTrue(cache.commit("!")); assertEquals("xyz!", cache.before(96))
+    }
 }
