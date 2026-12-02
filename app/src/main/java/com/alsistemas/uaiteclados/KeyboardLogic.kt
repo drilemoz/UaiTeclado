@@ -105,8 +105,9 @@ object KeyboardLogic {
             }
             return null
         }
-        val originalCount = exact(raw)?.frequency ?: 0L
-        if (originalCount >= 1000 || (!strong && exact(raw) != null)) return null
+        // Corpus frequency alone cannot distinguish a rare valid word from a typo.
+        // Preserve exact spellings in both modes; alternatives remain manual.
+        if (exact(raw) != null) return null
         val candidates = ready.map { canonical(it.lowercase(locale)) }.distinct().filter { word ->
             word != raw && !fold(word).startsWith(raw) && oneCloseEdit(raw, fold(word))
         }.mapNotNull { exact(it) }.sortedByDescending { it.frequency ?: 0L }
@@ -115,7 +116,16 @@ object KeyboardLogic {
         val second = candidates.getOrNull(1)?.frequency ?: 0L
         val minCount = if (strong) 5000L else 20000L
         val ratio = if (strong) 10 else 20
-        return best.word.takeIf { count >= minCount && count / 20 >= originalCount && count / ratio >= second }
+        if (count < minCount || count / ratio < second) return null
+        // The bar deduplicates folded forms. A hidden spelling/accent variant
+        // of the leading candidate must not be auto-selected.
+        val folded = fold(best.word)
+        var i = lowerBound(index, folded)
+        while (i < index.size && index[i].folded == folded) {
+            val other = index[i++]
+            if (other.word != best.word) return null
+        }
+        return best.word
     }
     fun suggestions(prefix: String): List<String> = suggestions(prefix, suggestionCacheEpoch())
 

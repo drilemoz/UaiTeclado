@@ -28,7 +28,11 @@ internal object SpellingSearch {
     fun substitutionPenalty(typed: Char, expected: Char): Int =
         if (typed in 'a'..'z' && expected in 'a'..'z') neighborCosts[typed - 'a'][expected - 'a'] else 2
 
-    // One edit: same candidate set as before, but rank by frequency and geometry.
+    // Repeated-key evidence changes ranking, not the candidate set.
+    private fun repeatedAt(word: String, index: Int): Boolean =
+        word.getOrNull(index - 1) == word[index] || word.getOrNull(index + 1) == word[index]
+
+    // One edit: rank by frequency, geometry and repeated-key evidence.
     fun nearbyWords(dictionary: List<Entry>, normalized: String, limit: Int,
         accept: (Entry, Int) -> Boolean = { _, _ -> true }): List<String> {
         if (limit <= 0 || normalized.length !in 4..MAX_EDIT_LENGTH ||
@@ -45,7 +49,7 @@ internal object SpellingSearch {
         for (i in normalized.indices) {
             val left = normalized.substring(0, i)
             val right = normalized.substring(i + 1)
-            if (i == 0 || normalized[i] != normalized[i - 1]) probe(left + right, 1)
+            if (i == 0 || normalized[i] != normalized[i - 1]) probe(left + right, if (repeatedAt(normalized, i)) 0 else 1)
             if (i + 1 < normalized.length && normalized[i] != normalized[i + 1]) {
                 probe(left + normalized[i + 1] + normalized[i] + normalized.substring(i + 2), 0)
             }
@@ -54,7 +58,7 @@ internal object SpellingSearch {
         for (i in 0..normalized.length) {
             val left = normalized.substring(0, i)
             val right = normalized.substring(i)
-            for (c in ALPHABET) if (i == 0 || c != normalized[i - 1]) probe(left + c + right, 1)
+            for (c in ALPHABET) if (i == 0 || c != normalized[i - 1]) probe(left + c + right, if (normalized.getOrNull(i) == c) 0 else 1)
         }
         return best.map { it.entry.word }
     }

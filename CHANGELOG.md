@@ -1,3 +1,10 @@
+## 0.1.0-alpha.55 — Precisão ortográfica offline
+
+- Base: ZIP alpha.54, versionCode 54. Nova alpha.55, código 55. Precisão da busca de uma edição: letras duplicadas ou ausentes em uma repetição recebem a mesma penalidade de uma troca entre teclas próximas ou transposição; frequência continua determinante. Conjunto de candidatos e busca de duas edições (incluindo SymSpellKt) preservados.
+- Autocorreção aproximada: preservar grafias exatas presentes no dicionário também no modo forte, mesmo com frequência baixa; erros cadastrados explicitamente e regras contextuais/gramaticais continuam ativos. Bloquear a escolha automática quando houver outra grafia com a mesma forma sem acentos, mesmo se omitida da barra. Manter limites de frequência, evidência previamente calculada, proteção de prefixo, configurações e aprendizagem.
+- Decisão conservadora: possíveis erros presentes no corpus passam a depender mais de escolha manual quando não há regra explícita. A geometria QWERTY existente é aproximada e não registra coordenadas; não há novo modelo de toque, alteração de layout, nova coleta ou ganho de precisão medido em aparelho.
+- Testes locais: 259 métodos Kotlin/JVM aprovados (7 novos; adaptador JUnit por reflexão), 16 testes Python aprovados; 9 métodos dependentes de bibliotecas reais não executados. Sem Gradle/SDK, build Android, lint, CI desta versão, teste real Gemini/aparelho ou benchmark. Consulte `docs/VALIDACAO-ALPHA55.md`. Beta.1 requer homologação e versionCode >=56.
+
 ## 0.1.0-alpha.54 — Aprendizado contextual offline
 
 - Base: ZIP alpha.53, versionCode 53. Nova alpha.54, código 54. Aprendizado contextual opcional, com consentimento separado e dependente da frequência ativa, desligado por padrão.

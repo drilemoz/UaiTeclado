@@ -1,2 +1,2 @@
-0.1.0-alpha.54
-Aprendizado contextual offline opcional: previsão da próxima palavra e conclusões de prefixo após três ocorrências. Autocorreção independente. Homologação Android pendente.
+0.1.0-alpha.55
+Sugestões mais sensíveis a letras repetidas e proteção contra correções aproximadas ambíguas ou de grafias existentes. Homologação Android pendente.
