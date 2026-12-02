@@ -53,6 +53,8 @@ internal object ContextualCorrection {
                 (question() && (previous == "como" || (previous == "que" && earlier == "o"))) ||
                     (subject in copulaSubjects && next in copulaPredicates)
             }
+            // A final interrogative 'quê' is stressed; do not guess before a space.
+            "que" -> "quê".takeIf { question() && previous in setOf("por", "para", "pra", "o") }
             "avo" -> when (previous) { "meu", "seu", "nosso" -> "avô"; "minha", "sua", "nossa" -> "avó"; else -> null }
             "pais" -> "país".takeIf { previous in setOf("nosso", "meu", "seu", "neste", "nesse", "naquele", "cada") }
             // A/O may be object pronouns rather than articles: "ela a fabrica", "eu o publico".

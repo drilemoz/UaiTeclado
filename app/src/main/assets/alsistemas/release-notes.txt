@@ -1,2 +1,2 @@
-0.1.0-alpha.56
-Atalho de colagem rápida ao lado do Gemini, independente do histórico. Seis novas correções ortográficas. Homologação Android pendente.
+0.1.0-alpha.58
+Teclado totalmente branco, remoção do botão de globo e refatoração visual pré-beta. Homologação Android pendente.

@@ -14,7 +14,6 @@ import android.text.InputType
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
 import android.media.AudioManager
 import androidx.core.graphics.Insets as AndroidXInsets
@@ -153,7 +152,7 @@ class UaiImeService : InputMethodService() {
         if (key?.startsWith("autocorrect") == true) typing.clearCorrectionState()
         if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardHistory.clear()
         if (key == "suggestions" && !prefs.bool("suggestions")) { cancelSuggestionRefresh(); KeyboardLogic.clearSuggestionCache() }
-        if (key in setOf("toolbar_language", "toolbar_ai", "toolbar_emoji", "toolbar_clipboard", "toolbar_settings", "clipboard_history", "suggestions")) {
+        if (key in setOf("toolbar_ai", "toolbar_emoji", "toolbar_clipboard", "toolbar_settings", "clipboard_history", "suggestions")) {
             if (!prefs.bool("toolbar_clipboard")) clipboardOpen = false
             if (!prefs.bool("toolbar_ai")) writing.close()
             syncClipboardListener()
@@ -381,12 +380,19 @@ class UaiImeService : InputMethodService() {
     private val toolbar by lazy { KeyboardToolbar(this, views) }
     private fun renderTools(base: LinearLayout) {
         val textField = KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT
-        toolbar.render(base, prefs.bool("toolbar_language"), textField && currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai"),
-            textField && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard"),
-            textField && prefs.bool("toolbar_emoji"), prefs.bool("toolbar_clipboard"),
-            prefs.bool("toolbar_settings"), clipboardOpen, page == KeyboardLayoutRules.EMOJI && !clipboardOpen && !writing.open, writing.open,
-            onLanguage = { closeWriting(); (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() },
-            onAi = ::toggleWriting, onPaste = ::quickPaste,
+        val state = KeyboardToolbarState(
+            ai = textField && currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai"),
+            paste = textField && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard"),
+            emoji = textField && prefs.bool("toolbar_emoji"),
+            clipboard = prefs.bool("toolbar_clipboard"),
+            settings = prefs.bool("toolbar_settings"),
+            clipboardOpen = clipboardOpen,
+            emojiOpen = page == KeyboardLayoutRules.EMOJI && !clipboardOpen && !writing.open,
+            aiOpen = writing.open
+        )
+        toolbar.render(base, state,
+            onAi = ::toggleWriting,
+            onPaste = ::quickPaste,
             onEmoji = { if (activeInput && windowVisible) { clipboardOpen = false; switchPage(KeyboardLayoutRules.EMOJI) } },
             onClipboard = { if (canUseClipboard()) {
                 writing.close(); typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) captureClipboard(); clipboardOpen = !clipboardOpen; render()

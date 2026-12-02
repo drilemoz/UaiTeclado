@@ -12,10 +12,16 @@ import androidx.compose.ui.unit.dp
 
 @Composable internal fun AppearanceSettings(prefs: Prefs, dark: Boolean, theme: String, onTheme: (String) -> Unit) {
     val context = LocalContext.current
-    Panel { Text("Tema",fontWeight=FontWeight.SemiBold); listOf("auto" to "Automático","light" to "Claro","dark" to "Escuro").forEach { (value,name) -> Row(Modifier.fillMaxWidth().clickable { onTheme(value) },verticalAlignment=Alignment.CenterVertically) { RadioButton(theme==value,{onTheme(value)}); Text(name) } }; var h by remember { mutableFloatStateOf(prefs.height().toFloat()) }; Text("Altura das teclas: ${h.toInt()} dp"); Slider(h,{ value -> val old = h.toInt(); h=value; if (old != value.toInt()) prefs.put("height",value.toInt()) },valueRange=38f..60f) }
+    Panel {
+        Text("Tema do aplicativo",fontWeight=FontWeight.SemiBold)
+        Text("O teclado usa aparência fixa branca para a versão final antes da beta. Estas opções alteram apenas as telas internas do app.", style = MaterialTheme.typography.bodySmall)
+        listOf("auto" to "Automático","light" to "Claro","dark" to "Escuro").forEach { (value,name) -> Row(Modifier.fillMaxWidth().clickable { onTheme(value) },verticalAlignment=Alignment.CenterVertically) { RadioButton(theme==value,{onTheme(value)}); Text(name) } }
+        var h by remember { mutableFloatStateOf(prefs.height().toFloat()) }
+        Text("Altura das teclas: ${h.toInt()} dp")
+        Slider(h,{ value -> val old = h.toInt(); h=value; if (old != value.toInt()) prefs.put("height",value.toInt()) },valueRange=38f..60f)
+    }
     Panel {
         Text("Barra de ferramentas",fontWeight=FontWeight.SemiBold)
-        Toggle(prefs,"toolbar_language","Seletor de teclado","Mostrar o globo na barra inferior")
         Toggle(prefs,"toolbar_ai","Assistente de escrita","Exibir atalho do painel; configure Gemini em Inteligência artificial")
         Toggle(prefs,"toolbar_emoji","Emojis","Mostrar o atalho para a página de emojis")
         Toggle(prefs,"toolbar_clipboard","Área de transferência","Mostrar o painel ao lado dos ajustes e a colagem rápida ao lado do Gemini")

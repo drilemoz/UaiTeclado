@@ -1,6 +1,20 @@
-# Uai Teclados — 0.1.0-alpha.56
+# Uai Teclados — 0.1.0-alpha.58
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.58 — Teclado branco, sem globo e refatoração pré-beta
+
+- Base real: ZIP alpha.57, versionCode 57; nova alpha.58, código 58. O teclado passa a usar aparência fixa branca: fundo, teclas comuns, teclas especiais, pop-ups de toque e barra inferior compartilham a mesma paleta clara, com borda discreta para manter separação visual. O ajuste de tema continua existindo apenas para as telas internas do aplicativo; a prévia em Ajustes foi alinhada ao visual branco do teclado.
+- O botão de globo para troca de idioma deixou de existir na barra inferior. A opção correspondente foi removida dos ajustes e da prévia. A troca de teclado permanece sob controle do Android (seletor do sistema), sem atalho próprio dentro do Uai. IA, colagem rápida, emojis, clipboard e engrenagem permanecem configuráveis.
+- Refatoração preparatória para beta: nova `KeyboardPalette.kt` centraliza a paleta visual branca e elimina duplicação entre teclado real e prévia Compose; nova `KeyboardToolbarState.kt` reduz o acoplamento entre `UaiImeService` e `KeyboardToolbar`. Não houve mudança intencional no motor offline de correção/aprendizado, no Gemini, no histórico de área de transferência, no atualizador, na assinatura, no applicationId, no SDK 36, nas cinco variantes de APK ou no Core.
+- Validação local desta rodada: 16 testes Python aprovados (`test-auditar-vero.py` e `test-preparar-apks.py`) e 4 testes Kotlin/JVM novos aprovados para os componentes puros `KeyboardPalette` e `KeyboardToolbarState`. Não houve build Android/Gradle, lint, teste em aparelho, renderização real no IME, CI desta versão ou chamada Gemini. Consulte `docs/VALIDACAO-ALPHA58.md`. Beta.1 continua condicionado à homologação manual em aparelho.
+
+## Alpha.57 — Concordância e acentuação contextual
+
+- Base real: ZIP alpha.56, versionCode 56; alpha.57, código 57. Concordância verbal ampliada para a expressão «a gente» no início visível de frase, com alguns advérbios intermediários. Correção de formas de primeira pessoa do plural após sujeito singular explícito (por exemplo, «você precisamos» → «você precisa»). «Eu estao», «ela estao» e «nós estao» recebem a concordância adequada. Regras de concordância permanecem restritas aos modos equilibrado/forte e à opção de ortografia; a opção de acentos continua respeitada.
+- Acentuação de «que» → «quê» ao terminar pergunta com «?», depois de «por», «para», «pra» ou «o», sem texto não branco à direita. Preserva «por que» ao digitar espaço. Funciona também no modo seguro com acentos ligados. Não reescreve palavras anteriores nem usa rede; regras de lista fechada, não análise gramatical geral.
+- Reconhecimento de «a gente» conservador: exige começo visível ou pontuação seguida de espaço/quebra de linha, rejeita início truncado e não infere sujeito a partir de «com a gente»/«eu e a gente». Mantidos limites do editor, dicionário pessoal e desfazer; frases ambíguas, citações e formas coloquiais ainda podem exigir correção manual ou desativação da concordância.
+- Testes locais: 269 métodos Kotlin/JVM aprovados (6 novos, adaptador JUnit por reflexão), 16 testes Python aprovados; 9 métodos dependentes de bibliotecas reais não executados. Sem Gradle/SDK, build Android, lint, CI confirmado desta versão, teste em aparelho, Gemini real ou benchmark. Commits alpha.52–56 encontrados no GitHub, mas execução dos workflows não confirmada nesta rodada. Consulte `docs/VALIDACAO-ALPHA57.md`. Beta.1 somente após homologação, versionCode >=58.
 
 ## Alpha.56 — Colagem rápida e precisão ortográfica
 
