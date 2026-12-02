@@ -1,5 +1,4 @@
-0.1.0-beta.11
-- Compactação das telas de Dicionário pessoal, Privacidade e Sobre.
-- Correção da duplicação de “Memória de expressões”.
-- Sons e vibração com teste imediato, volume do clique e intensidade de vibração.
-- Feedback sonoro reforçado com carregamento dos efeitos do sistema.
+0.1.0-beta.12
+- Som próprio com volume ajustável.
+- Intensidade da vibração ajustável e testes separados.
+- Sobre em grade compacta e ícones de Ajustes corrigidos.

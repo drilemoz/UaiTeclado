@@ -8,6 +8,9 @@ import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -98,46 +101,77 @@ internal class CoreSession(private val context: Context, val installed: String, 
 
 @Composable private fun CorePanel(content: @Composable ColumnScope.() -> Unit) {
     Card(Modifier.fillMaxWidth(),shape=androidx.compose.foundation.shape.RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
+        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp),content=content)
+    }
+}
+
+private data class AboutAction(val label: String, val icon: ImageVector, val run: () -> Unit)
+
+/** Compact, accessible icon grid; labels can wrap instead of being clipped. */
+@Composable private fun AboutGrid(items: List<AboutAction>) {
+    items.chunked(3).forEach { group ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            group.forEach { item ->
+                Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Column(Modifier.fillMaxWidth().heightIn(min = 60.dp)
+                        .clickable(role = Role.Button, onClick = item.run).padding(horizontal = 3.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Icon(item.icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.height(3.dp))
+                        Text(item.label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+            repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
+        }
     }
 }
 
 @Composable internal fun CoreAbout(core: CoreSession, onUpdates: () -> Unit) {
-    val i=core.config.identity; val scope=rememberCoroutineScope()
+    val i = core.config.identity; val scope = rememberCoroutineScope()
     CorePanel {
         AppHeader(core)
-        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Compilação ${core.versionCode} • ${core.buildType}", style = MaterialTheme.typography.bodySmall)
-                Text("Arquitetura do dispositivo: ${Build.SUPPORTED_ABIS.firstOrNull() ?: "não identificada"}", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        Text(i.developer,fontWeight=FontWeight.Medium)
-        Text("${i.description} • ${i.country}",style=MaterialTheme.typography.bodySmall)
-        Text("Contato e links", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-        ActionPair("Site",Icons.Default.Home,{core.openUrl(i.website)},"GitHub",Icons.Default.Info,{core.openUrl(i.repository)})
-        ActionPair("WhatsApp",Icons.Default.Phone,{core.openUrl(i.whatsappUrl)},"E-mail",Icons.Default.Email,{core.email()})
-        Action("Desenvolvedor",Icons.Default.Person,Modifier.fillMaxWidth()) { core.openUrl(i.developerWebsite) }
+        Text("Build ${core.versionCode} • ${core.buildType} • Kotlin / Android", style = MaterialTheme.typography.bodySmall)
+        Text("Arquitetura: ${Build.SUPPORTED_ABIS.firstOrNull() ?: "não identificada"}", style = MaterialTheme.typography.bodySmall)
+        Text(i.developer, fontWeight = FontWeight.Medium)
+        Text("${i.description} • ${i.country}", style = MaterialTheme.typography.bodySmall)
+        AboutGrid(listOf(
+            AboutAction("Site", Icons.Default.Home) { core.openUrl(i.website) },
+            AboutAction("GitHub", Icons.Default.Info) { core.openUrl(i.repository) },
+            AboutAction("WhatsApp", Icons.Default.Phone) { core.openUrl(i.whatsappUrl) },
+            AboutAction("E-mail", Icons.Default.Email) { core.email() },
+            AboutAction("Desenvolvedor", Icons.Default.Person) { core.openUrl(i.developerWebsite) }
+        ))
     }
     CorePanel {
-        Text("Apoio e informações",fontWeight=FontWeight.SemiBold)
-        if(core.config.donationsEnabled) Action("Apoiar o projeto",Icons.Default.Favorite,Modifier.fillMaxWidth()) { core.dialog="support" }
-        ActionPair("Apoiadores",Icons.Default.Person,{core.dialog="supporters"},"Comunicados",Icons.Default.Notifications,{core.dialog="announcements"})
-        if(core.config.catalogEnabled) Action("Aplicativos",Icons.Default.List,Modifier.fillMaxWidth()) { core.dialog="catalog" }
-        ActionPair("Histórico",Icons.Default.List,{core.openUrl(i.repository+"/releases")},"Atualizações",Icons.Default.Refresh,onUpdates)
-        ActionPair("Sugestões",Icons.Default.Send,{core.email("Sugestão — ${core.appName}")},"Problemas",Icons.Default.Warning,{core.openUrl(i.repository+"/issues")})
-        ActionPair("Privacidade",Icons.Default.Lock,{core.dialog="privacy"},"Licenças",Icons.Default.Info,{core.dialog="licenses"})
+        Text("Apoio e informações", fontWeight = FontWeight.SemiBold)
+        AboutGrid(buildList {
+            if (core.config.donationsEnabled) add(AboutAction("Apoiar", Icons.Default.Favorite) { core.dialog = "support" })
+            add(AboutAction("Apoiadores", Icons.Default.Person) { core.dialog = "supporters" })
+            add(AboutAction("Comunicados", Icons.Default.Notifications) { core.dialog = "announcements" })
+            if (core.config.catalogEnabled) add(AboutAction("Aplicativos", Icons.Default.List) { core.dialog = "catalog" })
+            add(AboutAction("Histórico", Icons.Default.List) { core.openUrl(i.repository + "/releases") })
+            add(AboutAction("Atualizações", Icons.Default.Refresh, onUpdates))
+            add(AboutAction("Sugestões", Icons.Default.Send) { core.email("Sugestão — ${core.appName}") })
+            add(AboutAction("Problemas", Icons.Default.Warning) { core.openUrl(i.repository + "/issues") })
+            add(AboutAction("Privacidade", Icons.Default.Lock) { core.dialog = "privacy" })
+            add(AboutAction("Licenças", Icons.Default.Info) { core.dialog = "licenses" })
+        })
     }
     CorePanel {
-        Text("Preferências de informações",fontWeight=FontWeight.SemiBold)
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text("Comunicados promocionais"); Text("Desativados por padrão; apoio sempre voluntário.",style=MaterialTheme.typography.bodySmall) }
-            Switch(core.promotions,{core.setPromotionPreference(it)})
+        Text("Preferências de informações", fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Text("Comunicados promocionais"); Text("Apoio sempre voluntário.", style = MaterialTheme.typography.bodySmall) }
+            Switch(core.promotions, { core.setPromotionPreference(it) })
         }
-        Text(if(core.repository.endpoint == null) "Informações locais • API ainda não configurada" else "Configuração ${core.config.configVersion} • atualização a cada 24 horas",style=MaterialTheme.typography.bodySmall)
-        Action("${if(core.refreshing) "Consultando…" else "Atualizar informações"}",Icons.Default.Refresh,Modifier.fillMaxWidth()) { if(!core.refreshing) scope.launch { core.refresh(true) } }
-        if(core.status.isNotBlank()) Text(core.status,style=MaterialTheme.typography.bodySmall)
-        Text("© ${Year.now().value} ${i.organization} • ${i.developer}",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (core.repository.endpoint == null) "Informações locais • API não configurada" else "Configuração ${core.config.configVersion} • a cada 24 horas", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            IconButton(enabled = !core.refreshing, onClick = { scope.launch { core.refresh(true) } }) { Icon(Icons.Default.Refresh, "Atualizar informações") }
+        }
+        if (core.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (core.status.isNotBlank()) Text(core.status, style = MaterialTheme.typography.bodySmall)
+        Text("© ${Year.now().value} ${i.organization} • ${i.developer}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

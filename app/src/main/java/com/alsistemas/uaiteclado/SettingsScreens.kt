@@ -7,7 +7,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,7 +34,7 @@ import androidx.compose.ui.unit.dp
         )
     }
     Panel {
-        SettingsSectionHeader(R.drawable.ic_keyboard, "Barra de ferramentas", "Atalhos acima das teclas, com ícones menores e foco em ações rápidas.")
+        SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Barra de ferramentas", "Atalhos acima das teclas, com ícones menores e foco em ações rápidas.")
         Toggle(prefs, "toolbar_ai", "Assistente de escrita", "Exibir o atalho do painel; configure Gemini em Inteligência artificial")
         Toggle(prefs, "toolbar_emoji", "Emojis", "Mostrar o atalho para a página de emojis")
         Toggle(prefs, "toolbar_clipboard", "Área de transferência", "Mostrar o painel ao lado dos ajustes e a colagem rápida ao lado do Gemini")
@@ -60,7 +59,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable internal fun TypingSettings(prefs: Prefs, onDictionary: () -> Unit) {
     Panel {
-        SettingsSectionHeader(R.drawable.ic_keyboard, "Digitação e sugestões", "O teclado tenta sugerir e corrigir sem exagerar; alguns campos do Android bloqueiam sugestões por segurança.")
+        SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Digitação e sugestões", "O teclado tenta sugerir e corrigir sem exagerar; alguns campos do Android bloqueiam sugestões por segurança.")
         Toggle(prefs, "suggestions", "Sugestões de palavras", "Dicionário local em português; buscas compatíveis têm sugestões manuais. Alguns formulários, campos de senha ou apps podem suprimir sugestões.")
         var auto by remember { mutableStateOf(prefs.bool("autocorrect")) }
         Toggle(prefs, "autocorrect", "Correção automática", "Corrigir ao finalizar a palavra com espaço, pontuação ou Enter", onChanged = { auto = it })
@@ -88,51 +87,6 @@ import androidx.compose.ui.unit.dp
     }
 }
 
-@Composable internal fun SoundSettings(prefs: Prefs) {
-    val context = LocalContext.current
-    val view = LocalView.current
-    val feedback = remember(context, prefs) { KeyboardFeedback(context, prefs) }
-    var sound by remember { mutableStateOf(prefs.bool("sound", false)) }
-    var vibration by remember { mutableStateOf(prefs.bool("vibration")) }
-    var soundVolume by remember { mutableFloatStateOf(prefs.store.getInt("sound_volume", 55).coerceIn(0, 100).toFloat()) }
-    var vibrationMode by remember { mutableStateOf(prefs.store.getString("vibration_mode", "light") ?: "light") }
-    Panel {
-        SettingsSectionHeader(R.drawable.ic_toolbar_settings, "Sons e vibração", "Controle a resposta tátil e o clique sonoro do teclado.")
-        Toggle(prefs, "vibration", "Vibração", "Respeita as configurações do Android. Se o aparelho bloquear retorno tátil, o teclado também ficará sem vibração.") { vibration = it }
-        if (vibration) {
-            Text("Intensidade da vibração", fontWeight = FontWeight.Medium)
-            listOf(
-                "light" to "Leve",
-                "normal" to "Padrão",
-                "firm" to "Firme"
-            ).forEach { (value, label) ->
-                Row(Modifier.fillMaxWidth().clickable { vibrationMode = value; prefs.put("vibration_mode", value) }, verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(vibrationMode == value, { vibrationMode = value; prefs.put("vibration_mode", value) })
-                    Text(label)
-                }
-            }
-        }
-        Toggle(prefs, "sound", "Som das teclas", "Usa o som do sistema. Se não tocar, verifique modo silencioso, volume do sistema e efeitos sonoros do Android.", false) { sound = it }
-        if (sound) {
-            Text("Volume do som das teclas: ${soundVolume.toInt()}%", fontWeight = FontWeight.Medium)
-            Slider(
-                value = soundVolume,
-                onValueChange = {
-                    soundVolume = it
-                    prefs.put("sound_volume", it.toInt())
-                },
-                valueRange = 0f..100f
-            )
-        }
-        OutlinedButton(
-            onClick = { feedback.perform(view) },
-            enabled = sound || vibration,
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Testar resposta") }
-        Text("Use o botão acima para testar as opções atuais. O volume vale apenas para o clique gerado pelo teclado.", style = MaterialTheme.typography.bodySmall)
-    }
-}
-
 @Composable private fun PrivacyTopic(title: String, body: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, fontWeight = FontWeight.SemiBold)
@@ -142,7 +96,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable internal fun PrivacySettings() {
     Panel {
-        SettingsSectionHeader(R.drawable.ic_toolbar_settings, "Privacidade e dados locais", "Resumo organizado do que o Uai Teclado guarda, do que pode enviar e do que convém evitar.")
+        SettingsSectionHeader(R.drawable.ic_settings_privacy, "Privacidade e dados locais", "Resumo organizado do que o Uai Teclado guarda, do que pode enviar e do que convém evitar.")
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         PrivacyTopic("1. Digitação local", "A digitação, a autocorreção e as sugestões funcionam localmente no aparelho. O texto comum não é enviado automaticamente para serviços externos.")
         Spacer(Modifier.height(8.dp))
@@ -160,10 +114,10 @@ import androidx.compose.ui.unit.dp
     }
 }
 
-@Composable internal fun SettingsLeadingIcon(symbol: String) {
+@Composable internal fun SettingsLeadingIcon(symbol: Int) {
     Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) {
-        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-            Text(symbol, color = MaterialTheme.colorScheme.primary)
+        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+            Icon(painterResource(symbol), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -171,8 +125,8 @@ import androidx.compose.ui.unit.dp
 @Composable internal fun SettingsSectionHeader(icon: Int, title: String, subtitle: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
-            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             }
         }
         Column {

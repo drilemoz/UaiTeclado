@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
             false
         )
         Text("${entries.size} de ${PhraseMemory.LIMIT} sequências locais • ${entries.count { it.count >= PhraseMemory.MIN_COUNT }} prontas para sugerir", style = MaterialTheme.typography.bodySmall)
-        Text("Não registra texto colado, senhas sinalizadas, pesquisas ou campos bloqueados. Guarde apenas conteúdo não sensível.", style = MaterialTheme.typography.bodySmall)
+        Text("Guarda trechos locais sem criptografia adicional. Desligar pausa, mas não apaga. Não registra colagens ou campos bloqueados. Evite dados sensíveis.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) { Text(if (expanded) "Ocultar expressões" else "Consultar expressões") }
         if (expanded) {
             if (entries.isEmpty()) Text("Nenhuma expressão registrada.")

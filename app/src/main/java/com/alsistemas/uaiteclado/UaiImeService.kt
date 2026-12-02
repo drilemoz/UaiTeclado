@@ -191,6 +191,7 @@ class UaiImeService : InputMethodService() {
     private fun row(parent: LinearLayout, horizontalPadding: Int = 0) = views.row(parent, horizontalPadding)
     override fun onCreate() {
         super.onCreate()
+        keyFeedback.prepare()
         prefs.store.registerOnSharedPreferenceChangeListener(toolPrefsListener)
         syncClipboardListener()
         // Asset is bundled at build time. Load it off the UI thread, without editor data.
@@ -280,6 +281,7 @@ class UaiImeService : InputMethodService() {
         handler.removeCallbacksAndMessages(null)
         root?.let { ViewCompat.setOnApplyWindowInsetsListener(it, null); it.removeAllViews() }
         root = null; suggestionStrip = null; pages.release()
+        keyFeedback.release()
         super.onDestroy()
     }
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {

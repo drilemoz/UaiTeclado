@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -109,17 +110,17 @@ private val blue = Color(0xFF3578E5)
                     }
                     "Ajustes" -> { Panel {
                         val items = listOf(
-                            Triple("🎨", "Aparência", "Tema, altura das teclas e barra de ferramentas"),
-                            Triple("⌨️", "Digitação", "Sugestões, autocorreção e capitalização"),
-                            Triple("🔊", "Sons e vibração", "Toques e resposta tátil"),
-                            Triple("🔒", "Privacidade", "Resumo do armazenamento local e do Gemini"),
-                            Triple("✨", "Inteligência artificial", "Gemini, teste de API e revisão"),
-                            Triple("📚", "Dicionário pessoal", "Termos, frequência e memória de expressões"),
-                            Triple("⬆️", "Atualizações", "Nova versão, download e instalação"),
-                            Triple("ℹ️", "Sobre", "Informações do app e AL Sistemas Core")
+                            Triple(R.drawable.ic_settings_appearance, "Aparência", "Tema, altura das teclas e barra de ferramentas"),
+                            Triple(R.drawable.ic_settings_keyboard, "Digitação", "Sugestões, autocorreção e capitalização"),
+                            Triple(R.drawable.ic_settings_sound, "Sons e vibração", "Toques e resposta tátil"),
+                            Triple(R.drawable.ic_settings_privacy, "Privacidade", "Resumo do armazenamento local e do Gemini"),
+                            Triple(R.drawable.ic_toolbar_ai, "Inteligência artificial", "Gemini, teste de API e revisão"),
+                            Triple(R.drawable.ic_settings_book, "Dicionário pessoal", "Termos, frequência e memória de expressões"),
+                            Triple(R.drawable.ic_gemini_refresh, "Atualizações", "Nova versão, download e instalação"),
+                            Triple(R.drawable.ic_settings_info, "Sobre", "Informações do app e AL Sistemas Core")
                         )
                         items.forEachIndexed { index, (symbol, name, subtitle) ->
-                            Row(Modifier.fillMaxWidth().clickable { screen=name }.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(Modifier.fillMaxWidth().clickable { screen=name }.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 SettingsLeadingIcon(symbol)
                                 Column(Modifier.weight(1f)) {
                                     Text(name, fontWeight = FontWeight.Medium)

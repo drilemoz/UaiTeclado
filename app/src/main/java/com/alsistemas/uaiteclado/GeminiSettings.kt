@@ -90,7 +90,7 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
             Switch(enabled, { next -> launchOperation("Salvando preferência") { withContext(Dispatchers.IO) { store.setEnabled(next) }; enabled = next } }, enabled = idle && saved != null && !changed)
         }
         Text("Integração experimental para desenvolvedores adultos. A digitação continua offline. Após a autorização inicial, tocar em IA ou em uma ação envia apenas a seleção ou frase atual (ou o parágrafo escolhido).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Esta tela agora permite capturas de tela normalmente. Proteja sua chave ao compartilhar prints.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        Text("Oculte a chave antes de compartilhar capturas.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Panel {
         SettingsSectionHeader(R.drawable.ic_toolbar_ai, "Conexão com Gemini", "Cadastre, teste e salve sua chave antes de ativar o assistente.")
@@ -155,7 +155,7 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
         Text("Preferência por Flash-Lite estável. A disponibilidade, a cobrança e os limites dependem do seu projeto Google.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Panel {
-        SettingsSectionHeader(R.drawable.ic_keyboard, "Instrução personalizada", "Defina um comando padrão curto para suas revisões personalizadas.")
+        SettingsSectionHeader(R.drawable.ic_settings_edit, "Instrução personalizada", "Defina um comando padrão curto para suas revisões personalizadas.")
         OutlinedTextField(customInstruction, { customInstruction = it.take(500) }, modifier = Modifier.fillMaxWidth(), label = { Text("Ex.: deixe o texto mais direto") }, maxLines = 3)
         Text("Instrução local opcional, usada ao escolher a ferramenta Personalizada. Não inclua dados privados.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { prefs.put(WritingRules.CUSTOM_PREF, customInstruction.trim()); status(GeminiNotice.SUCCESS, "Instrução personalizada salva.") }, modifier = Modifier.fillMaxWidth()) { Text("Salvar instrução") }
