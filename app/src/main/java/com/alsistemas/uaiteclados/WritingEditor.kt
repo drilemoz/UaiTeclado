@@ -14,12 +14,14 @@ internal class WritingEditor(private val connection: () -> InputConnection?, pri
         if (x.startOffset != 0 || x.partialStartOffset >= 0 || text.length > WritingRules.MAX_EDITOR) return null
         // ExtractedText may have an older selection even when its text is current.
         // Prefer the coherent surrounding snapshot (API 31+) if it covers the whole text.
-        val surrounding = if (Build.VERSION.SDK_INT >= 31) runCatching {
-            c.getSurroundingText(WritingRules.MAX_EDITOR + 1, WritingRules.MAX_EDITOR + 1, 0)
-        }.getOrNull() else null
-        val coherent = surrounding?.let {
-            WritingRules.snapshotFromSurrounding(text, it.text.toString(), it.offset, it.selectionStart, it.selectionEnd)
-        }
+        // Keep every access to SurroundingText inside the SDK guard, not just its creation.
+        val coherent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching {
+                c.getSurroundingText(WritingRules.MAX_EDITOR + 1, WritingRules.MAX_EDITOR + 1, 0)?.let {
+                    WritingRules.snapshotFromSurrounding(text, it.text.toString(), it.offset, it.selectionStart, it.selectionEnd)
+                }
+            }.getOrNull()
+        } else null
         val snapshot = coherent ?: run {
             val before = c.getTextBeforeCursor(WritingRules.MAX_EDITOR + 1,0)?.toString() ?: return null
             val after = c.getTextAfterCursor(WritingRules.MAX_EDITOR + 1,0)?.toString() ?: return null

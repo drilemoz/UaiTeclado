@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.47**, versionCode 47. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.48**, versionCode 48. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -31,6 +31,11 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.48 — Correção do Lint Android
+
+- Base real: ZIP alpha.47 e log GitHub Actions `UaiTeclado-Android-APK-Release-36-logs.zip`. O CI passou em `testDebugUnitTest` com dependências reais e executou `compileReleaseKotlin` e `assembleRelease`, mas falhou em `lintRelease` (4 erros, 50 avisos). O log mostra somente o primeiro erro fatal: `WritingEditor.kt:21`, `SurroundingText#getOffset [NewApi]` requer API 31 com minSdk 26. Os quatro acessos a propriedades de `SurroundingText` estavam fora da guarda de SDK; agora a obtenção e todos os acessos permanecem dentro do bloco `SDK_INT >= VERSION_CODES.S`. Preservada a reconstrução por fragmentos em API 26–30 ou quando o snapshot moderno é indisponível/inválido. Não houve supressão de lint, alteração de SDK, assinatura, workflow, dependências ou regras de substituição.
+- Validação local: compilação Kotlin de `WritingEditor`, `WritingRules` e `WritingTransaction` com interfaces Android simuladas; oito cenários (API 26, 30, 31 e 36, com snapshot moderno disponível/indisponível) aprovados. Reexecução do JAR local da alpha.47: 219 métodos aprovados; fontes puras e testes correspondentes inalterados. Três testes Python aprovados. XML/JSON e integridade ZIP verificados. Não executado lint/build Android da alpha.48, nem teste em aparelho ou Gemini real. O CI deve confirmar a correção dos quatro erros e eventuais problemas adicionais; a substituição no ChatGPT continua aguardando teste prático.
 
 ## Validação da alpha.47 — Compatibilidade da substituição Gemini
 
