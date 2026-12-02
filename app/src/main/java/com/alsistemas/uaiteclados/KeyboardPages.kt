@@ -36,9 +36,17 @@ internal class KeyboardPages(
         preview?.dismiss(); preview = null; previewLabel = null
     }
     fun release() { cancelInteractions(); letterViews.clear(); shiftKey = null }
-    fun render(base: LinearLayout, page: Int, shift: Boolean, caps: Boolean, returnLabel: String) {
+    fun render(base: LinearLayout, page: Int, shift: Boolean, caps: Boolean, returnKey: KeyboardLayoutRules.Enter, restrictedRows: List<String>) {
         release()
         this.shift = shift; this.caps = caps
+        if (restrictedRows.isNotEmpty()) {
+            restrictedRows.forEachIndexed { index, line ->
+                val r = row(base)
+                line.forEach { c -> key(r, if (c == ' ') "espaço" else c.toString()) { commit(c.toString()) } }
+                if (index == restrictedRows.lastIndex) { deleteKey(r); enterKey(r, returnKey, 1.5f) }
+            }
+            return
+        }
         when(page) {
             0 -> {
                 KeyboardLogic.letters.forEachIndexed { index, letters ->
@@ -49,21 +57,37 @@ internal class KeyboardPages(
                 }
             }
             1, 2 -> {
-                val rows = if(page == 1) listOf("1234567890", "-/:;()$&@\"", ".,?!'") else listOf("[]{}#%^*+=", "_\\|~<>€£¥•", ".,?!'")
-                rows.forEachIndexed { i, line -> val r = row(base); if(i == 2) key(r, if(page == 1) "#+=" else "123", 1.5f, true) { onPage(if(page == 1) 2 else 1) }; line.forEach { c -> letterKey(r, c.toString(), null) }; if(i == 2) deleteKey(r) }
+                val rows = if(page == 1) KeyboardLayoutRules.numberRows else KeyboardLayoutRules.symbolRows
+                rows.forEachIndexed { i, line ->
+                    val r = row(base)
+                    if(i == 2) key(r, if(page == 1) "#+=" else "123", 1.5f, true) { onPage(if(page == 1) 2 else 1) }
+                    line.forEach { c -> letterKey(r, c.toString(), null) }
+                    if(i == 2) deleteKey(r)
+                }
             }
-            else -> listOf(listOf("😀","😂","😍","🤣","😊","🥰","😎","😭"),listOf("❤️","👍","🙏","🔥","🎉","💙","🤔","😅"),listOf("😡","😴","😳","🙄","💩","👏","🚲","✅")).forEach { emojis -> val r = row(base); emojis.forEach { e -> key(r,e, size = 22f) { commit(e) } } }
+            else -> listOf(listOf("😀","😂","😍","🤣","😊","🥰","😎","😭"),listOf("❤️","👍","🙏","🔥","🎉","💙","🤔","😅"),listOf("😡","😴","😳","🙄","💩","👏","🚲","✅")).forEachIndexed { i, emojis ->
+                val r = row(base); emojis.forEach { e -> key(r,e, size = 22f) { commit(e) } }; if (i == 2) deleteKey(r)
+            }
         }
         val bottom = row(base)
-        key(bottom, if(page == 0) "123" else "ABC", 1.35f, true) { onPage(if(page == 0) 1 else 0) }
-        key(bottom, if(page == 3) "ABC" else "☺", 1f, true, 21f) { onPage(if(page == 3) 0 else 3) }
-        key(bottom, "espaço", 4.8f, size = 15f) { commit(" ") }
-        key(bottom, returnLabel, 2.1f, true, 14f) { enter() }
-        if(page == 3) deleteKey(bottom)
+        val weights = KeyboardLayoutRules.bottomWeights
+        val labels = KeyboardLayoutRules.bottomLabels(page, returnKey.label)
+        key(bottom, labels[0], weights[0], true) { onPage(if(page == 0) 1 else 0) }
+        key(bottom, labels[1], weights[1]) { commit(",") }
+        key(bottom, labels[2], weights[2], size = 15f) { commit(" ") }
+        key(bottom, labels[3], weights[3]) { commit(".") }
+        enterKey(bottom, returnKey, weights[4])
+    }
+    private fun enterKey(parent: LinearLayout, enterKey: KeyboardLayoutRules.Enter, weight: Float) {
+        key(parent, enterKey.label, weight, true, if (enterKey.action == null) 24f else 13f) { enter() }.apply {
+            contentDescription = enterKey.description
+            maxLines = 1
+            setAutoSizeTextTypeUniformWithConfiguration(9, if (enterKey.action == null) 24 else 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
     }
     private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else 23f, action: () -> Unit): TextView {
         val v = label(text, size, if(special) specialColor else keyColor)
-        v.contentDescription = when(text) { "⌫" -> "Apagar"; "⇧", "⬆" -> "Maiúsculas"; "↵" -> "Retorno"; "☺" -> "Emojis"; "🌐" -> "Trocar teclado"; "⚙" -> "Ajustes"; else -> text }
+        v.contentDescription = when(text) { "⌫" -> "Apagar"; "⇧", "⬆" -> "Maiúsculas"; "↵" -> "Enter: nova linha"; "☺" -> "Emojis"; "🌐" -> "Trocar teclado"; "⚙" -> "Ajustes"; else -> text }
         parent.addView(v, LinearLayout.LayoutParams(0, dp(prefs.height()), weight).apply { setMargins(dp(2), dp(3), dp(2), dp(3)) })
         v.setOnClickListener { if (interactive() && v.isAttachedToWindow) { feedback(v); action() } }
         return v

@@ -11,6 +11,7 @@ class CoreConfigParserTest {
     private fun remote(extra:String) = """{"schemaVersion":1,"configVersion":2,"updatedAt":"2026-12-02T00:00:00Z",$extra}"""
     @Test fun localDefaults() {
         assertEquals("AL Sistemas",local.identity.organization)
+        assertEquals("https://alsistemas.iguatama.online",local.identity.website)
         assertEquals("drilemoz@gmail.com",local.identity.pixKey)
         assertTrue(local.supporters.isEmpty()); assertTrue(local.applications.isEmpty()); assertTrue(local.announcements.isEmpty())
     }

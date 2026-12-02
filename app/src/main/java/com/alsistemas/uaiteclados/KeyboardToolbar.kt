@@ -1,34 +1,33 @@
 package com.alsistemas.uaiteclados
 
 import android.content.Context
-import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
 
 /** Stateless toolbar rendering; actions and permission checks stay in the IME. */
 internal class KeyboardToolbar(private val context: Context, private val views: KeyboardViews) {
-    fun render(base: LinearLayout, language: Boolean, clip: Boolean, settings: Boolean,
-        clipboardOpen: Boolean, onLanguage: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit) {
-        if (!language && !clip && !settings) return
-        val tools = views.row(base, 8)
-        fun tool(text: String, description: String, action: () -> Unit) {
-            val v = TextView(context).apply { this.text = text; textSize = 21f; setTextColor(views.ink); gravity = Gravity.CENTER; contentDescription = description; setOnClickListener { action() } }
-            tools.addView(v, LinearLayout.LayoutParams(views.dp(45), views.dp(32)))
-        }
-        if (language) tool("🌐", "Trocar teclado") { onLanguage() }
-        tools.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-        if (clip) {
+    fun render(base: LinearLayout, language: Boolean, ai: Boolean, emoji: Boolean, clip: Boolean, settings: Boolean,
+        clipboardOpen: Boolean, emojiOpen: Boolean, onLanguage: () -> Unit, onAi: () -> Unit,
+        onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit) {
+        if (!language && !ai && !emoji && !clip && !settings) return
+        val tools = views.row(base, 4)
+        fun tool(resource: Int, description: String, selected: Boolean = false, enabled: Boolean = true, action: () -> Unit) {
             val icon = ImageView(context).apply {
-                setImageResource(R.drawable.ic_clipboard); setColorFilter(if (clipboardOpen) 0xFF3578E5.toInt() else views.ink)
+                setImageResource(resource); setColorFilter(if (selected) 0xFF3578E5.toInt() else views.ink)
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
-                setPadding(views.dp(11), views.dp(5), views.dp(11), views.dp(5))
-                contentDescription = if (clipboardOpen) "Voltar ao teclado" else "Área de transferência"
-                setOnClickListener { onClipboard() }
+                setPadding(views.dp(12), views.dp(9), views.dp(12), views.dp(9))
+                contentDescription = description
+                isEnabled = enabled; isSelected = selected
+                if (enabled) setOnClickListener { action() }
             }
-            tools.addView(icon, LinearLayout.LayoutParams(views.dp(45), views.dp(32)))
+            tools.addView(icon, LinearLayout.LayoutParams(views.dp(48), views.dp(44)))
         }
-        if (settings) tool("⚙", "Ajustes") { onSettings() }
+        if (language) tool(R.drawable.ic_toolbar_language, "Trocar teclado", action = onLanguage)
+        tools.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+        if (ai) tool(R.drawable.ic_toolbar_ai, "Assistente de escrita — em breve", action = onAi)
+        if (emoji) tool(R.drawable.ic_toolbar_emoji, if (emojiOpen) "Emojis abertos" else "Emojis", emojiOpen, !emojiOpen, onEmoji)
+        if (clip) tool(R.drawable.ic_clipboard, if (clipboardOpen) "Voltar ao teclado" else "Área de transferência", clipboardOpen, action = onClipboard)
+        if (settings) tool(R.drawable.ic_toolbar_settings, "Ajustes", action = onSettings)
     }
 }

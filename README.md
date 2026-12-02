@@ -1,6 +1,18 @@
-# Uai Teclados — 0.1.0-alpha.36
+# Uai Teclados — 0.1.0-alpha.38
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.38 — Layout e barra inferior
+
+- Base real: ZIP alpha.36; a alpha.37 mencionada não foi disponibilizada. Numeração avançada diretamente para alpha.38, sem alegar recuperação de alterações exclusivas da alpha.37.
+- QWERTY, Shift, Caps Lock, acentos por toque prolongado e exclusão mantidos. Linha final padronizada: `123/ABC | , | espaço | . | ↵/ação`. Emojis transferidos para a toolbar, retorno ABC único e apagar na terceira linha de emojis. Símbolos originais preservados; interrogação mais à direita e números 1–0 na primeira linha da página numérica de texto.
+- Campos numéricos, telefone, data, hora e data/hora têm páginas próprias, sem troca para letras/emojis. Sinal e decimal dependem das flags do editor; senha numérica só contém dígitos. Os filtros finais de conteúdo continuam sob controle do editor Android, inclusive colagem. Enter de campo restrito sem ação explícita usa evento de tecla, não inserção literal de quebra de linha.
+- Enter comum usa ↵, com descrição acessível. Ações Android ir, pesquisar, enviar, avançar, concluir, anterior e ação personalizada têm texto e despacho coerentes. IME_FLAG_NO_ENTER_ACTION e campos de texto multilinha priorizam nova linha; uma ação explícita recusada não é repetida nem convertida em quebra de linha. Integração em editores reais ainda não validada.
+- Barra inferior com globo à esquerda e IA, emoji, clipboard e ajustes à direita, vetores, área de toque 48×44 dp e atalhos configuráveis. Prévia Compose acompanha a ordem. Desativar emojis fecha a página correspondente; campos restritos escondem esse atalho. Altura das teclas continua configurável (38–60 dp).
+- IA: somente atalho opcional visível por padrão em campos que aceitam ferramentas linguísticas, com mensagem de recurso em desenvolvimento. Nenhuma leitura de texto pelo atalho, chave, API, chamada de rede ou revisão Gemini nesta versão. O assistente efetivo permanece desativado/inexistente até a infraestrutura e painel das próximas versões.
+- `KeyboardLayoutRules.kt` contém regras puras; `KeyboardEditorLayout.kt` traduz flags Android. `KeyboardPages.kt` e `KeyboardToolbar.kt` cuidam de renderização. Motor ortográfico, SymSpellKt, dicionário pessoal, clipboard, atualização, Core, SDK 36, applicationId, assinatura, secrets e workflow único preservados. Configuração local institucional atualizada para https://alsistemas.iguatama.online e notas da versão sincronizadas.
+
+Validação alpha.38: 173 métodos Kotlin/JVM aprovados (166 herdados + 7 novos), Kotlin 1.9.0/JVM target 17 com adaptador local de asserções/anotações JUnit, não execução Gradle/JUnit oficial. Os novos casos cobrem ordem de pontuação, símbolos anteriores, flags de número, páginas de telefone/data/hora, mudança de página, ações contextuais e Enter sem ação. Três testes Python de auditoria aprovados. Seis testes do parser JSON real (incluindo verificação do novo site no caso existente) e três do SymSpellKt real não executados. Sem SDK Android/Gradle: build, lint, APK, testes instrumentados, medidas de toque/renderização, integração com editores reais, TalkBack e desempenho não validados. Não houve teste Gemini porque a API ainda não está implementada.
 
 ## Alpha.36 — AL Sistemas Core
 

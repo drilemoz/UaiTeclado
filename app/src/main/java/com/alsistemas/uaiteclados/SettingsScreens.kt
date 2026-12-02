@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
     Panel {
         Text("Barra de ferramentas",fontWeight=FontWeight.SemiBold)
         Toggle(prefs,"toolbar_language","Seletor de teclado","Mostrar o globo na barra inferior")
+        Toggle(prefs,"toolbar_ai","Assistente de escrita","Exibir o atalho em desenvolvimento; sem conexão Gemini nesta versão")
+        Toggle(prefs,"toolbar_emoji","Emojis","Mostrar o atalho para a página de emojis")
         Toggle(prefs,"toolbar_clipboard","Área de transferência","Mostrar o atalho ao lado dos ajustes")
         Toggle(prefs,"toolbar_settings","Configurações","Mostrar a engrenagem")
         HorizontalDivider()

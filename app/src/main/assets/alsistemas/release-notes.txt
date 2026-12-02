@@ -1,5 +1,5 @@
-0.1.0-alpha.36
-Central AL Sistemas: boas-vindas, aviso de atualização instalada e tela Sobre.
-Apoio voluntário por Pix, contatos, mural de apoiadores, catálogo e comunicados.
-Configuração local e estrutura de cache e atualização HTTPS para futura API.
-Nenhuma alteração intencional no teclado, dicionários, área de transferência ou assinatura.
+0.1.0-alpha.38
+Teclado QWERTY reorganizado: vírgula, espaço, ponto e Enter.
+Números, símbolos, emojis e barra inferior revisados.
+Atalho de IA em desenvolvimento, sem envio de texto.
+Site institucional atualizado.

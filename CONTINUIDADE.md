@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.36**, versionCode 36. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.38**, versionCode 38. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -14,9 +14,9 @@ Base atual: **0.1.0-alpha.36**, versionCode 36. Esta é uma versão de desenvolv
 
 ## Arquitetura atual
 
-Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Material 3. Sem API externa para sugestões e correções.
+Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Material 3. Sem API externa para sugestões e correções nesta versão; Gemini ainda não implementado.
 
-- `UaiImeService.kt` (428 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
+- `UaiImeService.kt` (432 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
 - `TypingController.kt`, `AndroidEditorPort.kt`: edição, seleção, colagem, correção/desfazer e adaptação ao InputConnection.
 - `KeyboardLogic.kt`: fachada, cache LRU, geração do cache, troca sincronizada do índice, composição de sugestões. Preservar a API pública e o protocolo de geração.
 - `LexiconIndex.kt`, `WordForms.kt`, `SuggestionRanking.kt`, `SpellingSearch.kt`: dicionário, normalização, ranking, buscas ortográficas e proximidade QWERTY. Extraídos na alpha.25. `HybridSpellingSearch.kt` e `SymSpellKtAdapter.kt` adicionados na alpha.30 para a busca híbrida limitada de dois erros; `AuxiliaryIndexPolicy.kt` adapta a capacidade do índice ao dispositivo.
@@ -28,6 +28,18 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.38 — Layout e preparação visual para IA
+
+- Base real: ZIP alpha.36; a alpha.37 mencionada não foi disponibilizada. Numeração avançada diretamente para alpha.38, sem alegar recuperação de alterações exclusivas da alpha.37.
+- QWERTY, Shift, Caps Lock, acentos por toque prolongado e exclusão mantidos. Linha final padronizada: `123/ABC | , | espaço | . | ↵/ação`. Emojis transferidos para a toolbar, retorno ABC único e apagar na terceira linha de emojis. Símbolos originais preservados; interrogação mais à direita e números 1–0 na primeira linha da página numérica de texto.
+- Campos numéricos, telefone, data, hora e data/hora têm páginas próprias, sem troca para letras/emojis. Sinal e decimal dependem das flags do editor; senha numérica só contém dígitos. Os filtros finais de conteúdo continuam sob controle do editor Android, inclusive colagem. Enter de campo restrito sem ação explícita usa evento de tecla, não inserção literal de quebra de linha.
+- Enter comum usa ↵, com descrição acessível. Ações Android ir, pesquisar, enviar, avançar, concluir, anterior e ação personalizada têm texto e despacho coerentes. IME_FLAG_NO_ENTER_ACTION e campos de texto multilinha priorizam nova linha; uma ação explícita recusada não é repetida nem convertida em quebra de linha. Integração em editores reais ainda não validada.
+- Barra inferior com globo à esquerda e IA, emoji, clipboard e ajustes à direita, vetores, área de toque 48×44 dp e atalhos configuráveis. Prévia Compose acompanha a ordem. Desativar emojis fecha a página correspondente; campos restritos escondem esse atalho. Altura das teclas continua configurável (38–60 dp).
+- IA: somente atalho opcional visível por padrão em campos que aceitam ferramentas linguísticas, com mensagem de recurso em desenvolvimento. Nenhuma leitura de texto pelo atalho, chave, API, chamada de rede ou revisão Gemini nesta versão. O assistente efetivo permanece desativado/inexistente até a infraestrutura e painel das próximas versões.
+- `KeyboardLayoutRules.kt` contém regras puras; `KeyboardEditorLayout.kt` traduz flags Android. `KeyboardPages.kt` e `KeyboardToolbar.kt` cuidam de renderização. Motor ortográfico, SymSpellKt, dicionário pessoal, clipboard, atualização, Core, SDK 36, applicationId, assinatura, secrets e workflow único preservados. Configuração local institucional atualizada para https://alsistemas.iguatama.online e notas da versão sincronizadas.
+
+Validação alpha.38: 173 métodos Kotlin/JVM aprovados (166 herdados + 7 novos), Kotlin 1.9.0/JVM target 17 com adaptador local de asserções/anotações JUnit, não execução Gradle/JUnit oficial. Os novos casos cobrem ordem de pontuação, símbolos anteriores, flags de número, páginas de telefone/data/hora, mudança de página, ações contextuais e Enter sem ação. Três testes Python de auditoria aprovados. Seis testes do parser JSON real (incluindo verificação do novo site no caso existente) e três do SymSpellKt real não executados. Sem SDK Android/Gradle: build, lint, APK, testes instrumentados, medidas de toque/renderização, integração com editores reais, TalkBack e desempenho não validados. Não houve teste Gemini porque a API ainda não está implementada.
 
 ## Validação da alpha.36 — AL Sistemas Core
 
@@ -118,10 +130,11 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 ## Próxima rodada
 
-1. Validar o build Android e os testes reais SymSpellKt no CI; corrigir logs.
-2. VERO opcional, fora das prioridades imediatas. Retomar classificação de sugestões e contexto após validar o Core.
-3. Testar aprendizado, persistência, privacidade e sugestões pessoais no aparelho; medir memória e latência.
+1. Alpha.39: consultar documentação oficial atualizada do Google Gemini (listagem de modelos, generateContent, autenticação, cotas e preços); criar infraestrutura de rede HTTPS, modelos compatíveis e armazenamento protegido por Android Keystore. Configuração desativada por padrão, teste antes de salvar, remoção da chave, erros e cancelamento. Não enviar conteúdo de editor nesta etapa.
+2. Alpha.40: painel de revisão com seleção/frase/parágrafo autorizado e prévia original/resultado, comandos de correção, reescrita, tradução e desfazer. Sem envio automático de mensagens.
+3. Alpha.41: integração segura com editor, validação da sessão e do texto antes de substituir, cancelamento, privacidade, falhas e testes instrumentados.
+4. Alpha.42: otimização, previsão contextual e bigramas. VERO/Hunspell opcionais. Validar também build CI, SymSpellKt e Core.
 
 ## Texto para abrir o próximo chat
 
-> Continue a partir do ZIP alpha.36, leia CONTINUIDADE.md e preserve todas as funções, inclusive AL Sistemas Core. Alpha.37: validar CI, testar a central institucional e otimizar sugestões e dicionário pessoal. VERO fica opcional. Entregue ZIP completo com versão incrementada e informe testes e pendências.
+> Continue a partir do ZIP alpha.38, leia CONTINUIDADE.md e preserve todas as funcionalidades. A base real recebida na rodada anterior era alpha.36, não alpha.37. A alpha.38 reorganizou o teclado e a barra inferior; o atalho de IA apenas informa que o recurso está em desenvolvimento. Alpha.39: implementar configurações e infraestrutura Gemini conforme documentação oficial, sem enviar texto do editor e mantendo autocorreção offline. Entregue ZIP completo com versão incrementada e relate testes e pendências.

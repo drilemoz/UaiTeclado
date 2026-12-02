@@ -132,7 +132,7 @@ class UaiImeService : InputMethodService() {
         if (key?.startsWith("autocorrect") == true) typing.clearCorrectionState()
         if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardHistory.clear()
         if (key == "suggestions" && !prefs.bool("suggestions")) { cancelSuggestionRefresh(); KeyboardLogic.clearSuggestionCache() }
-        if (key in setOf("toolbar_language", "toolbar_clipboard", "toolbar_settings", "clipboard_history", "suggestions")) {
+        if (key in setOf("toolbar_language", "toolbar_ai", "toolbar_emoji", "toolbar_clipboard", "toolbar_settings", "clipboard_history", "suggestions")) {
             if (!prefs.bool("toolbar_clipboard")) clipboardOpen = false
             syncClipboardListener()
             if (activeInput && isInputViewShown) { captureClipboard(); render() }
@@ -235,13 +235,11 @@ class UaiImeService : InputMethodService() {
         typing.ensureSelection(info?.initialSelStart ?: -1, info?.initialSelEnd ?: -1)
         cancelSuggestionRefresh()
         KeyboardLogic.clearSuggestionCache()
-        val type = info?.inputType ?: 0
-        val klass = type and InputType.TYPE_MASK_CLASS
         privateField = isPrivateEditor(info)
         clipboardPrivateEditor = privateField
         clipboardEditorReady = true
         clipboardOpen = false
-        page = if(klass in listOf(InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME)) 1 else 0
+        page = KeyboardLayoutRules.pageFor(0, KeyboardEditorLayout.field(info), prefs.bool("toolbar_emoji"))
         caps = false; lastShift = 0; shift = shouldCapitalize(); render()
         root?.let { ViewCompat.requestApplyInsets(it) }
         syncClipboardListener()
@@ -300,7 +298,7 @@ class UaiImeService : InputMethodService() {
         if (pasted) { updateCapitalization(); refreshSuggestions() }
     }
     private fun switchPage(next: Int) {
-        page = next
+        page = KeyboardLayoutRules.pageFor(next, KeyboardEditorLayout.field(currentInputEditorInfo), prefs.bool("toolbar_emoji"))
         if (page == 0 && !caps) shift = shouldCapitalize()
         render()
     }
@@ -310,6 +308,7 @@ class UaiImeService : InputMethodService() {
         pages.release(); base.removeAllViews(); base.setBackgroundColor(board); applyBoardPadding(base); suggestionStrip = null
         shownContext = null; shownWords = emptyList()
         clipboardPanel?.release(); clipboardPanel = null
+        page = KeyboardLayoutRules.pageFor(page, KeyboardEditorLayout.field(currentInputEditorInfo), prefs.bool("toolbar_emoji"))
         if (clipboardOpen && !canUseClipboard()) clipboardOpen = false
         if (clipboardOpen) {
             val height = 4 * (dp(prefs.height()) + 2 * dp(3)) + if (page == 0 && canSuggest()) dp(37) else 0
@@ -324,14 +323,18 @@ class UaiImeService : InputMethodService() {
         if(canSuggest() && page == 0) {
             suggestionStrip = SuggestionStrip(this, views, row(base).apply { minimumHeight = dp(37) }, ::acceptSuggestion); refreshSuggestions()
         }
-        pages.render(base, page, shift, caps, returnLabel())
+        pages.render(base, page, shift, caps, KeyboardEditorLayout.enter(currentInputEditorInfo), KeyboardEditorLayout.restrictedRows(currentInputEditorInfo))
         renderTools(base)
     }
     private val toolbar by lazy { KeyboardToolbar(this, views) }
     private fun renderTools(base: LinearLayout) {
-        toolbar.render(base, prefs.bool("toolbar_language"), prefs.bool("toolbar_clipboard"),
-            prefs.bool("toolbar_settings"), clipboardOpen,
+        val textField = KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT
+        toolbar.render(base, prefs.bool("toolbar_language"), textField && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai"),
+            textField && prefs.bool("toolbar_emoji"), prefs.bool("toolbar_clipboard"),
+            prefs.bool("toolbar_settings"), clipboardOpen, page == KeyboardLayoutRules.EMOJI && !clipboardOpen,
             onLanguage = { (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() },
+            onAi = { if (activeInput && windowVisible) android.widget.Toast.makeText(this, "Assistente Gemini em desenvolvimento. Nenhum texto é enviado.", android.widget.Toast.LENGTH_SHORT).show() },
+            onEmoji = { if (activeInput && windowVisible) { clipboardOpen = false; switchPage(KeyboardLayoutRules.EMOJI) } },
             onClipboard = { if (canUseClipboard()) {
                 typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) captureClipboard(); clipboardOpen = !clipboardOpen; render()
             } },
@@ -402,7 +405,6 @@ class UaiImeService : InputMethodService() {
         showSuggestions(null, emptyList())
         updateCapitalization(); refreshSuggestions()
     }
-    private fun returnLabel(): String = when(currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION)) { EditorInfo.IME_ACTION_SEARCH -> "buscar"; EditorInfo.IME_ACTION_SEND -> "enviar"; EditorInfo.IME_ACTION_GO -> "ir"; EditorInfo.IME_ACTION_DONE -> "OK"; EditorInfo.IME_ACTION_NEXT -> "próximo"; else -> "retorno" }
     private fun enter() {
         try { enterInternal() } catch (_: RuntimeException) {
             // The editor may already have consumed part of the operation. Do not retry.
@@ -411,18 +413,20 @@ class UaiImeService : InputMethodService() {
     }
     private fun enterInternal() {
         typing.clearCorrectionUndo()
-        val options = currentInputEditorInfo?.imeOptions ?: 0
-        val action = options and EditorInfo.IME_MASK_ACTION
-        if (options and EditorInfo.IME_FLAG_NO_ENTER_ACTION == 0 && action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) {
+        val action = KeyboardEditorLayout.enter(currentInputEditorInfo).action
+        if (action != null) {
             val candidate = if (learningAllowed()) typing.learningCandidate(editorPort()) else null
             val corrected = typing.correctBoundary(editorPort(), "", activeCorrectionOptions(), ::readySuggestions)
             if (corrected) typing.resetLearning()
-            if (sendDefaultEditorAction(true)) {
-                typing.clearCorrectionState(); typing.resetLearning()
-                if (!corrected && candidate != null) personalDictionary.observe(candidate)
-                return
-            }
+            val handled = currentInputConnection?.performEditorAction(action) == true
+            typing.clearCorrectionState(); typing.resetLearning()
+            if (handled && !corrected && candidate != null) personalDictionary.observe(candidate)
+            if (!handled) refreshSuggestions()
+            return // Do not insert a newline or retry an explicitly requested action.
         }
-        commit("\n")
+        if (KeyboardEditorLayout.field(currentInputEditorInfo) != KeyboardLayoutRules.Field.TEXT) {
+            // Restricted fields cannot accept a literal newline; let the editor handle Enter.
+            sendDownUpKeyEvents(android.view.KeyEvent.KEYCODE_ENTER)
+        } else commit("\n")
     }
 }
