@@ -1,5 +1,5 @@
-0.1.0-beta.13
-- Redução de leituras repetidas do editor.
-- Agrupamento das consultas de sugestões.
-- Índice de expressões otimizado.
-- Mantidos autocorreção, aprendizado, som e vibração.
+0.1.0-beta.14
+- Gravação agrupada do aprendizado pessoal, sem regravar toda a memória a cada palavra.
+- Gravações automáticas não interrompem o aprendizado da palavra atual.
+- Índices pessoais preparados sob demanda no worker de sugestões.
+- Mantidos os controles de privacidade, exclusão e as preferências.

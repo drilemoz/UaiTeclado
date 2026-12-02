@@ -40,7 +40,9 @@ internal class PersonalDictionaryLogic {
     /** Immutable snapshot; safe to reuse in the suggestion worker after a mutation. */
     class SuggestionIndex(values: List<Entry>) {
         private data class Indexed(val text: String, val type: Kind, val key: String, val folded: String)
-        private val ranked = values.asReversed().let { newest ->
+        private val snapshot = values.toList()
+        private val ranked by lazy {
+            val newest = snapshot.asReversed()
             (newest.filter { it.manual } + newest.filterNot { it.manual }).mapNotNull { entry ->
                 kind(entry.text)?.let { type ->
                     Indexed(entry.text, type, key(entry.text), if (type == Kind.WORD) WordForms.fold(entry.text) else "")

@@ -7,6 +7,7 @@ import org.json.JSONObject
 /** Shared by settings and IME in the same process; mutations occur on the main thread. */
 internal class PersonalDictionaryStore private constructor(context: Context) {
     private val prefs = Prefs(context.applicationContext)
+    private val persistence = LearningPersistence.get(context)
     private val logic = PersonalDictionaryLogic()
     init {
         val saved = runCatching { JSONArray(prefs.store.getString(KEY, "[]") ?: "[]") }.getOrNull()
@@ -22,13 +23,14 @@ internal class PersonalDictionaryStore private constructor(context: Context) {
     fun clearPending() = logic.clearPending()
     fun observe(text: String) {
         if (!prefs.bool("personal_dictionary") || !prefs.bool("personal_learning", false)) return
-        if (logic.observe(text, prefs.bool("personal_addresses", false), KeyboardLogic.isKnownWord(text))) save()
+        if (logic.observe(text, prefs.bool("personal_addresses", false), KeyboardLogic.isKnownWord(text))) persistence.mark(KEY, ::encode)
     }
     fun protects(token: String) = prefs.bool("personal_dictionary") && logic.protects(token)
-    private fun save() {
+    private fun save() { persistence.discard(KEY); prefs.put(KEY, encode()) }
+    private fun encode(): String {
         val json = JSONArray()
         logic.entries().forEach { json.put(JSONObject().put("text", it.text).put("manual", it.manual)) }
-        prefs.put(KEY, json.toString())
+        return json.toString()
     }
     companion object {
         const val KEY = "personal_dictionary_entries"

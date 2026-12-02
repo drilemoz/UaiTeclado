@@ -32,10 +32,11 @@ internal class PersonalContext {
             }
         }
     }
-    fun index(): Index = cached ?: Index(counts.toMap()).also { cached = it }
+    fun index(): Index = cached ?: Index(counts).also { cached = it }
 
     class Index(counts: Map<Pair<String, String>, Int>) {
-        private val byPrevious = counts.entries.filter { it.value >= MIN_COUNT }.groupBy { it.key.first }
+        private val snapshot = counts.toMap()
+        private val byPrevious by lazy { snapshot.entries.filter { it.value >= MIN_COUNT }.groupBy { it.key.first } }
         fun rank(context: KeyboardLogic.SuggestionContext, base: List<String>, personal: List<String>, known: (String) -> Boolean): List<String> {
             if (context.personalOnly || context.clause != null || personal.isNotEmpty()) return base
             val previous = context.previous.lastOrNull()?.let(::normalize) ?: return base

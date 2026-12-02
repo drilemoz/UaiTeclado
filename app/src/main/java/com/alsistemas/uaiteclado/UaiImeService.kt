@@ -123,6 +123,8 @@ class UaiImeService : InputMethodService() {
         if (clipboardHistory.captureCurrent(clipboard) && clipboardOpen) clipboardPanel?.refresh()
     }
     private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        // Automatic persistence is not an external edit: do not reset a word being typed.
+        if (LearningPersistence.isAutomaticNotification(key)) return@OnSharedPreferenceChangeListener
         if (key == PhraseMemoryStore.ENABLED || key == PhraseMemoryStore.DATA) {
             if (key == PhraseMemoryStore.ENABLED || prefs.store.getString(PhraseMemoryStore.DATA, "").isNullOrEmpty()) typing.resetLearning()
             cancelSuggestionRefresh(); showSuggestions(null, emptyList()); refreshSuggestions()
@@ -172,6 +174,7 @@ class UaiImeService : InputMethodService() {
         typing.clearCorrectionState(); typing.resetLearning()
         if (clipboardOpen || writing.open || writing.applied) { writing.close(); clipboardOpen = false; render() }
         cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
+        LearningPersistence.flushPending()
         super.onWindowHidden()
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
@@ -268,6 +271,7 @@ class UaiImeService : InputMethodService() {
         cancelSuggestionRefresh()
         showSuggestions(null, emptyList())
         KeyboardLogic.clearSuggestionCache()
+        LearningPersistence.flushPending()
     }
     override fun onFinishInputView(finishingInput: Boolean) { clearInputState(); super.onFinishInputView(finishingInput) }
     override fun onFinishInput() { clearInputState(); super.onFinishInput() }
