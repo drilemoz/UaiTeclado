@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Test
 import org.junit.Assert.*
 
-class AutoCorrectionTest {
+class AutoCorrectionTest : LexiconTestBase() {
     private val defaults = AutoCorrection.Options()
     private fun fix(before: String, after: String = "", options: AutoCorrection.Options = defaults, ready: List<String> = emptyList()) = AutoCorrection.decide(before, after, options, ready)?.replacement
     @Test fun commonAccentsAndCase() {

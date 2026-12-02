@@ -1,0 +1,23 @@
+# Dicionários do Uai Teclado
+
+Local: `app/src/main/assets/lexicon/`. Todos os arquivos editoriais estão versionados no código-fonte e são incorporados ao APK. Use UTF-8, um termo por linha e preserve a grafia. Linhas vazias e comentários iniciados por `#` são ignorados. A ordem de cada arquivo afeta prioridade; acrescente palavras ao fim se não desejar mudar as prioridades existentes. O motor não lê esses arquivos a cada tecla.
+
+## Bases editáveis
+
+- `portugues-base.txt`: 864 palavras da base editorial em minúsculas.
+- `municipios-iniciais.txt`: 290 municípios, preservados como na beta.21.
+- `tecnologia.txt`, `futebol.txt`, `nomes.txt`, `siglas.txt`: nomes, marcas e siglas; proteção de nomes simples contra correção aproximada/aprendida, na ordem indicada.
+- `complementar.txt`, `energia-ciclismo.txt`, `cotidiano.txt`, `regionalismos.txt`, `uso-geral.txt`: palavras comuns, na ordem indicada.
+- `correcoes.tsv`: categoria, entrada e saída, separadas por TAB. Categorias `sugestao`, `acento`, `ortografia`, `abreviacao`. As regras contextuais continuam no Kotlin; não misturar sugestão manual com correção automática.
+
+O total de entradas complementares distintas por grafia, sem distinguir maiúsculas, é 915. A migração preserva todas as 920 linhas anteriores, incluindo duplicatas. Termos compostos mantêm o suporte anterior; números, URLs e pontuação especial não foram introduzidos nesta rodada.
+
+## Arquivos gerados pelo CI
+
+`pt_br.tsv` e `municipios.txt`: frequência em português e municípios do IBGE, conforme scripts existentes. Não substituir o corpus por uma lista sem frequências. Consulte `NOTICE.txt` para fontes e licenças.
+
+## Carregamento
+
+`BundledLexicons` prepara os índices no trabalhador `uai-lexicon` antes de publicar a base. O gate impede repetir uma carga bem-sucedida no mesmo processo. Os índices nacionais e de frequência são carregados posteriormente. Enquanto a base inicial não está pronta, sugestões, autocorreção e aprendizado de palavras ficam pausados; a digitação normal continua. Arquivos obrigatórios ausentes ou inválidos impedem a carga, com aviso no Logcat e nova tentativa quando o serviço for recriado. Não há atualização remota sem novo APK nesta versão.
+
+O dicionário pessoal e o aprendizado continuam armazenados nas preferências privadas; não são parte dos arquivos editoriais. Os testes JVM carregam os mesmos assets editáveis e devem ser executados a partir do projeto.

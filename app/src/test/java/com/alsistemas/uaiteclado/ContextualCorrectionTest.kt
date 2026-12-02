@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Test
 import org.junit.Assert.*
 
-class ContextualCorrectionTest {
+class ContextualCorrectionTest : LexiconTestBase() {
     private fun fix(before: String, after: String = "", separator: String = " ", options: AutoCorrection.Options = AutoCorrection.Options(), requestedLength: Int = 96) =
         AutoCorrection.decide(before, after, options, requestedLength = requestedLength, separator = separator)?.replacement
     @Test fun verbEstar() {

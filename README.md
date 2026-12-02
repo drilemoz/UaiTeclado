@@ -1,6 +1,12 @@
-# Uai Teclado — 0.1.0-beta.21
+# Uai Teclado — 0.1.0-beta.22
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## 0.1.0-beta.22 — Dicionários externos ao código e carregamento em segundo plano
+
+- Base beta.21 (79), beta.22 (80). Migradas sem alterar ordem, grafia ou prioridade as 915 entradas únicas do vocabulário complementar (920 linhas originais, incluindo duplicatas), 864 palavras da base editorial de português, 290 municípios iniciais e 225 linhas das tabelas de correções para 12 arquivos UTF-8 versionados em `app/src/main/assets/lexicon/`. Os arquivos `pt_br.tsv` e `municipios.txt` nacionais continuam gerados pelos scripts anteriores durante o CI. A organização em categorias preserva a ordem original e a distinção de nomes protegidos e palavras comuns. Regras gramaticais e contextuais permanecem no motor Kotlin. Consulte `docs/DICIONARIOS.md`.
+- O trabalhador `uai-lexicon` lê as bases locais e prepara os índices uma vez por processo, em segundo plano; publica os índices somente após validar todos os arquivos obrigatórios. A carga nacional e o corpus de frequência continuam em segundo plano, com proteção contra recarga desnecessária. Não se lê arquivo de vocabulário a cada toque. Durante a carga inicial, digitação permanece disponível, mas sugestões, autocorreção, cadastro por sugestão e aprendizado de palavras ficam temporariamente suspensos. Se uma base obrigatória não puder ser carregada, esses recursos permanecem suspensos até uma carga bem-sucedida; não há fallback embutido em Kotlin. A memória de expressões e o dicionário pessoal não são apagados. Não há atualização remota de dicionários nem download durante a digitação.
+- Validação real: 111 métodos Kotlin selecionados recompilados e aprovados com adaptador JUnit local; 21 testes Python aprovados. Comparação integral das listas e tabelas com a beta.21 confirma preservação de conteúdo e ordem; workflow idêntico byte a byte. Não executados Gradle/Android SDK, lint, CI, teste em aparelho ou medição de latência. Consulte `docs/VALIDACAO-BETA22.md`.
 
 ## 0.1.0-beta.21 — Vocabulário ampliado e cadastro com um toque
 

@@ -1,7 +1,7 @@
 package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
-class LearnedCorrectionsTest {
+class LearnedCorrectionsTest : LexiconTestBase() {
     private val known: (String) -> Boolean = { it in setOf("teclado", "teclido", "código", "casa", "caso", "melhorias") }
     @Test fun singleChoiceOffersManualSuggestionWithoutAutomaticReplacement() {
         val l = LearnedCorrections(); l.observe("tecldo", "teclado", known)

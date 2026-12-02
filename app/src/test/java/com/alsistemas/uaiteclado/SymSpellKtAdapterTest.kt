@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 /** Exercises the actual Maven dependency in the Gradle JVM test task. */
-class SymSpellKtAdapterTest {
+class SymSpellKtAdapterTest : LexiconTestBase() {
     @Test fun realLibraryReturnsTwoEditCandidateAndUaiRecoversAccents() {
         val dictionary = listOf(LexiconIndex.Entry("aplicação", "aplicacao", 0, 200000))
         val lookup = requireNotNull(SymSpellKtAdapter.build(dictionary))

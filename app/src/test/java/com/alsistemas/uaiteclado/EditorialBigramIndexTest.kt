@@ -2,7 +2,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class EditorialBigramIndexTest {
+class EditorialBigramIndexTest : LexiconTestBase() {
     private val model = EditorialBigramIndex(linkedMapOf(
         "vou testar" to listOf("isso", "agora", "hoje"),
         "posso testar" to listOf("agora", "isso", "amanhã"),

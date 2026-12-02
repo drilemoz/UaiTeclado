@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 /** Synthetic editorial fixtures, not real user messages or a representative corpus. */
-class PortugueseRegressionTest {
+class PortugueseRegressionTest : LexiconTestBase() {
     data class Case(val before: String, val expected: String?, val after: String = "",
         val separator: String = " ", val options: AutoCorrection.Options = AutoCorrection.Options(), val limit: Int = 96)
 

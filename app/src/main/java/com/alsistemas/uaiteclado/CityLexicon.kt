@@ -2,9 +2,7 @@ package com.alsistemas.uaiteclado
 
 /** Public place names, separate from the corpus and automatic spelling evidence. */
 internal object CityLexicon {
-    private val seed = """
-Uberlândia|Uberaba|Iguatama|Arcos|Bambuí|Formiga|Pains|Lagoa da Prata|Divinópolis|Bom Despacho|Piumhi|Doresópolis|São Roque de Minas|São Gotardo|Araxá|Patos de Minas|Patrocínio|Ituiutaba|Frutal|Iturama|Belo Horizonte|Contagem|Betim|Nova Lima|Sete Lagoas|Ouro Preto|Mariana|Sabará|Congonhas|Conselheiro Lafaiete|Barbacena|São João del Rei|Tiradentes|Juiz de Fora|Viçosa|Ubá|Muriaé|Cataguases|Leopoldina|Carangola|Manhuaçu|Governador Valadares|Ipatinga|Timóteo|Coronel Fabriciano|Caratinga|Teófilo Otoni|Montes Claros|Janaúba|Januária|Pirapora|Curvelo|Diamantina|Almenara|Salinas|Unaí|Paracatu|Vazante|João Pinheiro|Passos|Alfenas|Varginha|Três Corações|Lavras|Pouso Alegre|Itajubá|Poços de Caldas|São Lourenço|Caxambu|Carmo do Rio Claro|Guaxupé|Machado|Campo Belo|Oliveira|Cláudio|Itaúna|Pará de Minas|Itapecerica|Luz|Medeiros|Tapiraí|Córrego Danta|Santo Antônio do Monte|Nova Serrana|Carmo do Cajuru|Igaratinga|São Paulo|Rio de Janeiro|Brasília|Salvador|Fortaleza|Manaus|Curitiba|Recife|Goiânia|Belém|Porto Alegre|São Luís|Maceió|Natal|Campo Grande|Teresina|João Pessoa|Aracaju|Cuiabá|Florianópolis|Vitória|Macapá|Rio Branco|Porto Velho|Boa Vista|Palmas|Campinas|Guarulhos|Osasco|Santos|Sorocaba|Ribeirão Preto|São José dos Campos|São Bernardo do Campo|Santo André|Jundiaí|Piracicaba|Bauru|Marília|Presidente Prudente|São José do Rio Preto|Taubaté|Caraguatatuba|Ubatuba|Atibaia|Itu|Botucatu|Limeira|Franca|Araraquara|São Carlos|Niterói|Petrópolis|Teresópolis|Nova Friburgo|Volta Redonda|Resende|Angra dos Reis|Paraty|Cabo Frio|Campos dos Goytacazes|Duque de Caxias|Nova Iguaçu|São Gonçalo|Macaé|Londrina|Maringá|Cascavel|Foz do Iguaçu|Ponta Grossa|Guarapuava|Paranaguá|Apucarana|Joinville|Blumenau|Itajaí|Chapecó|Criciúma|Lages|Balneário Camboriú|Jaraguá do Sul|Tubarão|Caxias do Sul|Pelotas|Santa Maria|Gramado|Canela|Bento Gonçalves|Passo Fundo|Uruguaiana|Bagé|Novo Hamburgo|Canoas|Santana do Livramento|Anápolis|Rio Verde|Jataí|Catalão|Caldas Novas|Luziânia|Formosa|Aparecida de Goiânia|Rondonópolis|Sinop|Sorriso|Tangará da Serra|Barra do Garças|Várzea Grande|Dourados|Corumbá|Três Lagoas|Ponta Porã|Bonito|Araguaína|Gurupi|Porto Nacional|Marabá|Santarém|Altamira|Parauapebas|Castanhal|Ananindeua|Tucuruí|Itaituba|Parintins|Tefé|Itacoatiara|Humaitá|Manacapuru|Cruzeiro do Sul|Ji-Paraná|Ariquemes|Vilhena|Cacoal|Guajará-Mirim|Santana|Oiapoque|Rorainópolis|Feira de Santana|Vitória da Conquista|Ilhéus|Itabuna|Porto Seguro|Barreiras|Juazeiro|Jequié|Alagoinhas|Camaçari|Paulo Afonso|Petrolina|Caruaru|Garanhuns|Olinda|Jaboatão dos Guararapes|Serra Talhada|Arcoverde|Paulista|Campina Grande|Patos|Sousa|Cajazeiras|Guarabira|Mossoró|Caicó|Parnamirim|Currais Novos|Assú|Sobral|Juazeiro do Norte|Crato|Iguatu|Quixadá|Russas|Maracanaú|Caucaia|Parnaíba|Picos|Floriano|Piripiri|Oeiras|Imperatriz|Caxias|Timon|Bacabal|Barreirinhas|Açailândia|Arapiraca|Palmeira dos Índios|Penedo|União dos Palmares|Delmiro Gouveia|Lagarto|Itabaiana|Estância|Propriá|São Cristóvão|Vila Velha|Serra|Cariacica|Guarapari|Linhares|Colatina|São Mateus|Cachoeiro de Itapemirim
-    """.trim().split('|')
+    private var seed: List<String> = emptyList()
     internal class Index(names: Collection<String>) {
         private data class Entry(val name: String, val folded: String, val rank: Int)
         private val entries = names.distinct().mapIndexed { i, name -> Entry(name, WordForms.fold(name), i) }
@@ -34,7 +32,11 @@ Uberlândia|Uberaba|Iguatama|Arcos|Bambuí|Formiga|Pains|Lagoa da Prata|Divinóp
             return best?.let { listOf(if (WordForms.allUppercase(prefix)) it.name.uppercase(WordForms.locale) else it.name) }.orEmpty()
         }
     }
-    @Volatile private var index = Index(seed)
+    @Volatile private var index = Index(emptyList())
+    internal fun installSeed(names: List<String>, prepared: Index) {
+        seed = names
+        index = prepared
+    }
     fun install(reader: java.io.Reader): Int {
         val names = reader.buffered().useLines { it.take(6001).map(String::trim).filter { name -> name.length in 2..80 && name.all { c -> c.isLetter() || c in " -'’" } }.toList() }
         if (names.size !in 5000..6000 || !names.containsAll(listOf("Uberlândia", "Uberaba", "Iguatama"))) return 0

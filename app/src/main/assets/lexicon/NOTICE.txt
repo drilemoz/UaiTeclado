@@ -5,3 +5,5 @@ FrequencyWords content is licensed under Creative Commons Attribution-ShareAlike
 The generated pt_br.tsv is adapted from this data: UTF-8 NFC lowercase, limited character set and word lengths, duplicate removal, tab-separated and frequency sorted. The adapted data is distributed under the same CC BY-SA 4.0 license. The application code is separate from the data.
 
 Municípios: nomes públicos da API de Localidades do IBGE (https://servicodados.ibge.gov.br/api/v1/localidades/municipios), incorporados na compilação. Lista inicial editorial independente.
+
+Listas editoriais e tabelas de correção: extraídas do código-fonte da beta.21, sem alteração de conteúdo ou prioridade; ver docs/DICIONARIOS.md.

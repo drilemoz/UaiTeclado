@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class CorrectionPrecisionTest {
+class CorrectionPrecisionTest : LexiconTestBase() {
     private fun fix(before: String, after: String = "", limit: Int = 96, separator: String = " ", options: AutoCorrection.Options = AutoCorrection.Options()) =
         AutoCorrection.decide(before, after, options, requestedLength = limit, separator = separator)?.replacement
 

@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class VocabularyLexiconTest {
+class VocabularyLexiconTest : LexiconTestBase() {
     private fun result(prefix: String, dictionary: PersonalDictionaryLogic = PersonalDictionaryLogic(), allow: Boolean = true, address: Boolean = false) = SuggestionPipeline.compute(
         SuggestionRequest(KeyboardLogic.SuggestionContext(prefix, emptyList(), personalOnly = address), KeyboardLogic.suggestionCacheEpoch(), dictionary.suggestionIndex(), null, null, null, allowAddWord = allow))
     @Test fun technologyAndClubNamesKeepOfficialCase() {

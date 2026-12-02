@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class PersonalFrequencyTest {
+class PersonalFrequencyTest : LexiconTestBase() {
     private fun ctx(prefix: String, previous: List<String> = emptyList(), personal: Boolean = false) =
         KeyboardLogic.SuggestionContext(prefix, previous, personalOnly = personal)
     private fun learn(f: PersonalFrequency, word: String, n: Int = 3) { repeat(n) { assertTrue(f.observe(word) { true }) } }

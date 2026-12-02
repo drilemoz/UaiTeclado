@@ -5,7 +5,7 @@ import java.util.concurrent.Executor
 import org.junit.Assert.*
 import org.junit.Test
 
-class LatestSuggestionWorkerTest {
+class LatestSuggestionWorkerTest : LexiconTestBase() {
     private class ManualExecutor : Executor {
         val queue = ArrayDeque<Runnable>()
         override fun execute(command: Runnable) { queue.addLast(command) }

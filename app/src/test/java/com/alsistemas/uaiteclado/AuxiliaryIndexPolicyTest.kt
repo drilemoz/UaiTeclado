@@ -1,7 +1,7 @@
 package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
-class AuxiliaryIndexPolicyTest {
+class AuxiliaryIndexPolicyTest : LexiconTestBase() {
     @Test fun boundsIndexAccordingToHeapClass() {
         assertEquals(0, AuxiliaryIndexPolicy.termLimit(true, 256))
         assertEquals(0, AuxiliaryIndexPolicy.termLimit(false, 64))

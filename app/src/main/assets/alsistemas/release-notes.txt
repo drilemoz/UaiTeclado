@@ -1,5 +1,5 @@
-0.1.0-beta.21
-- Vocabulário complementar de 915 entradas: tecnologia, nomes próprios, regionalismos, futebol e palavras frequentes no contexto de uso.
-- Sugestões com a grafia GitHub, ChatGPT, MongoDB, Corinthians e outras.
-- Toque em + palavra para salvar um termo desconhecido no dicionário pessoal.
-- Mantidos o layout, a atualização e a publicação como Release normal.
+0.1.0-beta.22
+
+- Dicionários organizados em arquivos UTF-8 por categoria, sem perder palavras existentes.
+- Índices preparados em segundo plano, sem leitura de arquivos a cada toque.
+- Preservados layout, aprendizado pessoal, correções e publicação em Release normal.

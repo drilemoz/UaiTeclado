@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class PersonalContextTest {
+class PersonalContextTest : LexiconTestBase() {
     private val known: (String) -> Boolean = { it in setOf("energia", "solar", "limpa", "salva", "sólida", "dia", "bom") }
     private fun trained() = PersonalContext().apply { repeat(3) { observe("energia", "solar", known) } }
     @Test fun thresholdAndDifferentContext() {

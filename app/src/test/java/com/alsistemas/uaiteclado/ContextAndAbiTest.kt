@@ -2,7 +2,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class ContextAndAbiTest {
+class ContextAndAbiTest : LexiconTestBase() {
     private fun predict(text: String): List<String> = KeyboardLogic.suggestions(KeyboardLogic.suggestionContext(text)!!)
     @Test fun nextWords() {
         assertEquals(listOf("dia", "trabalho", "demais"), predict("Bom "))

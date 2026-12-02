@@ -37,6 +37,13 @@ object KeyboardLogic {
         return index.size
     }
 
+    internal fun installEditorialDictionary(index: List<Entry>) = synchronized(cacheLock) {
+        dictionary = index
+        hybridSearch = HybridSpellingSearch(null)
+        cache.clear()
+        cacheEpoch++
+    }
+
     internal fun resetFrequencyDictionaryForTest() = synchronized(cacheLock) {
         dictionary = LexiconIndex.fallbackDictionary
         hybridSearch = HybridSpellingSearch(null)
@@ -55,18 +62,7 @@ object KeyboardLogic {
 
     // Editorial expansions are optional suggestions, including multi-word expressions.
     // Never use these to silently replace text, even if the spelling exists in the corpus.
-    private val commonCorrections = mapOf(
-        "vc" to "você", "vcs" to "vocês", "tbm" to "também", "tmb" to "também",
-        "obg" to "obrigado", "obgd" to "obrigado", "obrgado" to "obrigado",
-        "qnd" to "quando", "qdo" to "quando", "hj" to "hoje", "msg" to "mensagem",
-        "blz" to "beleza", "vlw" to "valeu", "pfv" to "por favor",
-        "concerteza" to "com certeza", "derrepente" to "de repente", "denovo" to "de novo",
-        "porisso" to "por isso", "presiso" to "preciso",
-        "nescessario" to "necessário", "excessao" to "exceção", "excessão" to "exceção",
-        "enchergar" to "enxergar", "anciosos" to "ansiosos", "ancioso" to "ansioso",
-        "paralização" to "paralisação", "atraz" to "atrás", "comcerteza" to "com certeza",
-        "muinto" to "muito", "obrigdo" to "obrigado", "tecaldo" to "teclado"
-    )
+    private val commonCorrections get() = CorrectionLexicon.commonCorrections
     // Exact-token lookups only: these are safe to use at the space key, without a fuzzy scan.
     internal fun uniqueAutomaticAccent(raw: String): String? {
         if (raw != fold(raw) || raw.length !in 3..32) return null

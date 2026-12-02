@@ -3,7 +3,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import com.alsistemas.uaiteclado.EditorLanguagePolicy.Mode
 import com.alsistemas.uaiteclado.EditorLanguagePolicy.Variation
-class EditorLanguagePolicyTest {
+class EditorLanguagePolicyTest : LexiconTestBase() {
     private fun mode(v: Variation = Variation.LANGUAGE, search: Boolean = false, privateEditor: Boolean = false, text: Boolean = true, noSuggestions: Boolean = false, completes: Boolean = false) = EditorLanguagePolicy.mode(privateEditor, text, noSuggestions, completes, v, search)
     @Test fun separatesSearchAndLanguage() {
         assertEquals(Mode.LANGUAGE, mode())

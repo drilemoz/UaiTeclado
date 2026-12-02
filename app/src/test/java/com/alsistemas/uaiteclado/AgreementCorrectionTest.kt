@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Test
 import org.junit.Assert.*
 
-class AgreementCorrectionTest {
+class AgreementCorrectionTest : LexiconTestBase() {
     private fun fix(before: String, options: AutoCorrection.Options = AutoCorrection.Options(), requestedLength: Int = 96, after: String = "") =
         AutoCorrection.decide(before, after, options, requestedLength = requestedLength, separator = " ")?.replacement
     @Test fun verbalAgreement() {

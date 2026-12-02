@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class HybridSpellingSearchTest {
+class HybridSpellingSearchTest : LexiconTestBase() {
     private val dictionary = listOf(
         LexiconIndex.Entry("aplicação", "aplicacao", 0, 200000),
         LexiconIndex.Entry("aplicado", "aplicado", 1, 100000),

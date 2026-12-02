@@ -82,14 +82,14 @@ class UaiImeService : InputMethodService() {
     private fun addressField() = languageMode() == EditorLanguagePolicy.Mode.ADDRESS
     private fun searchField() = languageMode() == EditorLanguagePolicy.Mode.SEARCH
     private fun personalEnabled() = prefs.bool("personal_dictionary")
-    private fun manualWordAllowed() = activeInput && windowVisible && !destroyed && !privateField &&
+    private fun manualWordAllowed() = BundledLexicons.ready && activeInput && windowVisible && !destroyed && !privateField &&
         !isPrivateEditor(currentInputEditorInfo) && personalEnabled() && currentInputEditorInfo?.packageName != packageName &&
         allowsLanguageTools(currentInputEditorInfo)
-    private fun learningAllowed() = activeInput && windowVisible && !privateField && personalEnabled() &&
+    private fun learningAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && personalEnabled() &&
         prefs.bool("personal_learning", false) && currentInputEditorInfo?.packageName != packageName &&
         (allowsLanguageTools(currentInputEditorInfo) || (addressField() && prefs.bool("personal_addresses", false)))
     private val frequency by lazy { PersonalFrequencyStore.get(this) }
-    private fun frequencyAllowed() = activeInput && windowVisible && !privateField && prefs.bool(PersonalFrequencyStore.ENABLED, false) &&
+    private fun frequencyAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && prefs.bool(PersonalFrequencyStore.ENABLED, false) &&
         currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo)
     private val phrases by lazy { PhraseMemoryStore.get(this) }
     private fun phraseAllowed() = activeInput && windowVisible && !privateField && prefs.bool(PhraseMemoryStore.ENABLED, false) &&
@@ -99,7 +99,7 @@ class UaiImeService : InputMethodService() {
         if (frequencyAllowed()) frequency.observe(word)
     }
     private fun canLearnWord() = learningAllowed() || frequencyAllowed()
-    private fun canAutoCorrect() = activeInput && !privateField && prefs.bool("autocorrect") && allowsLanguageTools(currentInputEditorInfo)
+    private fun canAutoCorrect() = BundledLexicons.ready && activeInput && !privateField && prefs.bool("autocorrect") && allowsLanguageTools(currentInputEditorInfo)
     private fun canSuggest() = activeInput && !privateField && prefs.bool("suggestions") &&
         (allowsLanguageTools(currentInputEditorInfo) || searchField() || (personalEnabled() && addressField()))
     private fun correctionOptions() = AutoCorrection.Options(prefs.bool("autocorrect"),
@@ -225,24 +225,33 @@ class UaiImeService : InputMethodService() {
         val auxiliaryLimit = AuxiliaryIndexPolicy.termLimit(activityManager?.isLowRamDevice ?: true,
             activityManager?.memoryClass ?: 0)
         Thread({
-            val cities = try {
-                assetManager.open("lexicon/municipios.txt").reader(Charsets.UTF_8).use(CityLexicon::install)
-            } catch (_: java.io.IOException) { 0 }
-            if (cities > 0) KeyboardLogic.clearSuggestionCache()
-            val count = try {
-                KeyboardLogic.ensureFrequencyDictionary(factory = { dictionary ->
-                    SymSpellKtAdapter.build(dictionary, auxiliaryLimit)
-                }) { assetManager.open("lexicon/pt_br.tsv").reader(Charsets.UTF_8) }
-            } catch (e: java.io.IOException) {
-                android.util.Log.w("UaiTeclado", "Dicionário ampliado indisponível; usando base local", e)
-                0
-            }
-            if (count > 0 || cities > 0) handler.post {
+            fun notifyReady() = handler.post {
                 if (!destroyed && activeInput) {
-                    // Invalidate the displayed prefix, not the current editor selection.
                     showSuggestions(null, emptyList())
                     refreshSuggestions()
                 }
+            }
+            val bundled = try {
+                BundledLexicons.ensure { path -> assetManager.open(path).reader(Charsets.UTF_8) }
+            } catch (e: java.io.IOException) {
+                android.util.Log.w("UaiTeclado", "Bases locais indisponíveis; digitação sem correção", e)
+                0
+            }
+            if (bundled > 0) {
+                notifyReady()
+                val cities = try {
+                    BundledLexicons.ensureNational { assetManager.open("lexicon/municipios.txt").reader(Charsets.UTF_8) }
+                } catch (_: java.io.IOException) { 0 }
+                if (cities > 0) { KeyboardLogic.clearSuggestionCache(); notifyReady() }
+                val count = try {
+                    KeyboardLogic.ensureFrequencyDictionary(factory = { dictionary ->
+                        SymSpellKtAdapter.build(dictionary, auxiliaryLimit)
+                    }) { assetManager.open("lexicon/pt_br.tsv").reader(Charsets.UTF_8) }
+                } catch (e: java.io.IOException) {
+                    android.util.Log.w("UaiTeclado", "Dicionário ampliado indisponível; usando base local", e)
+                    0
+                }
+                if (count > 0) notifyReady()
             }
         }, "uai-lexicon").apply { priority = Thread.MIN_PRIORITY; start() }
     }
@@ -492,6 +501,7 @@ class UaiImeService : InputMethodService() {
         if (!canSuggest()) {
             showSuggestions(null, emptyList()); return
         }
+        if (!BundledLexicons.ready) { showSuggestions(null, emptyList()); return }
         val context = readEditorSnapshot()?.context
         if (context == null) showSuggestions(null, emptyList())
         else if (context != shownContext) {

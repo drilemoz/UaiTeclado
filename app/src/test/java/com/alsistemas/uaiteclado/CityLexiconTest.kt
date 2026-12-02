@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class CityLexiconTest {
+class CityLexiconTest : LexiconTestBase() {
     private fun result(prefix: String, personalOnly: Boolean = false) = SuggestionPipeline.compute(
         SuggestionRequest(KeyboardLogic.SuggestionContext(prefix, emptyList(), personalOnly = personalOnly),
             KeyboardLogic.suggestionCacheEpoch(), null, null, null, null))

@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class ContextGrammar57Test {
+class ContextGrammar57Test : LexiconTestBase() {
     private val defaults = AutoCorrection.Options()
     private fun fix(before: String, separator: String = " ", after: String = "", options: AutoCorrection.Options = defaults, limit: Int = 96) =
         AutoCorrection.decide(before, after, options, requestedLength = limit, separator = separator)?.replacement

@@ -2,43 +2,45 @@ package com.alsistemas.uaiteclado
 
 /** Curated public vocabulary, not a log of the user's messages or a frequency corpus. */
 internal object VocabularyLexicon {
-    private val names = """
-GitHub|GitLab|Git|Bitbucket|Android|Linux|Ubuntu|Debian|Fedora|Windows|macOS|iOS|Termux|Kotlin|Java|JavaScript|TypeScript|Python|Flutter|Dart|Rust|Golang|Swift|PHP|Ruby|Perl|Gradle|Maven|Docker|Kubernetes|Podman|Nginx|Apache|MariaDB|MySQL|PostgreSQL|MongoDB|SQLite|Redis|Firebase|Supabase|Vercel|Netlify|Cloudflare|AWS|IAM|VPS|SSH|HTTP|HTTPS|REST|GraphQL|JSON|YAML|XML|HTML|CSS|SQL|NoSQL|API|APIs|APK|APKs|AAB|SDK|NDK|JDK|JVM|IDE|CLI|GUI|UI|UX|RAM|ROM|CPU|GPU|NPU|SSD|HDD|USB|BIOS|UEFI|DNS|DHCP|TCP|UDP|VPN|LAN|WAN|WLAN|IP|NFC|GPS|LTE|VoLTE|Bluetooth|WiFi|OLED|AMOLED|LCD|LED|HDR|FPS|VR|AR|AI|IA|LLM|GPT|ChatGPT|OpenAI|Gemini|Claude|Anthropic|DeepSeek|Grok|Copilot|Codex|Ollama|Llama|Qwen|Mistral|Hugging Face|TensorFlow|PyTorch|NumPy|Pandas|Jupyter|React|Angular|Vue|Express|FastAPI|Django|Flask|Spring|Jetpack|Compose|AndroidX|Material|Ktor|Retrofit|OkHttp|Room|Coroutines|WebView|WebSocket|WebRTC|WebP|JPEG|PNG|GIF|SVG|PDF|ZIP|RAR|CSV|TSV|SRT|VTT|FFmpeg|HLS|OBS|Canva|CapCut|Premiere|Photoshop|Blender|Unity|Unreal|Figma|Audacity|DaVinci|Google|YouTube|TikTok|Facebook|Instagram|WhatsApp|Telegram|Kwai|Clapper|Threads|Reddit|Discord|Twitch|Spotify|Netflix|Gmail|Outlook|OneDrive|Dropbox|Drive|Chrome|Firefox|Edge|Safari|Chromium|Play Store|Shopee|Mercado Livre|Pix|Nubank|PayPal|PagBank|Samsung|Motorola|Xiaomi|Redmi|Poco|Realme|iPhone|iPad|Galaxy|Moto|Qualcomm|Snapdragon|MediaTek|Exynos|Intel|AMD|NVIDIA|GeForce|Radeon|Arduino|ESP|Raspberry|Caloi|Shimano|Bosch|Corinthians|Palmeiras|Flamengo|Vasco|Botafogo|Fluminense|Cruzeiro|Atlético|Grêmio|Internacional|Santos|Bahia|Vitória|Sport|Náutico|Santa Cruz|Fortaleza|Ceará|Athletico|Coritiba|Goiás|Juventude|Bragantino|Criciúma|Chapecoense|Guarani|Ponte Preta|Figueirense|Avaí|Remo|Paysandu|ABC|Copa|FIFA|CBF|Conmebol|Brasileirão|Libertadores|Mineirão|Mineirinho|Minas Gerais|Espírito Santo|Brasil|Uai|AL Sistemas|Uai Teclado|Uai Cortes|Uai Bíblia|Uai Explorer|Uai Music|Uai Posto|Uai Vigia|Iguatama Online|IBGE|INSS|SUS|CPF|RG|MEI|CNPJ|ENEM|SENAI|SEBRAE|NASA|ESA|SpaceX|Starlink|Tesla|BMS|MPPT|PWM|LiPo|NiMH|mAh|kWh|Wh|kW|mA|Ah|AC|DC|USB|HDMI|DisplayPort|MicroSD|SD|OTG|UPS|QWERTY|ABNT|IME|VERO|Hunspell|SymSpell|SymSpellKt
-    """.trim().split('|')
-    private val words = """
-workflow|workflows|release|releases|build|builds|debug|release|deploy|deploys|deployment|backend|frontend|fullstack|framework|plugin|plugins|commit|commits|push|pull|branch|branches|merge|fork|checkout|repositório|repositórios|dependência|dependências|refatoração|refatorar|refatorado|compilação|compilar|compilado|compilador|descompilar|desenvolvimento|desenvolvedor|desenvolvedora|implementação|implementar|implementa|implemente|implementei|implementado|implementadas|implantação|implantar|instalação|instalador|instalar|instalado|desinstalar|configuração|configurações|configurar|configurado|autocorreção|autocorretor|autocompletar|autocompletação|acentuação|acentos|ortografia|ortográfico|gramática|gramatical|dicionário|dicionários|aprendizado|aprendizagem|memorizar|memorização|memória|expressões|expressão|sugestões|sugestão|sugerir|contextual|contexto|capitalização|digitação|digitando|teclado|teclas|atalho|atalhos|vibração|vibrar|tátil|sonoro|volume|latência|desempenho|fluidez|engasgos|travadas|travamento|travamentos|lentidão|otimização|otimizar|estabilidade|estável|regressão|regressões|homologação|homologar|validação|validar|validado|verificação|verificar|verifique|análise|analisar|analise|corrigir|corrija|corrigido|correção|correções|melhoria|melhorias|melhore|melhorar|modificação|modifique|modifica|modificar|próximo|próxima|continuação|continuar|continue|continuidade|versão|versões|atualização|atualizações|atualizar|atualizado|atualizador|lançamento|publicação|publicar|publicado|assinatura|identificador|namespace|permissões|credencial|credenciais|chave|token|tokens|secrets|secret|hash|digest|checksum|certificado|criptografia|criptografar|privacidade|segurança|autenticação|autorização|conexão|conexões|sincronização|sincronizar|offline|online|download|downloads|upload|uploads|cache|caches|servidor|servidores|hospedagem|domínio|subdomínio|endpoint|endpoints|proxy|firewall|roteador|roteamento|terminal|comando|script|scripts|log|logs|debugging|stacktrace|lint|runner|runners|pipeline|pipelines|artefato|artefatos|biblioteca|bibliotecas|módulo|módulos|componente|componentes|arquitetura|arquiteturas|interface|interfaces|layout|layouts|responsivo|responsividade|compactação|compactar|descompactar|botão|botões|ícone|ícones|engrenagem|retângulo|retângulos|fonte|fontes|tipografia|espaçamento|redimensionamento|altura|largura|opção|opções|preferências|personalização|personalizar|acessibilidade|navegação|notificação|notificações|transferência|clipboard|colagem|colar|copiar|fixar|desafixar|excluir|desfazer|arrastar|emoji|emojis|popup|screenshot|print|prints|captura|autonomia|energética|energia|solar|painel|painéis|bateria|baterias|carregamento|descarregamento|carregador|powerbank|inversor|controlador|eletrônica|eletrônico|eletricidade|tensão|corrente|amperagem|voltagem|potência|consumo|temperatura|eficiência|bicicleta|ciclismo|cicloturismo|ciclovia|ciclovias|bagageiro|pedivela|pedalada|pneu|pneus|barraca|fogareiro|cartucho|mochila|viagem|roteiro|trajeto|estrada|rodovia|município|municípios|mineiro|mineira|mineiros|brasileiro|brasileira|tecnologia|tecnologias|ciência|científico|inteligência|artificial|algoritmo|algoritmos|programação|programador|programadora|código|códigos|arquivo|arquivos|pasta|pastas|documentação|documento|documentos|descrição|descrições|caractere|caracteres|prompt|prompts|hashtag|hashtags|vídeo|vídeos|legenda|legendas|legendagem|sincronia|exportação|exportar|importação|importar|renderização|renderizar|animação|mascote|robô|hiperrealista|realismo|quadrinho|quadrinhos|monetização|monetizar|seguidores|inscritos|visualizações|alcance|engajamento|interações|curtidas|comentários|publicações|publicar|compartilhar|compartilhamento|relatório|relatórios|estatística|estatísticas|métricas|comparação|comparar|evolução|resultado|resultados|funcionamento|funcional|funcionalidade|funcionalidades|problema|problemas|necessário|necessária|desnecessário|obrigatório|opcional|disponível|disponíveis|indisponível|indisponíveis|gratuito|grátis|econômico|econômica|orçamento|assinante|assinaturas|aplicativo|aplicativos|app|apps|celular|smartphone|smartphones|tablet|tablets|computador|computadores|notebook|notebooks|processador|processadores|armazenamento|dispositivo|dispositivos|atual|atuais|português|ortográfica|revisão|revisar|reescrever|tradução|traduzir|texto|textos|frase|frases|palavra|palavras|pontuação|característica|características|também|além|porquê|porque|obrigado|obrigada|beleza|valeu|trem|sô|uai|oxe|oxente|eita|vixi|vixe|arredar|arreda|cadim|cadinho|tiquim|tiquinho|cê|ocê|procê|pro|pra|pros|pras|né|bora|bacana|legal|massa|show|cara|gente|pessoal|galera|depois|agora|realmente|inclusive|exemplo|exemplos|ideia|ideias|intenção|opinião|sugestão|certeza|dúvida|dúvidas|atenção|situação|solução|questão|questões|informação|informações|notícia|notícias|horário|horários|diário|manhã|amanhã|ontem|hoje|tarde|noite|rápido|rápida|simples|simplificar|organizar|organização|tópico|tópicos|parágrafo|parágrafos|separado|separar|preservar|preservado|manter|mantido|remover|removido|alterar|alteração|alterações|adicionar|adicionado|adiciona|acrescentar|acrescentado|aceitar|aceita|aceitação|reconhecer|reconhecimento|desconhecido|conhecido|recorrente|recorrentes|frequência|frequente|frequentes|repetição|repetições|padrão|padrões|projeto|projetos|recurso|recursos|aprimorar|aprimoramento|teste|testes|testar|testado|diagnóstico|depuração|bloqueio|bloqueado|desbloquear|atraso|erro|erros|falha|falhas|sucesso|correto|correta|compatível|compatibilidade|incompatível|migração|backup|backups|restaurar|restauração|reiniciar|reinício|reinstalar|reinstalação
-    """.trim().split('|')
     // Only words/phrases supported by the existing editor token rules. No numeric identifiers or URLs.
     private val valid = Regex("[\\p{L}][\\p{L}\\p{M} ]{1,79}")
-    private data class Entry(val text: String, val folded: String, val rank: Int)
-    private val entries = (names + words).filter { valid.matches(it) }.distinctBy { WordForms.canonical(it.lowercase(WordForms.locale)) }
-        .mapIndexed { rank, text -> Entry(text, WordForms.fold(text), rank) }.sortedBy { it.folded }
-    private val exact = entries.filterNot { it.text.contains(' ') }.map { it.folded }.toHashSet()
-    private val protected = names.filter { valid.matches(it) && !it.contains(' ') }.map(WordForms::fold).toHashSet()
-    val size get() = entries.size
-    fun recognizes(word: String) = WordForms.fold(word) in exact
-    fun protects(word: String) = WordForms.fold(word) in protected
-    fun suggest(prefix: String, known: Boolean): List<String> {
-        if (prefix.length !in 2..32 || PersonalDictionaryLogic.kind(prefix) != PersonalDictionaryLogic.Kind.WORD) return emptyList()
-        val typed = WordForms.canonical(prefix.lowercase(WordForms.locale)); val folded = WordForms.fold(typed)
-        if (known && folded.length < 3 && prefix.first().isLowerCase()) return emptyList()
-        var lo = 0; var hi = entries.size
-        while (lo < hi) { val mid = (lo + hi) ushr 1; if (entries[mid].folded < folded) lo = mid + 1 else hi = mid }
-        val matches = ArrayList<Entry>(2)
-        fun compare(a: Entry, b: Entry): Int = compareValuesBy(a, b, { it.folded != folded }, { it.rank })
-        var i = lo
-        while (i < entries.size && entries[i].folded.startsWith(folded)) {
-            val e = entries[i++]
-            if (!WordForms.preservesTypedAccents(e.text.lowercase(WordForms.locale), typed, folded)) continue
-            if (render(e, prefix) == prefix) continue
-            matches.add(e); matches.sortWith(::compare); if (matches.size > 2) matches.removeAt(2)
+    internal class Index(names: List<String>, words: List<String>) {
+        private data class Entry(val text: String, val folded: String, val rank: Int)
+        private val entries = (names + words).filter { valid.matches(it) }.distinctBy { WordForms.canonical(it.lowercase(WordForms.locale)) }
+            .mapIndexed { rank, text -> Entry(text, WordForms.fold(text), rank) }.sortedBy { it.folded }
+        private val exact = entries.filterNot { it.text.contains(' ') }.map { it.folded }.toHashSet()
+        private val protected = names.filter { valid.matches(it) && !it.contains(' ') }.map(WordForms::fold).toHashSet()
+        val size get() = entries.size
+        fun recognizes(word: String) = WordForms.fold(word) in exact
+        fun protects(word: String) = WordForms.fold(word) in protected
+        fun suggest(prefix: String, known: Boolean): List<String> {
+            if (prefix.length !in 2..32 || PersonalDictionaryLogic.kind(prefix) != PersonalDictionaryLogic.Kind.WORD) return emptyList()
+            val typed = WordForms.canonical(prefix.lowercase(WordForms.locale)); val folded = WordForms.fold(typed)
+            if (known && folded.length < 3 && prefix.first().isLowerCase()) return emptyList()
+            var lo = 0; var hi = entries.size
+            while (lo < hi) { val mid = (lo + hi) ushr 1; if (entries[mid].folded < folded) lo = mid + 1 else hi = mid }
+            val matches = ArrayList<Entry>(2)
+            fun compare(a: Entry, b: Entry): Int = compareValuesBy(a, b, { it.folded != folded }, { it.rank })
+            var i = lo
+            while (i < entries.size && entries[i].folded.startsWith(folded)) {
+                val e = entries[i++]
+                if (!WordForms.preservesTypedAccents(e.text.lowercase(WordForms.locale), typed, folded)) continue
+                if (render(e, prefix) == prefix) continue
+                matches.add(e); matches.sortWith(::compare); if (matches.size > 2) matches.removeAt(2)
+            }
+            return matches.map { render(it, prefix) }
         }
-        return matches.map { render(it, prefix) }
+        private fun render(entry: Entry, prefix: String): String = when {
+            entry.text.any(Char::isUpperCase) -> entry.text // preserve GitHub, ChatGPT, APK, Corinthians
+            WordForms.allUppercase(prefix) -> entry.text.uppercase(WordForms.locale)
+            prefix.first().isUpperCase() -> entry.text.replaceFirstChar(Char::uppercaseChar)
+            else -> entry.text
+        }
     }
-    private fun render(entry: Entry, prefix: String): String = when {
-        entry.text.any(Char::isUpperCase) -> entry.text // preserve GitHub, ChatGPT, APK, Corinthians
-        WordForms.allUppercase(prefix) -> entry.text.uppercase(WordForms.locale)
-        prefix.first().isUpperCase() -> entry.text.replaceFirstChar(Char::uppercaseChar)
-        else -> entry.text
-    }
+    @Volatile private var index = Index(emptyList(), emptyList())
+    internal fun install(value: Index) { index = value }
+    val size get() = index.size
+    fun recognizes(word: String) = index.recognizes(word)
+    fun protects(word: String) = index.protects(word)
+    fun suggest(prefix: String, known: Boolean) = index.suggest(prefix, known)
 }

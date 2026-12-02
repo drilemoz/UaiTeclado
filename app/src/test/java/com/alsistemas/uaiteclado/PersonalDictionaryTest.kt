@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class PersonalDictionaryTest {
+class PersonalDictionaryTest : LexiconTestBase() {
     @Test fun manualEntriesAndPrefix() {
         val d = PersonalDictionaryLogic()
         assertTrue(d.add("Iguatama")); assertTrue(d.add("contato@example.com")); assertTrue(d.add("example.com"))

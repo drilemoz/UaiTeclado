@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class EditorTextRulesTest {
+class EditorTextRulesTest : LexiconTestBase() {
     private fun predict(text: String) = KeyboardLogic.suggestions(KeyboardLogic.suggestionContext(text)!!)
 
     @Test fun clausePredictions() {

@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class TypingControllerTest {
+class TypingControllerTest : LexiconTestBase() {
     private class FakeEditor(var text: String, var start: Int = text.length, var end: Int = start) : EditorPort {
         var rejectedCommits = 0
         var throwOnCommit = false

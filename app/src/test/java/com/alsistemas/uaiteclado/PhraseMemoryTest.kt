@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class PhraseMemoryTest {
+class PhraseMemoryTest : LexiconTestBase() {
     private val example = "Uma descrição de 300 caracteres pro GitHub sem falar tecnologia"
     private fun train(memory: PhraseMemory, times: Int = 3, text: String = example) {
         repeat(times) {

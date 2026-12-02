@@ -3,7 +3,7 @@ package com.alsistemas.uaiteclado
 import org.junit.Assert.*
 import org.junit.Test
 
-class SpellingPrecisionTest {
+class SpellingPrecisionTest : LexiconTestBase() {
     private fun entry(word: String, rank: Int) = LexiconIndex.Entry(word, WordForms.fold(word), rank, 50000)
     private fun nearby(raw: String, vararg words: LexiconIndex.Entry) =
         SpellingSearch.nearbyWords(words.sortedBy { it.folded }, raw, 2)

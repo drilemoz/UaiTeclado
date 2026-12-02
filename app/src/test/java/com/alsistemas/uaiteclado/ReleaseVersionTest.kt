@@ -4,7 +4,7 @@ import com.alsistemas.core.ReleaseVersion
 import org.junit.Assert.*
 import org.junit.Test
 
-class ReleaseVersionTest {
+class ReleaseVersionTest : LexiconTestBase() {
     @Test fun orderingAndDowngrade() {
         val versions = listOf("0.1.0-alpha.51", "0.1.0-alpha.999999", "0.1.0-beta.1", "0.1.0-beta.9", "0.1.0-beta.10", "0.1.0-beta.999999", "0.1.0", "0.1.1-alpha.1")
         for (i in versions.indices) for (j in versions.indices) {
