@@ -1,2 +1,2 @@
-0.1.0-alpha.58
-Teclado totalmente branco, remoção do botão de globo e refatoração visual pré-beta. Homologação Android pendente.
+0.1.0-beta.2
+Ajuste visual do teclado para um estilo mais próximo do exemplo desejado e vibração mais suave. Homologação Android pendente.

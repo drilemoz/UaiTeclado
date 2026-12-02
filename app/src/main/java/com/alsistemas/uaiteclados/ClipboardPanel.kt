@@ -48,7 +48,7 @@ internal class ClipboardPanel(
             setImageResource(res); setColorFilter(ink); contentDescription = description; tooltipText = description
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             setPadding(dp(11), dp(11), dp(11), dp(11))
-            background = views.rounded(views.specialColor, 8)
+            background = views.surfaceBackground(views.specialColor, 12)
             isFocusable = true
             setOnClickListener { if (usable() && isAttachedToWindow) action() }
         }
@@ -63,7 +63,7 @@ internal class ClipboardPanel(
         if (!history.enabled()) return
         if (!clearArmed) {
             clearArmed = true
-            clearButton?.apply { setImageResource(R.drawable.ic_clip_confirm); setColorFilter(if (views.dark) 0xFFFFB4AB.toInt() else 0xFFB3261E.toInt()); contentDescription = "Confirmar exclusão do histórico e fixados"; tooltipText = contentDescription }
+            clearButton?.apply { setImageResource(R.drawable.ic_clip_confirm); setColorFilter(0xFFB3261E.toInt()); contentDescription = "Confirmar exclusão do histórico e fixados"; tooltipText = contentDescription }
             toast("Toque novamente para limpar o histórico e os fixados.")
             handler.postDelayed(clearExpiry, 4000L)
         } else {
@@ -72,7 +72,7 @@ internal class ClipboardPanel(
     }
     fun render(base: LinearLayout, height: Int) {
         release()
-        val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; background = views.surfaceBackground(views.toolbarColor, 18) }
         base.addView(panel, LinearLayout.LayoutParams(-1, height))
         val header = row(panel, 2)
         icon(header, R.drawable.ic_clip_back, "Voltar ao teclado") { onClose(false) }

@@ -2,6 +2,7 @@ package com.alsistemas.uaiteclados
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,7 +16,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable internal fun Panel(content:@Composable ColumnScope.()->Unit) { Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content) } }
 @Composable internal fun Toggle(prefs:Prefs,key:String,title:String,description:String,default:Boolean=true,onChanged:(Boolean)->Unit = {}) { var on by remember(key){mutableStateOf(prefs.bool(key,default))}; Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(title,fontWeight=FontWeight.Medium); Text(description,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(on,{on=it;prefs.put(key,it);onChanged(it)}) } }
-@Composable internal fun Preview(dark:Boolean,prefs:Prefs) {
+@Composable internal fun Preview(prefs:Prefs) {
     var ai by remember(prefs) { mutableStateOf(prefs.bool("toolbar_ai")) }
     var emoji by remember(prefs) { mutableStateOf(prefs.bool("toolbar_emoji")) }
     var clipboard by remember(prefs) { mutableStateOf(prefs.bool("toolbar_clipboard")) }
@@ -27,32 +28,36 @@ import androidx.compose.ui.unit.sp
         prefs.store.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.store.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    val palette = KeyboardPaletteDefaults.white()
+    val palette = KeyboardPaletteDefaults.iosLike()
     val board = Color(palette.board)
     val key = Color(palette.key)
     val special = Color(palette.special)
+    val toolbar = Color(palette.toolbar)
     val ink = Color(palette.ink)
-    val border = Color(palette.border)
-    Column(Modifier.fillMaxWidth().background(board,RoundedCornerShape(12.dp)).padding(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){listOf("Eu","Olá","Tudo").forEach{Text(it,color=ink,fontSize=13.sp)}}
-        for((i,letters) in listOf("QWERTYUIOP","ASDFGHJKL","ZXCVBNM").withIndex()) Row(Modifier.fillMaxWidth().padding(horizontal=if(i==1) 12.dp else 0.dp),horizontalArrangement=Arrangement.spacedBy(3.dp)) { if(i==2) PreviewKey("⇧",special,ink,border,Modifier.weight(1.4f)); letters.forEach{PreviewKey(it.toString(),key,ink,border,Modifier.weight(1f))}; if(i==2) PreviewKey("⌫",special,ink,border,Modifier.weight(1.4f)) }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
-            KeyboardLayoutRules.bottomLabels(0,"↵").forEachIndexed { i, label ->
-                PreviewKey(label,if(i==0 || i==4) special else key,ink,border,Modifier.weight(KeyboardLayoutRules.bottomWeights[i]))
-            }
+    Column(Modifier.fillMaxWidth().background(board,RoundedCornerShape(18.dp)).padding(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        if (ai || emoji || clipboard || settings) Row(Modifier.fillMaxWidth().background(toolbar, RoundedCornerShape(16.dp)).padding(horizontal = 6.dp, vertical = 6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceEvenly) {
+            if (ai) PreviewToolIcon(R.drawable.ic_toolbar_ai, ink)
+            if (clipboard) PreviewToolIcon(R.drawable.ic_clip_paste, ink)
+            if (emoji) PreviewToolIcon(R.drawable.ic_toolbar_emoji, ink)
+            if (clipboard) PreviewToolIcon(R.drawable.ic_clipboard, ink)
+            if (settings) PreviewToolIcon(R.drawable.ic_toolbar_settings, ink)
         }
-        if (ai || emoji || clipboard || settings) Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-            Spacer(Modifier.weight(1f))
-            if (ai) Icon(painterResource(R.drawable.ic_toolbar_ai),"Assistente de escrita",tint=ink,modifier=Modifier.size(20.dp))
-            if (clipboard) Icon(painterResource(R.drawable.ic_clip_paste),"Colar conteúdo atual",tint=ink,modifier=Modifier.size(20.dp))
-            if (emoji) Icon(painterResource(R.drawable.ic_toolbar_emoji),"Emojis",tint=ink,modifier=Modifier.size(20.dp))
-            if (clipboard) Icon(painterResource(R.drawable.ic_clipboard),"Área de transferência",tint=ink,modifier=Modifier.size(20.dp))
-            if (settings) Icon(painterResource(R.drawable.ic_toolbar_settings),"Ajustes",tint=ink,modifier=Modifier.size(20.dp))
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){listOf("Eu","Olá","Tudo").forEach{Text(it,color=ink,fontSize=13.sp)}}
+        for((i,letters) in listOf("QWERTYUIOP","ASDFGHJKL","ZXCVBNM").withIndex()) Row(Modifier.fillMaxWidth().padding(horizontal=if(i==1) 16.dp else 0.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)) { if(i==2) PreviewKey("⇧",special,ink,Modifier.weight(1.4f)); letters.forEach{PreviewKey(it.toString(),key,ink,Modifier.weight(1f))}; if(i==2) PreviewKey("⌫",special,ink,Modifier.weight(1.4f)) }
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            KeyboardLayoutRules.bottomLabels(0,"↵").forEachIndexed { i, label ->
+                PreviewKey(label,if(i==0 || i==4) special else key,ink,Modifier.weight(KeyboardLayoutRules.bottomWeights[i]))
+            }
         }
     }
 }
-@Composable private fun PreviewKey(text:String,bg:Color,ink:Color,border:Color,modifier:Modifier) {
-    Surface(modifier.height(32.dp), shape = RoundedCornerShape(5.dp), color = bg, border = androidx.compose.foundation.BorderStroke(1.dp, border)) {
-        Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(text,color=ink,fontSize=if(text.length>1)10.sp else 16.sp,maxLines=1)}
+@Composable private fun PreviewToolIcon(res:Int, ink:Color) {
+    Box(Modifier.size(width = 40.dp, height = 28.dp), contentAlignment = Alignment.Center) {
+        Icon(painterResource(res), null, tint = ink, modifier = Modifier.size(20.dp))
+    }
+}
+@Composable private fun PreviewKey(text:String,bg:Color,ink:Color,modifier:Modifier) {
+    Surface(modifier.height(36.dp), shape = RoundedCornerShape(12.dp), color = bg, shadowElevation = 1.dp) {
+        Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(text,color=ink,fontSize=if(text.length>1)10.sp else 18.sp,maxLines=1)}
     }
 }

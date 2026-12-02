@@ -7,29 +7,47 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/** Native view styling shared by the key rows and toolbar. No editor state. */
-internal class KeyboardViews(private val context: Context, private val prefs: Prefs) {
-    private val palette = KeyboardPaletteDefaults.white()
-    val dark get() = prefs.dark()
+/** Native view styling shared by keyboard, toolbar and panels. */
+internal class KeyboardViews(private val context: Context) {
+    private val palette = KeyboardPaletteDefaults.iosLike()
     val ink get() = palette.ink
     val board get() = palette.board
     val keyColor get() = palette.key
     val specialColor get() = palette.special
+    val toolbarColor get() = palette.toolbar
+    val panelColor get() = palette.panel
     val accent get() = palette.accent
     val border get() = palette.border
+    val divider get() = palette.divider
     fun dp(n: Int) = (n * context.resources.displayMetrics.density + .5f).toInt()
-    fun rounded(color: Int, radius: Int = 6, stroked: Boolean = true) = GradientDrawable().apply {
+    fun rounded(color: Int, radius: Int = 8, stroked: Boolean = false, strokeColor: Int = border) = GradientDrawable().apply {
         setColor(color)
         cornerRadius = dp(radius).toFloat()
-        if (stroked) setStroke(dp(1).coerceAtLeast(1), border)
+        if (stroked) setStroke(dp(1).coerceAtLeast(1), strokeColor)
     }
+    fun keyBackground(special: Boolean = false) = rounded(if (special) specialColor else keyColor, 12, stroked = false)
+    fun surfaceBackground(color: Int = panelColor, radius: Int = 12) = rounded(color, radius, stroked = false)
     fun row(parent: LinearLayout, horizontalPadding: Int = 0) = LinearLayout(context).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(dp(horizontalPadding), 0, dp(horizontalPadding), 0)
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        setPadding(dp(horizontalPadding), 0, dp(horizontalPadding), 0)
         parent.addView(this, LinearLayout.LayoutParams(-1, -2))
     }
     fun label(text: String, size: Float, backgroundColor: Int) = TextView(context).apply {
-        this.text = text; textSize = size; setTextColor(ink); gravity = Gravity.CENTER; includeFontPadding = false
-        typeface = Typeface.create("sans-serif", Typeface.NORMAL); background = rounded(backgroundColor); isClickable = true
-        minHeight = 0; minimumWidth = 0; elevation = dp(1).toFloat()
+        this.text = text
+        textSize = size
+        setTextColor(ink)
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        background = when (backgroundColor) {
+            specialColor -> keyBackground(true)
+            keyColor -> keyBackground(false)
+            else -> rounded(backgroundColor)
+        }
+        isClickable = true
+        minHeight = 0
+        minimumWidth = 0
+        elevation = dp(1).toFloat()
     }
 }

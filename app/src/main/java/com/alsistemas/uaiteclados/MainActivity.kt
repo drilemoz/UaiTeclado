@@ -103,11 +103,11 @@ private val blue = Color(0xFF3578E5)
                         }
                         val groups = listOf("◐" to "Aparência", "⌨" to "Digitação", "♪" to "Sons e vibração", "⌘" to "Privacidade")
                         groups.chunked(2).forEach { pair -> Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) { pair.forEach { (symbol,name) -> Card(Modifier.weight(1f).clickable { screen=name },shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=colors.surface)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) { Text(symbol,color=colors.primary,fontSize=25.sp); Text(name,fontWeight=FontWeight.Medium,fontSize=14.sp) } } } } }
-                        Panel { Text("Experimente seu teclado",fontWeight=FontWeight.Medium); OutlinedTextField(sample,{sample=it},Modifier.fillMaxWidth().onFocusChanged { sampleFocused = it.isFocused },placeholder={Text("Digite alguma coisa...")},shape=RoundedCornerShape(13.dp),maxLines=3); Preview(dark,prefs) }
+                        Panel { Text("Experimente seu teclado",fontWeight=FontWeight.Medium); OutlinedTextField(sample,{sample=it},Modifier.fillMaxWidth().onFocusChanged { sampleFocused = it.isFocused },placeholder={Text("Digite alguma coisa...")},shape=RoundedCornerShape(13.dp),maxLines=3); Preview(prefs) }
                         TextButton(onClick={screen="Sobre"},modifier=Modifier.align(Alignment.CenterHorizontally)) { Text("Sobre • ${BuildConfig.VERSION_NAME}") }
                     }
                     "Ajustes" -> { Panel { listOf("Aparência","Digitação","Sons e vibração","Privacidade","Inteligência artificial","Dicionário pessoal","Atualizações","Sobre").forEach { name -> Row(Modifier.fillMaxWidth().clickable { screen=name }.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) { Text(name,Modifier.weight(1f)); Text("›",fontSize=22.sp,color=colors.primary) }; HorizontalDivider(color=colors.surfaceVariant) } } }
-                    "Aparência" -> AppearanceSettings(prefs, dark, theme) { theme=it; prefs.put("theme",it) }
+                    "Aparência" -> AppearanceSettings(prefs, theme) { theme=it; prefs.put("theme",it) }
                     "Digitação" -> TypingSettings(prefs) { screen = "Dicionário pessoal" }
                     "Dicionário pessoal" -> PersonalDictionarySettings(prefs)
                     "Sons e vibração" -> SoundSettings(prefs)

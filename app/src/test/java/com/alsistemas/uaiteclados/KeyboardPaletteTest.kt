@@ -5,15 +5,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KeyboardPaletteTest {
-    @Test fun keyboard_palette_is_white() {
-        val palette = KeyboardPaletteDefaults.white()
-        assertEquals(0xFFFFFFFF.toInt(), palette.board)
+    @Test fun keyboard_palette_is_light_and_compact() {
+        val palette = KeyboardPaletteDefaults.iosLike()
         assertEquals(0xFFFFFFFF.toInt(), palette.key)
-        assertEquals(0xFFFFFFFF.toInt(), palette.special)
+        assertTrue(palette.board != palette.key)
+        assertTrue(palette.toolbar != palette.key)
     }
 
-    @Test fun keyboard_palette_keeps_visible_border() {
-        val palette = KeyboardPaletteDefaults.white()
-        assertTrue(palette.border != palette.board)
+    @Test fun special_keys_keep_soft_tint() {
+        val palette = KeyboardPaletteDefaults.iosLike()
+        assertTrue(palette.special != palette.key)
+        assertTrue(palette.divider != palette.board)
     }
 }

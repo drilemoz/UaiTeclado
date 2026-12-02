@@ -41,7 +41,7 @@ internal class WritingPanel(private val context: Context, private val views: Key
     private fun card(parent: LinearLayout, name: String, value: String) {
         label(parent,name,11f,true)
         label(parent,value,15f).apply {
-            background = views.rounded(views.keyColor,9); setPadding(dp(10),dp(8),dp(10),dp(8))
+            background = views.surfaceBackground(views.keyColor,12); setPadding(dp(10),dp(8),dp(10),dp(8))
         }
     }
     private fun copy(s: WritingSession, output: String) {
@@ -63,7 +63,7 @@ internal class WritingPanel(private val context: Context, private val views: Key
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6),0,0,0); maxLines = 1
         }, LinearLayout.LayoutParams(0,dp(44),1f))
         if (s.configured && s.consent && !s.busy) icon(header,R.drawable.ic_toolbar_settings,if(s.expanded) "Voltar ao resultado" else "Preferências do assistente",s::toggleMore)
-        header.addView(views.label("×",23f,views.board).apply { elevation = 0f; contentDescription = "Fechar assistente"; setOnClickListener { if(isAttachedToWindow) close() } },LinearLayout.LayoutParams(dp(48),dp(44)))
+        header.addView(views.label("×",23f,views.toolbarColor).apply { elevation = 0f; contentDescription = "Fechar assistente"; setOnClickListener { if(isAttachedToWindow) close() } },LinearLayout.LayoutParams(dp(48),dp(44)))
         val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2),0,dp(2),dp(2)) }
         panel.addView(ScrollView(context).apply { isFillViewport = true; clipToPadding = true; addView(body) }, LinearLayout.LayoutParams(-1,0,1f))
         if (!s.configured) { label(body,s.message); buttons(panel,"Configurar Gemini" to settings); return }

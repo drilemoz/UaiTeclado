@@ -13,7 +13,7 @@ internal class SuggestionStrip(context: Context, views: KeyboardViews, val bar: 
     init {
         repeat(3) { index ->
             if (index > 0) {
-                val divider = View(context).apply { setBackgroundColor(views.specialColor); visibility = View.GONE }
+                val divider = View(context).apply { setBackgroundColor(views.divider); visibility = View.GONE }
                 suggestionDividers.add(divider)
                 bar.addView(divider, LinearLayout.LayoutParams(views.dp(1), views.dp(20)))
             }

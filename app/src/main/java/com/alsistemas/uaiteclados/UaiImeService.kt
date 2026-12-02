@@ -11,11 +11,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
-import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
-import android.media.AudioManager
 import androidx.core.graphics.Insets as AndroidXInsets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -35,27 +33,11 @@ class UaiImeService : InputMethodService() {
     private var windowVisible = false
     private var destroyed = false
     private var refreshPending = false
-    private data class SuggestionRequest(val context: KeyboardLogic.SuggestionContext, val cacheEpoch: Long,
-        val personal: PersonalDictionaryLogic.SuggestionIndex?, val frequency: PersonalFrequency.Index?, val learned: String?, val contextual: PersonalContext.Index?)
-    private data class SuggestionResult(val words: List<String>, val linguistic: List<String>)
     private val suggestionExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { task ->
         Thread(task, "uai-suggestions").apply { priority = Thread.NORM_PRIORITY - 1 }
     }
     private val suggestionWorker = LatestSuggestionWorker<SuggestionRequest, SuggestionResult>(
-        suggestionExecutor, { task -> handler.post { task() } },
-        { request ->
-            val context = request.context
-            val personal = request.personal?.suggest(context.prefix, context.personalOnly).orEmpty()
-            val linguistic = if (context.personalOnly) emptyList() else KeyboardLogic.suggestions(context, request.cacheEpoch)
-            val words = if (context.personalOnly) personal
-                else if (personal.isEmpty()) linguistic
-                else (listOf(context.prefix) + personal + linguistic.drop(1)).distinct().take(3)
-            val ranked = request.frequency?.rank(context, words, personal) ?: words
-            val contextual = request.contextual?.rank(context, ranked, personal, KeyboardLogic::isKnownWord) ?: ranked
-            SuggestionResult(LearnedCorrections.prioritize(context.prefix, contextual, personal, request.learned),
-                // Keep the exact non-frequency suggestion path for automatic correction.
-                words.filterNot { it in personal })
-        }
+        suggestionExecutor, { task -> handler.post { task() } }, SuggestionPipeline::compute
     )
     private val suggestionRefresh = Runnable {
         refreshPending = false
@@ -196,7 +178,7 @@ class UaiImeService : InputMethodService() {
         syncClipboardListener()
         if (clipboardPrivateEditor != false) captureClipboard()
     }
-    private val views by lazy { KeyboardViews(this, prefs) }
+    private val views by lazy { KeyboardViews(this) }
     private val board get() = views.board
     private fun dp(n: Int) = views.dp(n)
     private fun row(parent: LinearLayout, horizontalPadding: Int = 0) = views.row(parent, horizontalPadding)
@@ -305,10 +287,8 @@ class UaiImeService : InputMethodService() {
         val requested = flags and (InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)
         return requested != 0 && try { (currentInputConnection?.getCursorCapsMode(requested) ?: 0) != 0 } catch (_: RuntimeException) { false }
     }
-    private fun feedback(v: View) {
-        if(prefs.bool("vibration")) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        if(prefs.bool("sound", false)) (getSystemService(AUDIO_SERVICE) as AudioManager).playSoundEffect(AudioManager.FX_KEY_CLICK, 0.35f)
-    }
+    private val keyFeedback by lazy { KeyboardFeedback(this, prefs) }
+    private fun feedback(v: View) = keyFeedback.perform(v)
     private var clipboardPanel: ClipboardPanel? = null
     private val pages by lazy { KeyboardPages(this, prefs, views, handler,
         { activeInput && windowVisible && !destroyed }, { !privateField && prefs.bool("preview") },

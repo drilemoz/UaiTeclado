@@ -10,11 +10,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-@Composable internal fun AppearanceSettings(prefs: Prefs, dark: Boolean, theme: String, onTheme: (String) -> Unit) {
+@Composable internal fun AppearanceSettings(prefs: Prefs, theme: String, onTheme: (String) -> Unit) {
     val context = LocalContext.current
     Panel {
         Text("Tema do aplicativo",fontWeight=FontWeight.SemiBold)
-        Text("O teclado usa aparência fixa branca para a versão final antes da beta. Estas opções alteram apenas as telas internas do app.", style = MaterialTheme.typography.bodySmall)
+        Text("O teclado permanece branco. Estas opções alteram apenas as telas internas do app.", style = MaterialTheme.typography.bodySmall)
         listOf("auto" to "Automático","light" to "Claro","dark" to "Escuro").forEach { (value,name) -> Row(Modifier.fillMaxWidth().clickable { onTheme(value) },verticalAlignment=Alignment.CenterVertically) { RadioButton(theme==value,{onTheme(value)}); Text(name) } }
         var h by remember { mutableFloatStateOf(prefs.height().toFloat()) }
         Text("Altura das teclas: ${h.toInt()} dp")
@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
         var confirmClear by remember { mutableStateOf(false) }
         OutlinedButton(onClick={confirmClear=true},modifier=Modifier.fillMaxWidth()) { Text("Limpar histórico e fixados") }
         if(confirmClear) AlertDialog(onDismissRequest={confirmClear=false},title={Text("Limpar histórico?")},text={Text("Remove os textos guardados pelo teclado, inclusive os fixados. O conteúdo atual da área de transferência do Android não será alterado.")},confirmButton={TextButton(onClick={ClipboardHistory.get(context).clear(); confirmClear=false}){Text("Limpar")}},dismissButton={TextButton(onClick={confirmClear=false}){Text("Cancelar")}})
-        Preview(dark,prefs)
+        Preview(prefs)
     }
 }
 
@@ -61,7 +61,7 @@ import androidx.compose.ui.unit.dp
 
 
 @Composable internal fun SoundSettings(prefs: Prefs) {
-    Panel { Toggle(prefs,"vibration","Vibração","Respeita os ajustes do sistema"); Toggle(prefs,"sound","Som das teclas","Desativado por padrão",false) }
+    Panel { Toggle(prefs,"vibration","Vibração","Toque mais curto e macio, respeitando os ajustes do sistema"); Toggle(prefs,"sound","Som das teclas","Desativado por padrão",false) }
 }
 
 @Composable internal fun PrivacySettings() {

@@ -27,7 +27,7 @@ internal class KeyboardPages(
     private val keyColor get() = views.keyColor
     private val specialColor get() = views.specialColor
     private fun dp(n: Int) = views.dp(n)
-    private fun rounded(color: Int, radius: Int = 6) = views.rounded(color, radius)
+    private fun rounded(color: Int, radius: Int = 12) = views.rounded(color, radius)
     private fun row(parent: LinearLayout, padding: Int = 0) = views.row(parent, padding)
     private fun label(text: String, size: Float, color: Int) = views.label(text, size, color)
     fun cancelInteractions() {
@@ -79,16 +79,16 @@ internal class KeyboardPages(
         enterKey(bottom, returnKey, weights[4])
     }
     private fun enterKey(parent: LinearLayout, enterKey: KeyboardLayoutRules.Enter, weight: Float) {
-        key(parent, enterKey.label, weight, true, if (enterKey.action == null) 24f else 13f) { enter() }.apply {
+        key(parent, enterKey.label, weight, true, if (enterKey.action == null) 22f else 13f) { enter() }.apply {
             contentDescription = enterKey.description
             maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(9, if (enterKey.action == null) 24 else 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
     }
-    private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else 23f, action: () -> Unit): TextView {
+    private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else 21f, action: () -> Unit): TextView {
         val v = label(text, size, if(special) specialColor else keyColor)
-        v.contentDescription = when(text) { "⌫" -> "Apagar"; "⇧", "⬆" -> "Maiúsculas"; "↵" -> "Enter: nova linha"; "☺" -> "Emojis"; "🌐" -> "Trocar teclado"; "⚙" -> "Ajustes"; else -> text }
-        parent.addView(v, LinearLayout.LayoutParams(0, dp(prefs.height()), weight).apply { setMargins(dp(2), dp(3), dp(2), dp(3)) })
+        v.contentDescription = when(text) { "⌫" -> "Apagar"; "⇧", "⬆" -> "Maiúsculas"; "↵" -> "Enter: nova linha"; "☺" -> "Emojis"; "⚙" -> "Ajustes"; else -> text }
+        parent.addView(v, LinearLayout.LayoutParams(0, dp(prefs.height()), weight).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
         v.setOnClickListener { if (interactive() && v.isAttachedToWindow) { feedback(v); action() } }
         return v
     }
@@ -116,21 +116,21 @@ internal class KeyboardPages(
     private fun showPreview(anchor: TextView) {
         preview?.dismiss()
         if (preview == null) {
-            val content = label("", 33f, keyColor)
+            val content = label("", 31f, keyColor).apply { background = views.surfaceBackground(views.keyColor, 14); elevation = dp(4).toFloat() }
             previewLabel = content
-            preview = PopupWindow(content, dp(48), dp(62), false).apply {
+            preview = PopupWindow(content, dp(52), dp(66), false).apply {
                 isTouchable = false; elevation = dp(6).toFloat()
                 enterTransition = null; exitTransition = null
             }
         }
         previewLabel?.text = anchor.text
-        preview?.showAsDropDown(anchor, (anchor.width-dp(48))/2, -anchor.height-dp(64))
+        preview?.showAsDropDown(anchor, (anchor.width-dp(52))/2, -anchor.height-dp(68))
     }
     private fun showAccents(anchor: View, accents: String) {
         popup?.dismiss()
-        val panel = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(4),dp(4),dp(4),dp(4)); background = rounded(board, 10) }
-        accents.forEach { c -> val v = label(c.toString(),24f,keyColor); panel.addView(v,LinearLayout.LayoutParams(dp(40),dp(48)).apply { setMargins(dp(2),0,dp(2),0) }); v.setOnClickListener { if (interactive() && anchor.isAttachedToWindow && popup?.contentView === panel) { popup?.dismiss(); commit(c.toString()) } } }
-        popup = PopupWindow(panel, -2, -2, true).apply { setBackgroundDrawable(rounded(board,10)); isOutsideTouchable = true; elevation = dp(8).toFloat(); showAsDropDown(anchor, 0, -anchor.height-dp(60)) }
+        val panel = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(6),dp(6),dp(6),dp(6)); background = views.surfaceBackground(views.panelColor, 16) }
+        accents.forEach { c -> val v = label(c.toString(),24f,keyColor); panel.addView(v,LinearLayout.LayoutParams(dp(42),dp(50)).apply { setMargins(dp(3),0,dp(3),0) }); v.setOnClickListener { if (interactive() && anchor.isAttachedToWindow && popup?.contentView === panel) { popup?.dismiss(); commit(c.toString()) } } }
+        popup = PopupWindow(panel, -2, -2, true).apply { setBackgroundDrawable(views.surfaceBackground(views.panelColor,16)); isOutsideTouchable = true; elevation = dp(8).toFloat(); showAsDropDown(anchor, 0, -anchor.height-dp(64)) }
     }
     private var deleteRepeat: Runnable? = null
     private var pressedDelete: TextView? = null
