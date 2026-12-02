@@ -1,6 +1,6 @@
 # Regressão ortográfica pt-BR — alpha.43
 
-Fonte dos casos: `app/src/test/java/com/alsistemas/uaiteclados/PortugueseRegressionTest.kt`. Exemplos editoriais sintéticos, sem mensagens de usuários. `before` representa texto antes do cursor, `after` texto à direita, `separator` a tecla de fronteira. Resultado nulo significa preservar a palavra; não significa frase gramaticalmente perfeita. Sugestões são verificadas por presença do candidato esperado entre as três primeiras, preservando o token digitado na primeira posição quando aplicável.
+Fonte dos casos: `app/src/test/java/com/alsistemas/uaiteclado/PortugueseRegressionTest.kt`. Exemplos editoriais sintéticos, sem mensagens de usuários. `before` representa texto antes do cursor, `after` texto à direita, `separator` a tecla de fronteira. Resultado nulo significa preservar a palavra; não significa frase gramaticalmente perfeita. Sugestões são verificadas por presença do candidato esperado entre as três primeiras, preservando o token digitado na primeira posição quando aplicável.
 
 | Grupo | Alpha.42 | Alpha.43 |
 |---|---:|---:|

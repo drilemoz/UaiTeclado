@@ -2,7 +2,7 @@
 
 ## Projeto e arquitetura
 
-Uai Teclados (`com.alsistemas.uaiteclados`), Kotlin/Android, Compose Material 3 na Activity e Views nativas no IME. O módulo lógico reutilizável `com.alsistemas.core` não importa o serviço de teclado nem seus dados. Continua no módulo Gradle `app`, sem dependências Android novas em produção. `CorePolicy` contém regras puras; `CoreConfig` contém modelos e parser; `CoreRepository` contém armazenamento, HTTPS e JobScheduler; `CoreUi` contém a interface Compose e um adaptador de metadados recebido do host. Aplicativos Flutter, Java e web podem usar o mesmo contrato JSON, mas não este código Compose diretamente.
+Uai Teclado (`com.alsistemas.uaiteclado`), Kotlin/Android, Compose Material 3 na Activity e Views nativas no IME. O módulo lógico reutilizável `com.alsistemas.core` não importa o serviço de teclado nem seus dados. Continua no módulo Gradle `app`, sem dependências Android novas em produção. `CorePolicy` contém regras puras; `CoreConfig` contém modelos e parser; `CoreRepository` contém armazenamento, HTTPS e JobScheduler; `CoreUi` contém a interface Compose e um adaptador de metadados recebido do host. Aplicativos Flutter, Java e web podem usar o mesmo contrato JSON, mas não este código Compose diretamente.
 
 A configuração local autoritativa está em `app/src/main/assets/alsistemas/config.json`. O `applicationId` é a chave estável. Nome/ícone vêm do manifesto instalado, versão/código/tipo de build vêm de BuildConfig. A lista de ABIs exibida refere-se ao dispositivo, não constitui inspeção de bibliotecas nativas do APK. O atualizador mantém seu próprio limite de confiança para o repositório GitHub já existente; ao trocar o repositório de um projeto, revisar também a política do atualizador.
 

@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: uai-teclados-release
+  group: uai-teclado-release
   cancel-in-progress: false
 jobs:
   build:
@@ -42,9 +42,9 @@ jobs:
           for key in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [ -z "${!key}" ]; then echo "::error::Secret ausente: $key"; exit 1; fi
           done
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/uai-teclados.jks"
-          chmod 600 "$RUNNER_TEMP/uai-teclados.jks"
-          echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/uai-teclados.jks" >> "$GITHUB_ENV"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/uai-teclado.jks"
+          chmod 600 "$RUNNER_TEMP/uai-teclado.jks"
+          echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/uai-teclado.jks" >> "$GITHUB_ENV"
       - name: Lint e geração dos cinco APKs
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -74,7 +74,7 @@ jobs:
           fi
           flags=()
           if [[ "$VERSION" == *-alpha.* || "$VERSION" == *-beta.* ]]; then flags+=(--prerelease); fi
-          gh release create "v$VERSION" release/*.apk --target "$GITHUB_SHA" --title "Uai Teclados $VERSION" --notes-file CHANGELOG.md "${flags[@]}"
+          gh release create "v$VERSION" release/*.apk --target "$GITHUB_SHA" --title "Uai Teclado $VERSION" --notes-file CHANGELOG.md "${flags[@]}"
       - name: Remover chave temporária
         if: always()
-        run: rm -f "$RUNNER_TEMP/uai-teclados.jks"
+        run: rm -f "$RUNNER_TEMP/uai-teclado.jks"

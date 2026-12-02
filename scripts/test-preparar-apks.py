@@ -23,7 +23,7 @@ class PackagingTest(unittest.TestCase):
         self.version = '0.1.0-alpha.50'
         self.code = 50
         self.lexicon = b'casa\t10\n'
-        self.metadata = {'applicationId': 'com.alsistemas.uaiteclados', 'elements': []}
+        self.metadata = {'applicationId': 'com.alsistemas.uaiteclado', 'elements': []}
         for abi in sorted(packaging.ABIS | {'universal'}):
             name = f'fixture-{abi}.apk'
             self.write_fixture(name, self.lexicon, sorted(packaging.ABIS) if abi == 'universal' else [abi])
@@ -46,15 +46,15 @@ class PackagingTest(unittest.TestCase):
             self.prepare()
         self.assertFalse(self.destination.exists())
 
-    def test_five_variants_and_legacy_universal_name(self):
+    def test_five_variants_and_singular_universal_name(self):
         found = self.prepare()
         self.assertEqual(set(found), packaging.ABIS | {'universal'})
-        expected = {f'UaiTeclados-v{self.version}-{abi}.apk' for abi in packaging.ABIS}
-        expected.add(f'UaiTeclados-v{self.version}.apk')
+        expected = {f'UaiTeclado-v{self.version}-{abi}.apk' for abi in packaging.ABIS}
+        expected.add(f'UaiTeclado-v{self.version}.apk')
         self.assertEqual({p.name for p in self.destination.iterdir()}, expected)
         for abi, source in found.items():
             suffix = '' if abi == 'universal' else f'-{abi}'
-            self.assertEqual((self.destination / f'UaiTeclados-v{self.version}{suffix}.apk').read_bytes(), source.read_bytes())
+            self.assertEqual((self.destination / f'UaiTeclado-v{self.version}{suffix}.apk').read_bytes(), source.read_bytes())
 
     def test_missing_variant(self):
         self.metadata['elements'].pop()
@@ -103,9 +103,9 @@ class PackagingTest(unittest.TestCase):
                 with redirect_stdout(StringIO()):
                     result = packaging.prepare(self.outputs, self.destination, version, 52, self.lexicon)
                 self.assertEqual(len(result), 5)
-                self.assertTrue((self.destination / f'UaiTeclados-v{version}.apk').is_file())
+                self.assertTrue((self.destination / f'UaiTeclado-v{version}.apk').is_file())
                 for abi in packaging.ABIS:
-                    self.assertTrue((self.destination / f'UaiTeclados-v{version}-{abi}.apk').is_file())
+                    self.assertTrue((self.destination / f'UaiTeclado-v{version}-{abi}.apk').is_file())
 
     def test_version_format(self):
         for version in ('0.1.0-alpha.51', '0.1.0-beta.1', '0.1.0', '9999.9999.9999-beta.999999'):

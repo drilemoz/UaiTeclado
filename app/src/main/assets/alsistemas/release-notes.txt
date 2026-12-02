@@ -1,2 +1,2 @@
-0.1.0-beta.3
-Barra superior, teclas mais amplas e leves, feedback tátil pelo Android e ajustes de geometria. Homologação Android pendente.
+0.1.0-beta.6
+Identidade técnica e nomes de APK no singular. Nova instalação Android necessária.

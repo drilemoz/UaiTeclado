@@ -7,15 +7,15 @@ plugins {
 val version = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
 val keyPath = System.getenv("SIGNING_KEYSTORE_PATH")
 android {
-    namespace = "com.alsistemas.uaiteclados"
+    namespace = "com.alsistemas.uaiteclado"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
     defaultConfig {
-        applicationId = "com.alsistemas.uaiteclados"
+        applicationId = "com.alsistemas.uaiteclado"
         minSdk = 26
         targetSdk = 36
-        versionCode = 61
-        versionName = "0.1.0-beta.3"
+        versionCode = 64
+        versionName = "0.1.0-beta.6"
         require(versionCode == version.getProperty("versionCode").toInt() &&
                 versionName == version.getProperty("versionName")) {
             "Versões divergentes entre app/build.gradle.kts e version.properties"

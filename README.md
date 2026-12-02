@@ -1,6 +1,28 @@
-# Uai Teclados — 0.1.0-beta.3
+# Uai Teclado — 0.1.0-beta.6
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## 0.1.0-beta.6 — Identidade técnica integral no singular
+
+- Base: ZIP beta.5, código 63. A pedido do usuário, alterados applicationId e namespace para `com.alsistemas.uaiteclado`, pacotes e diretórios Kotlin de produção e testes, imports, identificação do IME, configuração Core, benchmark, prefixos de APK, atualizador, empacotamento e nomes técnicos do workflow. O aplicativo agora constitui uma nova identidade Android, sem atualização direta ou migração automática dos dados da instalação anterior. Repositório `drilemoz/UaiTeclado` e endereço institucional preservados.
+- Cinco APKs com prefixo `UaiTeclado-v`, incluindo universal sem sufixo. As proteções de pacote, versão, assinatura e digest continuam ativas. Chave permanente e quatro Secrets existentes permanecem válidos; nome do arquivo temporário e padrão de alias para novas chaves usam o singular. Não gerar outra chave nem alterar o Secret KEY_ALIAS existente. Não foram alterados Secrets remotos.
+- SDK 36, minSdk 26, interface, motor linguístico, Gemini, clipboard e demais funcionalidades preservados. Versão beta.6, código 64. O upload ao repositório deve substituir a árvore de fontes, removendo os antigos diretórios de pacote; não apenas acrescentar os novos.
+- Validação: 16 testes Python aprovados, incluindo cinco nomes de APK sintéticos. Verificações estáticas de identidade, XML/JSON, sintaxe Bash e integridade ZIP. Não houve compilação Android, lint, CI, APK real, instalação ou teste em aparelho. Consulte `docs/VALIDACAO-BETA6.md`.
+
+## 0.1.0-beta.5 — Identidade oficial Uai Teclado
+
+- Base real: ZIP-fonte histórico da versão 0.1.0-beta.4 (nome legado), código 62. Nome público oficial no singular: Uai Teclado. O recurso `app_name` alimenta a identificação do aplicativo e do IME no Android, a tela inicial, a seleção do teclado e, indiretamente, a seção Sobre e os diálogos do AL Sistemas Core. O título do release, o projeto Gradle, o User-Agent e a tag de diagnóstico também usam o singular.
+- Compatibilidade: `applicationId`, namespace, classe do IME, alias e assinatura permanente, quatro Secrets, cinco variantes, repositório e endereço institucional preservados. O prefixo plural histórico dos APKs permanece deliberadamente, pois atualizadores instalados procuram exatamente esses nomes. Mantidos também os nomes técnicos da chave, do grupo de concorrência do workflow e referências históricas a arquivos reais. O ZIP fonte desta entrega usa o singular. Nenhuma migração de pacote ou geração de chave.
+- Sem alteração na interface do teclado, posições dos atalhos, vibração, correção, aprendizado, Gemini ou clipboard; sem novas dependências. Versão 0.1.0-beta.5, versionCode 63.
+- Validação local: 16 testes Python existentes e verificações estáticas de identidade, recursos, compatibilidade e ZIP. Sem compilação Android/Gradle, lint, CI, testes em aparelho ou execução da suíte Kotlin nesta rodada. Veja `docs/VALIDACAO-BETA5.md`.
+
+## 0.1.0-beta.4 — Correção do layout dos atalhos e rótulos curtos
+
+- Base real: ZIP beta.3, código 61; beta.4, código 62. Correção de regressão visual introduzida na beta.3: a barra de atalhos volta para a posição inferior, abaixo das teclas, preservando o visual claro já ajustado nas betas recentes. O pedido do usuário era alterar essencialmente a cor/estilo, não mudar a posição dos ícones, por isso a barra inferior foi restaurada no IME real e na prévia de Ajustes.
+- Os atalhos agora exibem rótulos pequenos sob cada ícone para reduzir a ambiguidade visual entre ações parecidas. Ordem restaurada: `IA`, `Colar`, `Emoji`, `Área`, `Ajustes`. O rótulo da engrenagem usa explicitamente “Ajustes” para ficar mais curto. A diferenciação entre `Colar` e `Área de transferência` deixa de depender apenas do desenho do ícone. Não houve inclusão de novos atalhos nem retorno do globo.
+- Refatoração concentrada na renderização da toolbar. `KeyboardToolbar.kt` passa a construir cada item como coluna com ícone + texto; `SettingsComponents.kt` atualiza a prévia para espelhar o layout corrigido; `UaiImeService.kt` volta a renderizar a toolbar após as teclas, não acima delas. Nenhuma alteração intencional no motor linguístico, Gemini, clipboard histórico, privacidade, feedback tátil, atualizador, assinatura, applicationId, SDK 36/minSdk 26, cinco variantes, Secrets ou endereço institucional.
+- Validação efetivamente executada nesta rodada: 16 testes Python aprovados (`test-auditar-vero.py` e `test-preparar-apks.py`) e 4 testes Kotlin/JVM puros aprovados (`KeyboardPaletteTest` e `KeyboardToolbarStateTest`) com runner local mínimo. Não houve build Android/Gradle, lint, teste em aparelho, captura visual do IME real, CI desta versão ou teste Gemini. Consulte `docs/VALIDACAO-BETA4.md`.
+- Esta entrega segue como candidata à homologação. O foco da próxima rodada deve ser exclusivamente o ajuste fino do layout após teste real no aparelho, sem ampliar escopo.
 
 ## 0.1.0-beta.3 — Ergonomia, barra superior e feedback leve
 
@@ -451,7 +473,7 @@ Teste no aparelho: confira altura com navegação por gestos/três botões, modo
 ## Alpha.11 — contexto local e APKs por arquitetura
 
 - Sugestões por até duas palavras anteriores: regras editoriais de combinações frequentes, não um modelo treinado em corpus de frases. O contexto vem de até 96 caracteres antes do cursor, sem armazenamento ou transmissão. Mantém correções de ortografia e acentos e não substitui automaticamente. Contexto e prefixo são revalidados ao tocar na sugestão; troca de editor e campos privados mantêm as proteções anteriores.
-- O Gradle gera cinco APKs independentes: universal (`UaiTeclados-v<VERSÃO>.apk`), `-armeabi-v7a.apk` (ARM 32 bits), `-arm64-v8a.apk` (ARM 64 bits), `-x86.apk` (Intel 32 bits), `-x86_64.apk` (Intel 64 bits). O nome universal anterior preserva a atualização das instalações antigas. Todos usam a mesma identidade, assinatura e versionCode, adequados para distribuição direta pelo GitHub, não publicação de múltiplos APKs no Google Play.
+- O Gradle gera cinco APKs independentes: universal (`UaiTeclado-v<VERSÃO>.apk`, nomenclatura a partir da beta.6), `-armeabi-v7a.apk` (ARM 32 bits), `-arm64-v8a.apk` (ARM 64 bits), `-x86.apk` (Intel 32 bits), `-x86_64.apk` (Intel 64 bits). Até a beta.5 eram utilizados nomes legados; a beta.6 adota o prefixo singular e uma nova identidade Android. Todos usam a mesma identidade, assinatura e versionCode, adequados para distribuição direta pelo GitHub, não publicação de múltiplos APKs no Google Play.
 - O script `scripts/preparar-apks.py` usa o metadado de saída do AGP e exige as cinco variantes, verifica versões, dicionário e bibliotecas por ABI. O workflow verifica a assinatura de cada APK antes de publicar. Como o app é predominantemente Kotlin/Compose, não há promessa de economia de tamanho ou aumento de velocidade por ABI; o efeito depende das bibliotecas nativas presentes no build.
 - O atualizador escolhe a primeira variante válida conforme `Build.SUPPORTED_ABIS`, ou o universal; continua exigindo SHA-256, pacote, versão e assinatura. Instalação confirmada pelo Android. Mesmos quatro Secrets e SDK 36.
 - Validação local: 17 métodos Kotlin/JVM com adaptador JUnit, mais testes sintéticos do empacotamento. Compilação AGP, publicação, testes reais dos APKs e desempenho no dispositivo continuam pendentes.
@@ -484,4 +506,4 @@ Sugestões por prefixo com vocabulário ampliado, busca tolerante a acentos, cor
 
 ## Identidade e assinatura
 
-Aplicativo: Uai Teclados. Pacote: `com.alsistemas.uaiteclados`. Repositório previsto: `drilemoz/UaiTeclado`. Preserve os quatro Secrets já gerados; o alias interno da chave continua `uai-keyboard` por compatibilidade. Caso tenha instalado uma compilação com o pacote antigo, o Android reconhecerá este pacote como outro aplicativo.
+Aplicativo: Uai Teclado. Pacote: `com.alsistemas.uaiteclado`. Repositório previsto: `drilemoz/UaiTeclado`. Preserve os quatro Secrets já gerados, inclusive o alias real da chave existente. O padrão para geração de uma chave nova é `uai-teclado`; não regenere a chave permanente. Caso tenha instalado uma compilação com o pacote antigo, o Android reconhecerá este pacote como outro aplicativo.

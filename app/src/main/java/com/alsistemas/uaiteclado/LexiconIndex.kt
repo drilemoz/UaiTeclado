@@ -1,0 +1,139 @@
+package com.alsistemas.uaiteclado
+
+import com.alsistemas.uaiteclado.WordForms.fold
+
+internal object LexiconIndex {
+    // Ordem editorial aproximada de uso; nenhuma palavra vem do histórico do usuário.
+    private val words = ("""
+        a o de que e do da em um uma para com não é eu você se na no por mais as os
+        como mas foi ao ele ela seu sua isso já ou ser quando muito há nos sobre
+        meu minha tem também até só mesmo bem pode agora ainda tudo quero vou estou
+        bom boa dia noite tarde obrigado obrigada olá oi sim nada aqui ali lá onde
+        hoje amanhã ontem então depois antes sempre nunca talvez claro certo verdade
+        nós vocês eles elas nossa nosso seus suas meus minhas deles delas quem qual
+        quais quanto quantos porque porquê pois porém embora enquanto desde entre
+        dentro fora perto longe acima abaixo através além junto contra durante
+        cada outro outra outros outras algum alguma alguns algumas nenhum nenhuma
+        qualquer quaisquer algo alguém ninguém todos todas todo toda tanto tanta
+        pouco pouca muitos muitas menos demais melhor pior maior menor primeiro
+        primeira segundo terceira terceiro último última próximo próxima novo nova
+        grande pequeno pequena mesmo mesma diferente igual fácil difícil possível
+        impossível importante necessário necessária preciso precisando precisar
+        pode posso podemos poderia podemos conseguem consegue conseguir consigo
+        tenho temos tinha tinham terá terão tive teve ter havia haver está estão
+        estamos estava estavam estar esteja seja sejam sou somos são eram era
+        fui foram fomos ir vai vamos vão iria venho vem vêm vir venha chegou
+        chegar chega chegando saí saiu sair saída entra entrar entrada voltar
+        volta voltou vou fazer faço faz fazem fazendo feito fez fiz fizeram
+        falar falo fala falou falando dizer digo disse dizendo saber sei sabe
+        sabemos sabia soube conhecer conheço conhece entender entendo entende
+        entendi aprender aprendo explicar explicação perguntar pergunta resposta
+        responder pedir peço pede pediu querer quer queremos queria gostar gosto
+        gosta gostamos gostaríamos amar amo amor feliz felicidade triste tristeza
+        sentir sinto sente sentindo pensar penso pensa pensamento ideia ideias
+        achar acho acha achei tentar tento tenta tentei esperar espero espera
+        esperamos lembrar lembro lembra esquecer esqueci esqueceremos ajudar ajuda
+        ajudo ajudando precisar preciso precisa usar uso usa usando levar levo
+        leva trazer trago traz passar passo passa passou ficar fico fica ficou
+        encontrar encontro encontrei ver vejo vê viu vimos olhar olho olha olhei
+        ouvir ouço ouve ouvi ouviram ler leio lê leitura escrever escrevo escreve
+        escrevi escrito digitar digito digitação palavra palavras texto mensagem
+        mensagens conversa conversar conversando telefone celular computador
+        teclado teclados aplicativo aplicativos sistema sistemas programa
+        programação código códigos arquivo arquivos pasta pastas versão versões
+        atualização atualizações atualizar atualizado instalação instalar instalado
+        configurações configuração configurar internet conexão conectado desconectado
+        rede redes senha senhas segurança seguro segura privacidade informação
+        informações notícia notícias pesquisa pesquisar resultado resultados
+        foto fotos imagem imagens vídeo vídeos áudio música músicas jogo jogos
+        Brasil brasileiro brasileira cidade cidades estado estados país países
+        Minas Gerais São Paulo Rio Janeiro Belo Horizonte
+        casa casas rua ruas estrada estradas rodovia rodovias caminho caminhos
+        bicicleta bicicletas pedal pedalar viagem viagens viajar transporte ônibus
+        carro carros caminhão caminhões moto motos posto postos combustível
+        combustíveis gasolina álcool etanol diesel preço preços dinheiro pagamento
+        pagar compra compras comprar vender venda valor valores reais real centavos
+        trabalho trabalhar emprego serviço serviços escola escolas estudo estudar
+        estudante professor professora aula aulas livro livros universidade
+        ciência tecnologia energia elétrica eletrônica solar bateria baterias
+        água comida alimento alimentos arroz feijão pão café leite carne frango
+        almoço jantar manhã manhãs hora horas minuto minutos tempo tempos mês
+        meses ano anos semana semanas domingo segunda terça quarta quinta sexta
+        sábado janeiro fevereiro março abril maio junho julho agosto setembro
+        outubro novembro dezembro família famílias mãe mães pai pais filho filha
+        filhos irmão irmã irmãos amigo amiga amigos amigas pessoa pessoas gente
+        criança crianças homem homens mulher mulheres saúde hospital médico médica
+        remédio consulta cidade comunidade mundo vida viver vivo viva aniversário
+        festa festas natal anoitecer sol chuva céu nuvem vento calor frio natureza
+        animal animais cachorro cachorros gato gatos pássaro pássaros árvore
+        árvores flor flores coração corações ação ações atenção solução soluções
+        situação situações condição condições questão questões decisão decisões
+        razão razões emoção emoções educação proteção produção organização
+        comunicação comunicação organização função funções opção opções direção
+        direções reunião reuniões relação relações notícia notícia política
+        economia ciência história matemática português inglês espanhol francês
+        açúcar açougue açúcar amanhã também alguém ninguém você vocês nós
+        café cafés avó avô avós bebê bebês ônibus útil úteis possível impossível
+        saúde saída entrada dúvida dúvidas número números nível níveis órgão
+        órgãos público pública públicos públicas básico básica rápido rápida
+        devagar ótimo ótima excelente incrível difícil facilidade disponível
+        disponível grátis gratuito gratuita último última único única próximo
+        próxima ótimo obrigada obrigado desculpa desculpe licença favor prazer
+        parabéns beleza legal tranquilo tranquila certo certeza sucesso abraço
+        abraços beijo beijos saudade saudades alegria paz cuidado cuidados
+        informação experiência experiências começo começar início iniciar
+        terminar terminei final finalizar continuar continua próximo próxima
+        correto correção corrigir corrigido problema problemas erro erros teste
+        testes testar testado verificar verificação funcionar funciona funcionando
+        funcionou melhorar melhoria melhorias mudança mudanças mudar mudou
+        abrir aberto fechar fechado salvar salvo apagar apagado copiar copiado
+        colar mover movido adicionar remover selecionar selecionado enviar enviado
+        receber recebido baixar baixado download botão botões tela telas janela
+        janelas tema claro escuro automático automática manual altura largura
+        tamanho posição posições ajuste ajustes opção opções símbolo símbolos
+        acento acentos pontuação vírgula ponto espaço espaços letra letras
+        português digitação sugestão sugestões teclado edição editar original
+        nova novo novidades exemplo exemplos maneira forma formas jeito jeito
+        atenção cuidado calma rápido lentamente urgente urgente certamente
+        realmente provavelmente principalmente normalmente exatamente novamente
+        atualmente anteriormente finalmente somente apenas inclusive ainda
+        aproximadamente completamente diretamente automaticamente manualmente
+    """).trim().split(Regex("\\s+")).map { it.lowercase(java.util.Locale.ROOT) }.distinct()
+
+    data class Entry(val word: String, val folded: String, val rank: Int, val frequency: Long? = null)
+    // Built once; matching prefixes occupy a contiguous range in this index.
+    val editorialWords: Set<String> = words.toHashSet()
+    val fallbackDictionary = words.mapIndexed { rank, word -> Entry(word, fold(word), rank) }
+        .sortedBy { it.folded }
+    private val validWord = Regex("[a-záàâãéêíóôõúüç]{1,32}")
+
+    // Parse and sort outside the monitor so typing can continue on the fallback.
+    // Entries with corpus counts rank ahead of unmeasured editorial words.
+    fun load(reader: java.io.Reader, minimumEntries: Int): List<Entry>? {
+        val frequencies = HashMap<String, Long>()
+        reader.buffered().useLines { lines ->
+            lines.forEach { line ->
+                val fields = line.split('\t', limit = 2)
+                if (fields.size == 2 && validWord.matches(fields[0])) {
+                    val count = fields[1].toLongOrNull() ?: 0L
+                    if (count > 0) frequencies[fields[0]] = maxOf(count, frequencies[fields[0]] ?: 0L)
+                }
+            }
+        }
+        if (frequencies.size < minimumEntries || frequencies.size > 50000) return null
+        val ranked = frequencies.entries.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key })
+            .map { it.key } + words.filterNot { frequencies.containsKey(it) }
+        val index = ranked.mapIndexed { rank, word -> Entry(word, fold(word), rank, frequencies[word]) }.sortedBy { it.folded }
+        return index
+    }
+
+    fun lowerBound(dictionary: List<Entry>, prefix: String): Int {
+        var low = 0
+        var high = dictionary.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (dictionary[mid].folded < prefix) low = mid + 1 else high = mid
+        }
+        return low
+    }
+}

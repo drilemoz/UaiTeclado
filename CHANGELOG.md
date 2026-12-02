@@ -1,3 +1,25 @@
+## 0.1.0-beta.6 — Identidade técnica integral no singular
+
+- Base: ZIP beta.5, código 63. A pedido do usuário, alterados applicationId e namespace para `com.alsistemas.uaiteclado`, pacotes e diretórios Kotlin de produção e testes, imports, identificação do IME, configuração Core, benchmark, prefixos de APK, atualizador, empacotamento e nomes técnicos do workflow. O aplicativo agora constitui uma nova identidade Android, sem atualização direta ou migração automática dos dados da instalação anterior. Repositório `drilemoz/UaiTeclado` e endereço institucional preservados.
+- Cinco APKs com prefixo `UaiTeclado-v`, incluindo universal sem sufixo. As proteções de pacote, versão, assinatura e digest continuam ativas. Chave permanente e quatro Secrets existentes permanecem válidos; nome do arquivo temporário e padrão de alias para novas chaves usam o singular. Não gerar outra chave nem alterar o Secret KEY_ALIAS existente. Não foram alterados Secrets remotos.
+- SDK 36, minSdk 26, interface, motor linguístico, Gemini, clipboard e demais funcionalidades preservados. Versão beta.6, código 64. O upload ao repositório deve substituir a árvore de fontes, removendo os antigos diretórios de pacote; não apenas acrescentar os novos.
+- Validação: 16 testes Python aprovados, incluindo cinco nomes de APK sintéticos. Verificações estáticas de identidade, XML/JSON, sintaxe Bash e integridade ZIP. Não houve compilação Android, lint, CI, APK real, instalação ou teste em aparelho. Consulte `docs/VALIDACAO-BETA6.md`.
+
+## 0.1.0-beta.5 — Identidade oficial Uai Teclado
+
+- Base real: ZIP-fonte histórico da versão 0.1.0-beta.4 (nome legado), código 62. Nome público oficial no singular: Uai Teclado. O recurso `app_name` alimenta a identificação do aplicativo e do IME no Android, a tela inicial, a seleção do teclado e, indiretamente, a seção Sobre e os diálogos do AL Sistemas Core. O título do release, o projeto Gradle, o User-Agent e a tag de diagnóstico também usam o singular.
+- Compatibilidade: `applicationId`, namespace, classe do IME, alias e assinatura permanente, quatro Secrets, cinco variantes, repositório e endereço institucional preservados. O prefixo plural histórico dos APKs permanece deliberadamente, pois atualizadores instalados procuram exatamente esses nomes. Mantidos também os nomes técnicos da chave, do grupo de concorrência do workflow e referências históricas a arquivos reais. O ZIP fonte desta entrega usa o singular. Nenhuma migração de pacote ou geração de chave.
+- Sem alteração na interface do teclado, posições dos atalhos, vibração, correção, aprendizado, Gemini ou clipboard; sem novas dependências. Versão 0.1.0-beta.5, versionCode 63.
+- Validação local: 16 testes Python existentes e verificações estáticas de identidade, recursos, compatibilidade e ZIP. Sem compilação Android/Gradle, lint, CI, testes em aparelho ou execução da suíte Kotlin nesta rodada. Veja `docs/VALIDACAO-BETA5.md`.
+
+## 0.1.0-beta.4 — Correção do layout dos atalhos e rótulos curtos
+
+- Base real: ZIP beta.3, código 61; beta.4, código 62. Correção de regressão visual introduzida na beta.3: a barra de atalhos volta para a posição inferior, abaixo das teclas, preservando o visual claro já ajustado nas betas recentes. O pedido do usuário era alterar essencialmente a cor/estilo, não mudar a posição dos ícones, por isso a barra inferior foi restaurada no IME real e na prévia de Ajustes.
+- Os atalhos agora exibem rótulos pequenos sob cada ícone para reduzir a ambiguidade visual entre ações parecidas. Ordem restaurada: `IA`, `Colar`, `Emoji`, `Área`, `Ajustes`. O rótulo da engrenagem usa explicitamente “Ajustes” para ficar mais curto. A diferenciação entre `Colar` e `Área de transferência` deixa de depender apenas do desenho do ícone. Não houve inclusão de novos atalhos nem retorno do globo.
+- Refatoração concentrada na renderização da toolbar. `KeyboardToolbar.kt` passa a construir cada item como coluna com ícone + texto; `SettingsComponents.kt` atualiza a prévia para espelhar o layout corrigido; `UaiImeService.kt` volta a renderizar a toolbar após as teclas, não acima delas. Nenhuma alteração intencional no motor linguístico, Gemini, clipboard histórico, privacidade, feedback tátil, atualizador, assinatura, applicationId, SDK 36/minSdk 26, cinco variantes, Secrets ou endereço institucional.
+- Validação efetivamente executada nesta rodada: 16 testes Python aprovados (`test-auditar-vero.py` e `test-preparar-apks.py`) e 4 testes Kotlin/JVM puros aprovados (`KeyboardPaletteTest` e `KeyboardToolbarStateTest`) com runner local mínimo. Não houve build Android/Gradle, lint, teste em aparelho, captura visual do IME real, CI desta versão ou teste Gemini. Consulte `docs/VALIDACAO-BETA4.md`.
+- Esta entrega segue como candidata à homologação. O foco da próxima rodada deve ser exclusivamente o ajuste fino do layout após teste real no aparelho, sem ampliar escopo.
+
 ## 0.1.0-beta.3 — Ergonomia, barra superior e feedback leve
 
 - Base real: ZIP beta.2, código 60; beta.3, código 61. A barra de ferramentas agora aparece acima das teclas e sugestões no IME real, como na referência e na prévia. Mantidos Gemini, Colar, Emojis, histórico e Ajustes, sem globo. Ícones distribuídos proporcionalmente, inclusive na prévia. Não foram introduzidos microfone, atalhos de números por toque prolongado ou novos serviços.
@@ -444,4 +466,4 @@ Validação: 108 métodos de teste Kotlin/JVM (99 anteriores + 9 novos), todos a
 - Configuração em Material 3, ajuste de altura, som e vibração.
 - Atualização pelo GitHub com download direto, SHA-256, verificação de pacote e assinatura.
 
-- Identidade inicial alterada para Uai Teclados, incluindo pacote Android, repositório, APK e atualizador.
+- Identidade inicial da linha alpha alterada, incluindo pacote Android, repositório, APK e atualizador; nome público corrigido para Uai Teclado na beta.5.

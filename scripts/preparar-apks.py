@@ -18,7 +18,7 @@ def prepare(outputs, destination, version, code, lexicon):
     if not valid_version(version) or type(code) is not int or not 1 <= code <= 2_100_000_000:
         raise ValueError('Versão ou versionCode inválido')
     metadata = json.loads((outputs / 'output-metadata.json').read_text(encoding='utf-8'))
-    if metadata.get('applicationId') != 'com.alsistemas.uaiteclados':
+    if metadata.get('applicationId') != 'com.alsistemas.uaiteclado':
         raise ValueError('Identidade do aplicativo inesperada')
     found = {}
     for element in metadata['elements']:
@@ -46,8 +46,8 @@ def prepare(outputs, destination, version, code, lexicon):
         raise ValueError(f'Variantes ausentes: {(ABIS | {"universal"}) - set(found)}')
     destination.mkdir(parents=True, exist_ok=True)
     for abi, file in sorted(found.items()):
-        # Old updater accepts only the unsuffixed universal name.
-        name = f'UaiTeclados-v{version}' + ('' if abi == 'universal' else f'-{abi}') + '.apk'
+        # Universal variant uses the singular prefix without ABI suffix.
+        name = f'UaiTeclado-v{version}' + ('' if abi == 'universal' else f'-{abi}') + '.apk'
         shutil.copyfile(file, destination / name)
     return found
 

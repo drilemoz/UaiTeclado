@@ -16,7 +16,7 @@
   "applications": [],
   "announcements": [],
   "appConfig": {
-    "com.alsistemas.uaiteclados": {
+    "com.alsistemas.uaiteclado": {
       "repository": "https://github.com/drilemoz/UaiTeclado",
       "welcomeEnabled": true,
       "updateNoticeEnabled": true,
