@@ -1,0 +1,6 @@
+# Validação beta.15
+
+- 7 métodos FeedbackRulesTest recompilados e aprovados, 3 novos: migração de modos/zero, distinção de preferência ausente e desativada, duração para motores sem amplitude controlável. Outros 105 métodos não alterados reexecutados a partir do binário JVM local beta.14, com adaptador JUnit mínimo. Total 112 aprovados, sem falhas. Não é build Gradle.
+- 16 testes Python de distribuição aprovados.
+- Pendências: CI, lint, teste físico do retorno tátil e medição de latência/fluidez. Testar Android com retorno tátil ligado e desligado, ambos os modos, intensidade zero e 50%, alternância de preferências sem reiniciar IME, pressionamento longo, digitação rápida, ampliação e acentos. A configuração padrão passa ao modo Sistema (exceto intensidade anterior zero); a intensidade anterior fica guardada para modo Ajustável. Pulsos mais longos podem consumir mais energia. A ampliação pode não aparecer em toques inferiores a 50 ms. O retorno do Android não mede vibração física. Sem alteração intencional de som, layout ou aprendizado.
+- Referências Android: https://developer.android.com/develop/ui/views/haptics/haptic-feedback e https://developer.android.com/reference/android/os/Vibrator e https://developer.android.com/reference/android/os/VibrationAttributes.

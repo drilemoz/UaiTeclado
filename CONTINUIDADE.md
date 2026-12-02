@@ -1,3 +1,10 @@
+## 0.1.0-beta.15 — Compatibilidade da vibração e ampliação mais leve
+
+- Base beta.14 (72); beta.15 (73). A leitura da configuração tátil do Android não confunde valor ausente/erro com desativação explícita. Consulta agrupada em cache de até um segundo, atualizada imediatamente no teste de Ajustes. O feedback consulta a preferência atual em vez de confiar na flag antiga da tecla. Permissão VIBRATE existente preservada.
+- Modo Sistema passa a ser o padrão quando não há escolha explícita, usando KEYBOARD_TAP e pulso curto como alternativa quando a API nativa rejeita a solicitação. Se a intensidade antiga era zero, a migração mantém modo Ajustável com zero. A intensidade anterior permanece armazenada; Ajustável usa pulsos de 10–24 ms com amplitude controlável ou 15–30 ms sem controle de amplitude. API 33+ usa VibrationAttributes.USAGE_TOUCH; APIs anteriores mantêm AudioAttributes. Respeita a desativação explícita do retorno tátil no Android, sem flags de bypass. O teste apresenta diagnósticos e atalho para ajustes do Android. Solicitação aceita não prova vibração física, especialmente no IME.
+- Ampliação de tecla só abre após 50 ms pressionada, cancelando a tarefa ao soltar, cancelar, trocar de tecla, abrir acentos ou reconstruir/fechar o teclado. Toques curtos podem não mostrar a ampliação; inserção de caracteres não aguarda esse prazo. Layout, motor linguístico, memória, som e atualizador preservados.
+- Validação local: recompilados FeedbackRules e seus sete métodos de teste com adaptador JUnit; executados junto a 105 métodos não modificados do binário JVM local da beta.14 (112 aprovados). 16 testes Python aprovados. Sem compilação Android, lint, CI, APK, medição de fluidez ou comprovação física da vibração. Consulte `docs/VALIDACAO-BETA15.md`.
+
 ## 0.1.0-beta.14 — Persistência agrupada do aprendizado pessoal
 
 - Base beta.13 (71); beta.14 (72). A memória de palavras, pares de contexto, correções, expressões e termos aprendidos continua sendo atualizada imediatamente em RAM. A persistência automática agora usa `LearningWriteBatch.kt` e `LearningPersistence.kt`: uma janela fixa de 750 ms a partir da primeira alteração, com apenas a versão mais recente de cada memória serializada em uma única chamada `SharedPreferences.Editor.apply()`. As operações permanecem no processo do aplicativo e não envolvem rede. Os índices pessoais de contexto e dicionário passam a preparar suas tabelas de consulta sob demanda no worker, a partir de snapshots defensivos.
@@ -135,7 +142,7 @@ Continue a partir deste ZIP, sem recriar o projeto.
 
 # Uai Teclado — continuidade do desenvolvimento
 
-Base atual: **0.1.0-beta.14**, versionCode 72. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-beta.15**, versionCode 73. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Alpha.57 — Concordância e acentuação contextual
 

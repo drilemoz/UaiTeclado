@@ -5,6 +5,8 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.SoundPool
 import android.os.Build
+import android.os.VibrationAttributes
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -52,18 +54,49 @@ internal class KeyboardFeedback(private val context: Context, private val prefs:
             else false
         }.getOrDefault(false)
     }
+    private var systemSetting = -1
+    private var settingReadAt = -1000L
+    private fun systemHaptics(force: Boolean): Int {
+        val now = SystemClock.elapsedRealtime()
+        if (force || now - settingReadAt >= 1000L) {
+            systemSetting = runCatching {
+                Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, -1)
+            }.getOrDefault(-1)
+            settingReadAt = now
+        }
+        return systemSetting
+    }
+    private val motorAvailable by lazy { runCatching { vibrator?.hasVibrator() == true }.getOrDefault(false) }
+    private val amplitudeControl by lazy { runCatching { vibrator?.hasAmplitudeControl() == true }.getOrDefault(false) }
+    private fun nativeHaptic(view: View): Boolean = runCatching {
+        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+    }.getOrDefault(false)
+
     @Suppress("DEPRECATION")
-    fun haptic(view: View): Boolean {
-        val strength = prefs.vibrationStrength()
-        if (!prefs.bool("vibration") || strength == 0 || !view.isHapticFeedbackEnabled ||
-            Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 0) == 0) return false
-        return runCatching {
-            val motor = vibrator ?: return false
-            if (!motor.hasVibrator()) return false
-            val amplitude = if (motor.hasAmplitudeControl()) FeedbackRules.amplitude(strength) else VibrationEffect.DEFAULT_AMPLITUDE
-            motor.vibrate(VibrationEffect.createOneShot(FeedbackRules.duration(strength), amplitude), attributes)
+    fun haptic(view: View, diagnostic: Boolean = false): FeedbackRules.HapticResult {
+        val enabled = prefs.bool("vibration")
+        view.isHapticFeedbackEnabled = enabled
+        if (!enabled) return FeedbackRules.HapticResult.APP_DISABLED
+        val mode = prefs.hapticMode()
+        val strength = if (mode == FeedbackRules.SYSTEM_MODE) 100 else prefs.vibrationStrength()
+        FeedbackRules.blocked(enabled, strength, systemHaptics(diagnostic))?.let { return it }
+        // A key may have been created while vibration was off; use the current preference.
+        if (!view.isAttachedToWindow) return FeedbackRules.HapticResult.UNAVAILABLE
+        if (mode == FeedbackRules.SYSTEM_MODE && nativeHaptic(view)) return FeedbackRules.HapticResult.SYSTEM_REQUESTED
+        if (!motorAvailable) return if (mode == FeedbackRules.CUSTOM_MODE && nativeHaptic(view))
+            FeedbackRules.HapticResult.SYSTEM_REQUESTED else FeedbackRules.HapticResult.NO_MOTOR
+        val requested = runCatching {
+            val motor = vibrator ?: return@runCatching false
+            val level = if (mode == FeedbackRules.SYSTEM_MODE) FeedbackRules.DEFAULT_STRENGTH else strength
+            val amplitude = if (amplitudeControl) FeedbackRules.amplitude(level) else VibrationEffect.DEFAULT_AMPLITUDE
+            val effect = VibrationEffect.createOneShot(FeedbackRules.duration(level, amplitudeControl), amplitude)
+            if (Build.VERSION.SDK_INT >= 33) motor.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH))
+            else motor.vibrate(effect, attributes)
             true
-        }.getOrElse { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+        }.getOrDefault(false)
+        if (requested) return FeedbackRules.HapticResult.CUSTOM_REQUESTED
+        return if (mode == FeedbackRules.CUSTOM_MODE && nativeHaptic(view)) FeedbackRules.HapticResult.SYSTEM_REQUESTED
+            else FeedbackRules.HapticResult.UNAVAILABLE
     }
     fun perform(view: View) { haptic(view); sound() }
 }

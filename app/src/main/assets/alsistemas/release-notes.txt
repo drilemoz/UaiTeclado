@@ -1,5 +1,4 @@
-0.1.0-beta.14
-- Gravação agrupada do aprendizado pessoal, sem regravar toda a memória a cada palavra.
-- Gravações automáticas não interrompem o aprendizado da palavra atual.
-- Índices pessoais preparados sob demanda no worker de sugestões.
-- Mantidos os controles de privacidade, exclusão e as preferências.
+0.1.0-beta.15
+- Corrigida a lógica de bloqueio da vibração.
+- Modos Sistema e Ajustável com diagnóstico.
+- Ampliação de teclas mais leve em toques rápidos.

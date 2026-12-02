@@ -1,5 +1,7 @@
 package com.alsistemas.uaiteclado
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,16 +20,30 @@ import androidx.compose.ui.unit.dp
     var vibration by remember { mutableStateOf(prefs.bool("vibration")) }
     var volume by remember { mutableIntStateOf(FeedbackRules.percent(prefs.store.getInt("sound_volume", FeedbackRules.DEFAULT_VOLUME))) }
     var strength by remember { mutableIntStateOf(prefs.vibrationStrength()) }
+    var hapticMode by remember { mutableStateOf(prefs.hapticMode()) }
     var soundStatus by remember { mutableStateOf("") }
     var hapticStatus by remember { mutableStateOf("") }
     Panel {
         SettingsSectionHeader(R.drawable.ic_settings_vibration, "Vibração")
         Toggle(prefs, "vibration", "Vibrar ao digitar", "Respeita o retorno tátil do Android.") { vibration = it; hapticStatus = "" }
         if (vibration) {
-            FeedbackSlider("Intensidade", strength) { strength = it; prefs.put("vibration_strength", it); hapticStatus = "" }
-            OutlinedButton(onClick = { hapticStatus = if (feedback.haptic(view)) "Pulso solicitado." else "Sem retorno: confira a vibração do Android." }, enabled = strength > 0, modifier = Modifier.fillMaxWidth()) { Text("Testar vibração") }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(FeedbackRules.SYSTEM_MODE to "Sistema", FeedbackRules.CUSTOM_MODE to "Ajustável").forEach { (mode, label) ->
+                    FilterChip(selected = hapticMode == mode, onClick = {
+                        hapticMode = mode; prefs.put("haptic_mode", mode); hapticStatus = ""
+                    }, label = { Text(label) }, modifier = Modifier.weight(1f))
+                }
+            }
+            if (hapticMode == FeedbackRules.CUSTOM_MODE) {
+                FeedbackSlider("Intensidade", strength) { strength = it; prefs.put("haptic_mode", FeedbackRules.CUSTOM_MODE); prefs.put("vibration_strength", it); hapticStatus = "" }
+            } else Text("Usa o toque de teclado do Android. A intensidade segue o aparelho.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { hapticStatus = FeedbackRules.resultMessage(feedback.haptic(view, diagnostic = true)) }, enabled = hapticMode == FeedbackRules.SYSTEM_MODE || strength > 0, modifier = Modifier.fillMaxWidth()) { Text("Testar vibração") }
             if (hapticStatus.isNotBlank()) Text(hapticStatus, style = MaterialTheme.typography.bodySmall)
-            Text("A força real depende do motor do aparelho.", style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = {
+                runCatching { context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS)) }
+                    .onFailure { hapticStatus = "Abra manualmente os ajustes de som e vibração do Android." }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Ajustes de som e vibração do Android") }
+            Text("A força real depende do motor e do retorno tátil do sistema.", style = MaterialTheme.typography.bodySmall)
         }
     }
     Panel {

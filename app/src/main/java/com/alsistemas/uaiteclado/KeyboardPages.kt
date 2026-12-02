@@ -23,6 +23,8 @@ internal class KeyboardPages(
     private var popup: PopupWindow? = null
     private var preview: PopupWindow? = null
     private var previewLabel: TextView? = null
+    private var pendingPreview: Runnable? = null
+    private var previewAnchor: View? = null
     private val keyColor get() = views.keyColor
     private val specialColor get() = views.specialColor
     private fun dp(n: Int) = views.dp(n)
@@ -31,7 +33,7 @@ internal class KeyboardPages(
     fun cancelInteractions() {
         stopDeleteRepeat()
         popup?.dismiss(); popup = null
-        preview?.dismiss(); preview = null; previewLabel = null
+        cancelPreview(); preview = null; previewLabel = null
     }
     fun release() { cancelInteractions(); letterViews.clear(); shiftKey = null }
     fun render(base: LinearLayout, page: Int, shift: Boolean, caps: Boolean, returnKey: KeyboardLayoutRules.Enter, restrictedRows: List<String>) {
@@ -105,13 +107,28 @@ internal class KeyboardPages(
         val v = key(row, text) { commit(letter?.let { displayLetter(it) } ?: text) }
         if (letter != null) letterViews.add(letter to v)
         val accents = letter?.let { KeyboardLogic.accents[it] }
-        if(accents != null) v.setOnLongClickListener { if (!interactive() || !v.isAttachedToWindow) false else { preview?.dismiss(); showAccents(v, if(shift || caps) accents.uppercase() else accents); true } }
+        if(accents != null) v.setOnLongClickListener { if (!interactive() || !v.isAttachedToWindow) false else { cancelPreview(); showAccents(v, if(shift || caps) accents.uppercase() else accents); true } }
         v.setOnTouchListener { _, event ->
             when(event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> if(interactive() && previewAllowed()) showPreview(v)
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> preview?.dismiss()
+                MotionEvent.ACTION_DOWN -> if(interactive() && previewAllowed()) schedulePreview(v)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (previewAnchor === v) cancelPreview()
             }; false
         }
+    }
+    private fun cancelPreview() {
+        pendingPreview?.let { handler.removeCallbacks(it) }
+        pendingPreview = null; previewAnchor = null
+        preview?.dismiss()
+    }
+    private fun schedulePreview(anchor: TextView) {
+        cancelPreview()
+        previewAnchor = anchor
+        val task = Runnable {
+            pendingPreview = null
+            if (previewAnchor === anchor && anchor.isAttachedToWindow && anchor.isPressed && interactive() && previewAllowed()) showPreview(anchor)
+        }
+        pendingPreview = task
+        handler.postDelayed(task, 50L)
     }
     private fun showPreview(anchor: TextView) {
         preview?.dismiss()
