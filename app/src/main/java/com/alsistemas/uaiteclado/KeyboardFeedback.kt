@@ -2,6 +2,7 @@ package com.alsistemas.uaiteclado
 
 import android.content.Context
 import android.media.AudioManager
+import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
 
@@ -9,12 +10,22 @@ import android.view.View
 internal class KeyboardFeedback(private val context: Context, private val prefs: Prefs) {
     fun perform(view: View) {
         if (prefs.bool("vibration")) {
-            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            val mode = prefs.store.getString("vibration_mode", "light") ?: "light"
+            val constant = when (mode) {
+                "firm" -> HapticFeedbackConstants.LONG_PRESS
+                "normal" -> HapticFeedbackConstants.VIRTUAL_KEY
+                else -> if (Build.VERSION.SDK_INT >= 27) HapticFeedbackConstants.KEYBOARD_TAP else HapticFeedbackConstants.CLOCK_TICK
+            }
+            view.performHapticFeedback(constant)
         }
         if (prefs.bool("sound", false)) {
-            runCatching {
-                (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
-                    .playSoundEffect(AudioManager.FX_KEY_CLICK, 0.24f)
+            val volume = (prefs.store.getInt("sound_volume", 55).coerceIn(0, 100) / 100f)
+            if (volume > 0f) {
+                runCatching {
+                    val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                    audioManager.loadSoundEffects()
+                    audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK, volume)
+                }
             }
         }
     }

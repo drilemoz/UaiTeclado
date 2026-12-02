@@ -34,10 +34,9 @@ import androidx.compose.ui.unit.dp
             Toggle(prefs, "personal_learning", "Aprender automaticamente", "Memoriza termos desconhecidos após duas digitações completas. Desativado por padrão.", false) { learn = it; dictionary.clearPending() }
             if (learn) Toggle(prefs, "personal_addresses", "Aprender e-mails e sites", "Apenas endereços simples, sem caminhos ou parâmetros. Não salve dados sensíveis.", false) { dictionary.clearPending() }
         }
-        Text("Memória local, sem sincronização. Senhas e campos que proíbem aprendizado são ignorados.", style=MaterialTheme.typography.bodySmall)
+        Text("Memória local e sem sincronização. Senhas e campos que proíbem aprendizado são ignorados.", style=MaterialTheme.typography.bodySmall)
     }
     PersonalFrequencySettings(prefs)
-    PhraseMemorySettings(prefs)
     Panel {
         Text("Adicionar termo", fontWeight=FontWeight.SemiBold)
         OutlinedTextField(text, { if (it.length <= PersonalDictionaryLogic.MAX_TOKEN) { text = it; message = "" } else message = "Termo acima de 80 unidades de texto." }, Modifier.fillMaxWidth(), singleLine=true,

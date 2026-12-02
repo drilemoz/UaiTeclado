@@ -5,8 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
 @Composable internal fun PersonalFrequencySettings(prefs: Prefs) {
     val context = LocalContext.current
@@ -29,19 +30,23 @@ import androidx.compose.ui.text.font.FontWeight
         Toggle(prefs, PersonalFrequencyStore.ENABLED, "Aprender frequência de palavras",
             "Prioriza palavras conhecidas que você digita ou escolhe. Desativado por padrão.", false)
         Toggle(prefs, PersonalFrequencyStore.LEARN_CORRECTIONS, "Aprender correções recorrentes",
-            "Com a frequência ativa, aprende após três escolhas explícitas da mesma correção. Pode alterar a autocorreção. Opcional, desativado por padrão.", false)
+            "Após três escolhas explícitas iguais, passa a preferir a mesma correção. Opcional.", false)
         Toggle(prefs, PersonalFrequencyStore.LEARN_CONTEXT, "Aprender palavras consecutivas",
-            "Com a frequência ativa, registra pares de palavras conhecidas digitadas em sequência para prever a próxima. Opcional, desativado por padrão.", false)
-        Text("$pairs de ${PersonalContext.LIMIT} pares de contexto", style = MaterialTheme.typography.bodySmall)
-        Text("$size de ${PersonalFrequency.LIMIT} palavras registradas", style = MaterialTheme.typography.bodySmall)
-        Text("$corrections de ${LearnedCorrections.LIMIT} correções aprendidas", style = MaterialTheme.typography.bodySmall)
+            "Registra pares de palavras conhecidas para prever a próxima. Opcional.", false)
+        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("$pairs de ${PersonalContext.LIMIT} pares de contexto", style = MaterialTheme.typography.bodySmall)
+                Text("$size de ${PersonalFrequency.LIMIT} palavras registradas", style = MaterialTheme.typography.bodySmall)
+                Text("$corrections de ${LearnedCorrections.LIMIT} correções aprendidas", style = MaterialTheme.typography.bodySmall)
+            }
+        }
         LinearProgressIndicator(progress = { size.toFloat() / PersonalFrequency.LIMIT }, modifier = Modifier.fillMaxWidth())
-        Text("Palavras isoladas, contagens, pares de erro/correção e, se autorizado, pares de palavras consecutivas neste aparelho. Desfazer invalida a correção aprendida. Estes três mecanismos não guardam frases completas, endereços, senhas sinalizadas, campos que proíbem aprendizado ou texto colado. A memória opcional de expressões abaixo é independente. Desativar pausa o aprendizado e as sugestões; limpar apaga os registros. Alguns apps não sinalizam dados sensíveis; evite ativar o aprendizado ao digitar informações privadas.", style = MaterialTheme.typography.bodySmall)
+        Text("Guarda palavras isoladas, contagens e pares de contexto neste aparelho. Não guarda frases completas, endereços, texto colado nem campos bloqueados. A memória de expressões abaixo é separada.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Limpar aprendizado pessoal") }
     }
     PhraseMemorySettings(prefs)
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Limpar aprendizado pessoal?") },
-        text = { Text("Apaga as contagens, pares de contexto e todas as correções aprendidas, inclusive as pendentes. Seu dicionário pessoal e as demais configurações continuam intactos.") },
+        text = { Text("Apaga contagens, pares de contexto e correções aprendidas. Seu dicionário pessoal e as demais configurações continuam intactos.") },
         confirmButton = { TextButton(onClick = { frequency.clear(); size = 0; corrections = 0; pairs = 0; confirm = false }) { Text("Limpar") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancelar") } })
 }

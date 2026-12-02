@@ -73,8 +73,10 @@ internal class CoreSession(private val context: Context, val installed: String, 
     }
 }
 @Composable private fun Action(label: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    OutlinedButton(onClick=onClick,modifier=modifier,contentPadding=PaddingValues(horizontal=8.dp,vertical=8.dp)) {
-        Icon(icon,null,Modifier.size(17.dp)); Spacer(Modifier.width(6.dp)); Text(label,style=MaterialTheme.typography.labelMedium)
+    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 44.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+        Icon(icon, null, Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
 @Composable private fun ActionPair(first: String, firstIcon: ImageVector, firstAction: () -> Unit, second: String, secondIcon: ImageVector, secondAction: () -> Unit) {
@@ -104,18 +106,24 @@ internal class CoreSession(private val context: Context, val installed: String, 
     val i=core.config.identity; val scope=rememberCoroutineScope()
     CorePanel {
         AppHeader(core)
-        Text("Compilação ${core.versionCode} • ${core.buildType} • Kotlin / Android",style=MaterialTheme.typography.bodySmall)
-        Text("Arquitetura do dispositivo: ${Build.SUPPORTED_ABIS.firstOrNull() ?: "não identificada"}",style=MaterialTheme.typography.bodySmall)
-        Text(i.developer,fontWeight=FontWeight.Medium); Text("${i.description} • ${i.country}",style=MaterialTheme.typography.bodySmall)
+        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Compilação ${core.versionCode} • ${core.buildType}", style = MaterialTheme.typography.bodySmall)
+                Text("Arquitetura do dispositivo: ${Build.SUPPORTED_ABIS.firstOrNull() ?: "não identificada"}", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Text(i.developer,fontWeight=FontWeight.Medium)
+        Text("${i.description} • ${i.country}",style=MaterialTheme.typography.bodySmall)
+        Text("Contato e links", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
         ActionPair("Site",Icons.Default.Home,{core.openUrl(i.website)},"GitHub",Icons.Default.Info,{core.openUrl(i.repository)})
         ActionPair("WhatsApp",Icons.Default.Phone,{core.openUrl(i.whatsappUrl)},"E-mail",Icons.Default.Email,{core.email()})
-        Action("Site do desenvolvedor",Icons.Default.Person,Modifier.fillMaxWidth()) { core.openUrl(i.developerWebsite) }
+        Action("Desenvolvedor",Icons.Default.Person,Modifier.fillMaxWidth()) { core.openUrl(i.developerWebsite) }
     }
     CorePanel {
         Text("Apoio e informações",fontWeight=FontWeight.SemiBold)
         if(core.config.donationsEnabled) Action("Apoiar o projeto",Icons.Default.Favorite,Modifier.fillMaxWidth()) { core.dialog="support" }
         ActionPair("Apoiadores",Icons.Default.Person,{core.dialog="supporters"},"Comunicados",Icons.Default.Notifications,{core.dialog="announcements"})
-        if(core.config.catalogEnabled) Action("Outros aplicativos",Icons.Default.List,Modifier.fillMaxWidth()) { core.dialog="catalog" }
+        if(core.config.catalogEnabled) Action("Aplicativos",Icons.Default.List,Modifier.fillMaxWidth()) { core.dialog="catalog" }
         ActionPair("Histórico",Icons.Default.List,{core.openUrl(i.repository+"/releases")},"Atualizações",Icons.Default.Refresh,onUpdates)
         ActionPair("Sugestões",Icons.Default.Send,{core.email("Sugestão — ${core.appName}")},"Problemas",Icons.Default.Warning,{core.openUrl(i.repository+"/issues")})
         ActionPair("Privacidade",Icons.Default.Lock,{core.dialog="privacy"},"Licenças",Icons.Default.Info,{core.dialog="licenses"})

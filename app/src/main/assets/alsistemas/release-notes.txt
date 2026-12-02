@@ -1,4 +1,5 @@
-0.1.0-beta.10
-- Corrigidos os testes dos gestos da área de transferência.
-- Direita fixa/desafixa; esquerda exclui.
-- Contraste da ação de fixar e prévia dos atalhos corrigidos.
+0.1.0-beta.11
+- Compactação das telas de Dicionário pessoal, Privacidade e Sobre.
+- Correção da duplicação de “Memória de expressões”.
+- Sons e vibração com teste imediato, volume do clique e intensidade de vibração.
+- Feedback sonoro reforçado com carregamento dos efeitos do sistema.

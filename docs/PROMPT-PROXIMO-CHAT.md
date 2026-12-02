@@ -1,3 +1,9 @@
-# Uai Teclado — próxima rodada
+Continue exclusivamente do ZIP `UaiTeclado-v0.1.0-beta.11-source.zip` (versionCode 69). Leia `CONTINUIDADE.md`, `README.md` e `docs/VALIDACAO-BETA11.md`. Não recrie o projeto.
 
-Continue exclusivamente do ZIP `UaiTeclado-v0.1.0-beta.10-source.zip` (versionCode 68). Leia CONTINUIDADE.md, README.md e docs/VALIDACAO-BETA10.md, além das validações anteriores. Não recrie o projeto. O CI nº 50 falhou em um teste de gesto desatualizado; a beta.10 corrigiu a expectativa e ampliou testes. Confirme novo CI integral (300 métodos esperados, não confirmados) antes de novas funcionalidades. Se falhar, analise logs reais. Preserve barra no topo, gestos direita fixa/desafixa e esquerda exclui, desfazer, acessibilidade, captura de tela Gemini liberada e chave mascarada. Teste visual e uso real, memória de expressões, autocorreção e Gemini com/sem anexos. Preserve SDK 36/minSdk 26, assinatura permanente, quatro Secrets, workflow único, cinco APKs, identidade `com.alsistemas.uaiteclado`, prefixo UaiTeclado-v e endereço institucional. Versão seguinte beta.11 (69 ou superior). Registre apenas testes executados e mantenha toda a documentação histórica.
+Prioridades da próxima conversa:
+1. validar e ajustar o comportamento real do som das teclas e da vibração;
+2. revisar visualmente a compactação das telas de ajustes;
+3. rodar validações reais de compilação/CI quando o ambiente permitir;
+4. preservar identidade `com.alsistemas.uaiteclado`, SDK 36, minSdk 26, assinatura permanente, workflow único e geração dos cinco APKs.
+
+Registre apenas validações realmente executadas.

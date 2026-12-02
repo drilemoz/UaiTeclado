@@ -25,10 +25,15 @@ import androidx.compose.ui.unit.dp
     }
     Panel {
         Text("Memória de expressões", fontWeight = FontWeight.SemiBold)
-        Toggle(prefs, PhraseMemoryStore.ENABLED, "Aprender frases recorrentes",
-            "Opcional. Aprende trechos digitados, inclusive termos desconhecidos e números de até três dígitos. Após três repetições pode sugerir até três palavras juntas.", false)
-        Text("${entries.size} de ${PhraseMemory.LIMIT} sequências locais · ${entries.count { it.count >= PhraseMemory.MIN_COUNT }} prontas para sugerir", style = MaterialTheme.typography.bodySmall)
-        Text("Guarda palavras reais e contagens neste aparelho, sem criptografia adicional. Não registra texto colado, senhas sinalizadas, pesquisas ou campos bloqueados. Outros campos podem conter informações sensíveis; não ative ao escrever dados privados. Desligar pausa a coleta e as sugestões, mas não apaga registros.", style = MaterialTheme.typography.bodySmall)
+        Toggle(
+            prefs,
+            PhraseMemoryStore.ENABLED,
+            "Aprender frases recorrentes",
+            "Aprende trechos digitados e, após três repetições, pode sugerir até três palavras juntas.",
+            false
+        )
+        Text("${entries.size} de ${PhraseMemory.LIMIT} sequências locais • ${entries.count { it.count >= PhraseMemory.MIN_COUNT }} prontas para sugerir", style = MaterialTheme.typography.bodySmall)
+        Text("Não registra texto colado, senhas sinalizadas, pesquisas ou campos bloqueados. Guarde apenas conteúdo não sensível.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) { Text(if (expanded) "Ocultar expressões" else "Consultar expressões") }
         if (expanded) {
             if (entries.isEmpty()) Text("Nenhuma expressão registrada.")

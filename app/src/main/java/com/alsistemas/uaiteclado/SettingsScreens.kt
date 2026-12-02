@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -24,8 +25,8 @@ import androidx.compose.ui.unit.dp
         var h by remember { mutableFloatStateOf(prefs.height().toFloat()) }
         Text("Altura das teclas: ${h.toInt()} dp")
         Slider(
-            h,
-            { value ->
+            value = h,
+            onValueChange = { value ->
                 val old = h.toInt()
                 h = value
                 if (old != value.toInt()) prefs.put("height", value.toInt())
@@ -88,10 +89,47 @@ import androidx.compose.ui.unit.dp
 }
 
 @Composable internal fun SoundSettings(prefs: Prefs) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val feedback = remember(context, prefs) { KeyboardFeedback(context, prefs) }
+    var sound by remember { mutableStateOf(prefs.bool("sound", false)) }
+    var vibration by remember { mutableStateOf(prefs.bool("vibration")) }
+    var soundVolume by remember { mutableFloatStateOf(prefs.store.getInt("sound_volume", 55).coerceIn(0, 100).toFloat()) }
+    var vibrationMode by remember { mutableStateOf(prefs.store.getString("vibration_mode", "light") ?: "light") }
     Panel {
-        SettingsSectionHeader(R.drawable.ic_toolbar_settings, "Sons e vibração", "Resposta tátil e sonora do teclado.")
-        Toggle(prefs, "vibration", "Vibração", "Toque leve do Android. Intensidade depende do aparelho e dos ajustes do sistema")
-        Toggle(prefs, "sound", "Som das teclas", "Desativado por padrão", false)
+        SettingsSectionHeader(R.drawable.ic_toolbar_settings, "Sons e vibração", "Controle a resposta tátil e o clique sonoro do teclado.")
+        Toggle(prefs, "vibration", "Vibração", "Respeita as configurações do Android. Se o aparelho bloquear retorno tátil, o teclado também ficará sem vibração.") { vibration = it }
+        if (vibration) {
+            Text("Intensidade da vibração", fontWeight = FontWeight.Medium)
+            listOf(
+                "light" to "Leve",
+                "normal" to "Padrão",
+                "firm" to "Firme"
+            ).forEach { (value, label) ->
+                Row(Modifier.fillMaxWidth().clickable { vibrationMode = value; prefs.put("vibration_mode", value) }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(vibrationMode == value, { vibrationMode = value; prefs.put("vibration_mode", value) })
+                    Text(label)
+                }
+            }
+        }
+        Toggle(prefs, "sound", "Som das teclas", "Usa o som do sistema. Se não tocar, verifique modo silencioso, volume do sistema e efeitos sonoros do Android.", false) { sound = it }
+        if (sound) {
+            Text("Volume do som das teclas: ${soundVolume.toInt()}%", fontWeight = FontWeight.Medium)
+            Slider(
+                value = soundVolume,
+                onValueChange = {
+                    soundVolume = it
+                    prefs.put("sound_volume", it.toInt())
+                },
+                valueRange = 0f..100f
+            )
+        }
+        OutlinedButton(
+            onClick = { feedback.perform(view) },
+            enabled = sound || vibration,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Testar resposta") }
+        Text("Use o botão acima para testar as opções atuais. O volume vale apenas para o clique gerado pelo teclado.", style = MaterialTheme.typography.bodySmall)
     }
 }
 
