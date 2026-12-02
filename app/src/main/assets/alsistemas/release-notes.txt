@@ -1,8 +1,7 @@
-0.1.0-beta.8
-- Ajustes redesenhados com ícones e descrições curtas.
-- Tela de Inteligência artificial personalizada, com seções visuais melhores.
-- Removido o bloqueio de captura de tela na tela do Gemini.
-- Barra superior do teclado voltou para cima e com ícones menores.
-- Área de transferência agora permite arrastar para fixar/desafixar e excluir.
-- Texto de privacidade reorganizado em tópicos e parágrafos.
-- Memória de expressões integrada ao Dicionário pessoal.
+0.1.0-beta.9
+- Polimento da beta.8 com foco em estabilidade e manutenção.
+- Ajustes internos das telas de Configurações.
+- Correção de helper Compose para reduzir risco de erro de compilação.
+- Explicações mais claras sobre sugestões e formulários bloqueados.
+- Script do dicionário pt-BR com falha controlada quando não há internet.
+- Mantidos toolbar superior, IA reorganizada, privacidade em tópicos e gestos na área de transferência.

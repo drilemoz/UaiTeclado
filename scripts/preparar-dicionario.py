@@ -4,7 +4,9 @@ import argparse
 import hashlib
 import pathlib
 import re
+import sys
 import unicodedata
+import urllib.error
 import urllib.request
 
 COMMIT = '525f9b560de45753a5ea01069454e72e9aa541c6'
@@ -32,15 +34,22 @@ def prepare(raw):
     return sorted(counts.items(), key=lambda item: (-item[1], item[0]))
 
 
+def read_source(source: pathlib.Path | None) -> bytes:
+    if source:
+        return source.read_bytes()
+    try:
+        with urllib.request.urlopen(URL, timeout=60) as response:
+            return response.read(2_000_001)
+    except urllib.error.URLError as exc:
+        hint = "Use --source com uma cópia local do arquivo oficial" if not OUTPUT.exists() else "Rerun quando houver rede ou mantenha o arquivo já gerado"
+        raise SystemExit(f'Não foi possível baixar o dicionário pt-BR fixado ({exc.reason}). {hint}.') from exc
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=pathlib.Path, help='Use a local copy of the exact upstream file')
     args = parser.parse_args()
-    if args.source:
-        raw = args.source.read_bytes()
-    else:
-        with urllib.request.urlopen(URL, timeout=60) as response:
-            raw = response.read(2_000_001)
+    raw = read_source(args.source)
     digest = hashlib.sha1(f'blob {len(raw)}\0'.encode() + raw).hexdigest()
     if digest != BLOB:
         raise SystemExit(f'Dicionário não corresponde à revisão fixada: {digest}')
