@@ -23,11 +23,9 @@ internal class KeyboardPages(
     private var popup: PopupWindow? = null
     private var preview: PopupWindow? = null
     private var previewLabel: TextView? = null
-    private val board get() = views.board
     private val keyColor get() = views.keyColor
     private val specialColor get() = views.specialColor
     private fun dp(n: Int) = views.dp(n)
-    private fun rounded(color: Int, radius: Int = 12) = views.rounded(color, radius)
     private fun row(parent: LinearLayout, padding: Int = 0) = views.row(parent, padding)
     private fun label(text: String, size: Float, color: Int) = views.label(text, size, color)
     fun cancelInteractions() {
@@ -50,7 +48,7 @@ internal class KeyboardPages(
         when(page) {
             0 -> {
                 KeyboardLogic.letters.forEachIndexed { index, letters ->
-                    val r = row(base, if(index == 1) 16 else 0)
+                    val r = row(base, if(index == 1) KeyboardGeometry.SECOND_ROW_INSET else 0)
                     if(index == 2) shiftKey = key(r, if(caps || shift) "⬆" else "⇧", 1.35f, true, 24f) { onShift() }
                     letters.forEach { c -> letterKey(r, if(shift || caps) c.uppercaseChar().toString() else c.toString(), c) }
                     if(index == 2) deleteKey(r)
@@ -75,7 +73,7 @@ internal class KeyboardPages(
         key(bottom, labels[0], weights[0], true) { onPage(if(page == 0) 1 else 0) }
         key(bottom, labels[1], weights[1]) { commit(",") }
         key(bottom, labels[2], weights[2], size = 15f) { commit(" ") }
-        key(bottom, labels[3], weights[3]) { commit(".") }
+        key(bottom, labels[3], weights[3], true, 21f) { commit(".") }
         enterKey(bottom, returnKey, weights[4])
     }
     private fun enterKey(parent: LinearLayout, enterKey: KeyboardLayoutRules.Enter, weight: Float) {
@@ -88,7 +86,9 @@ internal class KeyboardPages(
     private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else 21f, action: () -> Unit): TextView {
         val v = label(text, size, if(special) specialColor else keyColor)
         v.contentDescription = when(text) { "⌫" -> "Apagar"; "⇧", "⬆" -> "Maiúsculas"; "↵" -> "Enter: nova linha"; "☺" -> "Emojis"; "⚙" -> "Ajustes"; else -> text }
-        parent.addView(v, LinearLayout.LayoutParams(0, dp(prefs.height()), weight).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+        parent.addView(v, LinearLayout.LayoutParams(0, dp(prefs.height()), weight).apply { setMargins(dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y), dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y)) })
+        v.isSoundEffectsEnabled = false
+        v.isHapticFeedbackEnabled = prefs.bool("vibration")
         v.setOnClickListener { if (interactive() && v.isAttachedToWindow) { feedback(v); action() } }
         return v
     }
@@ -105,7 +105,7 @@ internal class KeyboardPages(
         val v = key(row, text) { commit(letter?.let { displayLetter(it) } ?: text) }
         if (letter != null) letterViews.add(letter to v)
         val accents = letter?.let { KeyboardLogic.accents[it] }
-        if(accents != null) v.setOnLongClickListener { if (!interactive() || !v.isAttachedToWindow) false else { preview?.dismiss(); feedback(v); showAccents(v, if(shift || caps) accents.uppercase() else accents); true } }
+        if(accents != null) v.setOnLongClickListener { if (!interactive() || !v.isAttachedToWindow) false else { preview?.dismiss(); showAccents(v, if(shift || caps) accents.uppercase() else accents); true } }
         v.setOnTouchListener { _, event ->
             when(event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> if(interactive() && previewAllowed()) showPreview(v)
@@ -129,7 +129,7 @@ internal class KeyboardPages(
     private fun showAccents(anchor: View, accents: String) {
         popup?.dismiss()
         val panel = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(6),dp(6),dp(6),dp(6)); background = views.surfaceBackground(views.panelColor, 16) }
-        accents.forEach { c -> val v = label(c.toString(),24f,keyColor); panel.addView(v,LinearLayout.LayoutParams(dp(42),dp(50)).apply { setMargins(dp(3),0,dp(3),0) }); v.setOnClickListener { if (interactive() && anchor.isAttachedToWindow && popup?.contentView === panel) { popup?.dismiss(); commit(c.toString()) } } }
+        accents.forEach { c -> val v = label(c.toString(),24f,keyColor).apply { isSoundEffectsEnabled = false; isHapticFeedbackEnabled = prefs.bool("vibration") }; panel.addView(v,LinearLayout.LayoutParams(dp(42),dp(50)).apply { setMargins(dp(3),0,dp(3),0) }); v.setOnClickListener { if (interactive() && anchor.isAttachedToWindow && popup?.contentView === panel) { feedback(v); popup?.dismiss(); commit(c.toString()) } } }
         popup = PopupWindow(panel, -2, -2, true).apply { setBackgroundDrawable(views.surfaceBackground(views.panelColor,16)); isOutsideTouchable = true; elevation = dp(8).toFloat(); showAsDropDown(anchor, 0, -anchor.height-dp(64)) }
     }
     private var deleteRepeat: Runnable? = null

@@ -15,10 +15,10 @@ internal data class KeyboardPalette(
 
 internal object KeyboardPaletteDefaults {
     fun iosLike() = KeyboardPalette(
-        board = 0xFFEFF4F5.toInt(),
+        board = 0xFFE7F0F1.toInt(),
         key = 0xFFFFFFFF.toInt(),
-        special = 0xFFDCECEF.toInt(),
-        toolbar = 0xFFE3EAEC.toInt(),
+        special = 0xFFCBE7EB.toInt(),
+        toolbar = 0xFFE7F0F1.toInt(),
         panel = 0xFFFFFFFF.toInt(),
         ink = 0xFF172126.toInt(),
         accent = 0xFF2E6DD8.toInt(),

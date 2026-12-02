@@ -333,29 +333,27 @@ class UaiImeService : InputMethodService() {
         clipboardPanel?.release(); clipboardPanel = null
         page = KeyboardLayoutRules.pageFor(page, KeyboardEditorLayout.field(currentInputEditorInfo), prefs.bool("toolbar_emoji"))
         if ((writing.open || writing.applied) && !canUseWriting()) writing.close()
+        if (clipboardOpen && !canUseClipboard()) clipboardOpen = false
+        renderTools(base)
+        val height = KeyboardGeometry.panelHeight(dp(prefs.height()), dp(KeyboardGeometry.KEY_MARGIN_Y),
+            if (page == 0 && canSuggest()) dp(KeyboardGeometry.SUGGESTION_HEIGHT) else 0)
         if (writing.open) {
-            val height = 4 * (dp(prefs.height()) + 2 * dp(3)) + if (page == 0 && canSuggest()) dp(37) else 0
             WritingPanel(this,views).render(base,height,writing,::closeWriting,::openGeminiSettings)
-            renderTools(base)
             return
         }
-        if (clipboardOpen && !canUseClipboard()) clipboardOpen = false
         if (clipboardOpen) {
-            val height = 4 * (dp(prefs.height()) + 2 * dp(3)) + if (page == 0 && canSuggest()) dp(37) else 0
             clipboardPanel = ClipboardPanel(this, views, handler, clipboardHistory,
                 { clipboardOpen && canUseClipboard() }, { ClipboardHistory.readCurrent(clipboard) }, ::closeClipboard,
                 ::pasteCurrent,
                 { typing.paste(editorPort(), it) }).also { it.render(base, height) }
-            renderTools(base)
             return
         }
         if(writing.applied) {
             WritingPanel(this,views).renderUndo(base,writing::undo, { writing.dismissUndo(); render() })
         } else if(canSuggest() && page == 0) {
-            suggestionStrip = SuggestionStrip(this, views, row(base).apply { minimumHeight = dp(37) }, ::acceptSuggestion); refreshSuggestions()
+            suggestionStrip = SuggestionStrip(this, views, row(base).apply { minimumHeight = dp(KeyboardGeometry.SUGGESTION_HEIGHT) }, ::acceptSuggestion); refreshSuggestions()
         }
         pages.render(base, page, shift, caps, KeyboardEditorLayout.enter(currentInputEditorInfo), KeyboardEditorLayout.restrictedRows(currentInputEditorInfo))
-        renderTools(base)
     }
     private val toolbar by lazy { KeyboardToolbar(this, views) }
     private fun renderTools(base: LinearLayout) {

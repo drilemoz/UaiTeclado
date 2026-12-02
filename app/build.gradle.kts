@@ -14,8 +14,8 @@ android {
         applicationId = "com.alsistemas.uaiteclados"
         minSdk = 26
         targetSdk = 36
-        versionCode = 60
-        versionName = "0.1.0-beta.2"
+        versionCode = 61
+        versionName = "0.1.0-beta.3"
         require(versionCode == version.getProperty("versionCode").toInt() &&
                 versionName == version.getProperty("versionName")) {
             "Versões divergentes entre app/build.gradle.kts e version.properties"

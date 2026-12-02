@@ -1,3 +1,12 @@
+## 0.1.0-beta.3 — Ergonomia, barra superior e feedback leve
+
+- Base real: ZIP beta.2, código 60; beta.3, código 61. A barra de ferramentas agora aparece acima das teclas e sugestões no IME real, como na referência e na prévia. Mantidos Gemini, Colar, Emojis, histórico e Ajustes, sem globo. Ícones distribuídos proporcionalmente, inclusive na prévia. Não foram introduzidos microfone, atalhos de números por toque prolongado ou novos serviços.
+- Base clara azul-acinzentada, teclas brancas, teclas especiais em azul suave, inclusive o ponto. Margens horizontais por tecla de 4 para 2 dp, verticais de 4 para 3 dp; raio de 12 para 8 dp, sem elevação das teclas e com cor discreta ao pressionar. Altura configurada preservada. Barra de ferramentas de 58 para 48 dp nominais. Área útil das teclas aumenta horizontalmente no mesmo espaço; não houve medição de precisão nem conforto em aparelho.
+- `KeyboardGeometry.kt` reúne dimensões do teclado e da prévia e calcula a altura de substituição dos painéis Gemini/clipboard em pixels a partir das mesmas margens das teclas. Ajuste da prévia é ilustrativo, não reprodução pixel a pixel.
+- `KeyboardFeedback.kt` deixa de chamar diretamente o vibrador (EFFECT_TICK/one-shot) e usa `View.performHapticFeedback(CLOCK_TICK)` sem flags que ignorem preferências. A intensidade e duração efetivas dependem do Android/fabricante. O som automático das teclas e opções de acento foi desativado; o som opcional segue a preferência existente. O toque prolongado de acentos usa apenas a resposta nativa de long press (se habilitada), evitando a chamada tátil explícita duplicada; escolher o acento gera a resposta opcional usual. Preferência de vibração respeitada nas teclas ao renderizar. Permissão VIBRATE histórica mantida, sem novas permissões.
+- Validação local: 280 métodos Kotlin/JVM aprovados (adaptador local JUnit por reflexão, 3 novos em `KeyboardGeometryTest`), 16 testes Python aprovados. Excluídos nove métodos dependentes de JSON/SymSpellKt reais. Commit beta.2 `6470ccadbf5d924ac117323fc68ceebea287edfe` confirmado no GitHub, consulta de status vazia; não confirma build. Sem Gradle/SDK Android local, build, lint, APK, teste visual, vibração medida, Gemini real ou CI desta versão. Consulte `docs/VALIDACAO-BETA3.md`.
+- Sem alteração no motor linguístico, privacidade, Gemini, assinatura, applicationId, Secrets, SDK 36/minSdk 26, workflow, cinco variantes de APK e endereço institucional. Próxima versão somente após teste do layout e feedback no aparelho, correção de regressões e confirmação do CI.
+
 ## 0.1.0-beta.2 — Visual mais próximo do exemplo e vibração mais suave
 
 - Base real: ZIP beta.1 (versionCode 59); beta.2, código 60. O teclado deixa o branco puro excessivo e passa a usar um visual claro mais próximo do exemplo enviado: base cinza-clara suave, teclas brancas, teclas especiais azuladas, toolbar superior discreta e painéis claros consistentes. O objetivo foi aproximar do estilo visual pedido sem copiar layout ou identidade de outro teclado. A prévia em Ajustes foi alinhada ao novo visual.
@@ -23,7 +32,7 @@
 
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-beta.1**, versionCode 59. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-beta.3**, versionCode 61. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Alpha.57 — Concordância e acentuação contextual
 

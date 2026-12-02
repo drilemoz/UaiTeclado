@@ -2,7 +2,6 @@ package com.alsistemas.uaiteclados
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,30 +33,30 @@ import androidx.compose.ui.unit.sp
     val special = Color(palette.special)
     val toolbar = Color(palette.toolbar)
     val ink = Color(palette.ink)
-    Column(Modifier.fillMaxWidth().background(board,RoundedCornerShape(18.dp)).padding(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-        if (ai || emoji || clipboard || settings) Row(Modifier.fillMaxWidth().background(toolbar, RoundedCornerShape(16.dp)).padding(horizontal = 6.dp, vertical = 6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceEvenly) {
-            if (ai) PreviewToolIcon(R.drawable.ic_toolbar_ai, ink)
-            if (clipboard) PreviewToolIcon(R.drawable.ic_clip_paste, ink)
-            if (emoji) PreviewToolIcon(R.drawable.ic_toolbar_emoji, ink)
-            if (clipboard) PreviewToolIcon(R.drawable.ic_clipboard, ink)
-            if (settings) PreviewToolIcon(R.drawable.ic_toolbar_settings, ink)
+    Column(Modifier.fillMaxWidth().background(board,RoundedCornerShape(12.dp)).padding(5.dp),verticalArrangement=Arrangement.spacedBy((KeyboardGeometry.KEY_MARGIN_Y * 2).dp)) {
+        if (ai || emoji || clipboard || settings) Row(Modifier.fillMaxWidth().background(toolbar, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = KeyboardGeometry.TOOL_PADDING_Y.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceEvenly) {
+            if (ai) PreviewToolIcon(R.drawable.ic_toolbar_ai, ink, Modifier.weight(1f))
+            if (clipboard) PreviewToolIcon(R.drawable.ic_clip_paste, ink, Modifier.weight(1f))
+            if (emoji) PreviewToolIcon(R.drawable.ic_toolbar_emoji, ink, Modifier.weight(1f))
+            if (clipboard) PreviewToolIcon(R.drawable.ic_clipboard, ink, Modifier.weight(1f))
+            if (settings) PreviewToolIcon(R.drawable.ic_toolbar_settings, ink, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){listOf("Eu","Olá","Tudo").forEach{Text(it,color=ink,fontSize=13.sp)}}
-        for((i,letters) in listOf("QWERTYUIOP","ASDFGHJKL","ZXCVBNM").withIndex()) Row(Modifier.fillMaxWidth().padding(horizontal=if(i==1) 16.dp else 0.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)) { if(i==2) PreviewKey("⇧",special,ink,Modifier.weight(1.4f)); letters.forEach{PreviewKey(it.toString(),key,ink,Modifier.weight(1f))}; if(i==2) PreviewKey("⌫",special,ink,Modifier.weight(1.4f)) }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        for((i,letters) in listOf("QWERTYUIOP","ASDFGHJKL","ZXCVBNM").withIndex()) Row(Modifier.fillMaxWidth().padding(horizontal=if(i==1) KeyboardGeometry.SECOND_ROW_INSET.dp else 0.dp),horizontalArrangement=Arrangement.spacedBy((KeyboardGeometry.KEY_MARGIN_X * 2).dp)) { if(i==2) PreviewKey("⇧",special,ink,Modifier.weight(1.35f)); letters.forEach{PreviewKey(it.toString(),key,ink,Modifier.weight(1f))}; if(i==2) PreviewKey("⌫",special,ink,Modifier.weight(1.35f)) }
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy((KeyboardGeometry.KEY_MARGIN_X * 2).dp)) {
             KeyboardLayoutRules.bottomLabels(0,"↵").forEachIndexed { i, label ->
-                PreviewKey(label,if(i==0 || i==4) special else key,ink,Modifier.weight(KeyboardLayoutRules.bottomWeights[i]))
+                PreviewKey(label,if(i==0 || i==3 || i==4) special else key,ink,Modifier.weight(KeyboardLayoutRules.bottomWeights[i]))
             }
         }
     }
 }
-@Composable private fun PreviewToolIcon(res:Int, ink:Color) {
-    Box(Modifier.size(width = 40.dp, height = 28.dp), contentAlignment = Alignment.Center) {
+@Composable private fun PreviewToolIcon(res:Int, ink:Color, modifier: Modifier) {
+    Box(modifier.height(28.dp), contentAlignment = Alignment.Center) {
         Icon(painterResource(res), null, tint = ink, modifier = Modifier.size(20.dp))
     }
 }
 @Composable private fun PreviewKey(text:String,bg:Color,ink:Color,modifier:Modifier) {
-    Surface(modifier.height(36.dp), shape = RoundedCornerShape(12.dp), color = bg, shadowElevation = 1.dp) {
+    Surface(modifier.height(36.dp), shape = RoundedCornerShape(KeyboardGeometry.KEY_RADIUS.dp), color = bg, shadowElevation = 0.dp) {
         Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(text,color=ink,fontSize=if(text.length>1)10.sp else 18.sp,maxLines=1)}
     }
 }

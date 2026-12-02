@@ -61,7 +61,7 @@ import androidx.compose.ui.unit.dp
 
 
 @Composable internal fun SoundSettings(prefs: Prefs) {
-    Panel { Toggle(prefs,"vibration","Vibração","Toque mais curto e macio, respeitando os ajustes do sistema"); Toggle(prefs,"sound","Som das teclas","Desativado por padrão",false) }
+    Panel { Toggle(prefs,"vibration","Vibração","Toque leve do Android. Intensidade depende do aparelho e dos ajustes do sistema"); Toggle(prefs,"sound","Som das teclas","Desativado por padrão",false) }
 }
 
 @Composable internal fun PrivacySettings() {

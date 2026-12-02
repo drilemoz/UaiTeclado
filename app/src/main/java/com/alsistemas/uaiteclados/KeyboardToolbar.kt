@@ -10,8 +10,8 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
         onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit) {
         if (!state.hasVisibleTools()) return
         val tools = views.row(base, 6).apply {
-            background = views.surfaceBackground(views.toolbarColor, 16)
-            setPadding(views.dp(6), views.dp(6), views.dp(6), views.dp(8))
+            background = views.surfaceBackground(views.board, 8)
+            setPadding(views.dp(6), views.dp(KeyboardGeometry.TOOL_PADDING_Y), views.dp(6), views.dp(KeyboardGeometry.TOOL_PADDING_Y))
         }
         fun tool(resource: Int, description: String, selected: Boolean = false, enabled: Boolean = true, action: () -> Unit) {
             val icon = ImageView(context).apply {
@@ -25,7 +25,7 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                 isSelected = selected
                 if (enabled) setOnClickListener { action() }
             }
-            tools.addView(icon, LinearLayout.LayoutParams(0, views.dp(44), 1f))
+            tools.addView(icon, LinearLayout.LayoutParams(0, views.dp(KeyboardGeometry.TOOL_HEIGHT), 1f))
         }
         if (state.ai) tool(R.drawable.ic_toolbar_ai, if (state.aiOpen) "Fechar assistente de escrita" else "Assistente de escrita: revisar seleção ou frase atual com Gemini", state.aiOpen, action = onAi)
         if (state.paste) tool(R.drawable.ic_clip_paste, "Colar conteúdo atual", action = onPaste)

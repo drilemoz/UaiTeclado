@@ -24,7 +24,7 @@ internal class SuggestionStrip(context: Context, views: KeyboardViews, val bar: 
                 setOnClickListener { onAccept(index) }
             }
             suggestionViews.add(slot)
-            bar.addView(slot, LinearLayout.LayoutParams(0, views.dp(37), 1f))
+            bar.addView(slot, LinearLayout.LayoutParams(0, views.dp(KeyboardGeometry.SUGGESTION_HEIGHT), 1f))
         }
     }
     fun show(words: List<String>) {

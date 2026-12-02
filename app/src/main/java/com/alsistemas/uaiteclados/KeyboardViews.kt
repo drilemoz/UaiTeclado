@@ -3,6 +3,7 @@ package com.alsistemas.uaiteclados
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -25,7 +26,11 @@ internal class KeyboardViews(private val context: Context) {
         cornerRadius = dp(radius).toFloat()
         if (stroked) setStroke(dp(1).coerceAtLeast(1), strokeColor)
     }
-    fun keyBackground(special: Boolean = false) = rounded(if (special) specialColor else keyColor, 12, stroked = false)
+    fun keyBackground(special: Boolean = false) = StateListDrawable().apply {
+        val radius = KeyboardGeometry.KEY_RADIUS
+        addState(intArrayOf(android.R.attr.state_pressed), rounded(if (special) 0xFFB8DCE2.toInt() else 0xFFDCECEF.toInt(), radius))
+        addState(intArrayOf(), rounded(if (special) specialColor else keyColor, radius))
+    }
     fun surfaceBackground(color: Int = panelColor, radius: Int = 12) = rounded(color, radius, stroked = false)
     fun row(parent: LinearLayout, horizontalPadding: Int = 0) = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -48,6 +53,6 @@ internal class KeyboardViews(private val context: Context) {
         isClickable = true
         minHeight = 0
         minimumWidth = 0
-        elevation = dp(1).toFloat()
+        elevation = 0f
     }
 }
