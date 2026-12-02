@@ -130,7 +130,7 @@ class UaiImeService : InputMethodService() {
     private var clipboardOpen = false
     private var clipboardEditorReady = false
     // Retain the last known editor privacy state even when its keyboard is hidden.
-    private var clipboardPrivateEditor = false
+    private var clipboardPrivateEditor: Boolean? = null
     private val clipboard by lazy { getSystemService(CLIPBOARD_SERVICE) as ClipboardManager }
     private val clipboardHistory by lazy { ClipboardHistory.get(this) }
     private var clipboardListening = false
@@ -140,8 +140,14 @@ class UaiImeService : InputMethodService() {
         id != null && ComponentName.unflattenFromString(id) == ComponentName(this, UaiImeService::class.java)
     }.getOrDefault(false)
     private fun captureClipboard() {
-        if (!ClipboardCaptureRules.allowed(prefs.bool("clipboard_history", false), prefs.bool("toolbar_clipboard"),
-                isDefaultIme(), clipboardPrivateEditor, destroyed)) return
+        val enabled = prefs.bool("clipboard_history", false)
+        val shortcut = prefs.bool("toolbar_clipboard")
+        if (!enabled || !shortcut || destroyed || !isDefaultIme()) return
+        if (!ClipboardCaptureRules.allowed(enabled, shortcut, true, clipboardPrivateEditor, destroyed)) {
+            // Do not read text in an unknown or private editor. Consume metadata when Android permits it.
+            clipboardHistory.skipCurrent(clipboard)
+            return
+        }
         if (clipboardHistory.captureCurrent(clipboard) && clipboardOpen) clipboardPanel?.refresh()
     }
     private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -201,6 +207,7 @@ class UaiImeService : InputMethodService() {
         clipboardPanel?.release(); clipboardPanel = null
         super.onStartInput(attribute, restarting)
         syncClipboardListener()
+        if (clipboardPrivateEditor != false) captureClipboard()
     }
     private val views by lazy { KeyboardViews(this, prefs) }
     private val board get() = views.board

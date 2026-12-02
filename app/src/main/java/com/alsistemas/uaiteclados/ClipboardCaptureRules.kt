@@ -8,9 +8,13 @@ internal class ClipboardCaptureRules {
         lastTimestamp = timestamp
         return (now - timestamp).takeIf { it in 0 until ClipboardLogic.TTL_MS }
     }
+    /** Consume metadata only; never import a clip observed in a blocked editor. */
+    fun skip(timestamp: Long, now: Long) {
+        if (timestamp > 0 && timestamp <= now) lastTimestamp = timestamp
+    }
     companion object {
         fun allowed(historyEnabled: Boolean, shortcutEnabled: Boolean, defaultIme: Boolean,
-                    privateEditor: Boolean, destroyed: Boolean): Boolean =
-            historyEnabled && shortcutEnabled && defaultIme && !privateEditor && !destroyed
+                    privateEditor: Boolean?, destroyed: Boolean): Boolean =
+            historyEnabled && shortcutEnabled && defaultIme && privateEditor == false && !destroyed
     }
 }

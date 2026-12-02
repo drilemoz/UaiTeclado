@@ -5,6 +5,12 @@ import org.junit.Test
 
 class WritingRulesTest {
     private fun snapshot(text: String, start: Int, end: Int = start) = WritingSnapshot(text,WritingSpan(start,end))
+    @Test fun completedResultOnlyRetainedWhenExplicitlyRequestedAndAuthorized() {
+        assertEquals("revisado",WritingRules.copyOnlyResult("revisado",true,true))
+        assertNull(WritingRules.copyOnlyResult("revisado",false,true))
+        assertNull(WritingRules.copyOnlyResult("revisado",true,false))
+        assertNull(WritingRules.copyOnlyResult(null,true,true))
+    }
     @Test fun selectedTextAlwaysHasPriority() {
         val s = snapshot("Texto um. Texto dois.",10,20)
         assertEquals(WritingSpan(10,20),WritingRules.span(s,WritingScope.SELECTION))

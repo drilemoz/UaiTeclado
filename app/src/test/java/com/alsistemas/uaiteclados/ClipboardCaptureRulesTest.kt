@@ -12,6 +12,18 @@ class ClipboardCaptureRulesTest {
         assertFalse(ClipboardCaptureRules.allowed(true,true,true,true,false))
         assertFalse(ClipboardCaptureRules.allowed(true,true,true,false,true))
     }
+    @Test fun unknownEditorNeverAllowsCapture() {
+        assertFalse(ClipboardCaptureRules.allowed(true,true,true,null,false))
+        assertTrue(ClipboardCaptureRules.allowed(true,true,true,false,false))
+    }
+    @Test fun clipObservedInBlockedEditorDoesNotReturnLater() {
+        val rules = ClipboardCaptureRules()
+        rules.skip(1000L,1100L)
+        assertNull(rules.ageIfNew(1000L,1200L))
+        rules.skip(2000L,1200L) // invalid future timestamp must not clear the skip
+        assertNull(rules.ageIfNew(1000L,1300L))
+        assertEquals(10L,rules.ageIfNew(1400L,1410L))
+    }
     @Test fun reopeningDoesNotReimportSameClip() {
         val rules = ClipboardCaptureRules()
         assertEquals(100L, rules.ageIfNew(1000L,1100L))

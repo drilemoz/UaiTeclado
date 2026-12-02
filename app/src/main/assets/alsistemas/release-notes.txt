@@ -1,3 +1,3 @@
-0.1.0-alpha.48
-Corrigida a proteção de compatibilidade Android no assistente Gemini.
-Mantidos o resultado da revisão e a tentativa segura de substituição da alpha.47.
+0.1.0-alpha.50
+Encerramento da rodada alpha: documentação consolidada e testes de empacotamento dos cinco APKs.
+Validação no aparelho e CI ainda pendentes.

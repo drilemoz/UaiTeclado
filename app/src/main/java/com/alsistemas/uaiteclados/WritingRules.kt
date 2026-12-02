@@ -21,6 +21,9 @@ internal data class WritingSnapshot(val text: String, val selection: WritingSpan
 }
 internal object WritingRules {
     const val CONSENT_VERSION = 1
+    /** A completed response may remain copy-only, never reattached to a different target. */
+    fun copyOnlyResult(result: String?, requested: Boolean, authorized: Boolean): String? =
+        result.takeIf { requested && authorized }
     fun savedCommand(value: String?) = WritingCommand.entries.firstOrNull { it.name == value && it != WritingCommand.CUSTOM } ?: WritingCommand.GRAMMAR
     fun savedLanguage(value: String?) = value?.takeIf { it in languages } ?: "Inglês"
     fun defaultScope(snapshot: WritingSnapshot?) = if (snapshot?.selection?.let { it.start != it.end } == true) WritingScope.SELECTION else WritingScope.SENTENCE

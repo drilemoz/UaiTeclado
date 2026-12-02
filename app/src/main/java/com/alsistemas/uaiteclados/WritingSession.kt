@@ -93,12 +93,18 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         val expected = undo ?: current
         if (start < 0 || end < 0 || expected.selection != WritingSpan(minOf(start,end),maxOf(start,end))) {
             // Android may deliver a delayed callback from our own edit.
-            if (editor.capture() != expected) { if (applied && !open) { close(); changed() } else invalidate() }
+            if (editor.capture() != expected) {
+                if (applied && !open) { close(); changed() }
+                else invalidate(keepCompletedResult = true)
+            }
         }
     }
-    private fun invalidate() {
-        cancelInternal(); snapshot = null; span = null; result = null; undo = null
-        message = "O texto ou a seleção mudou. Toque em uma ação para revisar o novo trecho."; changed()
+    private fun invalidate(keepCompletedResult: Boolean = false) {
+        val previous = WritingRules.copyOnlyResult(result, keepCompletedResult, open && consent && allowed() && store.enabled() && store.writingConsent())
+        cancelInternal(); snapshot = null; span = null; result = previous; undo = null
+        message = if (previous != null) "O trecho mudou. Copie o resultado anterior ou revise o trecho atual."
+            else "O texto ou a seleção mudou. Toque em uma ação para revisar o novo trecho."
+        changed()
     }
     fun submit() {
         val captured = snapshot ?: return; val selected = span ?: return; val operation = instruction ?: return

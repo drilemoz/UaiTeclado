@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.48**, versionCode 48. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.50**, versionCode 50. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -16,7 +16,7 @@ Base atual: **0.1.0-alpha.48**, versionCode 48. Esta é uma versão de desenvolv
 
 Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Material 3. Sugestões e correções continuam locais. Central Gemini e assistente de escrita experimental implementados; revisão sob demanda com consentimento e validação conservadora.
 
-- `UaiImeService.kt` (480 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
+- `UaiImeService.kt` (487 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
 - `PersonalFrequency.kt`, `PersonalFrequencyStore.kt`, `PersonalFrequencySettings.kt`: contagem local limitada, ranking pessoal opcional separado da autocorreção e controles de limpeza.
 - `TypingController.kt`, `AndroidEditorPort.kt`: edição, seleção, colagem, correção/desfazer e adaptação ao InputConnection.
 - `KeyboardLogic.kt`: fachada, cache LRU, geração do cache, troca sincronizada do índice, composição de sugestões. Preservar a API pública e o protocolo de geração.
@@ -31,6 +31,22 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.50 — Encerramento da rodada
+
+- Base real: alpha.49. Encerramento do escopo da rodada, sem funcionalidades novas nem alterações em Kotlin, recursos XML ou dependências.
+- Dez testes Python de regressão do empacotamento foram incluídos em `scripts/test-preparar-apks.py` e integrados ao workflow existente, junto aos três testes anteriores de auditoria VERO. Testes usam ZIPs sintéticos, não APKs instaláveis: cinco variantes, nome universal legado, metadados de versão, pacote, dicionário, ABI, arquivo ausente e filtro inválido.
+- Validação: 13 testes Python aprovados. 222 métodos Kotlin/JVM aprovados na reexecução do JAR compilado na alpha.49 com adaptador JUnit, após comparação byte a byte dos 91 arquivos Kotlin (produção e teste). Nove métodos dependentes das bibliotecas reais não executados. Sem nova compilação Kotlin/Android, lint, APK real, teste em aparelho ou chamada Gemini nesta entrega.
+- Consolidado o roteiro `docs/VALIDACAO-ALPHA50.md` e o prompt `docs/PROMPT-PROXIMO-CHAT.md`. O changelog foi reordenado para corrigir inversões alpha.44/45 e alpha.41/42 sem perder texto histórico. Mantidos SDK 36/minSdk 26, assinatura, identidade, quatro Secrets, workflow único e cinco variantes.
+- Pendência crítica: resultado do CI e substituição Gemini no aparelho. O último log disponível é da alpha.47 (falha de lint). Atualizador alpha.50 ainda não reconhece beta. Recomenda-se alpha de transição antes da primeira beta ou instalação manual explicitamente documentada, sem reduzir versionCode. A homologação e a migração beta não estão concluídas.
+
+## Validação da alpha.49 — Auditoria e estabilização direcionada
+
+- Base real: ZIP alpha.48. Auditoria direcionada ao ciclo de vida do IME, captura da área de transferência, sessão Gemini, transação de escrita e revisão estática dos fluxos de atualização e assinatura. Nenhum recurso novo.
+- `ClipboardCaptureRules` distingue editor desconhecido de editor conhecido não sensível. A captura automática do histórico fica bloqueada até conhecer a classificação do editor. Durante um contexto desconhecido ou privado, o serviço tenta consumir somente o timestamp da descrição do clipboard (sem ler o texto), para evitar reimportar posteriormente a mesma cópia. Preservada a captura com teclado oculto quando o último editor conhecido não é sensível; se o Android negar a descrição, não é possível identificar aquela cópia. A regra não garante detectar conteúdo confidencial não marcado ou copiado fora de um contexto conhecido pelo IME. Nenhuma alteração de TTL, limites, pins ou colagem manual.
+- `WritingSession` conserva uma resposta já concluída como resultado somente para cópia quando a seleção muda e a sessão ainda está autorizada. Cancela a requisição, limpa snapshot/alvo/undo e impede substituir até revisão explícita do novo trecho. Não há reenvio automático. Troca de editor, fechamento e perda de autorização continuam bloqueando a sessão; não foi alterada a transação de substituição da alpha.47/48. A recuperação em caso de editor incompatível continua conservadora.
+- Validação local: 222 métodos Kotlin/JVM aprovados (219 anteriores + 3 novos), compilados novamente com Kotlin 1.9.0/JVM 17 e adaptador local de JUnit; três testes Python aprovados. Novos testes cobrem estado desconhecido do editor, descarte de timestamp bloqueado e política de retenção somente para cópia. Nove métodos dependentes de JSON/SymSpellKt reais não executados localmente. Não houve build Android, lint, testes instrumentados, chamadas reais ao Gemini ou reprodução do problema de substituição no ChatGPT. O log anterior refere-se à alpha.47; não há confirmação de CI da alpha.48/49. Sem alegação de melhoria de desempenho ou compatibilidade universal.
+- SDK 36/minSdk 26, applicationId, assinatura, quatro Secrets, workflow único, cinco APKs, central Gemini, AL Sistemas Core, motor offline e frequência pessoal preservados. A preparação beta exige revisar os formatos de versão aceitos pelo atualizador, notas institucionais, scripts e workflow (ainda reconhecem alpha e versão final, não beta). Adiar mudança de formato para rodada beta.
 
 ## Validação da alpha.48 — Correção do Lint Android
 
@@ -212,12 +228,12 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 117 métodos Kotlin/JVM aprovados (113 anteriores + 4 novos), Kotlin 1.9.0/JVM 17 com adaptador JUnit local. Novos testes cobrem 14 regras explícitas, opções/caixa, contexto truncado/estruturado, identidade do artefato e decisão de conclusão com pausa. Os testes da transferência são de regras puras, não simulação de rede/corrida real. Sem SDK Android, Gradle ou logs de CI locais; Compose e integração do atualizador revisados estaticamente, não compilados. Build, lint, assinatura, download/pausa/retomada reais, corpus ampliado e medições de RAM/latência no aparelho pendentes.
 
-## Próxima rodada
+## Encerramento e próxima rodada — preparação beta
 
-1. Validar a alpha.47 em aparelho, especialmente no campo de mensagem do ChatGPT com e sem anexos. Verificar seleção manual, frase atual, substituição, cópia após recusa e desfazer.
-2. Alpha.48: auditoria geral e estabilização, após confirmação da substituição. Não acrescentar funcionalidades antes de resolver regressões.
-3. Medir inicialização, latência, RAM e armazenamento no Android com dados sintéticos.
+O escopo planejado alpha.38–50 foi encerrado no código-fonte. A homologação ainda está pendente: seguir o checklist em `docs/VALIDACAO-ALPHA50.md`. Não considerar beta aprovada antes de CI e validação no aparelho, sobretudo substituição Gemini e clipboard.
+
+O atualizador da alpha.50 não reconhece `-beta.N`. Planejar uma alpha de transição (alpha.51, versionCode 51) antes da primeira beta, ou documentar instalação manual da primeira beta. Preservar a monotonicidade do versionCode e a identidade e assinatura. Rever também o AL Sistemas Core, scripts, workflow e testes.
 
 ## Texto para abrir o próximo chat
 
-> Continue a partir do ZIP alpha.47, leia CONTINUIDADE.md e preserve todas as funcionalidades. Alpha.47 corrigiu uma possível incompatibilidade da seleção no assistente Gemini e preserva o resultado após recusa. Priorize confirmação em aparelho e CI antes da auditoria geral. Não recrie o projeto. Entregue ZIP completo com versão incrementada, análise, testes e pendências.
+Usar integralmente o prompt em `docs/PROMPT-PROXIMO-CHAT.md` com o ZIP alpha.50. Preservar todas as funções e evitar novas funcionalidades até estabilizar o núcleo.

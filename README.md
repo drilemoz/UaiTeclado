@@ -1,6 +1,22 @@
-# Uai Teclados — 0.1.0-alpha.48
+# Uai Teclados — 0.1.0-alpha.50
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.50 — Encerramento da rodada
+
+- Base real: alpha.49. Encerramento do escopo da rodada, sem funcionalidades novas nem alterações em Kotlin, recursos XML ou dependências.
+- Dez testes Python de regressão do empacotamento foram incluídos em `scripts/test-preparar-apks.py` e integrados ao workflow existente, junto aos três testes anteriores de auditoria VERO. Testes usam ZIPs sintéticos, não APKs instaláveis: cinco variantes, nome universal legado, metadados de versão, pacote, dicionário, ABI, arquivo ausente e filtro inválido.
+- Validação: 13 testes Python aprovados. 222 métodos Kotlin/JVM aprovados na reexecução do JAR compilado na alpha.49 com adaptador JUnit, após comparação byte a byte dos 91 arquivos Kotlin (produção e teste). Nove métodos dependentes das bibliotecas reais não executados. Sem nova compilação Kotlin/Android, lint, APK real, teste em aparelho ou chamada Gemini nesta entrega.
+- Consolidado o roteiro `docs/VALIDACAO-ALPHA50.md` e o prompt `docs/PROMPT-PROXIMO-CHAT.md`. O changelog foi reordenado para corrigir inversões alpha.44/45 e alpha.41/42 sem perder texto histórico. Mantidos SDK 36/minSdk 26, assinatura, identidade, quatro Secrets, workflow único e cinco variantes.
+- Pendência crítica: resultado do CI e substituição Gemini no aparelho. O último log disponível é da alpha.47 (falha de lint). Atualizador alpha.50 ainda não reconhece beta. Recomenda-se alpha de transição antes da primeira beta ou instalação manual explicitamente documentada, sem reduzir versionCode. A homologação e a migração beta não estão concluídas.
+
+## Alpha.49 — Auditoria e estabilização direcionada
+
+- Base real: ZIP alpha.48. Auditoria direcionada ao ciclo de vida do IME, captura da área de transferência, sessão Gemini, transação de escrita e revisão estática dos fluxos de atualização e assinatura. Nenhum recurso novo.
+- `ClipboardCaptureRules` distingue editor desconhecido de editor conhecido não sensível. A captura automática do histórico fica bloqueada até conhecer a classificação do editor. Durante um contexto desconhecido ou privado, o serviço tenta consumir somente o timestamp da descrição do clipboard (sem ler o texto), para evitar reimportar posteriormente a mesma cópia. Preservada a captura com teclado oculto quando o último editor conhecido não é sensível; se o Android negar a descrição, não é possível identificar aquela cópia. A regra não garante detectar conteúdo confidencial não marcado ou copiado fora de um contexto conhecido pelo IME. Nenhuma alteração de TTL, limites, pins ou colagem manual.
+- `WritingSession` conserva uma resposta já concluída como resultado somente para cópia quando a seleção muda e a sessão ainda está autorizada. Cancela a requisição, limpa snapshot/alvo/undo e impede substituir até revisão explícita do novo trecho. Não há reenvio automático. Troca de editor, fechamento e perda de autorização continuam bloqueando a sessão; não foi alterada a transação de substituição da alpha.47/48. A recuperação em caso de editor incompatível continua conservadora.
+- Validação local: 222 métodos Kotlin/JVM aprovados (219 anteriores + 3 novos), compilados novamente com Kotlin 1.9.0/JVM 17 e adaptador local de JUnit; três testes Python aprovados. Novos testes cobrem estado desconhecido do editor, descarte de timestamp bloqueado e política de retenção somente para cópia. Nove métodos dependentes de JSON/SymSpellKt reais não executados localmente. Não houve build Android, lint, testes instrumentados, chamadas reais ao Gemini ou reprodução do problema de substituição no ChatGPT. O log anterior refere-se à alpha.47; não há confirmação de CI da alpha.48/49. Sem alegação de melhoria de desempenho ou compatibilidade universal.
+- SDK 36/minSdk 26, applicationId, assinatura, quatro Secrets, workflow único, cinco APKs, central Gemini, AL Sistemas Core, motor offline e frequência pessoal preservados. A preparação beta exige revisar os formatos de versão aceitos pelo atualizador, notas institucionais, scripts e workflow (ainda reconhecem alpha e versão final, não beta). Adiar mudança de formato para rodada beta.
 
 ## Alpha.48 — Correção do Lint Android
 
