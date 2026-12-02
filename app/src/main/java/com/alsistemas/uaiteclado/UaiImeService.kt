@@ -43,6 +43,15 @@ class UaiImeService : InputMethodService() {
         refreshPending = false
         if (activeInput) refreshSuggestionsNow()
     }
+    private val capitalizationRefresh = Runnable {
+        if (activeInput && windowVisible && !destroyed && !clipboardOpen && !writing.open) updateCapitalization()
+    }
+    private fun cancelCapitalizationRefresh() { handler.removeCallbacks(capitalizationRefresh) }
+    private fun deferCapitalizationRefresh() {
+        cancelCapitalizationRefresh()
+        if (activeInput && windowVisible && !destroyed && page == 0 && !caps && !clipboardOpen && !writing.open && capitalizationFlags() != 0)
+            handler.postDelayed(capitalizationRefresh, CapitalizationRules.RECONCILE_MS)
+    }
     private var shift = false
     private var caps = false
     private var lastShift = 0L
@@ -141,6 +150,10 @@ class UaiImeService : InputMethodService() {
             }
         }
         if (key?.startsWith("autocorrect") == true) typing.clearCorrectionState()
+        if (key == "capitalization") {
+            cancelCapitalizationRefresh()
+            if (activeInput && windowVisible && !clipboardOpen && !writing.open) updateCapitalization()
+        }
         if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardHistory.clear()
         if (key == "suggestions" && !prefs.bool("suggestions")) { cancelSuggestionRefresh(); KeyboardLogic.clearSuggestionCache() }
         if (key in setOf("toolbar_ai", "toolbar_emoji", "toolbar_clipboard", "toolbar_settings", "clipboard_history", "suggestions")) {
@@ -170,6 +183,7 @@ class UaiImeService : InputMethodService() {
     override fun onWindowShown() { super.onWindowShown(); windowVisible = true; syncClipboardListener(); captureClipboard(); refreshSuggestions() }
     override fun onWindowHidden() {
         windowVisible = false
+        cancelCapitalizationRefresh()
         pages.cancelInteractions()
         typing.clearCorrectionState(); typing.resetLearning()
         if (clipboardOpen || writing.open || writing.applied) { writing.close(); clipboardOpen = false; render() }
@@ -178,6 +192,7 @@ class UaiImeService : InputMethodService() {
         super.onWindowHidden()
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        cancelCapitalizationRefresh()
         // Evaluate editor privacy even if the IME window will remain hidden.
         writing.close()
         typing.reset(attribute?.initialSelStart ?: -1, attribute?.initialSelEnd ?: -1)
@@ -247,6 +262,7 @@ class UaiImeService : InputMethodService() {
     }
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        cancelCapitalizationRefresh()
         writing.close()
         activeInput = true
         typing.ensureSelection(info?.initialSelStart ?: -1, info?.initialSelEnd ?: -1)
@@ -263,6 +279,7 @@ class UaiImeService : InputMethodService() {
         captureClipboard()
     }
     private fun clearInputState() {
+        cancelCapitalizationRefresh()
         writing.close()
         typing.reset()
         activeInput = false
@@ -290,14 +307,21 @@ class UaiImeService : InputMethodService() {
     }
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        val changed = CapitalizationRules.selectionChanged(typing.cursorStart, typing.cursorEnd, newSelStart, newSelEnd)
         typing.updateSelection(newSelStart, newSelEnd)
         writing.selectionChanged(newSelStart,newSelEnd)
+        // Acknowledgements of our own edits do not trigger another capitalization query.
+        if (changed) deferCapitalizationRefresh()
         refreshSuggestions()
     }
-    private fun shouldCapitalize(): Boolean {
-        if(privateField || !prefs.bool("capitalization")) return false
+    private fun capitalizationFlags(): Int {
+        if (privateField || !prefs.bool("capitalization")) return 0
         val flags = currentInputEditorInfo?.inputType ?: 0
-        val requested = flags and (InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)
+        if (flags and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return 0
+        return flags and (InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)
+    }
+    private fun shouldCapitalize(): Boolean {
+        val requested = capitalizationFlags()
         return requested != 0 && try { (currentInputConnection?.getCursorCapsMode(requested) ?: 0) != 0 } catch (_: RuntimeException) { false }
     }
     private val keyFeedback by lazy { KeyboardFeedback(this, prefs) }
@@ -307,6 +331,7 @@ class UaiImeService : InputMethodService() {
         { activeInput && windowVisible && !destroyed }, { !privateField && prefs.bool("preview") },
         ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter) }
     private fun toggleShift() {
+        cancelCapitalizationRefresh()
         val now = SystemClock.elapsedRealtime()
         if (now - lastShift < 350 && lastShift != 0L) { caps = true; shift = true }
         else { shift = !shift; caps = false }
@@ -333,6 +358,7 @@ class UaiImeService : InputMethodService() {
         if (pasted) { updateCapitalization(); refreshSuggestions() }
     }
     private fun switchPage(next: Int) {
+        cancelCapitalizationRefresh()
         writing.close()
         page = KeyboardLayoutRules.pageFor(next, KeyboardEditorLayout.field(currentInputEditorInfo), prefs.bool("toolbar_emoji"))
         if (page == 0 && !caps) shift = shouldCapitalize()
@@ -340,6 +366,7 @@ class UaiImeService : InputMethodService() {
     }
     private fun render() {
         val base = root ?: return
+        if (clipboardOpen || writing.open || page != 0) cancelCapitalizationRefresh()
         cancelSuggestionRefresh()
         pages.release(); base.removeAllViews(); base.setBackgroundColor(board); applyBoardPadding(base); suggestionStrip = null
         shownContext = null; shownWords = emptyList(); shownLinguisticWords = emptyList()
@@ -398,16 +425,33 @@ class UaiImeService : InputMethodService() {
     }
     private fun commit(text: String) {
         if (writing.dismissUndo()) render()
+        val previousStart = typing.cursorStart
+        val previousEnd = typing.cursorEnd
         typing.commit(editorPort(), text, if (AutoCorrection.isBoundary(text)) activeCorrectionOptions() else null, ::readySuggestions,
             learn = if (canLearnWord()) ::observeTypedWord else null,
             learnContext = if (frequencyAllowed() && frequency.contextEnabled()) frequency::observeContext else null,
             learnPhrase = if (phraseAllowed()) phrases::observe else null)
-        updateCapitalization(); refreshSuggestions()
+        updateCapitalizationAfterCommit(text, previousStart, previousEnd); refreshSuggestions()
+    }
+    private fun setAutomaticShift(next: Boolean) {
+        if (shift != next) { shift = next; pages.updateCase(shift, caps) }
+    }
+    private fun updateCapitalizationAfterCommit(text: String, previousStart: Int, previousEnd: Int) {
+        cancelCapitalizationRefresh()
+        if (page != 0 || caps) return
+        val flags = capitalizationFlags()
+        if (CapitalizationRules.canInferLowercase(text, previousStart, previousEnd, typing.cursorStart, typing.cursorEnd,
+                flags and (InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_CAP_WORDS) != 0,
+                flags and InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS != 0)) {
+            setAutomaticShift(false)
+            // The editor remains authoritative: reconcile after a brief pause without retaining text.
+            deferCapitalizationRefresh()
+        } else setAutomaticShift(shouldCapitalize())
     }
     private fun updateCapitalization() {
+        cancelCapitalizationRefresh()
         if (page != 0 || caps) return
-        val next = shouldCapitalize()
-        if (shift != next) { shift = next; pages.updateCase(shift, caps) }
+        setAutomaticShift(shouldCapitalize())
     }
     private fun readEditorSnapshot(): TypingController.EditorSnapshot? {
         if (!canSuggest()) return null
@@ -471,6 +515,7 @@ class UaiImeService : InputMethodService() {
         updateCapitalization(); refreshSuggestions()
     }
     private fun enter() {
+        cancelCapitalizationRefresh()
         if (writing.dismissUndo()) render()
         try { enterInternal() } catch (_: RuntimeException) {
             // The editor may already have consumed part of the operation. Do not retry.

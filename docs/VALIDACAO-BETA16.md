@@ -1,0 +1,6 @@
+# Validação beta.16 — Capitalização
+
+- Seis novos testes Kotlin/JVM de CapitalizationRules: letras simples e acentuadas, números e delimitadores, seleção desconhecida/rejeição, modo todos os caracteres e desativação, reconhecimento de seleção e sequência de dez letras. Compilados com adaptador JUnit mínimo. Reexecutados 112 métodos de componentes não alterados dos binários locais anteriores. Total 118 aprovados, 0 falhas. Não é execução integral de Gradle.
+- Scripts Python de distribuição: 3 + 13 testes aprovados.
+- Limitações: sem compilação Android, lint, CI, APK, teste físico de vibração ou benchmark real. A confirmação é agendada após 120 ms de pausa; a política prevê zero consultas síncronas de capitalização para dez letras elegíveis, mas não mede IPC ou tempo total. Editores que transformam texto podem exigir confirmação posterior; movimento externo do cursor pode ter atraso visual de até 120 ms, além de latência do editor.
+- Homologar início de frase, espaço, ponto, Enter, apagar, seleção e colagem, acentos, Shift manual, Caps Lock, mudança de cursor rápida, campos com maiúsculas de todas as letras, senhas, trocas de app e teclado oculto. Testar também com sugestões e aprendizado ativos, e vibração Sistema/Ajustável da beta.15. Nenhuma alteração de feedback nesta rodada.
