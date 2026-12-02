@@ -1,8 +1,3 @@
-Continue exclusivamente do ZIP `UaiTeclado-v0.1.0-beta.9-source.zip` (versionCode 67). Leia CONTINUIDADE.md, README.md e docs/VALIDACAO-BETA9.md antes de alterar qualquer coisa. Analise os arquivos reais; não recrie o app.
+# Uai Teclado — próxima rodada
 
-Objetivo da próxima rodada:
-- homologar no aparelho as mudanças visuais e de usabilidade introduzidas nas betas.8 e .9;
-- validar toolbar superior, área de transferência por gestos e tela Gemini sem bloqueio de print;
-- após isso, retomar refinamentos em aprendizado, autocorreção e relevância de sugestões.
-
-Não declarar compilação Android nem ganhos de desempenho sem validação real.
+Continue exclusivamente do ZIP `UaiTeclado-v0.1.0-beta.10-source.zip` (versionCode 68). Leia CONTINUIDADE.md, README.md e docs/VALIDACAO-BETA10.md, além das validações anteriores. Não recrie o projeto. O CI nº 50 falhou em um teste de gesto desatualizado; a beta.10 corrigiu a expectativa e ampliou testes. Confirme novo CI integral (300 métodos esperados, não confirmados) antes de novas funcionalidades. Se falhar, analise logs reais. Preserve barra no topo, gestos direita fixa/desafixa e esquerda exclui, desfazer, acessibilidade, captura de tela Gemini liberada e chave mascarada. Teste visual e uso real, memória de expressões, autocorreção e Gemini com/sem anexos. Preserve SDK 36/minSdk 26, assinatura permanente, quatro Secrets, workflow único, cinco APKs, identidade `com.alsistemas.uaiteclado`, prefixo UaiTeclado-v e endereço institucional. Versão seguinte beta.11 (69 ou superior). Registre apenas testes executados e mantenha toda a documentação histórica.

@@ -76,8 +76,8 @@ internal class ClipboardSwipeRow(
                 val action = if (!cancelled && event.pointerCount == 1) gesture?.action(dx, dy) ?: ClipboardSwipeRules.Action.NONE else ClipboardSwipeRules.Action.NONE
                 reset()
                 when (action) {
-                    ClipboardSwipeRules.Action.LEADING -> if (isAttachedToWindow) onLeading()
-                    ClipboardSwipeRules.Action.TRAILING -> if (isAttachedToWindow) onTrailing()
+                    ClipboardSwipeRules.Action.TOGGLE_PIN -> if (isAttachedToWindow) onLeading()
+                    ClipboardSwipeRules.Action.DELETE -> if (isAttachedToWindow) onTrailing()
                     ClipboardSwipeRules.Action.NONE -> Unit
                 }
             }
@@ -89,10 +89,12 @@ internal class ClipboardSwipeRow(
         hint.visibility = VISIBLE
         if (dx >= 0) {
             hint.text = leadingLabel
+            hint.setTextColor(views.ink)
             hint.setBackgroundColor(views.specialColor)
             hint.gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.LEFT
         } else {
             hint.text = trailingLabel
+            hint.setTextColor(Color.WHITE)
             hint.setBackgroundColor(0xFFB3261E.toInt())
             hint.gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.RIGHT
         }

@@ -167,6 +167,7 @@ internal class ClipboardPanel(
     private fun addEntry(list: LinearLayout, entry: ClipboardLogic.Entry) {
         lateinit var item: ClipboardSwipeRow
         fun togglePin() {
+            if (!usable() || !item.isAttachedToWindow || !history.enabled()) return
             disarmClear()
             if (history.entries().none { it == entry }) refresh()
             else if (!history.togglePin(entry.text)) toast("Limite de 10 fixados ou texto expirado.")

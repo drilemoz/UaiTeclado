@@ -33,6 +33,13 @@ import androidx.compose.ui.unit.sp
     val special = Color(palette.special)
     val ink = Color(palette.ink)
     Column(Modifier.fillMaxWidth().background(board,RoundedCornerShape(12.dp)).padding(5.dp),verticalArrangement=Arrangement.spacedBy((KeyboardGeometry.KEY_MARGIN_Y * 2).dp)) {
+        if (ai || emoji || clipboard || settings) Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceEvenly) {
+            if (ai) PreviewToolIcon(R.drawable.ic_toolbar_ai, "IA", ink, Modifier.weight(1f))
+            if (clipboard) PreviewToolIcon(R.drawable.ic_clip_paste, "Colar", ink, Modifier.weight(1f))
+            if (emoji) PreviewToolIcon(R.drawable.ic_toolbar_emoji, "Emoji", ink, Modifier.weight(1f))
+            if (clipboard) PreviewToolIcon(R.drawable.ic_clipboard, "Área", ink, Modifier.weight(1f))
+            if (settings) PreviewToolIcon(R.drawable.ic_toolbar_settings, "Ajustes", ink, Modifier.weight(1f))
+        }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){listOf("Eu","Olá","Tudo").forEach{Text(it,color=ink,fontSize=13.sp)}}
         for((i,letters) in listOf("QWERTYUIOP","ASDFGHJKL","ZXCVBNM").withIndex()) Row(Modifier.fillMaxWidth().padding(horizontal=if(i==1) KeyboardGeometry.SECOND_ROW_INSET.dp else 0.dp),horizontalArrangement=Arrangement.spacedBy((KeyboardGeometry.KEY_MARGIN_X * 2).dp)) { if(i==2) PreviewKey("⇧",special,ink,Modifier.weight(1.35f)); letters.forEach{PreviewKey(it.toString(),key,ink,Modifier.weight(1f))}; if(i==2) PreviewKey("⌫",special,ink,Modifier.weight(1.35f)) }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy((KeyboardGeometry.KEY_MARGIN_X * 2).dp)) {
@@ -40,13 +47,7 @@ import androidx.compose.ui.unit.sp
                 PreviewKey(label,if(i==0 || i==3 || i==4) special else key,ink,Modifier.weight(KeyboardLayoutRules.bottomWeights[i]))
             }
         }
-        if (ai || emoji || clipboard || settings) Row(Modifier.fillMaxWidth().padding(top = 2.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceEvenly) {
-            if (ai) PreviewToolIcon(R.drawable.ic_toolbar_ai, "IA", ink, Modifier.weight(1f))
-            if (clipboard) PreviewToolIcon(R.drawable.ic_clip_paste, "Colar", ink, Modifier.weight(1f))
-            if (emoji) PreviewToolIcon(R.drawable.ic_toolbar_emoji, "Emoji", ink, Modifier.weight(1f))
-            if (clipboard) PreviewToolIcon(R.drawable.ic_clipboard, "Área", ink, Modifier.weight(1f))
-            if (settings) PreviewToolIcon(R.drawable.ic_toolbar_settings, "Ajustes", ink, Modifier.weight(1f))
-        }
+
     }
 }
 @Composable private fun PreviewToolIcon(res:Int, label: String, ink:Color, modifier: Modifier) {

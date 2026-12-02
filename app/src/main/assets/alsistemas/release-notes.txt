@@ -1,7 +1,4 @@
-0.1.0-beta.9
-- Polimento da beta.8 com foco em estabilidade e manutenção.
-- Ajustes internos das telas de Configurações.
-- Correção de helper Compose para reduzir risco de erro de compilação.
-- Explicações mais claras sobre sugestões e formulários bloqueados.
-- Script do dicionário pt-BR com falha controlada quando não há internet.
-- Mantidos toolbar superior, IA reorganizada, privacidade em tópicos e gestos na área de transferência.
+0.1.0-beta.10
+- Corrigidos os testes dos gestos da área de transferência.
+- Direita fixa/desafixa; esquerda exclui.
+- Contraste da ação de fixar e prévia dos atalhos corrigidos.
