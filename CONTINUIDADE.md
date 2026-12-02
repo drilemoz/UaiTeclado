@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.39**, versionCode 39. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.40**, versionCode 40. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -14,9 +14,9 @@ Base atual: **0.1.0-alpha.39**, versionCode 39. Esta é uma versão de desenvolv
 
 ## Arquitetura atual
 
-Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Material 3. Sugestões e correções continuam locais. Central Gemini implementada para configuração e teste fixo; revisão do editor ainda não implementada.
+Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Material 3. Sugestões e correções continuam locais. Central Gemini e assistente de escrita experimental implementados; revisão sob demanda com consentimento e validação conservadora.
 
-- `UaiImeService.kt` (432 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
+- `UaiImeService.kt` (461 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
 - `TypingController.kt`, `AndroidEditorPort.kt`: edição, seleção, colagem, correção/desfazer e adaptação ao InputConnection.
 - `KeyboardLogic.kt`: fachada, cache LRU, geração do cache, troca sincronizada do índice, composição de sugestões. Preservar a API pública e o protocolo de geração.
 - `LexiconIndex.kt`, `WordForms.kt`, `SuggestionRanking.kt`, `SpellingSearch.kt`: dicionário, normalização, ranking, buscas ortográficas e proximidade QWERTY. Extraídos na alpha.25. `HybridSpellingSearch.kt` e `SymSpellKtAdapter.kt` adicionados na alpha.30 para a busca híbrida limitada de dois erros; `AuxiliaryIndexPolicy.kt` adapta a capacidade do índice ao dispositivo.
@@ -25,10 +25,21 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `AutoCorrection.kt`, `ContextualCorrection.kt`, `AgreementCorrection.kt`, `PhraseCorrection.kt`, `CorrectionContext.kt`: autocorreção de grafia, acentuação, concordância e omissões selecionadas. Regras heurísticas locais, não revisão gramatical completa.
 - `ClipboardHistory.kt`, `ClipboardLogic.kt`, `ClipboardCaptureRules.kt`: área de transferência; restauração temporária com TTL original e limites preservados.
 - `GeminiRules.kt`, `GeminiClient.kt`, `GeminiStore.kt`, `GeminiSettings.kt`: política, transporte, credenciais e tela de configuração; sem acesso ao InputConnection.
+- `WritingRules.kt`, `WritingEditor.kt`, `WritingSession.kt`, `WritingPanel.kt`: revisão experimental, seleção, validação, sessão e interface nativa.
 - `MainActivity.kt` (148 linhas), `SettingsScreens.kt`, `SettingsComponents.kt`, `UpdateComponents.kt`, `Prefs.kt`: navegação, telas, componentes e preferências.
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.40 — Assistente de escrita experimental
+
+- Base real: ZIP alpha.39. Atalho IA abre painel nativo compacto dentro da altura do teclado, com cabeçalho, área rolável, quatro comandos principais e seis adicionais. Seleção tem prioridade; sem seleção, frase ou parágrafo (delimitado por quebra de linha). Original completo do trecho é exibido antes de cada envio. Traduz para seis idiomas; instrução personalizada editável e salva localmente em Ajustes > Inteligência artificial (até 500 unidades, sem incluir dados privados), mostrada no painel. Nenhuma chamada ao digitar ou abrir painel.
+- Experimental, restrito a maiores de 18 anos e uso profissional/de desenvolvimento, com confirmação da elegibilidade e aviso de privacidade a cada abertura e envio explícito. A configuração anterior continua opcional, desativada por padrão. Campos privados, com restrição de aprendizado, não textuais e campos do próprio Uai são excluídos da IA. Não há detecção infalível de segredos em campos comuns; não enviar informações pessoais/sigilosas. Revisar termos antes da distribuição pública; fonte oficial consultada em 01/12/2026: https://ai.google.dev/gemini-api/terms e https://ai.google.dev/api/generate-content.
+- `WritingRules.kt` (seleção, comandos, limites); `WritingEditor.kt` (snapshot local, conferência do campo e aplicação); `WritingSession.kt` (estado efêmero, cancelamento e integração); `WritingPanel.kt` (renderização). Cliente Gemini envia somente trecho autorizado e instruções de revisão, usa modelo configurado e HTTPS; sem ferramentas externas, sem histórico, sem logs privados, sem retry automático. Exige resposta textual finalizada (STOP), sem partes de pensamento, limite local de saída 8.000 unidades. Até 4.000 unidades por trecho e 24.000 por snapshot do campo para validação; os 100.000 do clipboard não mudaram. Limites locais, não cotas do Google.
+- Sessão cancelada/invalida resultados em mudança de seleção, encerramento/troca do editor, ocultação do IME ou fechamento do painel. Verifica snapshot antes de enviar, após retorno e antes de aplicar; confere seleção do alvo após setSelection. Substituir exige toque; desfazer dentro do painel exige snapshot pós-edição idêntico. Copiar resultado é explícito e marca o clip como sensível. Não executa Enter nem envia mensagens. O InputConnection não oferece transação atômica entre validação e commit: editor pode recusar, transformar ou aplicar sem confirmar, e nesses casos não há repetição automática; confira o texto. Editores que não fornecem snapshot verificável ficam indisponíveis. Mudanças mantendo a mesma seleção são detectadas nas verificações, não continuamente. Cancelar interrompe espera local, mas uma requisição já recebida pelo Google pode consumir cota.
+- 57 arquivos Kotlin de produção; IME 461 linhas (+29). Sem dependências ou permissões novas. Motor offline, clipboard, AL Sistemas Core, SDK 36, assinatura, applicationId, workflow único e cinco variantes preservados. README, CHANGELOG, CONTINUIDADE e release-notes atualizados.
+
+Validação alpha.40: 185 métodos Kotlin/JVM aprovados (178 anteriores + 7 novos), adaptador JUnit local, não Gradle/JUnit oficial; 3 testes Python de auditoria. Os novos casos verificam prioridade de seleção, frase/parágrafo, limites, pares UTF-16, substituição/desfazer como regras puras e parâmetros. Nove testes dependentes de JSON/SymSpellKt reais continuam pendentes. Sem SDK Android/Gradle, sem build APK, lint, teste instrumentado, Keystore, renderização, acessibilidade, rede Gemini com chave real ou medição de desempenho. Integração Android revisada estaticamente, não testada. Alpha.41: testar comportamento em editores reais, fortalecer sessão, erros/cancelamento, consentimento e interface; revisar disponibilidade conforme termos. Alpha.42: previsão contextual e bigramas.
 
 ## Validação da alpha.39 — Central Gemini
 
@@ -141,11 +152,9 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 ## Próxima rodada
 
-1. Alpha.39: consultar documentação oficial atualizada do Google Gemini (listagem de modelos, generateContent, autenticação, cotas e preços); criar infraestrutura de rede HTTPS, modelos compatíveis e armazenamento protegido por Android Keystore. Configuração desativada por padrão, teste antes de salvar, remoção da chave, erros e cancelamento. Não enviar conteúdo de editor nesta etapa.
-2. Alpha.40: painel de revisão com seleção/frase/parágrafo autorizado e prévia original/resultado, comandos de correção, reescrita, tradução e desfazer. Sem envio automático de mensagens.
-3. Alpha.41: integração segura com editor, validação da sessão e do texto antes de substituir, cancelamento, privacidade, falhas e testes instrumentados.
-4. Alpha.42: otimização, previsão contextual e bigramas. VERO/Hunspell opcionais. Validar também build CI, SymSpellKt e Core.
+1. Alpha.41: validar integração com editores reais, reforçar privacidade, falhas e cancelamento, aprimorar substituição/desfazer e experiência do painel. Revisar elegibilidade e termos antes de distribuição pública. Validar build e CI, SymSpellKt e Core.
+2. Alpha.42: otimização, previsão contextual e bigramas. VERO/Hunspell opcionais.
 
 ## Texto para abrir o próximo chat
 
-> Continue a partir do ZIP alpha.38, leia CONTINUIDADE.md e preserve todas as funcionalidades. A base real recebida na rodada anterior era alpha.36, não alpha.37. A alpha.38 reorganizou o teclado e a barra inferior; o atalho de IA apenas informa que o recurso está em desenvolvimento. Alpha.39: implementar configurações e infraestrutura Gemini conforme documentação oficial, sem enviar texto do editor e mantendo autocorreção offline. Entregue ZIP completo com versão incrementada e relate testes e pendências.
+> Continue a partir do ZIP alpha.40, leia CONTINUIDADE.md e preserve todas as funcionalidades. Alpha.40 implementou painel Gemini experimental para revisão explícita. Alpha.41: estabilidade, privacidade, integração segura com editor, validação Android quando disponível, melhorias visuais e cancelamento. Não recrie o projeto. Entregue ZIP completo com versão incrementada, análise, sugestões, testes e pendências.

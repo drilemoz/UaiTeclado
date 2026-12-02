@@ -60,6 +60,21 @@ class UaiImeService : InputMethodService() {
     private var page = 0
     private var privateField = false
     private val typing = TypingController()
+    private fun canUseWriting() = activeInput && windowVisible && !destroyed && !privateField &&
+        currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai")
+    private val writing by lazy { WritingSession(this, WritingEditor({ currentInputConnection }, ::canUseWriting),
+        ::canUseWriting, ::render, { typing.reset(); updateCapitalization() }) }
+    private fun openGeminiSettings() {
+        writing.close(); render()
+        startActivity(Intent(this, MainActivity::class.java).putExtra("open_gemini", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+    }
+    private fun closeWriting() { writing.close(); render() }
+    private fun toggleWriting() {
+        if (!canUseWriting()) return
+        if (writing.open) { closeWriting(); return }
+        clipboardOpen = false; typing.clearCorrectionState(); typing.resetLearning()
+        writing.start(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty())
+    }
     private fun editorPort() = currentInputConnection?.let(::AndroidEditorPort)
     private fun allowsLanguageTools(info: EditorInfo?): Boolean {
         if (info == null || isPrivateEditor(info)) return false
@@ -134,6 +149,7 @@ class UaiImeService : InputMethodService() {
         if (key == "suggestions" && !prefs.bool("suggestions")) { cancelSuggestionRefresh(); KeyboardLogic.clearSuggestionCache() }
         if (key in setOf("toolbar_language", "toolbar_ai", "toolbar_emoji", "toolbar_clipboard", "toolbar_settings", "clipboard_history", "suggestions")) {
             if (!prefs.bool("toolbar_clipboard")) clipboardOpen = false
+            if (!prefs.bool("toolbar_ai")) writing.close()
             syncClipboardListener()
             if (activeInput && isInputViewShown) { captureClipboard(); render() }
         }
@@ -160,12 +176,13 @@ class UaiImeService : InputMethodService() {
         windowVisible = false
         pages.cancelInteractions()
         typing.clearCorrectionState(); typing.resetLearning()
-        if (clipboardOpen) { clipboardOpen = false; render() }
+        if (clipboardOpen || writing.open) { writing.close(); clipboardOpen = false; render() }
         cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
         super.onWindowHidden()
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         // Evaluate editor privacy even if the IME window will remain hidden.
+        writing.close()
         typing.reset(attribute?.initialSelStart ?: -1, attribute?.initialSelEnd ?: -1)
         activeInput = false; pages.cancelInteractions(); cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
         clipboardPrivateEditor = isPrivateEditor(attribute); clipboardEditorReady = false; clipboardOpen = false
@@ -231,6 +248,7 @@ class UaiImeService : InputMethodService() {
     }
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        writing.close()
         activeInput = true
         typing.ensureSelection(info?.initialSelStart ?: -1, info?.initialSelEnd ?: -1)
         cancelSuggestionRefresh()
@@ -246,6 +264,7 @@ class UaiImeService : InputMethodService() {
         captureClipboard()
     }
     private fun clearInputState() {
+        writing.close()
         typing.reset()
         activeInput = false
         clipboardEditorReady = false; clipboardOpen = false; clipboardPanel?.release(); clipboardPanel = null
@@ -261,6 +280,7 @@ class UaiImeService : InputMethodService() {
         stopClipboardListener()
         prefs.store.unregisterOnSharedPreferenceChangeListener(toolPrefsListener)
         clearInputState()
+        writing.destroy()
         suggestionWorker.close(); suggestionExecutor.shutdownNow()
         handler.removeCallbacksAndMessages(null)
         root?.let { ViewCompat.setOnApplyWindowInsetsListener(it, null); it.removeAllViews() }
@@ -270,6 +290,7 @@ class UaiImeService : InputMethodService() {
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         typing.updateSelection(newSelStart, newSelEnd)
+        writing.selectionChanged(newSelStart,newSelEnd)
         refreshSuggestions()
     }
     private fun shouldCapitalize(): Boolean {
@@ -298,6 +319,7 @@ class UaiImeService : InputMethodService() {
         if (pasted) { updateCapitalization(); refreshSuggestions() }
     }
     private fun switchPage(next: Int) {
+        writing.close()
         page = KeyboardLayoutRules.pageFor(next, KeyboardEditorLayout.field(currentInputEditorInfo), prefs.bool("toolbar_emoji"))
         if (page == 0 && !caps) shift = shouldCapitalize()
         render()
@@ -309,6 +331,13 @@ class UaiImeService : InputMethodService() {
         shownContext = null; shownWords = emptyList()
         clipboardPanel?.release(); clipboardPanel = null
         page = KeyboardLayoutRules.pageFor(page, KeyboardEditorLayout.field(currentInputEditorInfo), prefs.bool("toolbar_emoji"))
+        if (writing.open && !canUseWriting()) writing.close()
+        if (writing.open) {
+            val height = 4 * (dp(prefs.height()) + 2 * dp(3)) + if (page == 0 && canSuggest()) dp(37) else 0
+            WritingPanel(this,views).render(base,height,writing,::closeWriting,::openGeminiSettings)
+            renderTools(base)
+            return
+        }
         if (clipboardOpen && !canUseClipboard()) clipboardOpen = false
         if (clipboardOpen) {
             val height = 4 * (dp(prefs.height()) + 2 * dp(3)) + if (page == 0 && canSuggest()) dp(37) else 0
@@ -329,16 +358,16 @@ class UaiImeService : InputMethodService() {
     private val toolbar by lazy { KeyboardToolbar(this, views) }
     private fun renderTools(base: LinearLayout) {
         val textField = KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT
-        toolbar.render(base, prefs.bool("toolbar_language"), textField && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai"),
+        toolbar.render(base, prefs.bool("toolbar_language"), textField && currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai"),
             textField && prefs.bool("toolbar_emoji"), prefs.bool("toolbar_clipboard"),
-            prefs.bool("toolbar_settings"), clipboardOpen, page == KeyboardLayoutRules.EMOJI && !clipboardOpen,
-            onLanguage = { (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() },
-            onAi = { if (activeInput && windowVisible) android.widget.Toast.makeText(this, "Configure Gemini em Ajustes > Inteligência artificial. Painel de escrita em breve.", android.widget.Toast.LENGTH_SHORT).show() },
+            prefs.bool("toolbar_settings"), clipboardOpen, page == KeyboardLayoutRules.EMOJI && !clipboardOpen && !writing.open, writing.open,
+            onLanguage = { closeWriting(); (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() },
+            onAi = ::toggleWriting,
             onEmoji = { if (activeInput && windowVisible) { clipboardOpen = false; switchPage(KeyboardLayoutRules.EMOJI) } },
             onClipboard = { if (canUseClipboard()) {
-                typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) captureClipboard(); clipboardOpen = !clipboardOpen; render()
+                writing.close(); typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) captureClipboard(); clipboardOpen = !clipboardOpen; render()
             } },
-            onSettings = { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
+            onSettings = { closeWriting(); startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
     }
     private fun erase() {
         typing.erase(editorPort(), privateField, canAutoCorrect())

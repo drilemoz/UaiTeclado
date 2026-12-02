@@ -1,5 +1,4 @@
-0.1.0-alpha.39
-Central Gemini em Ajustes: colar, testar e salvar chave protegida.
-Modelo recomendado econômico e lista atualizável.
-Tutorial, diagnóstico e privacidade.
-Painel de escrita ainda não envia textos do teclado.
+0.1.0-alpha.40
+Assistente de escrita experimental com Gemini.
+Prévia do trecho, revisão, tradução, copiar, substituir e desfazer.
+Envio somente sob autorização explícita; digitação offline preservada.

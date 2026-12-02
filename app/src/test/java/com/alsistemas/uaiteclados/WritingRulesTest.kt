@@ -1,0 +1,49 @@
+package com.alsistemas.uaiteclados
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class WritingRulesTest {
+    private fun snapshot(text: String, start: Int, end: Int = start) = WritingSnapshot(text,WritingSpan(start,end))
+    @Test fun selectedTextAlwaysHasPriority() {
+        val s = snapshot("Texto um. Texto dois.",10,20)
+        assertEquals(WritingSpan(10,20),WritingRules.span(s,WritingScope.SELECTION))
+        assertNull(WritingRules.span(s,WritingScope.PARAGRAPH))
+    }
+    @Test fun sentenceDoesNotSendAdjacentSentences() {
+        val text = "Primeiro texto. Segundo texto. Terceiro texto."
+        val span = WritingRules.span(snapshot(text,20),WritingScope.SENTENCE)!!
+        assertEquals("Segundo texto.",text.substring(span.start,span.end))
+    }
+    @Test fun paragraphDoesNotCrossNewlines() {
+        val text = "Primeira linha\n  Outra linha.   \nFinal"
+        val span = WritingRules.span(snapshot(text,20),WritingScope.PARAGRAPH)!!
+        assertEquals("Outra linha.",text.substring(span.start,span.end))
+    }
+    @Test fun refusesOversizeEmptyAndSplitSurrogate() {
+        assertNull(WritingRules.span(snapshot("a".repeat(4001),0,4001),WritingScope.SELECTION))
+        assertNull(WritingRules.span(snapshot("a😀b",2,3),WritingScope.SELECTION))
+        assertNull(WritingRules.span(snapshot("   ",1),WritingScope.PARAGRAPH))
+        assertNull(WritingRules.span(snapshot("a".repeat(24001),1),WritingScope.SENTENCE))
+    }
+    @Test fun replacementAndUndoPreserveSurroundingText() {
+        val original = snapshot("A errado Z",3)
+        val span = WritingSpan(2,8)
+        val replaced = WritingRules.expected(original,span,"correto")!!
+        assertEquals(snapshot("A correto Z",9),replaced)
+        assertEquals(original.text,WritingRules.expected(replaced,WritingSpan(2,9),"errado")!!.text)
+        assertNull(WritingRules.expected(original,span,"a".repeat(8001)))
+    }
+    @Test fun translationAndCustomRequireExplicitParameters() {
+        assertNull(WritingRules.command(WritingCommand.TRANSLATE,"desconhecido"))
+        assertTrue(WritingRules.command(WritingCommand.TRANSLATE,"Inglês")!!.contains("Inglês"))
+        assertNull(WritingRules.command(WritingCommand.CUSTOM," "))
+        assertNull(WritingRules.command(WritingCommand.CUSTOM,"a".repeat(501)))
+        assertTrue(WritingRules.command(WritingCommand.CUSTOM,"Sem gírias")!!.contains("Sem gírias"))
+    }
+    @Test fun cursorAtEndUsesLastSentence() {
+        val text = "Um. Dois."
+        val span = WritingRules.span(snapshot(text,text.length),WritingScope.SENTENCE)!!
+        assertEquals("Dois.",text.substring(span.start,span.end))
+    }
+}

@@ -39,6 +39,8 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
     val scope = rememberCoroutineScope()
     var saved by remember { mutableStateOf<GeminiConfig?>(null) }
     var key by remember { mutableStateOf("") }; var model by remember { mutableStateOf(GeminiRules.recommended) }
+    val prefs = remember { Prefs(context) }
+    var customInstruction by remember { mutableStateOf(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty()) }
     var enabled by remember { mutableStateOf(false) }; var loaded by remember { mutableStateOf(false) }
     var unreadable by remember { mutableStateOf(false) }; var visible by remember { mutableStateOf(false) }
     var models by remember { mutableStateOf(emptyList<GeminiModel>()) }; var choose by remember { mutableStateOf(false) }
@@ -91,11 +93,11 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
             Icon(painterResource(R.drawable.ic_toolbar_ai), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
             Column(Modifier.weight(1f)) {
                 Text("Google Gemini", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-                Text(if (enabled) "Preferência ativada • painel em breve" else "Assistente desativado", style = MaterialTheme.typography.bodySmall)
+                Text(if (enabled) "Assistente experimental ativado" else "Assistente desativado", style = MaterialTheme.typography.bodySmall)
             }
             Switch(enabled, { next -> launchOperation("Salvando preferência") { withContext(Dispatchers.IO) { store.setEnabled(next) }; enabled = next } }, enabled = idle && saved != null && !changed)
         }
-        Text("Integração experimental para desenvolvedores adultos. O teclado continua offline; o painel de revisão chega na próxima etapa.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Integração experimental para desenvolvedores adultos. A digitação continua offline. O assistente exige confirmação antes de cada envio.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Panel {
         Text("Conexão com Gemini", fontWeight = FontWeight.SemiBold)
@@ -160,6 +162,12 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
         Text("Preferência por Flash-Lite estável. A disponibilidade, a cobrança e os limites dependem do seu projeto Google.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Panel {
+        Text("Instrução personalizada", fontWeight = FontWeight.SemiBold)
+        OutlinedTextField(customInstruction, { customInstruction = it.take(500) }, modifier = Modifier.fillMaxWidth(), label = { Text("Ex.: deixe o texto mais direto") }, maxLines = 3)
+        Text("Instrução local opcional, mostrada no painel antes do envio. Não inclua dados privados.", style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = { prefs.put(WritingRules.CUSTOM_PREF, customInstruction.trim()); status(GeminiNotice.SUCCESS, "Instrução personalizada salva.") }, modifier = Modifier.fillMaxWidth()) { Text("Salvar instrução") }
+    }
+    Panel {
         GeminiSettingsLink("Como conseguir uma chave?", "Tutorial rápido no Google AI Studio", { help = true })
         HorizontalDivider()
         GeminiSettingsLink("Uso e diagnóstico", "Último teste, limites e consumo", { diagnostics = true })
@@ -181,9 +189,9 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
         Text("O aplicativo ainda não contabiliza o uso global. Os limites são por projeto e podem variar por modelo. HTTP 429 indica limite de uso; 402 pode indicar cobrança ou créditos; 503 indica indisponibilidade temporária.")
         TextButton(onClick = { open("https://aistudio.google.com/rate-limit") }) { Text("Consultar cotas") }; TextButton(onClick = { open("https://aistudio.google.com/usage") }) { Text("Consultar uso") }
     } }, confirmButton = { TextButton(onClick = { diagnostics = false }) { Text("Fechar") } })
-    if (privacy) AlertDialog(onDismissRequest = { privacy = false }, title = { Text("Privacidade Gemini") }, text = { Text("Nesta versão, somente a chave é enviada ao endpoint oficial HTTPS para autenticar a consulta de modelos e um teste textual fixo. Nenhum texto digitado, dicionário ou histórico é enviado. A chave é protegida localmente pelo Android Keystore, mas não é invulnerável em um dispositivo comprometido. Evite copiar chaves em dispositivos compartilhados; o botão Colar remove a entrada correspondente do histórico local do Uai, mas não limpa a área de transferência do Android nem históricos de outros apps. O teste pode consumir cota ou gerar cobrança. No nível gratuito, o Google pode usar os conteúdos enviados para melhorar produtos; não envie informações pessoais ou confidenciais. As futuras revisões exigirão sua autorização explícita.") }, confirmButton = { TextButton(onClick = { privacy = false }) { Text("Fechar") } }, dismissButton = { TextButton(onClick = { open("https://ai.google.dev/gemini-api/terms") }) { Text("Termos do Google") } })
+    if (privacy) AlertDialog(onDismissRequest = { privacy = false }, title = { Text("Privacidade Gemini") }, text = { Text("A chave autentica consultas, testes fixos e revisões autorizadas no endpoint oficial HTTPS. Somente o trecho mostrado e a instrução da operação são enviados quando você toca em Enviar ao Gemini. Dicionário e histórico não são enviados. A chave é protegida localmente pelo Android Keystore, mas não é invulnerável em um dispositivo comprometido. Evite copiar chaves em dispositivos compartilhados; o botão Colar remove a entrada correspondente do histórico local do Uai, mas não limpa a área de transferência do Android nem históricos de outros apps. O teste pode consumir cota ou gerar cobrança. No nível gratuito, o Google pode usar os conteúdos enviados para melhorar produtos; não envie informações pessoais ou confidenciais. Cada revisão exige sua autorização explícita. Uso experimental profissional/de desenvolvimento, maiores de 18 anos.") }, confirmButton = { TextButton(onClick = { privacy = false }) { Text("Fechar") } }, dismissButton = { TextButton(onClick = { open("https://ai.google.dev/gemini-api/terms") }) { Text("Termos do Google") } })
     if (remove) AlertDialog(onDismissRequest = { remove = false }, title = { Text("Remover chave Gemini?") }, text = { Text("Apaga a configuração protegida neste aparelho e desativa a preferência de IA. A chave continua válida no Google até ser revogada por você.") }, confirmButton = { TextButton(onClick = {
-        remove = false; launchOperation("Removendo chave") { withContext(Dispatchers.IO) { store.remove() }; saved = null; key = ""; model = GeminiRules.recommended; enabled = false; unreadable = false; models = emptyList(); visible = false; invalidate(); status(GeminiNotice.INFO, "Credencial local removida.") }
+        remove = false; launchOperation("Removendo chave") { withContext(Dispatchers.IO) { store.remove() }; prefs.put(WritingRules.CUSTOM_PREF, ""); customInstruction = ""; saved = null; key = ""; model = GeminiRules.recommended; enabled = false; unreadable = false; models = emptyList(); visible = false; invalidate(); status(GeminiNotice.INFO, "Credencial local removida.") }
     }) { Text("Remover") } }, dismissButton = { TextButton(onClick = { remove = false }) { Text("Cancelar") } })
 }
 

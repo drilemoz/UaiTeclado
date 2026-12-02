@@ -42,14 +42,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); enableEdgeToEdge(); setContent { App() } }
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); enableEdgeToEdge(); setContent { App(if (intent.getBooleanExtra("open_gemini", false)) "Inteligência artificial" else "Início") } }
 }
 private val blue = Color(0xFF3578E5)
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun App() {
+@Composable private fun App(startScreen: String) {
     val context = LocalContext.current; val prefs = remember { Prefs(context) }; val scope = rememberCoroutineScope(); val owner = LocalLifecycleOwner.current
     var theme by remember { mutableStateOf(prefs.theme()) }; val dark = theme == "dark" || (theme == "auto" && isSystemInDarkTheme())
-    var screen by remember { mutableStateOf("Início") }; var sample by remember { mutableStateOf("") }
+    var screen by remember { mutableStateOf(startScreen) }; var sample by remember { mutableStateOf("") }
     var enabled by remember { mutableStateOf(false) }; var selected by remember { mutableStateOf(false) }
     val core = remember { CoreSession(context, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, BuildConfig.BUILD_TYPE) }
     var sampleFocused by remember { mutableStateOf(false) }; var initialReady by remember { mutableStateOf(false) }
