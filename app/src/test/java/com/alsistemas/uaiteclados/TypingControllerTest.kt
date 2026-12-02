@@ -215,4 +215,34 @@ class TypingControllerTest {
         val f = FakeEditor(""); val d = controller(f)
         assertTrue(d.paste(f,"tecldo")); assertNull(d.learningCandidate(f))
     }
+    @Test fun contextLearnsOnlyConsecutiveVerifiedTypedWords() {
+        val e = FakeEditor(""); val c = controller(e)
+        val pairs = mutableListOf<Pair<String, String>>()
+        fun type(text: String) { for (ch in text) c.commit(e, ch.toString(), null, noSuggestions,
+            learnContext = { a, b -> pairs.add(a to b) }, learn = {}) }
+        type("bom dia "); assertEquals(listOf("bom" to "dia"), pairs)
+        type("amigo "); assertEquals(listOf("bom" to "dia", "dia" to "amigo"), pairs)
+        assertTrue(c.paste(e, "texto ")); type("novo "); assertEquals(2, pairs.size)
+        type("hoje "); assertEquals("novo" to "hoje", pairs.last())
+        type("\namanhã "); assertEquals(3, pairs.size)
+        c.resetLearning(); type("tarde "); assertEquals(3, pairs.size)
+    }
+    @Test fun contextDoesNotCrossCorrectionOrExternalCursorMove() {
+        val e = FakeEditor(""); val c = controller(e)
+        val pairs = mutableListOf<Pair<String, String>>()
+        fun type(text: String) { for (ch in text) c.commit(e, ch.toString(), options, noSuggestions,
+            learnContext = { a, b -> pairs.add(a to b) }, learn = {}) }
+        type("eu nao sei "); assertTrue(pairs.isEmpty())
+        c.updateSelection(0, 0); c.updateSelection(e.start, e.end)
+        type("hoje "); assertTrue(pairs.isEmpty())
+        type("cedo "); assertEquals(listOf("hoje" to "cedo"), pairs)
+    }
+    @Test fun contextRequiresActualPreviousWordAndAcceptedSpace() {
+        val e = FakeEditor(""); val c = controller(e)
+        val pairs = mutableListOf<Pair<String, String>>()
+        fun type(text: String) { for (ch in text) c.commit(e, ch.toString(), null, noSuggestions,
+            learnContext = { a, b -> pairs.add(a to b) }, learn = {}) }
+        type("bom "); e.text = "mal "; type("dia "); assertTrue(pairs.isEmpty())
+        type("hoje"); e.rejectedCommits = 1; type(" "); assertTrue(pairs.isEmpty())
+    }
 }

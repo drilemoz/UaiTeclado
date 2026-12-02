@@ -1,6 +1,14 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.53**, versionCode 53. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.54**, versionCode 54. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+
+## Alpha.54 — Aprendizado contextual offline
+
+- Base: ZIP alpha.53, versionCode 53. Nova alpha.54, código 54. Aprendizado contextual opcional, com consentimento separado e dependente da frequência ativa, desligado por padrão.
+- `PersonalContext.kt`: até 200 pares de palavras conhecidas consecutivas, contagem limitada a 30, previsão a partir de três ocorrências. Persistência privada local, sem histórico de frases completas, horários, apps ou rede. Limpar aprendizado remove também os pares; desligar pausa o uso e a coleta. Os pares contêm palavras reais e podem revelar hábitos; não são criptografados separadamente.
+- `TypingController` verifica dois tokens digitados pelo próprio teclado, consecutivos, com espaço confirmado e contexto anterior correspondente. Interrompe sequência por colagem, exclusão, seleção/mudança de cursor, troca de editor, pontuação, autocorreção, sugestões aceitas ou desativação. Não aprende palavras escolhidas na barra nesta fase contextual. Somente campos comuns elegíveis à frequência; pesquisa, senha, endereço e bloqueios preservados. Apps que não sinalizam dados sensíveis permanecem uma limitação.
+- Sugestões: prevê próxima palavra e oferece conclusões compatíveis com prefixo, preservando palavra digitada, correções linguísticas e dicionário pessoal. Não usa pares na decisão de autocorreção. Consulta índice imutável no worker existente; sem dependência nova, medição de desempenho ou alegação de ganhos.
+- Testes: 252 métodos Kotlin/JVM locais aprovados (7 novos; adaptador JUnit local); 16 testes Python aprovados. 9 métodos dependentes de bibliotecas reais não executados. Sem SDK/Gradle, build Android, lint, CI confirmado desta versão, teste em aparelho ou Gemini real. Consulte `docs/VALIDACAO-ALPHA54.md`. Beta.1 somente após homologação, versionCode >=55.
 
 ## Alpha.53 — Sugestões em pesquisas e aprendizado imediato
 
@@ -256,8 +264,4 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 ## Encerramento e próxima rodada — homologação beta
 
-A alpha.51 implementa a migração de formatos, sem promover uma beta. A alpha.50 teve CI aprovado no workflow nº 38. A alpha.51 exige CI próprio e validação no aparelho: seguir `docs/VALIDACAO-ALPHA51.md`. Não publicar beta antes da confirmação dos cenários críticos, principalmente Gemini no ChatGPT e atualização assinada. Se houver falha, corrigir em uma nova alpha com versionCode maior. Caso todos os requisitos estejam aprovados, a primeira beta pode ser `0.1.0-beta.1` com versionCode 52 (ou superior se houver outras alphas).
-
-## Texto para abrir o próximo chat
-
-Usar integralmente `docs/PROMPT-PROXIMO-CHAT.md` com o ZIP alpha.51. Preservar todas as funções e evitar novas funcionalidades até estabilizar o núcleo.
+A alpha.54 acrescenta previsão contextual pessoal mantendo as correções automáticas independentes. O último CI comprovado no histórico é o da alpha.50; confirmar builds posteriores, testar Gemini no ChatGPT com/sem anexos e homologar o aprendizado em aparelho antes de beta.1 (versionCode >=55). Se houver falhas, nova alpha exclusivamente corretiva. Usar `docs/PROMPT-PROXIMO-CHAT.md` com o ZIP alpha.54.

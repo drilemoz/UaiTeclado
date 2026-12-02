@@ -18,7 +18,8 @@ internal class TypingController {
     var cursorStart = -1; private set
     var cursorEnd = -1; private set
     private val learning = PersonalLearningSession()
-    fun resetLearning() = learning.reset()
+    private var lastCompleted: String? = null
+    fun resetLearning() { learning.reset(); lastCompleted = null }
     private var correctionUndo: AutoCorrection.Undo? = null
     private var undoSelection = -1
     private var restoredWord: AutoCorrection.Undo? = null
@@ -51,21 +52,38 @@ internal class TypingController {
         fallback
     }
     fun commit(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
-        learn: ((String) -> Unit)? = null) {
-        editorOperation(Unit) { commitInternal(editor, text, options, ready, learn) }
+        learnContext: ((String, String) -> Unit)? = null, learn: ((String) -> Unit)? = null) {
+        editorOperation(Unit) { commitInternal(editor, text, options, ready, learn, learnContext) }
     }
     private fun commitInternal(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
-        learn: ((String) -> Unit)?) {
+        learn: ((String) -> Unit)?, learnContext: ((String, String) -> Unit)?) {
         clearCorrectionUndo()
         if (editor == null) { reset(); return }
         if (learn == null) resetLearning()
         val boundary = text.length == 1 && text[0].isWhitespace()
         val candidate = if (learn != null && boundary) learningCandidate(editor) else null
+        val previous = lastCompleted?.takeIf {
+            learnContext != null && text == " " && candidate != null &&
+                editor.before(96)?.let { before ->
+                    KeyboardLogic.suggestionContext(before)?.previous?.lastOrNull() == it &&
+                        before.endsWith("$it $candidate")
+                } == true
+        }
+        if (learnContext == null || (!boundary && (text.length != 1 || !text[0].isLetter()))) lastCompleted = null
         if (!correctBoundary(editor, text, options, ready)) {
             clearRestoredWord()
             if (editor.commit(text)) {
                 trackCommit(0, text.length)
-                if (boundary) { resetLearning(); if (candidate != null) learn?.invoke(candidate) }
+                if (boundary) {
+                    resetLearning()
+                    if (candidate != null) {
+                        learn?.invoke(candidate)
+                        if (text == " " && learnContext != null && candidate.all(Char::isLetter)) {
+                            if (previous != null) learnContext(previous, candidate)
+                            lastCompleted = candidate
+                        }
+                    }
+                }
                 else if (learn != null) learning.append(text)
             } else reset()
         } else resetLearning()

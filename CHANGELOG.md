@@ -1,3 +1,11 @@
+## 0.1.0-alpha.54 — Aprendizado contextual offline
+
+- Base: ZIP alpha.53, versionCode 53. Nova alpha.54, código 54. Aprendizado contextual opcional, com consentimento separado e dependente da frequência ativa, desligado por padrão.
+- `PersonalContext.kt`: até 200 pares de palavras conhecidas consecutivas, contagem limitada a 30, previsão a partir de três ocorrências. Persistência privada local, sem histórico de frases completas, horários, apps ou rede. Limpar aprendizado remove também os pares; desligar pausa o uso e a coleta. Os pares contêm palavras reais e podem revelar hábitos; não são criptografados separadamente.
+- `TypingController` verifica dois tokens digitados pelo próprio teclado, consecutivos, com espaço confirmado e contexto anterior correspondente. Interrompe sequência por colagem, exclusão, seleção/mudança de cursor, troca de editor, pontuação, autocorreção, sugestões aceitas ou desativação. Não aprende palavras escolhidas na barra nesta fase contextual. Somente campos comuns elegíveis à frequência; pesquisa, senha, endereço e bloqueios preservados. Apps que não sinalizam dados sensíveis permanecem uma limitação.
+- Sugestões: prevê próxima palavra e oferece conclusões compatíveis com prefixo, preservando palavra digitada, correções linguísticas e dicionário pessoal. Não usa pares na decisão de autocorreção. Consulta índice imutável no worker existente; sem dependência nova, medição de desempenho ou alegação de ganhos.
+- Testes: 252 métodos Kotlin/JVM locais aprovados (7 novos; adaptador JUnit local); 16 testes Python aprovados. 9 métodos dependentes de bibliotecas reais não executados. Sem SDK/Gradle, build Android, lint, CI confirmado desta versão, teste em aparelho ou Gemini real. Consulte `docs/VALIDACAO-ALPHA54.md`. Beta.1 somente após homologação, versionCode >=55.
+
 ## 0.1.0-alpha.53 — Sugestões em pesquisas e aprendizado imediato
 
 - Base real: ZIP alpha.52, versionCode 52; nova alpha.53, código 53. Sem novas dependências, permissões, modelos ou serviços externos.

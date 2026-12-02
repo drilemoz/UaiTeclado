@@ -37,7 +37,7 @@ class UaiImeService : InputMethodService() {
     private var destroyed = false
     private var refreshPending = false
     private data class SuggestionRequest(val context: KeyboardLogic.SuggestionContext, val cacheEpoch: Long,
-        val personal: PersonalDictionaryLogic.SuggestionIndex?, val frequency: PersonalFrequency.Index?, val learned: String?)
+        val personal: PersonalDictionaryLogic.SuggestionIndex?, val frequency: PersonalFrequency.Index?, val learned: String?, val contextual: PersonalContext.Index?)
     private data class SuggestionResult(val words: List<String>, val linguistic: List<String>)
     private val suggestionExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { task ->
         Thread(task, "uai-suggestions").apply { priority = Thread.NORM_PRIORITY - 1 }
@@ -52,7 +52,8 @@ class UaiImeService : InputMethodService() {
                 else if (personal.isEmpty()) linguistic
                 else (listOf(context.prefix) + personal + linguistic.drop(1)).distinct().take(3)
             val ranked = request.frequency?.rank(context, words, personal) ?: words
-            SuggestionResult(LearnedCorrections.prioritize(context.prefix, ranked, personal, request.learned),
+            val contextual = request.contextual?.rank(context, ranked, personal, KeyboardLogic::isKnownWord) ?: ranked
+            SuggestionResult(LearnedCorrections.prioritize(context.prefix, contextual, personal, request.learned),
                 // Keep the exact non-frequency suggestion path for automatic correction.
                 words.filterNot { it in personal })
         }
@@ -138,7 +139,7 @@ class UaiImeService : InputMethodService() {
         if (clipboardHistory.captureCurrent(clipboard) && clipboardOpen) clipboardPanel?.refresh()
     }
     private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == PersonalFrequencyStore.KEY || key == PersonalFrequencyStore.CORRECTIONS || key == PersonalFrequencyStore.LEARN_CORRECTIONS || key == PersonalFrequencyStore.ENABLED) {
+        if (key == PersonalFrequencyStore.KEY || key == PersonalFrequencyStore.CORRECTIONS || key == PersonalFrequencyStore.LEARN_CORRECTIONS || key == PersonalFrequencyStore.ENABLED || key == PersonalFrequencyStore.LEARN_CONTEXT || key == PersonalFrequencyStore.CONTEXT_COUNTS) {
             typing.resetLearning()
             cancelSuggestionRefresh(); showSuggestions(null, emptyList()); refreshSuggestions()
         } else if (key?.startsWith("personal_") == true) {
@@ -386,7 +387,8 @@ class UaiImeService : InputMethodService() {
     private fun commit(text: String) {
         if (writing.dismissUndo()) render()
         typing.commit(editorPort(), text, if (AutoCorrection.isBoundary(text)) activeCorrectionOptions() else null, ::readySuggestions,
-            learn = if (canLearnWord()) ::observeTypedWord else null)
+            learn = if (canLearnWord()) ::observeTypedWord else null,
+            learnContext = if (frequencyAllowed() && frequency.contextEnabled()) frequency::observeContext else null)
         updateCapitalization(); refreshSuggestions()
     }
     private fun updateCapitalization() {
@@ -431,7 +433,8 @@ class UaiImeService : InputMethodService() {
                 if (personalEnabled() && !searchField()) personalDictionary.suggestionIndex() else null,
                 if (frequencyAllowed()) frequency.index() else null,
                 if (frequencyAllowed() && !context.personalOnly && !personalDictionary.protects(context.prefix))
-                    frequency.suggestion(context.prefix) else null)
+                    frequency.suggestion(context.prefix) else null,
+                if (frequencyAllowed()) frequency.contextIndex() else null)
             suggestionWorker.submit(request) { result ->
                 if (activeInput && windowVisible && isInputViewShown && canSuggest() &&
                     suggestionStrip != null && request.cacheEpoch == KeyboardLogic.suggestionCacheEpoch()) {
