@@ -27,6 +27,7 @@ internal object WritingRules {
     fun savedCommand(value: String?) = WritingCommand.entries.firstOrNull { it.name == value && it != WritingCommand.CUSTOM } ?: WritingCommand.GRAMMAR
     fun savedLanguage(value: String?) = value?.takeIf { it in languages } ?: "Inglês"
     fun defaultScope(snapshot: WritingSnapshot?) = if (snapshot?.selection?.let { it.start != it.end } == true) WritingScope.SELECTION else WritingScope.SENTENCE
+    private const val OBJECT_REPLACEMENT = '\uFFFC'
     const val MAX_EDITOR = 24_000
     const val MAX_INPUT = 4_000
     const val MAX_OUTPUT = 8_000
@@ -51,8 +52,8 @@ internal object WritingRules {
         if (sel.start != sel.end) return sel.takeIf { scope == WritingScope.SELECTION && usable(text, it) }
         if (scope == WritingScope.SELECTION || text.isEmpty()) return null
         val cursor = sel.start
-        val start = if (cursor == 0) 0 else text.lastIndexOfAny(charArrayOf('\n', '\r'), cursor - 1) + 1
-        val end = text.indexOfAny(charArrayOf('\n', '\r'), cursor).let { if (it < 0) text.length else it }
+        val start = if (cursor == 0) 0 else text.lastIndexOfAny(charArrayOf('\n', '\r', OBJECT_REPLACEMENT), cursor - 1) + 1
+        val end = text.indexOfAny(charArrayOf('\n', '\r', OBJECT_REPLACEMENT), cursor).let { if (it < 0) text.length else it }
         if (start >= end) return null
         var a = start; var b = end
         if (scope == WritingScope.SENTENCE) {
@@ -68,10 +69,11 @@ internal object WritingRules {
         return WritingSpan(a,b).takeIf { usable(text, it) }
     }
     fun usable(text: String, span: WritingSpan) = span.valid(text.length) && span.end - span.start in 1..MAX_INPUT &&
-        !splitsSurrogate(text, span.start) && !splitsSurrogate(text, span.end) && text.substring(span.start,span.end).isNotBlank()
+        !splitsSurrogate(text, span.start) && !splitsSurrogate(text, span.end) && text.substring(span.start,span.end).let { it.isNotBlank() && OBJECT_REPLACEMENT !in it }
     private fun splitsSurrogate(text: String, i: Int) = i in 1 until text.length && Character.isHighSurrogate(text[i-1]) && Character.isLowSurrogate(text[i])
     fun expected(snapshot: WritingSnapshot, span: WritingSpan, result: String): WritingSnapshot? {
-        if (!span.valid(snapshot.text.length) || result.length > MAX_OUTPUT || splitsSurrogate(snapshot.text,span.start) || splitsSurrogate(snapshot.text,span.end)) return null
+        if (!span.valid(snapshot.text.length) || result.length > MAX_OUTPUT || OBJECT_REPLACEMENT in result ||
+            OBJECT_REPLACEMENT in snapshot.text.substring(span.start, span.end) || splitsSurrogate(snapshot.text,span.start) || splitsSurrogate(snapshot.text,span.end)) return null
         val updated = snapshot.text.replaceRange(span.start, span.end, result)
         if (updated.length > MAX_EDITOR) return null
         val cursor = span.start + result.length

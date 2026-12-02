@@ -65,4 +65,18 @@ class CorePolicyTest {
         assertTrue(CorePolicy.versionCode("0.2.0-alpha.1")!! > CorePolicy.versionCode("0.1.0")!!)
         assertNull(CorePolicy.versionCode("bad"))
     }
+
+    @Test fun betaNoticesAndNotesRespectVersionBoundaries() {
+        val beta = notice.copy(minVersion=CorePolicy.versionCode("0.1.0-beta.1"),maxVersion=CorePolicy.versionCode("0.1.0-beta.10"))
+        val app = "com.alsistemas.uaiteclados"
+        assertFalse(CorePolicy.eligible(beta,app,"0.1.0-alpha.51",date))
+        assertTrue(CorePolicy.eligible(beta,app,"0.1.0-beta.1",date))
+        assertTrue(CorePolicy.eligible(beta,app,"0.1.0-beta.10",date))
+        assertFalse(CorePolicy.eligible(beta,app,"0.1.0",date))
+        val raw = "## 0.1.0-beta.2 — atual\nBeta dois\n## 0.1.0-beta.1\nBeta um\n## 0.1.0-alpha.51\nAlpha"
+        assertEquals("Beta um",CorePolicy.releaseNotes(raw,"0.1.0-beta.1"))
+        assertEquals("Beta dois",CorePolicy.releaseNotes(raw,"0.1.0-beta.2"))
+        assertEquals("Alpha",CorePolicy.releaseNotes(raw,"0.1.0-alpha.51"))
+        assertEquals("",CorePolicy.releaseNotes(raw,"0.1.0"))
+    }
 }

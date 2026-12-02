@@ -44,7 +44,8 @@ internal class WritingPanel(private val context: Context, private val views: Key
             background = views.rounded(views.keyColor,9); setPadding(dp(10),dp(8),dp(10),dp(8))
         }
     }
-    private fun copy(output: String) {
+    private fun copy(s: WritingSession, output: String) {
+        if (!s.canCopyResult(output)) return
         runCatching {
             val clip = ClipData.newPlainText("Revisão Gemini",output)
             clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE",true) }
@@ -99,8 +100,8 @@ internal class WritingPanel(private val context: Context, private val views: Key
             if (s.message !in listOf("Revise o resultado antes de substituir.", "Nenhuma alteração sugerida.")) label(body,s.message,12f)
             card(body,if(s.span == null) "Resultado anterior" else if(output == s.original) "Sem alterações" else "Texto revisado",output)
             if(s.showOriginal && s.span != null) card(body,"Original",s.original)
-            if (s.span == null || output == s.original) buttons(panel,"Copiar" to { copy(output) },"Refazer" to s::retry)
-            else buttons(panel,"Copiar" to { copy(output) },"Substituir" to s::apply,"Refazer" to s::retry)
+            if (s.span == null || output == s.original) buttons(panel,"Copiar" to { copy(s, output) },"Refazer" to s::retry)
+            else buttons(panel,"Copiar" to { copy(s, output) },"Substituir" to s::apply,"Refazer" to s::retry)
         } else {
             label(body,s.message,13f)
             if(s.showOriginal && s.span != null) card(body,"Original",s.original)

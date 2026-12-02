@@ -21,11 +21,7 @@ internal object CorePolicy {
         return raw.takeIf { uri.scheme.equals("https", true) && uri.host != null && uri.rawUserInfo == null && (uri.port == -1 || uri.port == 443) }
     }
     fun due(now: Long, lastAttempt: Long, manual: Boolean): Boolean = lastAttempt <= 0 || now < lastAttempt || now - lastAttempt >= if (manual) MANUAL_RETRY_MS else REFRESH_MS
-    fun versionCode(raw: String): Long? {
-        val m = Regex("""(\d{1,4})\.(\d{1,4})\.(\d{1,4})(?:-alpha\.(\d{1,6}))?""").matchEntire(raw) ?: return null
-        val (major, minor, patch, alpha) = m.destructured
-        return (((major.toLong()*10_000 + minor.toLong())*10_000 + patch.toLong())*1_000_001 + (alpha.toLongOrNull() ?: 1_000_000))
-    }
+    fun versionCode(raw: String): Long? = ReleaseVersion.ordinal(raw)
     fun eligible(a: CoreAnnouncement, appId: String, version: String, now: Instant): Boolean {
         if (now < a.published || a.expires?.let { now >= it } == true) return false
         if (a.targets.isNotEmpty() && appId !in a.targets) return false
@@ -44,7 +40,7 @@ internal object CorePolicy {
     }
     fun releaseNotes(raw: String, version: String): String {
         val lines = raw.lineSequence().toList()
-        val header = Regex("""^## (\d+\.\d+\.\d+(?:-alpha\.\d+)?)(?:\s.*)?$""")
+        val header = Regex("""^## (${ReleaseVersion.PATTERN})(?:\s.*)?$""")
         val start = lines.indexOfFirst { header.matchEntire(it)?.groupValues?.get(1) == version }
         val selected = if (start >= 0) lines.drop(start+1).takeWhile { !header.matches(it) }
             else if(lines.any { header.matches(it) }) emptyList() else lines

@@ -94,4 +94,13 @@ class WritingRulesTest {
         assertNull(WritingRules.snapshotFromFragments(text,"Oi ",""," mundo"))
         assertNull(WritingRules.snapshotFromFragments(text,"Oi ","xx"," mundo"))
     }
+
+    @Test fun automaticScopesStopAtEmbeddedObjectAndManualSelectionRefusesIt() {
+        val text = "antes\uFFFC texto erado."
+        for (scope in listOf(WritingScope.SENTENCE,WritingScope.PARAGRAPH)) {
+            val span = WritingRules.span(snapshot(text,text.length),scope)!!
+            assertEquals("texto erado.",text.substring(span.start,span.end))
+        }
+        assertNull(WritingRules.span(snapshot(text,0,text.length),WritingScope.SELECTION))
+    }
 }

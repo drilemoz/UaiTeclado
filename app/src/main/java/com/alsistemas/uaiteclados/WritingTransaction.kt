@@ -13,6 +13,12 @@ internal sealed interface WritingEditResult {
     data object Unconfirmed : WritingEditResult
 }
 internal object WritingTransaction {
+    // Some hosts expose the previous snapshot on the first read after an edit.
+    // Re-read once ONLY if it is exactly the known previous state. Never retry a mutation.
+    private fun verify(port: WritingEditPort, desired: WritingSnapshot, previous: WritingSnapshot): Boolean {
+        val observed = port.capture()
+        return observed == desired || (observed == previous && port.capture() == desired)
+    }
     fun replace(port: WritingEditPort, expected: WritingSnapshot, target: WritingSpan, replacement: String,
                 restoreSelection: WritingSpan? = null): WritingEditResult {
         val next = WritingRules.expected(expected, target, replacement) ?: return WritingEditResult.Refused
@@ -27,13 +33,13 @@ internal object WritingTransaction {
             if (!port.finishComposition() || port.capture() != expected) return WritingEditResult.Refused
             if (target != expected.selection) {
                 selectionAttempted = true
-                if (!port.select(target) || port.capture() != selected) return WritingEditResult.Refused
+                if (!port.select(target) || !verify(port, selected, expected)) return WritingEditResult.Refused
             }
             attempted = true
             if (!port.commit(replacement)) return WritingEditResult.Unconfirmed
-            if (port.capture() != next) return WritingEditResult.Unconfirmed
+            if (!verify(port, next, selected)) return WritingEditResult.Unconfirmed
             if (restoreSelection != null && restoreSelection != next.selection) {
-                if (!port.select(restoreSelection) || port.capture() != next.copy(selection = restoreSelection))
+                if (!port.select(restoreSelection) || !verify(port, next.copy(selection = restoreSelection), next))
                     return WritingEditResult.Unconfirmed
                 return WritingEditResult.Confirmed(next.copy(selection = restoreSelection))
             }

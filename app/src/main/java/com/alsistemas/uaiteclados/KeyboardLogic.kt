@@ -219,13 +219,6 @@ object KeyboardLogic {
     fun canReplaceSuggestion(expected: String, actual: String?, hasSelection: Boolean): Boolean =
         !hasSelection && actual != null && expected == actual
 
-    fun isNewer(candidate: String, current: String): Boolean {
-        fun parts(s: String): List<Int>? {
-            val match = Regex("^v?(\\d+)\\.(\\d+)\\.(\\d+)(?:-alpha\\.(\\d+))?$").matchEntire(s) ?: return null
-            return listOf(match.groupValues[1].toIntOrNull() ?: return null, match.groupValues[2].toIntOrNull() ?: return null, match.groupValues[3].toIntOrNull() ?: return null, if(match.groupValues[4].isEmpty()) Int.MAX_VALUE else match.groupValues[4].toIntOrNull() ?: return null)
-        }
-        val a = parts(candidate) ?: return false; val b = parts(current) ?: return false
-        for(i in a.indices) if(a[i] != b[i]) return a[i] > b[i]
-        return false
-    }
+    fun isNewer(candidate: String, current: String): Boolean =
+        com.alsistemas.core.ReleaseVersion.isNewer(candidate.removePrefix("v"), current.removePrefix("v"))
 }

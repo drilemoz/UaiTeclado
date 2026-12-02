@@ -10,7 +10,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 ABIS = {'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'}
 
 
+def valid_version(version):
+    return re.fullmatch(r'[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}(?:-(?:alpha|beta)\.[0-9]{1,6})?', version) is not None
+
+
 def prepare(outputs, destination, version, code, lexicon):
+    if not valid_version(version) or type(code) is not int or not 1 <= code <= 2_100_000_000:
+        raise ValueError('Versão ou versionCode inválido')
     metadata = json.loads((outputs / 'output-metadata.json').read_text(encoding='utf-8'))
     if metadata.get('applicationId') != 'com.alsistemas.uaiteclados':
         raise ValueError('Identidade do aplicativo inesperada')
@@ -49,7 +55,5 @@ def prepare(outputs, destination, version, code, lexicon):
 if __name__ == '__main__':
     props = dict(line.split('=', 1) for line in (ROOT / 'version.properties').read_text().splitlines() if '=' in line)
     version = props['versionName']
-    if not re.fullmatch(r'\d+\.\d+\.\d+(?:-alpha\.\d+)?', version):
-        raise SystemExit('Versão inválida')
     prepare(ROOT / 'app/build/outputs/apk/release', ROOT / 'release', version, int(props['versionCode']),
             (ROOT / 'app/src/main/assets/lexicon/pt_br.tsv').read_bytes())

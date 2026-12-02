@@ -23,7 +23,7 @@ Documento UTF-8, máximo 256 KiB. Campos adicionais são ignorados. Objetos e ar
 | `appConfig` | Objeto por applicationId: `repository` (local), `welcomeEnabled`, `welcomeMessage` (texto adicional até 500), `updateNoticeEnabled`, `announcementsEnabled`, `catalogEnabled`. Flags são booleanas. A ausência de flag usa o padrão local. |
 | `preferences` | `refreshHours` (24 inicialmente; fixo no cliente v1), `donationReminders` (false; reservado para expansão). Campanhas promocionais só entram na lista/aviso se o usuário ativar a preferência local. |
 
-Datas de apoio só devem ser fornecidas com autorização. O cliente exibe a data sem hora. Versões compatíveis usam `major.minor.patch` ou `major.minor.patch-alpha.N` neste aplicativo. Links externos exigem HTTPS, host válido, sem credenciais, espaços, caracteres de controle ou porta diferente de 443. Abertura sempre mediante toque; não há WebView nem execução de código remoto. E-mail usa ação `mailto:` construída exclusivamente a partir da configuração local.
+Datas de apoio só devem ser fornecidas com autorização. O cliente exibe a data sem hora. Versões compatíveis usam `major.minor.patch`, `major.minor.patch-alpha.N` ou `major.minor.patch-beta.N` neste aplicativo (componentes de 1–4 dígitos, N de 1–6 dígitos; alpha < beta < final na mesma base). O ordinal de comparação do Core não é o versionCode Android e não deve ser persistido como valor externo. Links externos exigem HTTPS, host válido, sem credenciais, espaços, caracteres de controle ou porta diferente de 443. Abertura sempre mediante toque; não há WebView nem execução de código remoto. E-mail usa ação `mailto:` construída exclusivamente a partir da configuração local.
 
 ## Configuração do portal futuro
 

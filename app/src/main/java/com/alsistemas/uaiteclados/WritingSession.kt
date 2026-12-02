@@ -99,8 +99,10 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
             }
         }
     }
+    fun canCopyResult(output: String): Boolean = result == output && authorized()
+    private fun authorized() = open && consent && allowed() && store.enabled() && store.writingConsent()
     private fun invalidate(keepCompletedResult: Boolean = false) {
-        val previous = WritingRules.copyOnlyResult(result, keepCompletedResult, open && consent && allowed() && store.enabled() && store.writingConsent())
+        val previous = WritingRules.copyOnlyResult(result, keepCompletedResult, authorized())
         cancelInternal(); snapshot = null; span = null; result = previous; undo = null
         message = if (previous != null) "O trecho mudou. Copie o resultado anterior ou revise o trecho atual."
             else "O texto ou a seleção mudou. Toque em uma ação para revisar o novo trecho."
@@ -119,7 +121,15 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
                 if (token != generation || !allowed() || !store.enabled() || !store.writingConsent() || editor.capture() != captured) { if (token == generation) invalidate(); return@launch }
                 val output = withTimeout(60_000) { client.revise(config,operation,text) }
                 if (token != generation) return@launch
-                if (!allowed() || !store.enabled() || !store.writingConsent() || editor.capture() != captured) { invalidate(); return@launch }
+                if (!authorized() || editor.capture() != captured) {
+                    // A completed response is copy-only if the same authorized session still exists.
+                    result = output; invalidate(keepCompletedResult = true); return@launch
+                }
+                if (WritingRules.expected(captured, selected, output) == null) {
+                    result = output; invalidate(keepCompletedResult = true)
+                    message = "Resultado incompatível com o trecho. Copie se necessário; nada foi substituído."
+                    changed(); return@launch
+                }
                 result = output; message = if (output == text) "Nenhuma alteração sugerida." else "Revise o resultado antes de substituir."
             } catch (_: TimeoutCancellationException) { if (token == generation) message = "Tempo limite atingido. Tente novamente." }
             catch (e: CancellationException) { throw e }
@@ -134,7 +144,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         val current = snapshot ?: return; val target = span ?: return; val output = result ?: return
         if (!open || busy || applied || !allowed() || !store.enabled() || !store.writingConsent() || output == original) return
         if (editor.capture() != current) {
-            invalidate(); result = output
+            invalidate(keepCompletedResult = true)
             message = "O texto mudou. Copie o resultado anterior ou revise o trecho atual."; changed(); return
         }
         editing = true
@@ -144,15 +154,15 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
             is WritingEditResult.Confirmed -> { undo = after.snapshot; open = false; message = "Texto substituído." }
             WritingEditResult.Refused -> {
                 // No commit was attempted. Reuse the result only if the original snapshot is still proven.
-                if (editor.capture() == current) {
+                if (authorized() && editor.capture() == current) {
                     message = "O aplicativo não aceitou a seleção. Tente Substituir novamente ou copie o resultado."
                 } else {
-                    invalidate(); result = output
+                    invalidate(keepCompletedResult = true)
                     message = "Não foi possível confirmar o trecho. Você pode copiar o resultado ou revisar o texto atual."
                 }
             }
             WritingEditResult.Unconfirmed -> {
-                invalidate(); result = output
+                invalidate(keepCompletedResult = true)
                 message = "Confira se o texto foi alterado. A substituição não foi confirmada; não será repetida automaticamente."
             }
         }

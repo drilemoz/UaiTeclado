@@ -56,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           version=$(sed -n 's/^versionName=//p' version.properties)
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-alpha\.[0-9]+)?$ ]]
+          [[ "$version" =~ ^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}(-(alpha|beta)\.[0-9]{1,6})?$ ]]
           python3 scripts/preparar-apks.py
           for apk in release/*.apk; do
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
@@ -73,7 +73,7 @@ jobs:
             exit 0
           fi
           flags=()
-          if [[ "$VERSION" == *-alpha.* ]]; then flags+=(--prerelease); fi
+          if [[ "$VERSION" == *-alpha.* || "$VERSION" == *-beta.* ]]; then flags+=(--prerelease); fi
           gh release create "v$VERSION" release/*.apk --target "$GITHUB_SHA" --title "Uai Teclados $VERSION" --notes-file CHANGELOG.md "${flags[@]}"
       - name: Remover chave temporária
         if: always()

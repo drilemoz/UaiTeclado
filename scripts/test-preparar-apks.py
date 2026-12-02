@@ -93,5 +93,32 @@ class PackagingTest(unittest.TestCase):
         self.rejected('Filtro inesperado')
 
 
+    def test_beta_and_final_names(self):
+        for version in ('0.1.0-beta.1', '0.1.0'):
+            with self.subTest(version=version):
+                for element in self.metadata['elements']:
+                    element['versionName'] = version
+                    element['versionCode'] = 52
+                (self.outputs / "output-metadata.json").write_text(json.dumps(self.metadata), encoding="utf-8")
+                with redirect_stdout(StringIO()):
+                    result = packaging.prepare(self.outputs, self.destination, version, 52, self.lexicon)
+                self.assertEqual(len(result), 5)
+                self.assertTrue((self.destination / f'UaiTeclados-v{version}.apk').is_file())
+                for abi in packaging.ABIS:
+                    self.assertTrue((self.destination / f'UaiTeclados-v{version}-{abi}.apk').is_file())
+
+    def test_version_format(self):
+        for version in ('0.1.0-alpha.51', '0.1.0-beta.1', '0.1.0', '9999.9999.9999-beta.999999'):
+            self.assertTrue(packaging.valid_version(version), version)
+        for version in ('v0.1.0-beta.1', '0.1.0-beta', '0.1.0-rc.1', '0.1.0-beta.1000000', '10000.1.0', '0.1.0-beta.1/../x'):
+            self.assertFalse(packaging.valid_version(version), version)
+            with self.assertRaisesRegex(ValueError, 'inválido'):
+                packaging.prepare(self.outputs, self.destination, version, 52, self.lexicon)
+
+    def test_invalid_version_code(self):
+        for code in (0, -1, 2_100_000_001, True):
+            with self.assertRaisesRegex(ValueError, 'inválido'):
+                packaging.prepare(self.outputs, self.destination, self.version, code, self.lexicon)
+
 if __name__ == '__main__':
     unittest.main()

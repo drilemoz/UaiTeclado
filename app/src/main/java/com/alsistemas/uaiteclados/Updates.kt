@@ -1,6 +1,7 @@
 package com.alsistemas.uaiteclados
 
 import com.alsistemas.core.CorePolicy
+import com.alsistemas.core.ReleaseVersion
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -39,7 +40,7 @@ object Updates {
         var best: Release? = null
         for(i in 0 until arr.length()) {
             val item = arr.getJSONObject(i); val tag = item.optString("tag_name"); val v = tag.removePrefix("v")
-            if(!v.matches(Regex("""[0-9]+\.[0-9]+\.[0-9]+(?:-alpha\.[0-9]+)?""")) || item.optBoolean("draft") || !KeyboardLogic.isNewer(v, BuildConfig.VERSION_NAME)) continue
+            if(tag != "v$v" || !ReleaseVersion.valid(v) || item.optBoolean("draft") || !KeyboardLogic.isNewer(v, BuildConfig.VERSION_NAME)) continue
             if(best != null && !KeyboardLogic.isNewer(v, best.version)) continue
             val assets = item.optJSONArray("assets") ?: continue
             val names = ReleaseAssets.preferredNames(v, Build.SUPPORTED_ABIS.toList())
@@ -57,7 +58,7 @@ object Updates {
         }
         best
     }
-    internal fun valid(release: Release): Boolean = release.version.matches(Regex("""[0-9]+\.[0-9]+\.[0-9]+(?:-alpha\.[0-9]+)?""")) &&
+    internal fun valid(release: Release): Boolean = ReleaseVersion.valid(release.version) &&
         KeyboardLogic.isNewer(release.version, BuildConfig.VERSION_NAME) && release.size in 1..maxBytes &&
         release.digest.matches(Regex("sha256:[a-fA-F0-9]{64}")) &&
         ReleaseAssets.preferredNames(release.version, Build.SUPPORTED_ABIS.toList()).any {
@@ -65,7 +66,7 @@ object Updates {
         }
 
     fun openRelease(context: Context, release: Release) {
-        require(release.version.matches(Regex("""[0-9]+\.[0-9]+\.[0-9]+(?:-alpha\.[0-9]+)?""")))
+        require(ReleaseVersion.valid(release.version))
         val uri = Uri.parse("https://github.com/$repo/releases/tag/v${release.version}")
         context.startActivity(Intent(Intent.ACTION_VIEW, uri))
     }

@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.50**, versionCode 50. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.51**, versionCode 51. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -28,9 +28,19 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `GeminiRules.kt`, `GeminiClient.kt`, `GeminiStore.kt`, `GeminiSettings.kt`: política, transporte, credenciais e tela de configuração; sem acesso ao InputConnection.
 - `WritingRules.kt`, `WritingEditor.kt`, `WritingSession.kt`, `WritingPanel.kt`, `WritingTransaction.kt`: revisão experimental, seleção, validação, sessão e interface nativa.
 - `MainActivity.kt` (148 linhas), `SettingsScreens.kt`, `SettingsComponents.kt`, `UpdateComponents.kt`, `Prefs.kt`: navegação, telas, componentes e preferências.
-- `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
+- `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes. `com.alsistemas.core.ReleaseVersion.kt` centraliza a ordem alpha/beta/final e o formato aceito pelo Core e atualizador.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.51 — Transição para beta
+
+- Base real: ZIP alpha.50, versionCode 50. O GitHub Actions nº 38 (commit `3855def`, 02/12/2026, 3m05s) concluiu com sucesso; a consulta do job `143194085831` confirmou as etapas de testes Python, testes JVM reais, preparação da assinatura, lint/assembleRelease, validação e publicação. Release alpha.50 publicado. A falha de lint da alpha.47 não bloqueia mais essa versão. Não foi executado CI da alpha.51; Gradle 8.13 permanece por compatibilidade com AGP e configurações atuais, apesar do aviso de versão antiga no GitHub.
+- `ReleaseVersion.kt` centraliza formato e ordenação compartilhados pelo atualizador e pelo Core: mesma base alpha < beta < final; componentes de 1–4 dígitos e sequência de 1–6 dígitos; ordinal interno não é o versionCode Android. O Core reconhece limites de comunicados e notas beta. `KeyboardLogic.isNewer` preserva sua API; `Updates` usa a mesma validação em descoberta, URL e abertura do release. Mantida a política de consultar pré-releases (alpha/beta), sem criar seleção de canais nesta rodada. A transição alpha.51 → beta.1 deve usar versionCode 52 ou maior; nenhuma beta publicada aqui.
+- `scripts/preparar-apks.py` valida formato, código positivo até 2.100.000.000 e metadados de cinco variantes; workflow único aceita beta e publica alpha/beta como pré-release. Preservados nomes de APK, tamanho/digest, verificação de pacote/versão/certificado e instalação confirmada pelo Android. SDK 36/minSdk 26, applicationId, quatro Secrets, assinatura permanente e endereço institucional inalterados.
+- Gemini: `WritingTransaction` permite uma única releitura adicional se o primeiro snapshot após seleção/commit for exatamente o estado anterior conhecido. Continua exigindo snapshot integral e não repete seleção/commit para contornar falha. `WritingRules` trata U+FFFC como fronteira de frase/parágrafo, recusa seleção que contenha esse marcador de objeto e impede substituição que o remova ou introduza. Isso não comprova como ChatGPT representa seus anexos. `WritingSession` conserva resultado exclusivamente para cópia se a revisão concluída perdeu o alvo mas a sessão continua autorizada; evita retenção/cópia após revogação e bloqueia edição incompatível. Interface compacta e fluxo de consentimento mantidos. Não houve teste real de integração Android/Gemini/ChatGPT.
+- Motor ortográfico offline, regras de autocorreção, dicionários, frequência pessoal, clipboard, temas e UI do IME preservados sem alterações de comportamento intencionais. Sem novas dependências, permissões ou coleta de dados; nenhum benchmark novo. Refatoração restrita à centralização da política de versão e da verificação de leitura da transação.
+- Validação local: 230 métodos Kotlin/JVM aprovados (222 anteriores + 8 novos), compilação nova Kotlin 1.9.0/JVM 17 com adaptador local JUnit (não Gradle/JUnit oficial); nove métodos dependentes de JSON e SymSpellKt reais ficaram fora da execução local. 16 testes Python aprovados (3 auditoria VERO + 13 empacotamento sintético). Verificação YAML, sintaxe Bash das nove etapas de execução, oito casos de formato e quatro de pré-release, XML/JSON, comparação de arquivos e integridade ZIP. A primeira execução encontrou defeito nos grupos do comparador, corrigido antes da reexecução integral; um erro inicial no fixture Python também foi corrigido. Sem SDK/Gradle local, APK, lint, teste instrumentado, chamada Gemini ou medição Android da alpha.51.
+- Próxima prioridade: CI alpha.51 e checklist de `docs/VALIDACAO-ALPHA51.md`, especialmente ChatGPT com/sem anexos, seleção, desfazer, mudança de editor, atualização e privacidade. Só promover beta quando todos os testes essenciais estiverem aprovados; corrigir falhas antes, incrementando versão quando necessário.
 
 ## Validação da alpha.50 — Encerramento da rodada
 
@@ -228,12 +238,10 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 117 métodos Kotlin/JVM aprovados (113 anteriores + 4 novos), Kotlin 1.9.0/JVM 17 com adaptador JUnit local. Novos testes cobrem 14 regras explícitas, opções/caixa, contexto truncado/estruturado, identidade do artefato e decisão de conclusão com pausa. Os testes da transferência são de regras puras, não simulação de rede/corrida real. Sem SDK Android, Gradle ou logs de CI locais; Compose e integração do atualizador revisados estaticamente, não compilados. Build, lint, assinatura, download/pausa/retomada reais, corpus ampliado e medições de RAM/latência no aparelho pendentes.
 
-## Encerramento e próxima rodada — preparação beta
+## Encerramento e próxima rodada — homologação beta
 
-O escopo planejado alpha.38–50 foi encerrado no código-fonte. A homologação ainda está pendente: seguir o checklist em `docs/VALIDACAO-ALPHA50.md`. Não considerar beta aprovada antes de CI e validação no aparelho, sobretudo substituição Gemini e clipboard.
-
-O atualizador da alpha.50 não reconhece `-beta.N`. Planejar uma alpha de transição (alpha.51, versionCode 51) antes da primeira beta, ou documentar instalação manual da primeira beta. Preservar a monotonicidade do versionCode e a identidade e assinatura. Rever também o AL Sistemas Core, scripts, workflow e testes.
+A alpha.51 implementa a migração de formatos, sem promover uma beta. A alpha.50 teve CI aprovado no workflow nº 38. A alpha.51 exige CI próprio e validação no aparelho: seguir `docs/VALIDACAO-ALPHA51.md`. Não publicar beta antes da confirmação dos cenários críticos, principalmente Gemini no ChatGPT e atualização assinada. Se houver falha, corrigir em uma nova alpha com versionCode maior. Caso todos os requisitos estejam aprovados, a primeira beta pode ser `0.1.0-beta.1` com versionCode 52 (ou superior se houver outras alphas).
 
 ## Texto para abrir o próximo chat
 
-Usar integralmente o prompt em `docs/PROMPT-PROXIMO-CHAT.md` com o ZIP alpha.50. Preservar todas as funções e evitar novas funcionalidades até estabilizar o núcleo.
+Usar integralmente `docs/PROMPT-PROXIMO-CHAT.md` com o ZIP alpha.51. Preservar todas as funções e evitar novas funcionalidades até estabilizar o núcleo.

@@ -2,6 +2,10 @@
 
 Base: 0.1.0-alpha.49. A alpha.50 encerra o escopo planejado de implementação, não a homologação Android. Não é uma versão estável e não é uma beta aprovada.
 
+## Atualização de evidência em 02/12/2026 — registrada na alpha.51
+
+O workflow [nº 38](https://github.com/drilemoz/UaiTeclado/actions/runs/46803053700), commit `3855def`, foi concluído com sucesso. As etapas do job `143194085831` confirmam testes, lint, geração, assinatura/validação e publicação. A [release alpha.50](https://github.com/drilemoz/UaiTeclado/releases/tag/v0.1.0-alpha.50) está disponível. As pendências de aparelho permanecem. As informações abaixo registram o estado original da entrega da alpha.50.
+
 ## Evidências locais
 
 - 62 arquivos Kotlin de produção, 5.522 linhas físicas; IME com 487 linhas. Os 91 arquivos Kotlin de produção e testes permanecem byte a byte iguais à alpha.49.
@@ -22,7 +26,7 @@ Marcar somente após execução real. Usar frases e chaves de teste, sem dados c
 
 | Estado | Cenário | Resultado esperado |
 |---|---|---|
-| Pendente | CI alpha.50 | Testes Python e Gradle com bibliotecas reais, lintRelease, assembleRelease, validação e assinatura dos cinco APKs sem erros |
+| Aprovado (workflow nº 38) | CI alpha.50 | Testes Python e Gradle com bibliotecas reais, lintRelease, assembleRelease, validação e assinatura dos cinco APKs sem erros |
 | Pendente | Atualizar instalação anterior | Mesmo pacote, certificado e versionCode crescente; atualização sem perder preferências |
 | Pendente | QWERTY / números / símbolos / emoji | Vírgula e ponto junto ao espaço, Enter contextual, único ABC e atalhos configuráveis |
 | Pendente | Campos numéricos, senha e multilinha | Restrições do editor e ações Android respeitadas; revisão IA bloqueada em campos sensíveis |
