@@ -1,4 +1,4 @@
-0.1.0-alpha.40
-Assistente de escrita experimental com Gemini.
-Prévia do trecho, revisão, tradução, copiar, substituir e desfazer.
-Envio somente sob autorização explícita; digitação offline preservada.
+0.1.0-alpha.41
+Revisão Gemini: comparação visual e cancelamento mais acessível.
+Substituição e desfazer com validação reforçada do editor.
+Sem mudanças na digitação offline.

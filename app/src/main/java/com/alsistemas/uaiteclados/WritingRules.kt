@@ -57,6 +57,18 @@ internal object WritingRules {
         val cursor = span.start + result.length
         return WritingSnapshot(updated, WritingSpan(cursor,cursor))
     }
+    /** Single changed region (not a word-by-word diff); boundaries never split surrogate pairs. */
+    fun changedRegions(original: String, result: String): Pair<WritingSpan, WritingSpan>? {
+        if (original == result) return null
+        var prefix = 0
+        val common = minOf(original.length, result.length)
+        while (prefix < common && original[prefix] == result[prefix]) prefix++
+        while (splitsSurrogate(original,prefix) || splitsSurrogate(result,prefix)) prefix--
+        var suffix = 0
+        while (suffix < common - prefix && original[original.length-1-suffix] == result[result.length-1-suffix]) suffix++
+        while (splitsSurrogate(original,original.length-suffix) || splitsSurrogate(result,result.length-suffix)) suffix--
+        return WritingSpan(prefix,original.length-suffix) to WritingSpan(prefix,result.length-suffix)
+    }
     fun command(command: WritingCommand, extra: String): String? = when(command) {
         WritingCommand.TRANSLATE -> extra.takeIf { it in languages }?.let { "${command.instruction} Idioma: $it." }
         WritingCommand.CUSTOM -> extra.trim().takeIf { it.isNotBlank() && it.length <= 500 }?.let { "${command.instruction} Instrução: $it" }

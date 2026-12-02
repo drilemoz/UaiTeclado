@@ -46,4 +46,12 @@ class WritingRulesTest {
         val span = WritingRules.span(snapshot(text,text.length),WritingScope.SENTENCE)!!
         assertEquals("Dois.",text.substring(span.start,span.end))
     }
+    @Test fun comparisonHandlesIdenticalInsertionAndDeletion() {
+        assertNull(WritingRules.changedRegions("igual","igual"))
+        assertEquals(WritingSpan(1,1) to WritingSpan(1,2),WritingRules.changedRegions("ac","abc"))
+        assertEquals(WritingSpan(1,2) to WritingSpan(1,1),WritingRules.changedRegions("abc","ac"))
+    }
+    @Test fun comparisonNeverSplitsEmoji() {
+        assertEquals(WritingSpan(1,3) to WritingSpan(1,3),WritingRules.changedRegions("a😀z","a😁z"))
+    }
 }

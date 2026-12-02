@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.40**, versionCode 40. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.41**, versionCode 41. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -25,11 +25,19 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `AutoCorrection.kt`, `ContextualCorrection.kt`, `AgreementCorrection.kt`, `PhraseCorrection.kt`, `CorrectionContext.kt`: autocorreção de grafia, acentuação, concordância e omissões selecionadas. Regras heurísticas locais, não revisão gramatical completa.
 - `ClipboardHistory.kt`, `ClipboardLogic.kt`, `ClipboardCaptureRules.kt`: área de transferência; restauração temporária com TTL original e limites preservados.
 - `GeminiRules.kt`, `GeminiClient.kt`, `GeminiStore.kt`, `GeminiSettings.kt`: política, transporte, credenciais e tela de configuração; sem acesso ao InputConnection.
-- `WritingRules.kt`, `WritingEditor.kt`, `WritingSession.kt`, `WritingPanel.kt`: revisão experimental, seleção, validação, sessão e interface nativa.
+- `WritingRules.kt`, `WritingEditor.kt`, `WritingSession.kt`, `WritingPanel.kt`, `WritingTransaction.kt`: revisão experimental, seleção, validação, sessão e interface nativa.
 - `MainActivity.kt` (148 linhas), `SettingsScreens.kt`, `SettingsComponents.kt`, `UpdateComponents.kt`, `Prefs.kt`: navegação, telas, componentes e preferências.
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.41 — Estabilidade e edição segura
+
+- Base real: ZIP alpha.40. Reforço do fluxo de edição: `WritingTransaction.kt` separa a transação do Android e diferencia edição confirmada, recusada antes do commit e não confirmada após tentativa. Vincula a operação à mesma instância de InputConnection, verifica o snapshot depois de finalizar composição e após seleção, não repete commit e tenta restaurar a seleção somente quando a seleção alterada pela tentativa é verificável. Desfazer recupera também a seleção/cursor anterior quando o editor confirma.
+- Eventos de seleção atrasados são confrontados com o snapshot real quando divergem do esperado; mudanças reais invalidam o resultado inclusive depois de aplicar. Resposta idêntica não oferece substituição. Comparação destaca uma região contígua que contém alterações (não diff palavra por palavra); limites de destaque preservam pares UTF-16. Cancelar fica acima do trecho longo durante a revisão, com aviso sobre possível consumo de cota. Botões de views já removidas não executam ações; envio redundante após resultado removido, mas tentativa manual continua disponível.
+- Sem novas dependências, permissões ou mudança de modelo Gemini. Motor offline, privacidade experimental/consentimento, clipboard, Core, assinatura, SDK 36, workflow e cinco variantes preservados. 58 arquivos Kotlin de produção; serviço IME permanece com 461 linhas.
+
+Validação alpha.41: 195 métodos Kotlin/JVM aprovados (185 anteriores + 8 de transação com editor simulado + 2 de comparação), com adaptador local de JUnit, não Gradle/JUnit oficial. Três testes Python de auditoria aprovados; 20 XMLs e JSON institucional analisados sintaticamente. Nove testes dependentes de JSON/SymSpellKt reais continuam pendentes. Sem SDK/Gradle, APK, lint, teste instrumentado, editor Android real, renderização, acessibilidade, Keystore ou chamadas Gemini reais. InputConnection não é uma transação atômica; corrida com editor remoto, edição não confirmada e restauração de seleção recusada continuam possíveis. Não repetir alterações incertas. Cancelamento local não garante cancelamento remoto. Próxima versão alpha.42: previsão contextual e bigramas offline, condicionada à validação em aparelho das versões recentes.
 
 ## Validação da alpha.40 — Assistente de escrita experimental
 

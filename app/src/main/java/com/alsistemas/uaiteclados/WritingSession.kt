@@ -56,8 +56,12 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     fun toggleMore() { expanded = !expanded; changed() }
     fun selectionChanged(start: Int, end: Int) {
         val current = snapshot ?: return
-        if (!open || applied || editing || !consent) return
-        if (start < 0 || end < 0 || current.selection != WritingSpan(minOf(start,end),maxOf(start,end))) invalidate()
+        if (!open || editing || !consent) return
+        val expected = undo ?: current
+        if (start < 0 || end < 0 || expected.selection != WritingSpan(minOf(start,end),maxOf(start,end))) {
+            // Android may deliver a delayed callback from our own edit.
+            if (editor.capture() != expected) invalidate()
+        }
     }
     private fun invalidate() {
         cancelInternal(); snapshot = null; span = null; result = null; undo = null
@@ -77,7 +81,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
                 val output = withTimeout(60_000) { client.revise(config,operation,text) }
                 if (token != generation) return@launch
                 if (!allowed() || !store.enabled() || editor.capture() != captured) { invalidate(); return@launch }
-                result = output; message = "Revise o resultado antes de substituir."
+                result = output; message = if (output == text) "Nenhuma alteração sugerida." else "Revise o resultado antes de substituir."
             } catch (_: TimeoutCancellationException) { if (token == generation) message = "Tempo limite atingido. Tente novamente." }
             catch (e: CancellationException) { throw e }
             catch (e: GeminiFailure) { if (token == generation) message = e.message.orEmpty() }
@@ -85,26 +89,29 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
             finally { if (token == generation) { busy = false; job = null; changed() } }
         }
     }
-    fun cancel() { cancelInternal(); message = "Revisão cancelada. Nenhum texto foi substituído."; changed() }
+    fun cancel() { cancelInternal(); message = "Revisão cancelada. Nenhum texto foi substituído. A solicitação já recebida pelo Google pode consumir cota."; changed() }
     private fun cancelInternal() { generation++; job?.cancel(); job = null; busy = false }
     fun apply() {
         val current = snapshot ?: return; val target = span ?: return; val output = result ?: return
-        if (!open || busy || applied || !allowed() || !store.enabled()) return
+        if (!open || busy || applied || !allowed() || !store.enabled() || output == original) return
         if (editor.capture() != current) { invalidate(); return }
         editing = true
         val after = try { editor.replace(current,target,output) } finally { editing = false }
         edited()
-        if (after == null) { invalidate(); message = "O editor não confirmou a alteração. Confira o texto no aplicativo; não repetiremos a operação." }
-        else { undo = after; message = "Texto substituído. Desfazer disponível enquanto o editor permanecer igual." }
+        when (after) {
+            is WritingEditResult.Confirmed -> { undo = after.snapshot; message = "Texto substituído. Desfazer disponível enquanto o editor permanecer igual." }
+            WritingEditResult.Refused -> { invalidate(); message = "Edição recusada antes da substituição. Atualize o trecho." }
+            WritingEditResult.Unconfirmed -> { invalidate(); message = "O editor não confirmou a alteração. Confira o texto no aplicativo; não repetiremos a operação." }
+        }
         changed()
     }
     fun undo() {
         val expected = undo ?: return; val target = span ?: return; val output = result ?: return
         if (!open || !allowed() || editor.capture() != expected) { invalidate(); return }
         editing = true
-        val restored = try { editor.replace(expected, WritingSpan(target.start,target.start + output.length), original) } finally { editing = false }
+        val restored = try { editor.replace(expected, WritingSpan(target.start,target.start + output.length), original, snapshot?.selection) } finally { editing = false }
         edited(); undo = null; snapshot = null; span = null; result = null
-        message = if (restored != null) "Texto original restaurado. Atualize o trecho para uma nova revisão." else "O editor não confirmou a restauração. Confira o texto no aplicativo."
+        message = if (restored is WritingEditResult.Confirmed) "Texto original restaurado. Atualize o trecho para uma nova revisão." else "O editor não confirmou a restauração. Confira o texto no aplicativo."
         changed()
     }
     fun close() {
