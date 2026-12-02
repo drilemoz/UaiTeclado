@@ -5,6 +5,23 @@ import android.view.inputmethod.EditorInfo
 
 /** Converts Android editor flags to the testable keyboard layout policy. */
 internal object KeyboardEditorLayout {
+    fun languageMode(info: EditorInfo?, privateEditor: Boolean): EditorLanguagePolicy.Mode {
+        val type = info?.inputType ?: 0
+        val variation = when (type and InputType.TYPE_MASK_VARIATION) {
+            InputType.TYPE_TEXT_VARIATION_NORMAL, InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE,
+            InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE, InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT,
+            InputType.TYPE_TEXT_VARIATION_EMAIL_SUBJECT -> EditorLanguagePolicy.Variation.LANGUAGE
+            InputType.TYPE_TEXT_VARIATION_FILTER -> EditorLanguagePolicy.Variation.FILTER
+            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_URI -> EditorLanguagePolicy.Variation.ADDRESS
+            else -> EditorLanguagePolicy.Variation.OTHER
+        }
+        return EditorLanguagePolicy.mode(privateEditor || info == null,
+            type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT,
+            type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0,
+            type and InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE != 0, variation,
+            (info?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION == EditorInfo.IME_ACTION_SEARCH)
+    }
     fun field(info: EditorInfo?): KeyboardLayoutRules.Field {
         val type = info?.inputType ?: 0
         return when (type and InputType.TYPE_MASK_CLASS) {

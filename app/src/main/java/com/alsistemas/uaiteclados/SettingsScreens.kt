@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable internal fun TypingSettings(prefs: Prefs, onDictionary: () -> Unit) {
     Panel {
-        Toggle(prefs,"suggestions","Sugestões de palavras","Dicionário local em português, com acentos e correções")
+        Toggle(prefs,"suggestions","Sugestões de palavras","Dicionário local em português; buscas compatíveis têm sugestões manuais. Alguns campos bloqueiam sugestões.")
         var auto by remember { mutableStateOf(prefs.bool("autocorrect")) }
         Toggle(prefs,"autocorrect","Correção automática","Corrigir ao finalizar a palavra com espaço, pontuação ou Enter",onChanged={auto=it})
         if (auto) {

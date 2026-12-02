@@ -145,22 +145,23 @@ internal class TypingController {
         }
     }
     data class EditorSnapshot(val context: KeyboardLogic.SuggestionContext, val after: String)
-    fun snapshot(editor: EditorPort?, personal: Boolean = false, addressField: Boolean = false): EditorSnapshot? =
-        editorOperation(null) { snapshotInternal(editor, personal, addressField) }
-    private fun snapshotInternal(editor: EditorPort?, personal: Boolean, addressField: Boolean): EditorSnapshot? {
+    fun snapshot(editor: EditorPort?, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false): EditorSnapshot? =
+        editorOperation(null) { snapshotInternal(editor, personal, addressField, search) }
+    private fun snapshotInternal(editor: EditorPort?, personal: Boolean, addressField: Boolean, search: Boolean): EditorSnapshot? {
         if (editor == null || (cursorStart >= 0 && cursorEnd >= 0 && cursorStart != cursorEnd) ||
             !editor.selectedText().isNullOrEmpty()) return null
         val after = editor.after(24) ?: return null
         val before = editor.before(96) ?: return null
-        if (personal) PersonalDictionaryLogic.context(before, after, addressField)?.let { return EditorSnapshot(it, after) }
+        if (personal && !search) PersonalDictionaryLogic.context(before, after, addressField)?.let { return EditorSnapshot(it, after) }
         if (addressField || !EditorTextRules.safeSuggestionRight(after)) return null
-        return EditorSnapshot(KeyboardLogic.suggestionContext(before) ?: return null, after)
+        val context = KeyboardLogic.suggestionContext(before) ?: return null
+        return EditorSnapshot(if (search) EditorLanguagePolicy.searchContext(context) ?: return null else context, after)
     }
-    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false): Boolean =
-        editorOperation(false) { acceptSuggestionInternal(editor, context, word, personal, addressField) }
-    private fun acceptSuggestionInternal(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean, addressField: Boolean): Boolean {
+    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false): Boolean =
+        editorOperation(false) { acceptSuggestionInternal(editor, context, word, personal, addressField, search) }
+    private fun acceptSuggestionInternal(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean, addressField: Boolean, search: Boolean): Boolean {
         if (editor == null) return false
-        val snapshot = snapshot(editor, personal, addressField) ?: return false
+        val snapshot = snapshot(editor, personal, addressField, search) ?: return false
         if (snapshot.context != context) return false
         clearCorrectionState()
         val prefix = context.prefix

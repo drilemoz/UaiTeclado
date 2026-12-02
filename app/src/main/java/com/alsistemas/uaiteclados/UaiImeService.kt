@@ -37,7 +37,7 @@ class UaiImeService : InputMethodService() {
     private var destroyed = false
     private var refreshPending = false
     private data class SuggestionRequest(val context: KeyboardLogic.SuggestionContext, val cacheEpoch: Long,
-        val personal: PersonalDictionaryLogic.SuggestionIndex?, val frequency: PersonalFrequency.Index?)
+        val personal: PersonalDictionaryLogic.SuggestionIndex?, val frequency: PersonalFrequency.Index?, val learned: String?)
     private data class SuggestionResult(val words: List<String>, val linguistic: List<String>)
     private val suggestionExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { task ->
         Thread(task, "uai-suggestions").apply { priority = Thread.NORM_PRIORITY - 1 }
@@ -51,7 +51,8 @@ class UaiImeService : InputMethodService() {
             val words = if (context.personalOnly) personal
                 else if (personal.isEmpty()) linguistic
                 else (listOf(context.prefix) + personal + linguistic.drop(1)).distinct().take(3)
-            SuggestionResult(request.frequency?.rank(context, words, personal) ?: words,
+            val ranked = request.frequency?.rank(context, words, personal) ?: words
+            SuggestionResult(LearnedCorrections.prioritize(context.prefix, ranked, personal, request.learned),
                 // Keep the exact non-frequency suggestion path for automatic correction.
                 words.filterNot { it in personal })
         }
@@ -82,27 +83,12 @@ class UaiImeService : InputMethodService() {
         writing.start(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty())
     }
     private fun editorPort() = currentInputConnection?.let(::AndroidEditorPort)
-    private fun allowsLanguageTools(info: EditorInfo?): Boolean {
-        if (info == null || isPrivateEditor(info)) return false
-        val type = info.inputType
-        if (type and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT ||
-            type and (InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE) != 0) return false
-        return when (type and InputType.TYPE_MASK_VARIATION) {
-            InputType.TYPE_TEXT_VARIATION_NORMAL, InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE,
-            InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE, InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT,
-            InputType.TYPE_TEXT_VARIATION_EMAIL_SUBJECT -> true
-            else -> false
-        }
-    }
+    private fun languageMode(info: EditorInfo? = currentInputEditorInfo) =
+        KeyboardEditorLayout.languageMode(info, isPrivateEditor(info))
+    private fun allowsLanguageTools(info: EditorInfo?) = languageMode(info) == EditorLanguagePolicy.Mode.LANGUAGE
     private val personalDictionary by lazy { PersonalDictionaryStore.get(this) }
-    private fun addressField(info: EditorInfo? = currentInputEditorInfo): Boolean {
-        if (info == null || isPrivateEditor(info)) return false
-        val type = info.inputType
-        if (type and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT ||
-            type and (InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE) != 0) return false
-        return (type and InputType.TYPE_MASK_VARIATION) in listOf(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
-            InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS, InputType.TYPE_TEXT_VARIATION_URI)
-    }
+    private fun addressField() = languageMode() == EditorLanguagePolicy.Mode.ADDRESS
+    private fun searchField() = languageMode() == EditorLanguagePolicy.Mode.SEARCH
     private fun personalEnabled() = prefs.bool("personal_dictionary")
     private fun learningAllowed() = activeInput && windowVisible && !privateField && personalEnabled() &&
         prefs.bool("personal_learning", false) && currentInputEditorInfo?.packageName != packageName &&
@@ -117,7 +103,7 @@ class UaiImeService : InputMethodService() {
     private fun canLearnWord() = learningAllowed() || frequencyAllowed()
     private fun canAutoCorrect() = activeInput && !privateField && prefs.bool("autocorrect") && allowsLanguageTools(currentInputEditorInfo)
     private fun canSuggest() = activeInput && !privateField && prefs.bool("suggestions") &&
-        (allowsLanguageTools(currentInputEditorInfo) || (personalEnabled() && addressField()))
+        (allowsLanguageTools(currentInputEditorInfo) || searchField() || (personalEnabled() && addressField()))
     private fun correctionOptions() = AutoCorrection.Options(prefs.bool("autocorrect"),
         prefs.bool("autocorrect_accents"), prefs.bool("autocorrect_spelling"),
         prefs.store.getString("autocorrect_level", "balanced") ?: "balanced",
@@ -410,7 +396,7 @@ class UaiImeService : InputMethodService() {
     }
     private fun readEditorSnapshot(): TypingController.EditorSnapshot? {
         if (!canSuggest()) return null
-        return typing.snapshot(editorPort(), personalEnabled(), addressField())
+        return typing.snapshot(editorPort(), personalEnabled() && !searchField(), addressField(), searchField())
     }
     private fun cancelSuggestionRefresh() {
         handler.removeCallbacks(suggestionRefresh)
@@ -442,8 +428,10 @@ class UaiImeService : InputMethodService() {
             // Do not leave a previous word tappable while the worker is busy.
             showSuggestions(null, emptyList())
             val request = SuggestionRequest(context, KeyboardLogic.suggestionCacheEpoch(),
-                if (personalEnabled()) personalDictionary.suggestionIndex() else null,
-                if (frequencyAllowed()) frequency.index() else null)
+                if (personalEnabled() && !searchField()) personalDictionary.suggestionIndex() else null,
+                if (frequencyAllowed()) frequency.index() else null,
+                if (frequencyAllowed() && !context.personalOnly && !personalDictionary.protects(context.prefix))
+                    frequency.suggestion(context.prefix) else null)
             suggestionWorker.submit(request) { result ->
                 if (activeInput && windowVisible && isInputViewShown && canSuggest() &&
                     suggestionStrip != null && request.cacheEpoch == KeyboardLogic.suggestionCacheEpoch()) {
@@ -459,7 +447,7 @@ class UaiImeService : InputMethodService() {
             val editor = editorPort()
             val typed = if (frequencyAllowed() && !context.personalOnly && !addressField())
                 runCatching { typing.learningCandidate(editor) }.getOrNull()?.takeIf { it == context.prefix } else null
-            if (typing.acceptSuggestion(editor, context, word, personalEnabled(), addressField()) &&
+            if (typing.acceptSuggestion(editor, context, word, personalEnabled() && !searchField(), addressField(), searchField()) &&
                 typed != null && frequencyAllowed()) frequency.observeChoice(typed, word)
         }
         showSuggestions(null, emptyList())

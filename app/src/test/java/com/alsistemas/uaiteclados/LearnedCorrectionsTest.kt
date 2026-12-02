@@ -3,6 +3,19 @@ import org.junit.Assert.*
 import org.junit.Test
 class LearnedCorrectionsTest {
     private val known: (String) -> Boolean = { it in setOf("teclado", "teclido", "código", "casa", "caso", "melhorias") }
+    @Test fun singleChoiceOffersManualSuggestionWithoutAutomaticReplacement() {
+        val l = LearnedCorrections(); l.observe("tecldo", "teclado", known)
+        assertEquals("teclado", l.suggestion("tecldo", known))
+        assertNull(l.replacement("tecldo", known))
+        assertNull(l.suggestion("tecldo") { true })
+        l.reject("tecldo"); assertNull(l.suggestion("tecldo", known))
+    }
+    @Test fun learnedSuggestionPrioritizesAlternativeWithoutRemovingOriginal() {
+        val base = listOf("tecldo", "teclido", "teclado")
+        assertEquals(listOf("tecldo", "teclado", "teclido"), LearnedCorrections.prioritize("tecldo", base, emptyList(), "teclado"))
+        assertEquals(base, LearnedCorrections.prioritize("tecldo", base, listOf("teclido"), "teclado"))
+        assertEquals(base, LearnedCorrections.prioritize("tecldo", base, emptyList(), null))
+    }
     @Test fun requiresThreeChoices() {
         val l = LearnedCorrections()
         repeat(2) { assertTrue(l.observe("tecldo", "teclado", known)) }

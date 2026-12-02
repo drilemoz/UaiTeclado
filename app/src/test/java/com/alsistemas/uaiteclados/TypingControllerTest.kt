@@ -44,6 +44,21 @@ class TypingControllerTest {
     private val noSuggestions: (String) -> List<String> = { emptyList() }
     private fun controller(e: FakeEditor) = TypingController().apply { reset(e.start,e.end) }
 
+    @Test fun searchSuggestionUsesPrefixAndPreservesExplicitEdit() {
+        val e = FakeEditor("modelo caf"); val c = controller(e)
+        val ctx = c.snapshot(e, personal = true, search = true)!!.context
+        assertEquals("caf", ctx.prefix); assertTrue(ctx.previous.isEmpty())
+        assertTrue(c.acceptSuggestion(e, ctx, "café", personal = true, search = true))
+        assertEquals("modelo café ", e.text)
+        assertNull(c.snapshot(e, search = true))
+    }
+    @Test fun searchRejectsStaleSuggestionAndUnsafeToken() {
+        val e = FakeEditor("redmi"); val c = controller(e)
+        val ctx = c.snapshot(e, search = true)!!.context
+        e.text = "remax"; assertFalse(c.acceptSuggestion(e, ctx, "redmi", search = true))
+        assertEquals("remax", e.text)
+        val url = FakeEditor("a.caf"); assertNull(controller(url).snapshot(url, search = true))
+    }
     @Test fun correctionUndoAndOriginalSurvivesNextDelimiter() {
         val e = FakeEditor("Eu nao"); val c = controller(e)
         c.commit(e," ",options,noSuggestions)

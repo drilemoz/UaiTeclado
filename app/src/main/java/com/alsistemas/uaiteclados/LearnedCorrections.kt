@@ -19,6 +19,8 @@ internal class LearnedCorrections {
     fun replacement(raw: String, known: (String) -> Boolean): String? = entries[raw]?.let {
         it.target.takeIf { target -> it.count >= THRESHOLD && eligible(raw, target, known) }
     }
+    // One verified explicit choice is enough to offer a manual alternative, not to auto-correct.
+    fun suggestion(raw: String, known: (String) -> Boolean): String? = entries[raw]?.target?.takeIf { eligible(raw, it, known) }
     fun reject(raw: String): Boolean = entries.remove(raw.lowercase(WordForms.locale)) != null
     fun clear() = entries.clear()
     fun encode() = entries.entries.joinToString("\n") { (raw, e) -> "$raw\t${e.target}\t${e.count}" }
@@ -34,6 +36,10 @@ internal class LearnedCorrections {
         }
     }
     companion object {
+        fun prioritize(prefix: String, words: List<String>, personal: List<String>, learned: String?): List<String> {
+            if (prefix.isEmpty() || personal.isNotEmpty() || learned == null || learned == prefix) return words
+            return (listOf(prefix, learned) + words.filter { it != prefix && it != learned }).take(3)
+        }
         const val LIMIT = 100
         const val THRESHOLD = 3
         private val originalShape = Regex("[a-z]{4,20}")

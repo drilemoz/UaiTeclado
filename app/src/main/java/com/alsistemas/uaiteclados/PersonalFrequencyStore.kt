@@ -21,6 +21,7 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
         if (correctionsEnabled() && corrections.observe(raw, target, KeyboardLogic::isKnownWord)) prefs.put(CORRECTIONS, corrections.encode())
     }
     fun replacement(raw: String) = if (correctionsEnabled()) corrections.replacement(raw, KeyboardLogic::isKnownWord) else null
+    fun suggestion(raw: String) = if (correctionsEnabled()) corrections.suggestion(raw, KeyboardLogic::isKnownWord) else null
     fun reject(raw: String) {
         if (correctionsEnabled() && corrections.reject(raw)) prefs.put(CORRECTIONS, corrections.encode())
     }
