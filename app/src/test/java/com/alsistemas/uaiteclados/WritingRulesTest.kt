@@ -74,4 +74,18 @@ class WritingRulesTest {
         assertEquals(WritingScope.SELECTION, WritingRules.defaultScope(oversized))
         assertNull(WritingRules.span(oversized, WritingRules.defaultScope(oversized)))
     }
+    @Test fun fullSurroundingSnapshotUsesLiveSelection() {
+        val text = "Oi 😀 mundo"
+        assertEquals(WritingSnapshot(text,WritingSpan(3,5)),WritingRules.snapshotFromSurrounding(text,text,0,5,3))
+        assertNull(WritingRules.snapshotFromSurrounding(text,text,1,3,5))
+        assertNull(WritingRules.snapshotFromSurrounding(text,"Oi",0,0,2))
+        assertNull(WritingRules.snapshotFromSurrounding(text,text,0,-1,5))
+    }
+    @Test fun exactFragmentsRecoverSelectionWithoutTrustingExtractedOffsets() {
+        val text = "Oi 😀 mundo"
+        assertEquals(WritingSnapshot(text,WritingSpan(3,5)),WritingRules.snapshotFromFragments(text,"Oi ","😀"," mundo"))
+        assertEquals(WritingSnapshot(text,WritingSpan(5,5)),WritingRules.snapshotFromFragments(text,"Oi 😀",""," mundo"))
+        assertNull(WritingRules.snapshotFromFragments(text,"Oi ",""," mundo"))
+        assertNull(WritingRules.snapshotFromFragments(text,"Oi ","xx"," mundo"))
+    }
 }

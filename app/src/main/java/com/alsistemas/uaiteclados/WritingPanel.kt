@@ -96,9 +96,10 @@ internal class WritingPanel(private val context: Context, private val views: Key
         }
         val output = s.result
         if (output != null) {
-            card(body,if(output == s.original) "Sem alterações" else "Texto revisado",output)
-            if(s.showOriginal) card(body,"Original",s.original)
-            if (output == s.original) buttons(panel,"Copiar" to { copy(output) },"Refazer" to s::retry)
+            if (s.message !in listOf("Revise o resultado antes de substituir.", "Nenhuma alteração sugerida.")) label(body,s.message,12f)
+            card(body,if(s.span == null) "Resultado anterior" else if(output == s.original) "Sem alterações" else "Texto revisado",output)
+            if(s.showOriginal && s.span != null) card(body,"Original",s.original)
+            if (s.span == null || output == s.original) buttons(panel,"Copiar" to { copy(output) },"Refazer" to s::retry)
             else buttons(panel,"Copiar" to { copy(output) },"Substituir" to s::apply,"Refazer" to s::retry)
         } else {
             label(body,s.message,13f)

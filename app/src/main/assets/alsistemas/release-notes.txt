@@ -1,4 +1,3 @@
-0.1.0-alpha.44
-Assistente de escrita simplificado: revisão direta, resultado em destaque e engrenagem.
-Consentimento no primeiro uso, tradução rápida e retorno ao teclado com Desfazer.
-Motor ortográfico offline preservado.
+0.1.0-alpha.47
+Melhor compatibilidade ao substituir o texto revisado pelo Gemini.
+Resultado preservado para copiar ou tentar substituir novamente quando seguro.

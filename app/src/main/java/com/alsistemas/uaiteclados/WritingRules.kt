@@ -29,6 +29,19 @@ internal object WritingRules {
     const val MAX_OUTPUT = 8_000
     const val CUSTOM_PREF = "writing_custom_instruction"
     val languages = listOf("Português (Brasil)", "Inglês", "Espanhol", "Francês", "Italiano", "Alemão")
+    /** Accept only a complete, matching surrounding snapshot with known absolute offset. */
+    fun snapshotFromSurrounding(text: String, surrounding: String, offset: Int, start: Int, end: Int): WritingSnapshot? {
+        val sel = WritingSpan(minOf(start,end), maxOf(start,end))
+        if (offset != 0 || text.length > MAX_EDITOR || text != surrounding || !sel.valid(text.length)) return null
+        return WritingSnapshot(text,sel)
+    }
+    /** Derive selection from the live editor, not a potentially stale ExtractedText selection. */
+    fun snapshotFromFragments(text: String, before: String, selected: String, after: String): WritingSnapshot? {
+        if (text.length > MAX_EDITOR || before.length + selected.length + after.length != text.length) return null
+        val end = before.length + selected.length
+        if (!text.startsWith(before) || !text.regionMatches(before.length,selected,0,selected.length) || !text.endsWith(after)) return null
+        return WritingSnapshot(text, WritingSpan(before.length,end))
+    }
     fun span(snapshot: WritingSnapshot, scope: WritingScope): WritingSpan? {
         val text = snapshot.text; val sel = snapshot.selection
         if (text.length > MAX_EDITOR || !sel.valid(text.length)) return null

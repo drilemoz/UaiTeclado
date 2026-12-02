@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.44**, versionCode 44. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.47**, versionCode 47. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -16,7 +16,8 @@ Base atual: **0.1.0-alpha.44**, versionCode 44. Esta é uma versão de desenvolv
 
 Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Material 3. Sugestões e correções continuam locais. Central Gemini e assistente de escrita experimental implementados; revisão sob demanda com consentimento e validação conservadora.
 
-- `UaiImeService.kt` (466 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
+- `UaiImeService.kt` (480 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
+- `PersonalFrequency.kt`, `PersonalFrequencyStore.kt`, `PersonalFrequencySettings.kt`: contagem local limitada, ranking pessoal opcional separado da autocorreção e controles de limpeza.
 - `TypingController.kt`, `AndroidEditorPort.kt`: edição, seleção, colagem, correção/desfazer e adaptação ao InputConnection.
 - `KeyboardLogic.kt`: fachada, cache LRU, geração do cache, troca sincronizada do índice, composição de sugestões. Preservar a API pública e o protocolo de geração.
 - `LexiconIndex.kt`, `WordForms.kt`, `SuggestionRanking.kt`, `SpellingSearch.kt`: dicionário, normalização, ranking, buscas ortográficas e proximidade QWERTY. Extraídos na alpha.25. `HybridSpellingSearch.kt` e `SymSpellKtAdapter.kt` adicionados na alpha.30 para a busca híbrida limitada de dois erros; `AuxiliaryIndexPolicy.kt` adapta a capacidade do índice ao dispositivo.
@@ -30,6 +31,30 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.47 — Compatibilidade da substituição Gemini
+
+- Base real: ZIP alpha.46. Correção prioritária após captura em uso no ChatGPT Android: mensagem de edição recusada antes da substituição. O código anterior verificava a seleção dentro de batch edit; alguns editores podem fornecer estado atrasado. Esta é uma hipótese sustentada pela revisão de código, não uma reprodução no aparelho.
+- `WritingTransaction` não abre mais batch edit para uma única mutação. Confirma o snapshot antes/depois de finalizar a composição, seleciona o alvo fora do batch e valida integralmente antes do commit; quando a seleção já corresponde ao alvo, não exige novo setSelection. Continua a não repetir commit incerto, não sobrescrever texto divergente e restaurar seleção apenas se verificável.
+- `WritingEditor` usa getSurroundingText (API 31+) quando o offset absoluto é zero e o texto integral corresponde ao ExtractedText. Caso indisponível/incompleto, reconstrói a seleção com os fragmentos antes/selecionado/depois somente quando coincidem integralmente com o texto extraído. Não confia exclusivamente nos índices de seleção possivelmente atrasados do ExtractedText. Preserva limites, conexão e bloqueios de privacidade.
+- Em recusa sem commit, se o snapshot original ainda for verificável, mantém o resultado para nova tentativa manual de Substituir, sem rede. Se não for verificável ou a mutação for incerta, mantém o resultado para cópia e bloqueia a substituição até nova revisão. Nenhuma aplicação automática, nova permissão ou dependência. Nenhum log de texto/chave.
+- Validação: 219 métodos Kotlin/JVM aprovados (215 anteriores + 4 novos, adaptador local JUnit), três testes Python aprovados. Os quatro novos testes verificam snapshot coerente e seleção invertida, reconstrução integral de fragmentos incluindo emoji, seleção já existente e seleção recuperada antes do commit. Nove testes dependentes de JSON/SymSpellKt reais pendentes. Sem SDK/Gradle local: build, lint, APK, chamadas Android reais, reprodução do erro no ChatGPT e teste em aparelho pendentes. Não garantir compatibilidade universal. Auditoria geral prevista foi adiada para priorizar esta regressão.
+
+## Validação da alpha.46 — Otimização da frequência pessoal
+
+- Base real: ZIP alpha.45. Otimização restrita à frequência pessoal: índice imutável e preguiçoso por dois caracteres normalizados, reutilização da normalização e seleção do maior peso em passagem única com o mesmo desempate lexical. Verifica proteção da segunda alternativa antes da busca. Nenhuma alteração intencional de ranking ou autocorreção.
+- A frequência desativada não inicializa mais seu armazenamento pela verificação de elegibilidade no IME. Palavras saturadas (100) que já são as mais recentes não solicitam serialização/gravação; a mudança de ordem de descarte ainda é persistida quando necessária. O snapshot de ranking é reutilizado quando apenas a ordem de descarte muda. Sem adiar gravações reais; nenhum dado novo coletado. O índice adicional limitado pode consumir memória extra; RAM não medida.
+- Microbenchmark sintético reproduzível em `benchmarks/PersonalFrequencyBenchmark.kt`: 300 palavras artificiais, 90 consultas, mesmas entradas nas duas versões, mediana de sete rodadas após aquecimento, Kotlin 1.9.0, alvo JVM 17, runtime OpenJDK 21 x86_64. Ranking com snapshot reutilizado: 38,25 → 3,16 µs/consulta; restauração, criação do snapshot e cinco consultas: 419,16 → 189,24 µs/conjunto. Hash de resultados idêntico (516835249) nos 90 exemplos. Em 100 observações repetidas de palavra saturada e mais recente, 100 → 0 solicitações de persistência (contagem lógica, não gravações físicas). São medições locais isoladas, não desempenho Android nem precisão linguística geral. Ver `benchmarks/README.md`.
+- Validação: 215 métodos Kotlin/JVM aprovados (213 anteriores + 2 novos, com adaptador local JUnit); três testes Python aprovados; XML/JSON e integridade ZIP verificados. Nove testes dependentes das bibliotecas reais pendentes. Sem SDK/Gradle, build, lint, APK, medições de heap, inicialização, latência ponta a ponta, armazenamento Android ou testes em aparelho. Preservados código Gemini, dicionário, clipboard, Core, identidade, assinatura, workflow único e cinco variantes; sem dependências novas. Próxima etapa: auditoria geral alpha.47, validação CI/aparelho e correções de integração antes de ampliar funcionalidades.
+
+## Validação da alpha.45 — Frequência pessoal offline
+
+- Base real: ZIP alpha.44. Novo aprendizado de frequência pessoal separado do dicionário de termos desconhecidos. Desativado por padrão; configurações em Ajustes > Dicionário pessoal > Sugestões pessoais, com contador, capacidade e confirmação de limpeza independente. Desativar pausa coleta e uso, conservando as contagens até limpeza explícita.
+- Apenas palavras isoladas conhecidas pelo dicionário offline, com 2–32 letras, digitadas completamente neste teclado e verificadas no editor ao concluir com espaço, outra tecla branca ou ação Enter confirmada. Não conta autocorreções, texto colado, aceitações de sugestão ou saída Gemini; ignora siglas maiúsculas, endereços e tokens estruturados. Campos de senha, sem aprendizado personalizado, campos não textuais, de endereço e do próprio app são excluídos. Aplicativos que não sinalizam campos sensíveis podem expor palavras isoladas; não é detecção universal de segredos.
+- `PersonalFrequency.kt` mantém até 300 palavras e contagem saturada em 100 por palavra, descartando a menos recentemente observada ao atingir o limite. A partir de três observações, pode ocupar a segunda alternativa de conclusão sem retirar o token digitado, a primeira alternativa ou a prioridade do dicionário pessoal; preserva correções compostas e variantes de acento já oferecidas. Sem prefixo, apenas reordena previsões contextuais existentes. Não aprende bigramas pessoais nem registra frases, contextos, horários ou apps. `PersonalFrequencyStore.kt` persiste contagens no SharedPreferences privado (não criptografado; backup desativado no manifest). `PersonalFrequencySettings.kt` reúne os controles Compose. A personalização roda no trabalhador de sugestões com snapshot imutável fora do cache linguístico; o IME mantém separadamente a lista anterior à personalização para que ela não influencie a autocorreção. Alterações das preferências invalidam resultados em trânsito.
+- Nenhuma nova dependência, permissão ou chamada de rede. Gemini e seu painel simplificado, dicionário pessoal, SymSpellKt, clipboard, Core, assinatura, SDK 36, workflow e cinco variantes preservados no código. O tamanho e o custo da gravação local por palavra ainda precisam de medição em aparelho.
+
+Validação alpha.45: 213 métodos Kotlin/JVM aprovados (207 anteriores + 6 novos, incluindo limites, persistência lógica, proteção de alternativas, formas inválidas, contexto e snapshot), com adaptador local de JUnit, Kotlin 1.9.0/JVM 17 e dicionário de contingência. Três testes Python de auditoria aprovados; XML/JSON e integridade ZIP verificados. Nove testes dependentes de JSON/SymSpellKt reais permanecem pendentes. Sem SDK Android/Gradle, build, lint, APK, teste em aparelho, SharedPreferences real, integração do IME ou benchmark. Os exemplos são sintéticos; não comprovam ganho real de precisão ou latência. 62 arquivos Kotlin de produção; serviço IME com 480 linhas. Próxima etapa: validar em CI/aparelho e medir memória, latência e custo de gravação antes de otimizar na alpha.46.
 
 ## Validação da alpha.44 — Assistente de escrita simplificado
 
@@ -184,10 +209,10 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 ## Próxima rodada
 
-1. Validar alpha.44 em aparelho e no CI, especialmente primeira autorização, correção direta, tradução, layout e retorno com Desfazer.
-2. Alpha.45: avaliar aprendizado de frequência pessoal opcional, limitado, apagável e inteiramente offline.
-3. Alpha.46: medir latência/memória e otimizar com dados reais; VERO/Hunspell opcionais.
+1. Validar a alpha.47 em aparelho, especialmente no campo de mensagem do ChatGPT com e sem anexos. Verificar seleção manual, frase atual, substituição, cópia após recusa e desfazer.
+2. Alpha.48: auditoria geral e estabilização, após confirmação da substituição. Não acrescentar funcionalidades antes de resolver regressões.
+3. Medir inicialização, latência, RAM e armazenamento no Android com dados sintéticos.
 
 ## Texto para abrir o próximo chat
 
-> Continue a partir do ZIP alpha.44, leia CONTINUIDADE.md e preserve todas as funcionalidades. Alpha.44 simplificou o assistente Gemini, com autorização inicial, correção direta, engrenagem e retorno com Desfazer. Alpha.45: validar em aparelho/CI e avaliar aprendizado de frequência pessoal opcional, limitado e apagável, sem dados de campos sensíveis. Não recrie o projeto. Entregue ZIP completo com versão incrementada, análise, sugestões, testes e pendências.
+> Continue a partir do ZIP alpha.47, leia CONTINUIDADE.md e preserve todas as funcionalidades. Alpha.47 corrigiu uma possível incompatibilidade da seleção no assistente Gemini e preserva o resultado após recusa. Priorize confirmação em aparelho e CI antes da auditoria geral. Não recrie o projeto. Entregue ZIP completo com versão incrementada, análise, testes e pendências.

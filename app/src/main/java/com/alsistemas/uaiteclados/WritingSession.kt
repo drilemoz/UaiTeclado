@@ -127,14 +127,28 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     fun apply() {
         val current = snapshot ?: return; val target = span ?: return; val output = result ?: return
         if (!open || busy || applied || !allowed() || !store.enabled() || !store.writingConsent() || output == original) return
-        if (editor.capture() != current) { invalidate(); return }
+        if (editor.capture() != current) {
+            invalidate(); result = output
+            message = "O texto mudou. Copie o resultado anterior ou revise o trecho atual."; changed(); return
+        }
         editing = true
         val after = try { editor.replace(current,target,output) } finally { editing = false }
         edited()
         when (after) {
             is WritingEditResult.Confirmed -> { undo = after.snapshot; open = false; message = "Texto substituído." }
-            WritingEditResult.Refused -> { invalidate(); message = "Edição recusada antes da substituição. Toque em Corrigir para atualizar o trecho." }
-            WritingEditResult.Unconfirmed -> { invalidate(); message = "O editor não confirmou a alteração. Confira o texto no aplicativo; não repetiremos a operação." }
+            WritingEditResult.Refused -> {
+                // No commit was attempted. Reuse the result only if the original snapshot is still proven.
+                if (editor.capture() == current) {
+                    message = "O aplicativo não aceitou a seleção. Tente Substituir novamente ou copie o resultado."
+                } else {
+                    invalidate(); result = output
+                    message = "Não foi possível confirmar o trecho. Você pode copiar o resultado ou revisar o texto atual."
+                }
+            }
+            WritingEditResult.Unconfirmed -> {
+                invalidate(); result = output
+                message = "Confira se o texto foi alterado. A substituição não foi confirmada; não será repetida automaticamente."
+            }
         }
         changed()
     }
