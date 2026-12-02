@@ -1,4 +1,5 @@
-0.1.0-beta.16
-- Reduzidas consultas de maiúsculas ao Android durante a digitação de palavras.
-- Confirmação de capitalização após breve pausa, sem atrasar a inserção da letra.
-- Mantidos os recursos existentes, incluindo vibração ajustável.
+0.1.0-beta.18
+- Atalhos horizontais compactos com ícones e nomes em maiúsculas.
+- Teclas maiores e letras de 24 sp por padrão.
+- Ajuste independente de altura e tamanho das letras, com prévia.
+- Mantidas as cores e as otimizações de digitação e atualização.

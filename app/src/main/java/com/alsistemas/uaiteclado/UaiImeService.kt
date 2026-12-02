@@ -154,6 +154,9 @@ class UaiImeService : InputMethodService() {
             cancelCapitalizationRefresh()
             if (activeInput && windowVisible && !clipboardOpen && !writing.open) updateCapitalization()
         }
+        if (key == "height" || key == "key_text_size") {
+            if (activeInput && isInputViewShown) render()
+        }
         if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardHistory.clear()
         if (key == "suggestions" && !prefs.bool("suggestions")) { cancelSuggestionRefresh(); KeyboardLogic.clearSuggestionCache() }
         if (key in setOf("toolbar_ai", "toolbar_emoji", "toolbar_clipboard", "toolbar_settings", "clipboard_history", "suggestions")) {

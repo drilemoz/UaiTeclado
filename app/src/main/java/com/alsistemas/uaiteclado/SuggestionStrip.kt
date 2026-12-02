@@ -18,7 +18,7 @@ internal class SuggestionStrip(context: Context, views: KeyboardViews, val bar: 
                 bar.addView(divider, LinearLayout.LayoutParams(views.dp(1), views.dp(20)))
             }
             val slot = TextView(context).apply {
-                textSize = 15f; gravity = Gravity.CENTER; setTextColor(views.ink); maxLines = 1
+                textSize = 15f; includeFontPadding = false; gravity = Gravity.CENTER; setTextColor(views.ink); maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 visibility = View.GONE
                 setOnClickListener { onAccept(index) }

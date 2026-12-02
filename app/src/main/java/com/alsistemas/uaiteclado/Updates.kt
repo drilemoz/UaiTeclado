@@ -11,11 +11,21 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 object Updates {
     private const val repo = "drilemoz/UaiTeclado"
     private const val maxBytes = 100L * 1024 * 1024
     data class Release(val version: String, val notes: String, val url: String, val size: Long, val digest: String)
+    private val checkLock = Mutex()
+    internal sealed interface CheckResult {
+        data class Checked(val release: Release?) : CheckResult
+        data class Deferred(val message: String, val until: Long, val failed: Boolean) : CheckResult
+    }
+    private class HttpFailure(val code: Int, val remaining: String?, val reset: String?, val retry: String?) :
+        IllegalStateException("GitHub: HTTP $code")
     internal fun connect(raw: String, offset: Long = 0): HttpURLConnection {
         var url = URL(raw)
         repeat(6) {
@@ -23,13 +33,49 @@ object Updates {
             val conn = (url.openConnection() as HttpURLConnection).apply { connectTimeout = 15000; readTimeout = 15000; instanceFollowRedirects = false; setRequestProperty("User-Agent", "UaiTeclado/${BuildConfig.VERSION_NAME}"); setRequestProperty("Accept-Encoding", "identity"); if(offset > 0) setRequestProperty("Range", "bytes=$offset-") }
             val code = try { conn.responseCode } catch(e: Exception) { conn.disconnect(); throw e }
             if(code in 300..399) { val location = conn.getHeaderField("Location"); conn.disconnect(); url = URL(url, location ?: error("Redirecionamento inválido")) }
-            else if(code in 200..299) return conn else { conn.disconnect(); error("GitHub: HTTP $code") }
+            else if(code in 200..299) return conn else {
+                val failure = HttpFailure(code, conn.getHeaderField("X-RateLimit-Remaining"), conn.getHeaderField("X-RateLimit-Reset"), conn.getHeaderField("Retry-After"))
+                conn.disconnect(); throw failure
+            }
         }
         error("Muitos redirecionamentos")
     }
-    suspend fun check(): Release? = withContext(Dispatchers.IO) {
+    internal suspend fun check(context: Context, manual: Boolean): CheckResult = withContext(Dispatchers.IO) {
+        checkLock.withLock {
+            val prefs = context.applicationContext.getSharedPreferences("update_check_policy", Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            val blocked = prefs.getLong("blocked_until", 0L)
+            val next = UpdateCheckPolicy.nextAllowed(now, prefs.getLong("last_attempt", 0L), blocked, manual)
+            if (next > now) {
+                val message = if (blocked > now) prefs.getString("block_reason", "Consulta temporariamente adiada.").orEmpty() else "Intervalo mínimo entre consultas."
+                return@withLock CheckResult.Deferred(message, next, blocked > now)
+            }
+            // Persist the reservation before contacting GitHub, including across activity restarts.
+            prefs.edit().putLong("last_attempt", now).apply()
+            try {
+                val found = fetch { until ->
+                    if (until > System.currentTimeMillis()) prefs.edit().putLong("blocked_until", until)
+                        .putString("block_reason", "Cota de consultas do GitHub esgotada.").apply()
+                }
+                val edit = prefs.edit().putInt("failures", 0)
+                if (prefs.getLong("blocked_until", 0L) <= System.currentTimeMillis()) edit.remove("blocked_until").remove("block_reason")
+                edit.apply()
+                CheckResult.Checked(found)
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                val http = e as? HttpFailure
+                val failures = (prefs.getInt("failures", 0).coerceIn(0, 6) + 1)
+                val failure = UpdateCheckPolicy.failure(System.currentTimeMillis(), http?.code, http?.remaining, http?.reset, http?.retry, failures)
+                val until = maxOf(failure.until, prefs.getLong("blocked_until", 0L))
+                prefs.edit().putInt("failures", failures).putLong("blocked_until", until).putString("block_reason", failure.message).apply()
+                CheckResult.Deferred(failure.message, until, true)
+            }
+        }
+    }
+    private fun fetch(onQuota: (Long) -> Unit): Release? {
         val conn = connect("https://api.github.com/repos/$repo/releases?per_page=30")
         val arr = try {
+            onQuota(UpdateCheckPolicy.serverDeadline(System.currentTimeMillis(), conn.getHeaderField("X-RateLimit-Remaining"), conn.getHeaderField("X-RateLimit-Reset"), conn.getHeaderField("Retry-After")))
             val bytes = java.io.ByteArrayOutputStream()
             conn.inputStream.use { input ->
                 val buffer = ByteArray(8192)
@@ -56,7 +102,7 @@ object Updates {
             val compatible = names.firstNotNullOfOrNull { candidates[it] }
             if (compatible != null) best = compatible
         }
-        best
+        return best
     }
     internal fun valid(release: Release): Boolean = ReleaseVersion.valid(release.version) &&
         KeyboardLogic.isNewer(release.version, BuildConfig.VERSION_NAME) && release.size in 1..maxBytes &&
@@ -64,6 +110,10 @@ object Updates {
         ReleaseAssets.preferredNames(release.version, Build.SUPPORTED_ABIS.toList()).any {
             release.url == "https://github.com/$repo/releases/download/v${release.version}/$it"
         }
+
+    fun openReleases(context: Context) {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/$repo/releases")))
+    }
 
     fun openRelease(context: Context, release: Release) {
         require(ReleaseVersion.valid(release.version))

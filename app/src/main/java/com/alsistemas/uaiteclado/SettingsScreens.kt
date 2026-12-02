@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
             }
         }
         var h by remember { mutableFloatStateOf(prefs.height().toFloat()) }
+        var fontSize by remember { mutableFloatStateOf(prefs.keyTextSize().toFloat()) }
         Text("Altura das teclas: ${h.toInt()} dp")
         Slider(
             value = h,
@@ -30,11 +31,22 @@ import androidx.compose.ui.unit.dp
                 h = value
                 if (old != value.toInt()) prefs.put("height", value.toInt())
             },
-            valueRange = 38f..60f
+            valueRange = KeyboardGeometry.MIN_KEY_HEIGHT.toFloat()..KeyboardGeometry.MAX_KEY_HEIGHT.toFloat()
         )
+        Text("Tamanho das letras: ${fontSize.toInt()} sp")
+        Slider(value = fontSize, onValueChange = { value ->
+            val old = fontSize.toInt(); fontSize = value
+            if (old != value.toInt()) prefs.put("key_text_size", value.toInt())
+        }, valueRange = KeyboardGeometry.MIN_KEY_TEXT.toFloat()..KeyboardGeometry.MAX_KEY_TEXT.toFloat())
+        TextButton(onClick = {
+            prefs.resetKeyDimensions()
+            h = prefs.height().toFloat(); fontSize = prefs.keyTextSize().toFloat()
+        }, modifier = Modifier.align(Alignment.End)) { Text("Restaurar tamanhos padrão") }
+        Text("Prévia do teclado", fontWeight = FontWeight.Medium)
+        Preview(prefs)
     }
     Panel {
-        SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Barra de ferramentas", "Atalhos acima das teclas, com ícones menores e foco em ações rápidas.")
+        SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Barra de ferramentas", "Atalhos horizontais compactos acima das teclas.")
         Toggle(prefs, "toolbar_ai", "Assistente de escrita", "Exibir o atalho do painel; configure Gemini em Inteligência artificial")
         Toggle(prefs, "toolbar_emoji", "Emojis", "Mostrar o atalho para a página de emojis")
         Toggle(prefs, "toolbar_clipboard", "Área de transferência", "Mostrar o painel ao lado dos ajustes e a colagem rápida ao lado do Gemini")
@@ -53,7 +65,6 @@ import androidx.compose.ui.unit.dp
             confirmButton = { TextButton(onClick = { ClipboardHistory.get(context).clear(); confirmClear = false }) { Text("Limpar") } },
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancelar") } }
         )
-        Preview(prefs)
     }
 }
 

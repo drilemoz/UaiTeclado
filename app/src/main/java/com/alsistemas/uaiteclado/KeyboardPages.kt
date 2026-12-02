@@ -42,7 +42,7 @@ internal class KeyboardPages(
         if (restrictedRows.isNotEmpty()) {
             restrictedRows.forEachIndexed { index, line ->
                 val r = row(base)
-                line.forEach { c -> key(r, if (c == ' ') "espaço" else c.toString()) { commit(c.toString()) } }
+                line.forEach { c -> key(r, if (c == ' ') "espaço" else c.toString(), size = if (c == ' ') 15f else prefs.keyTextSize().toFloat()) { commit(c.toString()) } }
                 if (index == restrictedRows.lastIndex) { deleteKey(r); enterKey(r, returnKey, 1.5f) }
             }
             return
@@ -75,7 +75,7 @@ internal class KeyboardPages(
         key(bottom, labels[0], weights[0], true) { onPage(if(page == 0) 1 else 0) }
         key(bottom, labels[1], weights[1]) { commit(",") }
         key(bottom, labels[2], weights[2], size = 15f) { commit(" ") }
-        key(bottom, labels[3], weights[3], true, 21f) { commit(".") }
+        key(bottom, labels[3], weights[3], true, prefs.keyTextSize().toFloat()) { commit(".") }
         enterKey(bottom, returnKey, weights[4])
     }
     private fun enterKey(parent: LinearLayout, enterKey: KeyboardLayoutRules.Enter, weight: Float) {
@@ -85,8 +85,16 @@ internal class KeyboardPages(
             setAutoSizeTextTypeUniformWithConfiguration(9, if (enterKey.action == null) 24 else 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
     }
-    private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else 21f, action: () -> Unit): TextView {
+    private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else prefs.keyTextSize().toFloat(), action: () -> Unit): TextView {
         val v = label(text, size, if(special) specialColor else keyColor)
+        if (text.length == 1 && text[0].let { it.isLetterOrDigit() || it in ",." }) {
+            v.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        }
+        // Fit single-glyph keys when the window is unusually narrow or font scaling is large.
+        if (text.length == 1 && text[0].code < 0xD800 && text[0] != '↵') {
+            v.maxLines = 1
+            v.setAutoSizeTextTypeUniformWithConfiguration(10, size.toInt().coerceAtLeast(10), 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
         v.contentDescription = when(text) { "⌫" -> "Apagar"; "⇧", "⬆" -> "Maiúsculas"; "↵" -> "Enter: nova linha"; "☺" -> "Emojis"; "⚙" -> "Ajustes"; else -> text }
         parent.addView(v, LinearLayout.LayoutParams(0, dp(prefs.height()), weight).apply { setMargins(dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y), dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y)) })
         v.isSoundEffectsEnabled = false

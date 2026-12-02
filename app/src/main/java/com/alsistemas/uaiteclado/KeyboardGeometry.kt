@@ -5,9 +5,29 @@ internal object KeyboardGeometry {
     const val KEY_MARGIN_X = 2
     const val KEY_MARGIN_Y = 3
     const val KEY_RADIUS = 8
-    const val TOOL_HEIGHT = 44
-    const val TOOL_PADDING_Y = 2
-    const val SUGGESTION_HEIGHT = 37
+    const val TOOL_HEIGHT = 28
+    const val TOOL_PADDING_Y = 1
+    const val SUGGESTION_HEIGHT = 35
+    const val DEFAULT_KEY_HEIGHT = 50
+    const val MIN_KEY_HEIGHT = 38
+    const val MAX_KEY_HEIGHT = 60
+    const val DEFAULT_KEY_TEXT = 24
+    const val MIN_KEY_TEXT = 18
+    const val MAX_KEY_TEXT = 28
+    const val TOOL_ICON_SIZE = 14
+    const val TOOL_TEXT_SIZE = 10
+    const val TOOL_GAP = 2
+    const val TOOL_MARGIN = 1
+    const val TOOL_RADIUS = 5
+    const val TOOL_PADDING_X = 4
+    fun keyHeight(value: Int) = value.coerceIn(MIN_KEY_HEIGHT, MAX_KEY_HEIGHT)
+    fun keyText(value: Int) = value.coerceIn(MIN_KEY_TEXT, MAX_KEY_TEXT)
+    fun toolWeight(label: String) = when (label) {
+        "IA" -> .72f
+        "AJUSTES" -> 1.25f
+        "COLAR", "EMOJI" -> 1.08f
+        else -> 1f
+    }
     const val SECOND_ROW_INSET = 16
     fun panelHeight(keyHeightPx: Int, marginYPx: Int, suggestionHeightPx: Int) =
         4 * (keyHeightPx + 2 * marginYPx) + suggestionHeightPx

@@ -2,59 +2,69 @@ package com.alsistemas.uaiteclado
 
 import android.content.Context
 import android.graphics.Typeface
+import android.graphics.drawable.StateListDrawable
+import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/** Stateless toolbar rendering with compact labels under each icon. */
+/** Compact horizontal shortcuts, above the suggestions. */
 internal class KeyboardToolbar(private val context: Context, private val views: KeyboardViews) {
     fun render(base: LinearLayout, state: KeyboardToolbarState, onAi: () -> Unit, onPaste: () -> Unit,
         onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit) {
         if (!state.hasVisibleTools()) return
-        val tools = views.row(base, 4).apply {
-            background = views.surfaceBackground(views.board, 8)
-            setPadding(views.dp(4), views.dp(1), views.dp(4), views.dp(1))
-            gravity = Gravity.CENTER
+        val g = KeyboardGeometry
+        val tools = views.row(base, g.TOOL_PADDING_X).apply {
+            setPadding(views.dp(g.TOOL_PADDING_X), views.dp(g.TOOL_PADDING_Y), views.dp(g.TOOL_PADDING_X), views.dp(g.TOOL_PADDING_Y))
         }
         fun tool(resource: Int, label: String, description: String, selected: Boolean = false,
                  enabled: Boolean = true, action: () -> Unit) {
+            val color = if (selected) views.accent else views.ink
             val item = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
+                orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
                 isEnabled = enabled
-                isClickable = enabled
-                setPadding(views.dp(1), views.dp(1), views.dp(1), views.dp(1))
+                isSelected = selected
+                isFocusable = enabled
+                contentDescription = description
+                tooltipText = description
+                setPadding(views.dp(2), 0, views.dp(2), 0)
+                background = StateListDrawable().apply {
+                    addState(intArrayOf(android.R.attr.state_pressed), views.rounded(0xFFB8DCE2.toInt(), g.TOOL_RADIUS))
+                    addState(intArrayOf(), views.rounded(if (selected) views.keyColor else views.specialColor, g.TOOL_RADIUS))
+                }
                 if (enabled) setOnClickListener { action() }
             }
             val icon = ImageView(context).apply {
-                setImageResource(resource)
-                setColorFilter(if (selected) views.accent else views.ink)
-                scaleType = ImageView.ScaleType.CENTER_INSIDE
-                setPadding(views.dp(10), views.dp(4), views.dp(10), views.dp(2))
-                background = if (selected) views.surfaceBackground(views.keyColor, 12) else null
-                contentDescription = description
-                isEnabled = enabled
-                isSelected = selected
+                setImageResource(resource); setColorFilter(color)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
             val text = TextView(context).apply {
                 this.text = label
-                textSize = 9f
-                setTextColor(if (selected) views.accent else views.ink)
-                gravity = Gravity.CENTER
+                textSize = g.TOOL_TEXT_SIZE.toFloat()
+                setTextColor(color)
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
                 includeFontPadding = false
-                typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 maxLines = 1
-                isEnabled = enabled
+                ellipsize = TextUtils.TruncateAt.END
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                setAutoSizeTextTypeUniformWithConfiguration(7, g.TOOL_TEXT_SIZE, 1, TypedValue.COMPLEX_UNIT_SP)
             }
-            item.addView(icon, LinearLayout.LayoutParams(-2, -2))
-            item.addView(text, LinearLayout.LayoutParams(-2, -2))
-            tools.addView(item, LinearLayout.LayoutParams(0, views.dp(42), 1f))
+            item.addView(icon, LinearLayout.LayoutParams(views.dp(g.TOOL_ICON_SIZE), views.dp(g.TOOL_ICON_SIZE)).apply { marginEnd = views.dp(g.TOOL_GAP) })
+            item.addView(text, LinearLayout.LayoutParams(0, -1, 1f))
+            tools.addView(item, LinearLayout.LayoutParams(0, views.dp(g.TOOL_HEIGHT), g.toolWeight(label)).apply {
+                setMargins(views.dp(g.TOOL_MARGIN), 0, views.dp(g.TOOL_MARGIN), 0)
+            })
         }
         if (state.ai) tool(R.drawable.ic_toolbar_ai, "IA", if (state.aiOpen) "Fechar assistente de escrita" else "Assistente de escrita: revisar seleção ou frase atual com Gemini", state.aiOpen, action = onAi)
-        if (state.paste) tool(R.drawable.ic_clip_paste, "Colar", "Colar conteúdo atual", action = onPaste)
-        if (state.emoji) tool(R.drawable.ic_toolbar_emoji, "Emoji", if (state.emojiOpen) "Emojis abertos" else "Emojis", state.emojiOpen, !state.emojiOpen, onEmoji)
-        if (state.clipboard) tool(R.drawable.ic_clipboard, "Área", if (state.clipboardOpen) "Voltar ao teclado" else "Área de transferência", state.clipboardOpen, action = onClipboard)
-        if (state.settings) tool(R.drawable.ic_toolbar_settings, "Ajustes", "Ajustes", action = onSettings)
+        if (state.paste) tool(R.drawable.ic_clip_paste, "COLAR", "Colar conteúdo atual", action = onPaste)
+        if (state.emoji) tool(R.drawable.ic_toolbar_emoji, "EMOJI", if (state.emojiOpen) "Emojis abertos" else "Emojis", state.emojiOpen, !state.emojiOpen, onEmoji)
+        if (state.clipboard) tool(R.drawable.ic_clipboard, "ÁREA", if (state.clipboardOpen) "Voltar ao teclado" else "Área de transferência", state.clipboardOpen, action = onClipboard)
+        if (state.settings) tool(R.drawable.ic_toolbar_settings, "AJUSTES", "Ajustes", action = onSettings)
     }
 }

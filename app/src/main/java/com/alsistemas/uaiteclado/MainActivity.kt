@@ -76,11 +76,24 @@ private val blue = Color(0xFF3578E5)
     }
     suspend fun check(manual: Boolean) {
         if(checking) return
-        checking = true; if(manual) { dismissed = ""; updateMessage = "Verificando..." }
-        try { val found = Updates.check(); release = found; if(manual) updateMessage = if(transfer.state.value.release == null && found == null) "Nenhuma atualização disponível." else "Nova versão encontrada." }
-        catch(e: CancellationException) { throw e } catch(e: Exception) { if(manual) updateMessage = "Não foi possível verificar: ${e.message ?: "erro de conexão"}" } finally { checking = false }
+        checking = true; if(manual) updateMessage = "Verificando..."
+        try {
+            when (val result = Updates.check(context, manual)) {
+                is Updates.CheckResult.Checked -> {
+                    release = result.release
+                    if (manual) dismissed = ""
+                    updateMessage = if (transfer.state.value.release == null && result.release == null) "Nenhuma atualização disponível." else "Nova versão encontrada."
+                }
+                is Updates.CheckResult.Deferred -> if (manual || result.failed || updateMessage.isBlank()) {
+                    val date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(result.until))
+                    updateMessage = "${result.message} Próxima consulta permitida: $date."
+                }
+            }
+        } catch(e: CancellationException) { throw e }
+        catch(e: Exception) { updateMessage = "Não foi possível verificar as atualizações." }
+        finally { checking = false }
     }
-    LaunchedEffect(owner) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { while(true) { check(false); delay(120_000) } } }
+    LaunchedEffect(owner) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { while(true) { check(false); delay(UpdateCheckPolicy.POLL_MS) } } }
     LaunchedEffect(release, autoDownload, transferState.phase) { val r = release; if(autoDownload && r != null && transfer.state.value.phase == UpdateTransfer.Phase.IDLE) transfer.start(r) }
     BackHandler(screen != "Início") { screen = if(screen == "Ajustes") "Início" else "Ajustes" }
     val colors = if(dark) darkColorScheme(primary=Color(0xFF9ABCFF), background=Color(0xFF17181C), surface=Color(0xFF23252A), surfaceVariant=Color(0xFF303238)) else lightColorScheme(primary=blue, background=Color(0xFFF2F2F7), surface=Color.White, surfaceVariant=Color(0xFFE8E9EE))
@@ -139,7 +152,7 @@ private val blue = Color(0xFF3578E5)
                     "Inteligência artificial" -> GeminiSettings()
                     "Sobre" -> CoreAbout(core) { screen="Atualizações" }
                     "Atualizações" -> {
-                        Panel { Text("Versão ${BuildConfig.VERSION_NAME}",fontWeight=FontWeight.SemiBold); Text("Verificação automática a cada dois minutos com o aplicativo aberto.",style=MaterialTheme.typography.bodySmall); Button(onClick={scope.launch{check(true)}},enabled=!checking) { Text(if(checking) "Verificando…" else "Verificar agora") }; if(updateMessage.isNotEmpty()) Text(updateMessage) }
+                        Panel { Text("Versão ${BuildConfig.VERSION_NAME}",fontWeight=FontWeight.SemiBold); Text("Verificação automática a cada 15 minutos com o aplicativo aberto. Consultas manuais têm intervalo mínimo de 1 minuto e respeitam bloqueios do GitHub.",style=MaterialTheme.typography.bodySmall); Button(onClick={scope.launch{check(true)}},enabled=!checking) { Text(if(checking) "Verificando…" else "Verificar agora") }; if(updateMessage.isNotEmpty()) Text(updateMessage, style=MaterialTheme.typography.bodySmall); OutlinedButton(onClick={runCatching { Updates.openReleases(context) }.onFailure { updateMessage="Não foi possível abrir o navegador." }}, modifier=Modifier.fillMaxWidth()) { Text("Abrir releases no GitHub") } }
                         Panel { Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Download automático",fontWeight=FontWeight.Medium); Text("Baixar novas versões ao detectar uma atualização. A instalação sempre pede confirmação.",style=MaterialTheme.typography.bodySmall) }; Switch(autoDownload,{autoDownload=it;prefs.put("auto_download_updates",it)}) } }
                         val r = transferState.release ?: release
                         if(r != null) Panel {
