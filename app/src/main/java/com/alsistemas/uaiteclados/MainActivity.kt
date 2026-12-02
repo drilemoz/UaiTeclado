@@ -106,12 +106,13 @@ private val blue = Color(0xFF3578E5)
                         Panel { Text("Experimente seu teclado",fontWeight=FontWeight.Medium); OutlinedTextField(sample,{sample=it},Modifier.fillMaxWidth().onFocusChanged { sampleFocused = it.isFocused },placeholder={Text("Digite alguma coisa...")},shape=RoundedCornerShape(13.dp),maxLines=3); Preview(dark,prefs) }
                         TextButton(onClick={screen="Sobre"},modifier=Modifier.align(Alignment.CenterHorizontally)) { Text("Sobre • ${BuildConfig.VERSION_NAME}") }
                     }
-                    "Ajustes" -> { Panel { listOf("Aparência","Digitação","Sons e vibração","Privacidade","Dicionário pessoal","Atualizações","Sobre").forEach { name -> Row(Modifier.fillMaxWidth().clickable { screen=name }.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) { Text(name,Modifier.weight(1f)); Text("›",fontSize=22.sp,color=colors.primary) }; HorizontalDivider(color=colors.surfaceVariant) } } }
+                    "Ajustes" -> { Panel { listOf("Aparência","Digitação","Sons e vibração","Privacidade","Inteligência artificial","Dicionário pessoal","Atualizações","Sobre").forEach { name -> Row(Modifier.fillMaxWidth().clickable { screen=name }.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) { Text(name,Modifier.weight(1f)); Text("›",fontSize=22.sp,color=colors.primary) }; HorizontalDivider(color=colors.surfaceVariant) } } }
                     "Aparência" -> AppearanceSettings(prefs, dark, theme) { theme=it; prefs.put("theme",it) }
                     "Digitação" -> TypingSettings(prefs) { screen = "Dicionário pessoal" }
                     "Dicionário pessoal" -> PersonalDictionarySettings(prefs)
                     "Sons e vibração" -> SoundSettings(prefs)
                     "Privacidade" -> PrivacySettings()
+                    "Inteligência artificial" -> GeminiSettings()
                     "Sobre" -> CoreAbout(core) { screen="Atualizações" }
                     "Atualizações" -> {
                         Panel { Text("Versão ${BuildConfig.VERSION_NAME}",fontWeight=FontWeight.SemiBold); Text("Verificação automática a cada dois minutos com o aplicativo aberto.",style=MaterialTheme.typography.bodySmall); Button(onClick={scope.launch{check(true)}},enabled=!checking) { Text(if(checking) "Verificando…" else "Verificar agora") }; if(updateMessage.isNotEmpty()) Text(updateMessage) }

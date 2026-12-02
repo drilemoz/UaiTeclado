@@ -39,6 +39,14 @@ internal class ClipboardHistory private constructor(context: Context) {
         val age = captureRules.ageIfNew(clip.timestamp, System.currentTimeMillis()) ?: return false
         val recorded = logic.record(clip.text, age); scheduleExpiry(); return recorded
     }
+    // Explicit paste into the Gemini credential field: remove matching local history
+    // and mark this clipboard version as consumed without clearing Android clipboard.
+    fun forgetCredential(text: String, timestamp: Long) {
+        if (!enabled()) return
+        remove(text)
+        if (text.trim() != text) remove(text.trim())
+        captureRules.ageIfNew(timestamp, System.currentTimeMillis())
+    }
     fun togglePin(text: String): Boolean {
         if (!enabled() || !logic.togglePin(text)) return false
         savePins(); scheduleExpiry(); return true

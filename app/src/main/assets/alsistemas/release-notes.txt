@@ -1,5 +1,5 @@
-0.1.0-alpha.38
-Teclado QWERTY reorganizado: vírgula, espaço, ponto e Enter.
-Números, símbolos, emojis e barra inferior revisados.
-Atalho de IA em desenvolvimento, sem envio de texto.
-Site institucional atualizado.
+0.1.0-alpha.39
+Central Gemini em Ajustes: colar, testar e salvar chave protegida.
+Modelo recomendado econômico e lista atualizável.
+Tutorial, diagnóstico e privacidade.
+Painel de escrita ainda não envia textos do teclado.

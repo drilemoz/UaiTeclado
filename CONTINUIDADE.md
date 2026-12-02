@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.38**, versionCode 38. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.39**, versionCode 39. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -14,7 +14,7 @@ Base atual: **0.1.0-alpha.38**, versionCode 38. Esta é uma versão de desenvolv
 
 ## Arquitetura atual
 
-Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Material 3. Sem API externa para sugestões e correções nesta versão; Gemini ainda não implementado.
+Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Material 3. Sugestões e correções continuam locais. Central Gemini implementada para configuração e teste fixo; revisão do editor ainda não implementada.
 
 - `UaiImeService.kt` (432 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
 - `TypingController.kt`, `AndroidEditorPort.kt`: edição, seleção, colagem, correção/desfazer e adaptação ao InputConnection.
@@ -24,10 +24,21 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `ContextWords.kt`, `EditorTextRules.kt`: regras de previsão contextual e pontuação/espaçamento. Base contextual com 297 combinações.
 - `AutoCorrection.kt`, `ContextualCorrection.kt`, `AgreementCorrection.kt`, `PhraseCorrection.kt`, `CorrectionContext.kt`: autocorreção de grafia, acentuação, concordância e omissões selecionadas. Regras heurísticas locais, não revisão gramatical completa.
 - `ClipboardHistory.kt`, `ClipboardLogic.kt`, `ClipboardCaptureRules.kt`: área de transferência; restauração temporária com TTL original e limites preservados.
-- `MainActivity.kt` (127 linhas), `SettingsScreens.kt`, `SettingsComponents.kt`, `UpdateComponents.kt`, `Prefs.kt`: navegação, telas, componentes e preferências.
+- `GeminiRules.kt`, `GeminiClient.kt`, `GeminiStore.kt`, `GeminiSettings.kt`: política, transporte, credenciais e tela de configuração; sem acesso ao InputConnection.
+- `MainActivity.kt` (148 linhas), `SettingsScreens.kt`, `SettingsComponents.kt`, `UpdateComponents.kt`, `Prefs.kt`: navegação, telas, componentes e preferências.
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.39 — Central Gemini
+
+- Base real: alpha.38. Nova seção Ajustes > Inteligência artificial, com controle de ativação, campo mascarado, ícones de mostrar/ocultar e colar, teste de geração textual fixa, cancelamento, feedback persistente, modelo e tempo/tokens quando informados. O botão Salvar exige sucesso para exatamente a chave e o modelo em edição; alterar um deles invalida o teste. A configuração anterior permanece disponível se o teste falhar. Salvar uma configuração deixa a preferência de IA desativada até ativação explícita.
+- Cliente REST HTTPS do Google, sem dependência nova, cabeçalho x-goog-api-key, redirects desativados, lista paginada via models.list filtrada por generateContent e nomes de modelos textuais, teste via generateContent, resposta limitada, timeout e cancelamento cooperativo/desconexão. Modelo recomendado documentado: gemini-3.5-flash-lite; não há troca silenciosa de modelo ou cobrança automática por chamadas de fundo. Nenhuma suposição de prefixo AIza, pois chaves de autorização também existem. O teste usa a frase fixa “Responda somente OK.”, nunca o editor. A lista não prova que a geração funciona nem garante gratuidade. O painel não está integrado ao IME nesta versão.
+- GeminiStore: AES/GCM com chave AES de 256 bits no Android Keystore, IV aleatório, persistência do registro criptografado em preferências privadas sem fallback em texto claro. Sem chave embutida. Remoção local não revoga a chave Google. Campo com KeyboardType.Password e proteção de captura de tela na Activity, sem rememberSaveable. O botão Colar lê explicitamente o clipboard atual e remove a entrada correspondente do histórico local, marcando a versão do clip como consumida; não limpa o clipboard do sistema nem outros apps, nem promete proteção de uma chave já copiada antes de entrar na tela. A proteção em dispositivo comprometido não é garantida.
+- Tutorial e atalhos oficiais AI Studio, diagnóstico compacto (último teste salvo, dados da sessão, links de uso e cotas), mensagens HTTP 400/401/402/403/404/408/429/5xx. Não há medidor de saldo remoto ou histórico de tokens acumulado nesta etapa. Os termos do Google limitam a API a usos profissionais/de desenvolvimento e maiores de 18 anos; revisar distribuição/consentimento antes de lançar o assistente a público geral. Serviços gratuitos podem usar conteúdo para melhoria; não enviar informações pessoais/confidenciais. O assistente permanece experimental e sem acesso ao texto real.
+- Sem mudanças no motor ortográfico, SDK 36, assinatura, applicationId, workflow, variantes de APK ou Core. Componentes novos GeminiRules, GeminiClient, GeminiStore e GeminiSettings; IME permanece com 432 linhas. 53 arquivos Kotlin de produção. Documentação oficial consultada em 01/12/2026: https://ai.google.dev/api/models, https://ai.google.dev/api/generate-content, https://ai.google.dev/gemini-api/docs/models, https://ai.google.dev/gemini-api/docs/api-key, https://ai.google.dev/gemini-api/docs/rate-limits, https://ai.google.dev/gemini-api/terms.
+
+Validação alpha.39: 178 métodos Kotlin/JVM aprovados (173 anteriores + 5 novos de regras Gemini), adaptador local JUnit e Kotlin/JVM, não execução Gradle/JUnit oficial. Três testes Python aprovados; 20 XMLs e configuração institucional JSON analisados sintaticamente. Nove testes anteriores dependentes de JSON/SymSpellKt real permanecem pendentes. Sem SDK Android/Gradle: compilação, lint, UI, acessibilidade, Android Keystore, clipboard real, rede Gemini, cancelamento de transporte e testes instrumentados não validados. Não foi usada uma chave real e nenhum APK foi gerado. Não há métricas de desempenho medidas. Próxima etapa alpha.40: painel de revisão, somente após revisar termos, privacidade e elegibilidade da distribuição; seleção e consentimento, texto original/resultado, copiar e substituir com validação do editor.
 
 ## Validação da alpha.38 — Layout e preparação visual para IA
 

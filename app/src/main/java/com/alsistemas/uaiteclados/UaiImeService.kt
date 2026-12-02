@@ -333,7 +333,7 @@ class UaiImeService : InputMethodService() {
             textField && prefs.bool("toolbar_emoji"), prefs.bool("toolbar_clipboard"),
             prefs.bool("toolbar_settings"), clipboardOpen, page == KeyboardLayoutRules.EMOJI && !clipboardOpen,
             onLanguage = { (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() },
-            onAi = { if (activeInput && windowVisible) android.widget.Toast.makeText(this, "Assistente Gemini em desenvolvimento. Nenhum texto é enviado.", android.widget.Toast.LENGTH_SHORT).show() },
+            onAi = { if (activeInput && windowVisible) android.widget.Toast.makeText(this, "Configure Gemini em Ajustes > Inteligência artificial. Painel de escrita em breve.", android.widget.Toast.LENGTH_SHORT).show() },
             onEmoji = { if (activeInput && windowVisible) { clipboardOpen = false; switchPage(KeyboardLayoutRules.EMOJI) } },
             onClipboard = { if (canUseClipboard()) {
                 typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) captureClipboard(); clipboardOpen = !clipboardOpen; render()
