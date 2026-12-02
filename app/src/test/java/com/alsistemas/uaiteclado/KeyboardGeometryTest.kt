@@ -13,16 +13,31 @@ class KeyboardGeometryTest {
     @Test fun compactSpacingLeavesRoomForKeys() {
         assertEquals(4, KeyboardGeometry.KEY_MARGIN_X * 2)
         assertEquals(6, KeyboardGeometry.KEY_MARGIN_Y * 2)
-        assertEquals(30, KeyboardGeometry.TOOL_HEIGHT + 2 * KeyboardGeometry.TOOL_PADDING_Y)
+        assertEquals(36, KeyboardGeometry.TOOL_HEIGHT + 2 * KeyboardGeometry.TOOL_PADDING_Y)
     }
-    @Test fun largerDefaultKeysWithoutIncreasingNormalKeyboardHeight() {
+    @Test fun tallerToolbarAddsOnlySixDpToKeyboard() {
         val g = KeyboardGeometry
         assertEquals(50, g.DEFAULT_KEY_HEIGHT)
         assertEquals(24, g.DEFAULT_KEY_TEXT)
         val previous = 44 + g.panelHeight(46, 3, 37)
         val now = g.TOOL_HEIGHT + 2 * g.TOOL_PADDING_Y + g.panelHeight(g.DEFAULT_KEY_HEIGHT, 3, g.SUGGESTION_HEIGHT)
-        assertEquals(289, now)
-        assertEquals(previous, now)
+        assertEquals(295, now)
+        assertEquals(previous + 6, now)
+    }
+    @Test fun hitCellIncludesFormerMarginsWithoutIncreasingRowHeight() {
+        val g = KeyboardGeometry
+        assertEquals(4, g.cellWidthBase(2))
+        assertEquals(56, g.cellHeight(50, 3))
+        assertEquals(224, g.panelHeight(50, 3, 0))
+    }
+    @Test fun numericActionCellsAlignWithDigitRowsAtAnyDensity() {
+        val g = KeyboardGeometry
+        for (height in listOf(38, 50, 75, 101)) for (margin in listOf(3, 5, 7)) {
+            for (span in 1..4) {
+                val face = g.spannedFaceHeight(span, height, margin)
+                assertEquals(span * g.cellHeight(height, margin), g.cellHeight(face, margin))
+            }
+        }
     }
     @Test fun heightAndFontHaveIndependentBounds() {
         val g = KeyboardGeometry

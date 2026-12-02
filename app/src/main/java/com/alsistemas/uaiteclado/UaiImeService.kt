@@ -258,6 +258,7 @@ class UaiImeService : InputMethodService() {
     override fun onEvaluateFullscreenMode() = false
     override fun onCreateInputView(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
+        isMotionEventSplittingEnabled = true
         root?.let { ViewCompat.setOnApplyWindowInsetsListener(it, null); it.removeAllViews() }
         root = this
         safeInsets = AndroidXInsets.of(0, 0, 0, 0)
@@ -450,7 +451,9 @@ class UaiImeService : InputMethodService() {
         typing.commit(editorPort(), text, if (AutoCorrection.isBoundary(text)) activeCorrectionOptions() else null, ::readySuggestions,
             learn = if (canLearnWord()) ::observeTypedWord else null,
             learnContext = if (frequencyAllowed() && frequency.contextEnabled()) frequency::observeContext else null,
-            learnPhrase = if (phraseAllowed()) phrases::observe else null)
+            learnPhrase = if (phraseAllowed()) phrases::observe else null,
+            smartPunctuation = activeInput && !privateField && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("smart_punctuation"),
+            doubleSpace = prefs.bool("double_space_period"))
         updateCapitalizationAfterCommit(text, previousStart, previousEnd); refreshSuggestions()
     }
     private fun setAutomaticShift(next: Boolean) {

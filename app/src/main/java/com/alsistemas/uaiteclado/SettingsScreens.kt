@@ -92,6 +92,9 @@ import androidx.compose.ui.unit.dp
             Text("Apague imediatamente após uma autocorreção para recuperar a palavra original, quando o editor permitir.", style = MaterialTheme.typography.bodySmall)
         }
         OutlinedButton(onClick = onDictionary, modifier = Modifier.fillMaxWidth()) { Text("Abrir dicionário pessoal") }
+        var punctuation by remember { mutableStateOf(prefs.bool("smart_punctuation")) }
+        Toggle(prefs, "smart_punctuation", "Pontuação inteligente", "Ajusta espaços antes de sinais e depois de vírgulas em texto comum.") { punctuation = it }
+        if (punctuation) Toggle(prefs, "double_space_period", "Dois espaços viram ponto", "Toque rapidamente duas vezes; Apagar desfaz.")
         Toggle(prefs, "capitalization", "Maiúsculas automáticas", "Quando solicitadas pelo campo de texto")
         Toggle(prefs, "preview", "Ampliação das teclas", "Exibir a letra ao tocar")
         Text("Toque em uma sugestão para completar a palavra. Segure uma letra para escolher acentos; toque duas vezes em Shift para ativar Caps Lock.", style = MaterialTheme.typography.bodySmall)

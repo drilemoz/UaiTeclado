@@ -5,7 +5,7 @@ internal object KeyboardGeometry {
     const val KEY_MARGIN_X = 2
     const val KEY_MARGIN_Y = 3
     const val KEY_RADIUS = 8
-    const val TOOL_HEIGHT = 28
+    const val TOOL_HEIGHT = 34
     const val TOOL_PADDING_Y = 1
     const val SUGGESTION_HEIGHT = 35
     const val DEFAULT_KEY_HEIGHT = 50
@@ -28,7 +28,12 @@ internal object KeyboardGeometry {
         "COLAR", "EMOJI" -> 1.08f
         else -> 1f
     }
+    // Visual margins are internal to the clickable cell, not gaps between hit targets.
+    fun cellWidthBase(marginXPx: Int) = 2 * marginXPx
+    fun cellHeight(faceHeightPx: Int, marginYPx: Int) = faceHeightPx + 2 * marginYPx
+    fun spannedFaceHeight(rows: Int, faceHeightPx: Int, marginYPx: Int) =
+        rows * cellHeight(faceHeightPx, marginYPx) - 2 * marginYPx
     const val SECOND_ROW_INSET = 16
     fun panelHeight(keyHeightPx: Int, marginYPx: Int, suggestionHeightPx: Int) =
-        4 * (keyHeightPx + 2 * marginYPx) + suggestionHeightPx
+        4 * cellHeight(keyHeightPx, marginYPx) + suggestionHeightPx
 }

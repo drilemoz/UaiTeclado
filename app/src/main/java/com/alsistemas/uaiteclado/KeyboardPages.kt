@@ -28,7 +28,9 @@ internal class KeyboardPages(
     private val keyColor get() = views.keyColor
     private val specialColor get() = views.specialColor
     private fun dp(n: Int) = views.dp(n)
-    private fun row(parent: LinearLayout, padding: Int = 0) = views.row(parent, padding)
+    private fun row(parent: LinearLayout, padding: Int = 0) = views.row(parent, padding).apply {
+        isMotionEventSplittingEnabled = true
+    }
     private fun label(text: String, size: Float, color: Int) = views.label(text, size, color)
     fun cancelInteractions() {
         stopDeleteRepeat()
@@ -78,6 +80,7 @@ internal class KeyboardPages(
         val columns = row(base).apply { gravity = android.view.Gravity.TOP }
         fun column(weight: Float) = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
+            isMotionEventSplittingEnabled = true
             columns.addView(this, LinearLayout.LayoutParams(0, -2, weight))
         }
         val numbers = column(3f)
@@ -88,15 +91,16 @@ internal class KeyboardPages(
             val r = row(numbers)
             line.forEach { c ->
                 if (c == null) {
-                    r.addView(View(context), LinearLayout.LayoutParams(0, height, 1f).apply {
-                        setMargins(dp(KeyboardGeometry.KEY_MARGIN_X), margin, dp(KeyboardGeometry.KEY_MARGIN_X), margin)
-                    })
+                    // Empty restricted cells stay inert; keep their full grid allocation.
+                    r.addView(View(context), LinearLayout.LayoutParams(
+                        KeyboardGeometry.cellWidthBase(dp(KeyboardGeometry.KEY_MARGIN_X)),
+                        KeyboardGeometry.cellHeight(height, margin), 1f))
                 } else key(r, c.toString(), special = !c.isDigit()) { commit(c.toString()) }
             }
         }
         grid.side.forEach { control ->
             val r = row(actions)
-            val keyHeight = control.span * height + (control.span - 1) * 2 * margin
+            val keyHeight = KeyboardGeometry.spannedFaceHeight(control.span, height, margin)
             control.labels.forEach { label ->
                 when (label) {
                     "⌫" -> deleteKey(r, weight = 1f, heightPx = keyHeight)
@@ -124,7 +128,14 @@ internal class KeyboardPages(
             v.setAutoSizeTextTypeUniformWithConfiguration(10, size.toInt().coerceAtLeast(10), 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
         v.contentDescription = when(text) { "⌫" -> "Apagar"; "⇧", "⬆" -> "Maiúsculas"; "↵" -> "Enter: nova linha"; "☺" -> "Emojis"; "⚙" -> "Ajustes"; else -> text }
-        parent.addView(v, LinearLayout.LayoutParams(0, heightPx, weight).apply { setMargins(dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y), dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y)) })
+        // Keep the same visible face and weighted geometry, but include the old margins in the hit area.
+        // Android dispatches directly to the clickable TextView, including its inset background.
+        val mx = dp(KeyboardGeometry.KEY_MARGIN_X)
+        val my = dp(KeyboardGeometry.KEY_MARGIN_Y)
+        v.background = views.keyCellBackground(special)
+        v.setPadding(mx, my, mx, my)
+        parent.addView(v, LinearLayout.LayoutParams(KeyboardGeometry.cellWidthBase(mx),
+            KeyboardGeometry.cellHeight(heightPx, my), weight))
         v.isSoundEffectsEnabled = false
         v.isHapticFeedbackEnabled = prefs.bool("vibration")
         v.setOnClickListener { if (interactive() && v.isAttachedToWindow) { feedback(v); action() } }

@@ -351,4 +351,52 @@ class TypingControllerTest : LexiconTestBase() {
         assertEquals("xyz", cache.before(96)); assertEquals(2, e.reads)
         assertTrue(cache.commit("!")); assertEquals("xyz!", cache.before(96))
     }
+
+    @Test fun smartPunctuationRemovesSpacesAndAddsCommaSpace() {
+        val e = FakeEditor("Olá "); val c = controller(e)
+        c.commit(e, ",", options, noSuggestions, smartPunctuation = true)
+        assertEquals("Olá,", e.text)
+        c.updateSelection(e.start,e.end)
+        c.commit(e, "t", options, noSuggestions, smartPunctuation = true, learn = {})
+        assertEquals("Olá, t", e.text)
+        assertEquals(e.start,c.cursorStart)
+        assertEquals(0,e.batches)
+    }
+    @Test fun smartDoubleSpaceCanBeUndoneWithoutRejectingWord() {
+        var now = 10L
+        val e = FakeEditor("Bom dia"); val c = TypingController { now }.apply { reset(e.start,e.end) }
+        c.commit(e," ",options,noSuggestions,smartPunctuation=true)
+        now += 100
+        c.commit(e," ",options,noSuggestions,smartPunctuation=true)
+        assertEquals("Bom dia. ",e.text)
+        var rejected = false
+        c.erase(e,false,true) { rejected = true }
+        assertEquals("Bom dia ",e.text); assertFalse(rejected); assertEquals(0,e.batches)
+    }
+    @Test fun smartPunctuationRespectsDisabledOptionsAndSelection() {
+        val e = FakeEditor("Olá "); val c = controller(e)
+        c.commit(e,",",options,noSuggestions,smartPunctuation=false)
+        assertEquals("Olá ,",e.text)
+        val f = FakeEditor("Olá texto",4,9); val d = controller(f)
+        d.commit(f,"!",null,noSuggestions,smartPunctuation=true)
+        assertEquals("Olá !",f.text)
+    }
+    @Test fun smartPunctuationRestoresSpaceWhenCommitRejected() {
+        val e = FakeEditor("Olá "); val c = controller(e); e.rejectedCommits=1
+        c.commit(e,",",null,noSuggestions,smartPunctuation=true)
+        assertEquals("Olá ",e.text); assertEquals(-1,c.cursorStart); assertEquals(0,e.batches)
+    }
+    @Test fun smartPunctuationNeverAddsSpaceToDomainsOrDecimals() {
+        val e = FakeEditor("github"); val c = controller(e)
+        for (ch in ".com") c.commit(e,ch.toString(),null,noSuggestions,smartPunctuation=true)
+        assertEquals("github.com",e.text)
+        val f = FakeEditor("3"); val d = controller(f)
+        for (ch in ",14") d.commit(f,ch.toString(),null,noSuggestions,smartPunctuation=true)
+        assertEquals("3,14",f.text)
+    }
+    @Test fun smartPunctuationDoesNotReadEditorOnOrdinaryLetters() {
+        val e = FakeEditor(""); val c = controller(e)
+        for (ch in "teclado") c.commit(e,ch.toString(),null,noSuggestions,smartPunctuation=true)
+        assertEquals(0,e.reads); assertEquals("teclado",e.text)
+    }
 }

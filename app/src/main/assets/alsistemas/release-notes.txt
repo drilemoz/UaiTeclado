@@ -1,6 +1,5 @@
-0.1.0-beta.23
+0.1.0-beta.25
 
-- Teclado numérico alinhado em três colunas, zero central e ações laterais.
-- Atalhos: IA, AJUSTES, EMOJI, ÁREA, COLAR.
-- Colagem rápida em campos numéricos comuns, respeitando proteção de campos sensíveis.
-- Preservados os dicionários, aparência e publicação como Release normal.
+- Pontuação inteligente com espaços antes dos sinais e após vírgulas em texto comum.
+- Dois espaços rápidos viram ponto e espaço, com desfazer por Apagar.
+- Novos controles em Digitação; preservados campos especiais, layout e workflow.

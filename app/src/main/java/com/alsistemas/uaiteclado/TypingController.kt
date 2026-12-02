@@ -14,21 +14,24 @@ internal interface EditorPort {
 }
 
 /** Main-thread state machine for text edits, cursor tracking and reversible corrections. */
-internal class TypingController {
+internal class TypingController(private val nowMs: () -> Long = { System.nanoTime() / 1_000_000L }) {
     var cursorStart = -1; private set
     var cursorEnd = -1; private set
     private val learning = PersonalLearningSession()
     private var lastCompleted: String? = null
     private val phraseLearning = PhraseLearningSession()
     fun resetWordLearning() { learning.reset(); lastCompleted = null }
-    fun resetLearning() { resetWordLearning(); phraseLearning.reset() }
+    private data class PunctuationInput(val text: String, val cursor: Int, val time: Long)
+    private var lastPunctuationInput: PunctuationInput? = null
+    private var punctuationUndo: Pair<Int, AutoCorrection.Undo>? = null
+    fun resetLearning() { resetWordLearning(); phraseLearning.reset(); lastPunctuationInput = null; punctuationUndo = null }
     private var correctionUndo: AutoCorrection.Undo? = null
     private var undoSelection = -1
     private var restoredWord: AutoCorrection.Undo? = null
     private var restoredSelection = -1
     fun clearCorrectionUndo() { correctionUndo = null; undoSelection = -1 }
     private fun clearRestoredWord() { restoredWord = null; restoredSelection = -1 }
-    fun clearCorrectionState() { clearCorrectionUndo(); clearRestoredWord() }
+    fun clearCorrectionState() { clearCorrectionUndo(); clearRestoredWord(); lastPunctuationInput = null; punctuationUndo = null }
     fun reset(start: Int = -1, end: Int = -1) {
         clearCorrectionState(); resetLearning(); cursorStart = start; cursorEnd = end
     }
@@ -54,11 +57,48 @@ internal class TypingController {
         fallback
     }
     fun commit(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
-        learnContext: ((String, String) -> Unit)? = null, learnPhrase: ((List<String>) -> Unit)? = null, learn: ((String) -> Unit)? = null) {
+        learnContext: ((String, String) -> Unit)? = null, learnPhrase: ((List<String>) -> Unit)? = null, smartPunctuation: Boolean = false, doubleSpace: Boolean = true, learn: ((String) -> Unit)? = null) {
         editorOperation(Unit) {
-            val scoped = if (editor != null && AutoCorrection.isBoundary(text) && (learn != null || learnPhrase != null)) EditorReadCache(editor) else editor
+            val previous = lastPunctuationInput?.takeIf { it.cursor == cursorStart && cursorStart == cursorEnd }
+            lastPunctuationInput = null; punctuationUndo = null
+            val inspect = smartPunctuation && ((text.length == 1 && text[0] in ",.;:!?") ||
+                (doubleSpace && text == " " && previous?.text == " ") ||
+                (previous?.text == "," && text.length == 1 && text[0].isLetter()))
+            val scoped = if (editor != null && (inspect || (AutoCorrection.isBoundary(text) && (learn != null || learnPhrase != null)))) EditorReadCache(editor) else editor
+            val oldCursor = cursorStart.takeIf { it == cursorEnd } ?: -1
+            if (inspect && scoped != null && smartEdit(scoped, text, previous, doubleSpace, learn != null, learnPhrase != null)) return@editorOperation
             commitInternal(scoped, text, options, ready, learn, learnContext, learnPhrase)
+            if (smartPunctuation && cursorStart > oldCursor && oldCursor >= 0 && cursorStart == cursorEnd && (text == " " || text == ","))
+                lastPunctuationInput = PunctuationInput(text, cursorStart, nowMs())
         }
+    }
+    private fun smartEdit(editor: EditorPort, input: String, previous: PunctuationInput?, doubleSpace: Boolean,
+                          learnWord: Boolean, learnPhrase: Boolean): Boolean {
+        if (cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return false
+        val before = editor.before(SmartPunctuation.READ_LIMIT) ?: return false
+        val after = editor.after(24) ?: return false
+        val edit = SmartPunctuation.decide(before, after, input, previous?.text,
+            previous?.let { nowMs() - it.time } ?: Long.MAX_VALUE, doubleSpace) ?: return false
+        editor.beginBatch()
+        try {
+            if (edit.remove > 0 && !editor.deleteBefore(edit.remove)) return false
+            clearCorrectionState(); resetLearning()
+            if (!editor.commit(edit.insert)) {
+                if (edit.remove > 0) editor.commit(before.takeLast(edit.remove))
+                reset(); return true
+            }
+            trackCommit(edit.remove, edit.insert.length)
+            if (edit.undo && cursorStart >= 0) {
+                punctuationUndo = cursorStart to AutoCorrection.Undo(before.takeLast(edit.remove),
+                    before.dropLast(edit.remove).takeLast(24) + edit.insert, after, edit.insert.length)
+            }
+            if (input == "," && cursorStart >= 0) lastPunctuationInput = PunctuationInput(input, cursorStart, nowMs())
+            if (edit.remove == 0 && input.length == 1 && input[0].isLetter()) {
+                if (learnWord) learning.append(input)
+                if (learnPhrase) phraseLearning.append(input)
+            }
+            return true
+        } finally { editor.endBatch() }
     }
     private fun commitInternal(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
         learn: ((String) -> Unit)?, learnContext: ((String, String) -> Unit)?, learnPhrase: ((List<String>) -> Unit)?) {
@@ -167,8 +207,21 @@ internal class TypingController {
         editorOperation(Unit) { eraseInternal(editor, privateField, correctionAllowed, rejected) }
     }
     private fun eraseInternal(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean, rejected: ((String) -> Unit)?) {
+        val punct = punctuationUndo
         resetLearning()
         if (editor == null) { reset(); return }
+        if (!privateField && punct != null && cursorStart == punct.first && cursorEnd == punct.first &&
+            punct.second.matches(editor.before(96), editor.after(24), !editor.selectedText().isNullOrEmpty())) {
+            val undo = punct.second
+            editor.beginBatch()
+            try {
+                if (editor.deleteBefore(undo.deleteLength)) {
+                    if (editor.commit(undo.original)) trackCommit(undo.deleteLength, undo.original.length)
+                    else { editor.commit(undo.expectedBefore.takeLast(undo.deleteLength)); reset() }
+                    return
+                }
+            } finally { editor.endBatch() }
+        }
         if (undoCorrection(editor, correctionAllowed && !privateField, rejected)) return
         clearRestoredWord()
         if (!privateField && !editor.selectedText().isNullOrEmpty()) {

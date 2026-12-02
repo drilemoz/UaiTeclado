@@ -1,3 +1,14 @@
+## 0.1.0-beta.25 — Pontuação inteligente
+
+- Base beta.24 (82), beta.25 (83). Pontuação inteligente em campos de texto comum: remove até três espaços antes de vírgula, ponto, ponto e vírgula, dois-pontos, interrogação e exclamação, quando há palavra simples e cursor no fim; insere espaço antes da próxima letra quando uma vírgula foi digitada explicitamente após uma palavra simples. Dois espaços manuais consecutivos em até 700 ms após palavra simples viram ponto e espaço, com desfazer imediato por Apagar. Controles independentes em Digitação, ativos por padrão. Sem alteração em campos numéricos, pesquisa, endereço e campos protegidos; não acrescenta espaço automaticamente depois de ponto, para preservar domínios, abreviações e versões. Não altera texto à direita do cursor nem seleções; edição automática usa lote e tentativa de recuperação se a inserção falhar. As edições de pontuação reiniciam o contexto de aprendizado; o primeiro caractere após vírgula continua elegível para aprendizado. Nenhuma dependência nova ou mudança no layout, dicionários, assinatura ou workflow.
+- As regras são conservadoras: palavras com pelo menos duas letras, no máximo 32, e delimitador seguro. O editor real continua responsável pela capitalização e pode rejeitar edições. Consulte `docs/VALIDACAO-BETA25.md`.
+
+## 0.1.0-beta.24 — Área de toque ampliada e barra mais alta
+
+- Base beta.23 (81), beta.24 (82). As margens de 2 dp em cada lateral e 3 dp em cima/baixo deixam de ser lacunas de toque entre teclas adjacentes: são recuos internos do fundo visual em células clicáveis contíguas. A altura visual padrão de 50 dp passa a ter célula de 56 dp. Mantidos os pesos das teclas, as cores, o raio visual, a altura e fonte personalizadas, as ações nativas, os toques prolongados, os acentos e o apagar contínuo. Os espaços externos e células numéricas sem caracteres continuam inertes. A divisão nativa de eventos de múltiplos dedos foi explicitada na raiz e fileiras/colunas de teclas. Não há inferência de letras vizinhas nem alteração de autocorreção.
+- Barra de ferramentas: retângulos de 34 dp em vez de 28 dp; com recuos superior/inferior, 36 dp em vez de 30 dp. Margens horizontais entre atalhos incluídas em seus alvos de toque. Prévia acompanha as dimensões compartilhadas. Altura nominal padrão de 295 dp com sugestões e atalhos (antes 289), sem insets e padding externos. Ordem IA, AJUSTES, EMOJI, ÁREA, COLAR preservada.
+- Validação efetiva local: 24 testes Kotlin de geometria, layout, atalhos e paleta com adaptador JUnit local (dois testes de geometria novos); 21 testes Python. Não executados Gradle Android, lint, CI, APK, teste de eventos físicos, teste visual ou medição de latência. A melhoria de toques perdidos ainda precisa ser verificada no aparelho. Nenhuma dependência nova; workflow e dicionários preservados. Consulte `docs/VALIDACAO-BETA24.md`.
+
 ## 0.1.0-beta.23 — Teclado numérico alinhado e ordem dos atalhos
 
 - Base beta.22 (80), beta.23 (81). Campos numéricos, telefone, data e hora usam três colunas de dígitos alinhadas, com zero centralizado e coluna lateral de ações Apagar e Enter/OK, que podem ocupar duas linhas quando não há símbolos adicionais. Vírgula e ponto ficam nas extremidades da última linha nos campos decimais; preservados os caracteres autorizados pelos tipos de campo e os demais separadores. Não modifica as páginas 123/símbolos do teclado de texto nem as teclas QWERTY. Altura e fonte personalizadas permanecem.
@@ -193,7 +204,7 @@ Continue a partir deste ZIP, sem recriar o projeto.
 
 # Uai Teclado — continuidade do desenvolvimento
 
-Base atual: **0.1.0-beta.23**, versionCode 81. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-beta.25**, versionCode 83. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Alpha.57 — Concordância e acentuação contextual
 

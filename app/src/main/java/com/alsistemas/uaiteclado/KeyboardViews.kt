@@ -3,6 +3,7 @@ package com.alsistemas.uaiteclado
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
 import android.widget.LinearLayout
@@ -31,6 +32,9 @@ internal class KeyboardViews(private val context: Context) {
         addState(intArrayOf(android.R.attr.state_pressed), rounded(if (special) 0xFFB8DCE2.toInt() else 0xFFDCECEF.toInt(), radius))
         addState(intArrayOf(), rounded(if (special) specialColor else keyColor, radius))
     }
+    fun keyCellBackground(special: Boolean = false) = InsetDrawable(
+        keyBackground(special), dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y),
+        dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y))
     fun surfaceBackground(color: Int = panelColor, radius: Int = 12) = rounded(color, radius, stroked = false)
     fun row(parent: LinearLayout, horizontalPadding: Int = 0) = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
