@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.dp
     }
     Panel {
         Text("Barra de ferramentas",fontWeight=FontWeight.SemiBold)
+        Text("Os atalhos ficam acima das teclas com ícones menores.", style = MaterialTheme.typography.bodySmall)
         Toggle(prefs,"toolbar_ai","Assistente de escrita","Exibir atalho do painel; configure Gemini em Inteligência artificial")
         Toggle(prefs,"toolbar_emoji","Emojis","Mostrar o atalho para a página de emojis")
         Toggle(prefs,"toolbar_clipboard","Área de transferência","Mostrar o painel ao lado dos ajustes e a colagem rápida ao lado do Gemini")
@@ -59,11 +61,56 @@ import androidx.compose.ui.unit.dp
     }
 }
 
-
 @Composable internal fun SoundSettings(prefs: Prefs) {
     Panel { Toggle(prefs,"vibration","Vibração","Toque leve do Android. Intensidade depende do aparelho e dos ajustes do sistema"); Toggle(prefs,"sound","Som das teclas","Desativado por padrão",false) }
 }
 
+@Composable private fun PrivacyTopic(title: String, body: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, fontWeight = FontWeight.SemiBold)
+        Text(body, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
 @Composable internal fun PrivacySettings() {
-    Panel { Text("Digitação local",fontWeight=FontWeight.SemiBold); Text("A digitação e autocorreção são locais. O assistente Gemini opcional só envia o trecho autorizado explicitamente. O dicionário pessoal guarda somente palavras e endereços isolados no armazenamento privado do app, se cadastrados manualmente ou se você ativar o aprendizado opcional. E-mails e sites têm uma opção própria de aprendizado. Você pode desativar, excluir itens ou limpar o dicionário nos ajustes. A frequência pessoal é outra opção, desativada por padrão, que registra palavras conhecidas e contagens locais. Opções separadas permitem pares de erro/correção e de palavras consecutivas, sem histórico de frases completas ou endereços. É possível pausá-la ou limpar seus registros independentemente no Dicionário pessoal. Não guarde senhas ou códigos. O histórico opcional da área de transferência fica desativado por padrão. Quando ativo, com Uai como teclado padrão e seu serviço em execução, guarda textos simples recentes mesmo com teclado fechado em memória por até uma hora. Se o Android encerrar o serviço, apenas o último texto ainda disponível poderá ser recuperado; os fixados ficam no armazenamento privado do app até serem removidos. Conteúdo marcado como sensível pelo Android é ignorado. Sugestões e painel são desativados em campos de senha identificados pelo Android e campos que pedem ausência de aprendizado. Outros apps podem deixar de marcar dados sensíveis: evite guardar senhas e códigos. A internet é usada para atualizações do GitHub, com verificação do APK antes da instalação, e para informações institucionais públicas quando a API oficial for configurada. A Central Gemini opcional permite consultar modelos e executar um teste de texto fixo, apenas quando solicitado. Revisões experimentais enviam somente o trecho mostrado e a instrução escolhida após confirmação. Não envie dados pessoais ou sigilosos.") }
+    Panel {
+        Text("Privacidade e dados locais", fontWeight = FontWeight.SemiBold)
+        Text("Resumo organizado do que o Uai Teclado guarda, do que pode enviar e do que convém evitar.", style = MaterialTheme.typography.bodySmall)
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        PrivacyTopic("1. Digitação local", "A digitação, a autocorreção e as sugestões funcionam localmente no aparelho. O texto comum não é enviado automaticamente para serviços externos.")
+        Spacer(Modifier.height(8.dp))
+        PrivacyTopic("2. Dicionário e aprendizado", "O dicionário pessoal pode guardar palavras, e-mails e sites cadastrados manualmente ou aprendidos, se você ativar as opções correspondentes. Há recursos separados para frequência pessoal, correções aprendidas, palavras consecutivas e memória de expressões. Todos ficam locais, podem ser desligados e podem ser limpos nos ajustes.")
+        Spacer(Modifier.height(8.dp))
+        PrivacyTopic("3. Memória de expressões", "A memória opcional de expressões fica desativada por padrão. Quando ativada, pode registrar trechos de até oito palavras ou números curtos e suas contagens. Não usa criptografia adicional. Evite ativá-la ao escrever dados pessoais, sigilosos, senhas ou códigos.")
+        Spacer(Modifier.height(8.dp))
+        PrivacyTopic("4. Área de transferência", "O histórico da área de transferência também é opcional e vem desativado por padrão. Quando ligado, guarda textos simples recentes por até uma hora enquanto Uai for o teclado padrão e o serviço estiver ativo. Itens fixados ficam salvos até serem removidos. Conteúdo marcado como sensível pelo Android é ignorado.")
+        Spacer(Modifier.height(8.dp))
+        PrivacyTopic("5. Campos sensíveis", "Sugestões, aprendizado e painel são desativados em campos de senha identificados pelo Android e em campos que pedem ausência de aprendizado. Alguns aplicativos podem não marcar corretamente dados sensíveis, então não use esses recursos para senhas, códigos ou informações críticas.")
+        Spacer(Modifier.height(8.dp))
+        PrivacyTopic("6. Internet e Gemini", "A internet é usada para verificar atualizações, baixar informações públicas e, se você configurar o Gemini, realizar testes e revisões solicitadas manualmente. Nessas ações, apenas o trecho mostrado e a instrução escolhida são enviados após sua confirmação. Dicionário e histórico da área de transferência não são enviados ao Gemini.")
+        Spacer(Modifier.height(8.dp))
+        PrivacyTopic("7. Controle do usuário", "Você pode desligar os aprendizados opcionais, excluir termos e expressões, limpar o histórico da área de transferência e remover a chave Gemini quando quiser.")
+    }
+}
+
+@Composable internal fun SettingsLeadingIcon(symbol: String, tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary) {
+    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) {
+        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+            Text(symbol, color = tint)
+        }
+    }
+}
+
+@Composable internal fun SettingsSectionHeader(icon: Int, title: String, subtitle: String? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
+            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            }
+        }
+        Column {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }

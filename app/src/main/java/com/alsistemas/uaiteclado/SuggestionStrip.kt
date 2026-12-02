@@ -30,7 +30,12 @@ internal class SuggestionStrip(context: Context, views: KeyboardViews, val bar: 
     fun show(words: List<String>) {
         suggestionViews.forEachIndexed { index, view ->
             val word = words.getOrNull(index)
-            if (view.text.toString() != word.orEmpty()) view.text = word.orEmpty()
+            if (view.text.toString() != word.orEmpty()) {
+                val expression = word?.contains(' ') == true
+                view.maxLines = if (expression) 2 else 1
+                view.textSize = if (expression) 12f else 15f
+                view.text = word.orEmpty()
+            }
             val visible = if (word == null) View.GONE else View.VISIBLE
             if (view.visibility != visible) view.visibility = visible
         }

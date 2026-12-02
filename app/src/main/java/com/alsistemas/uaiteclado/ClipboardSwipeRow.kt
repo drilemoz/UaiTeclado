@@ -1,21 +1,29 @@
 package com.alsistemas.uaiteclado
 
 import android.content.Context
+import android.graphics.Color
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 
-/** Intercepts horizontal swipes only; ordinary clicks and vertical scrolling stay native. */
-internal class ClipboardSwipeRow(context: Context, private val views: KeyboardViews,
-    private val onDelete: () -> Unit) : FrameLayout(context) {
+internal class ClipboardSwipeRow(
+    context: Context,
+    private val views: KeyboardViews,
+    private val leadingLabel: String,
+    private val trailingLabel: String,
+    private val onLeading: () -> Unit,
+    private val onTrailing: () -> Unit
+) : FrameLayout(context) {
     val content = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = android.view.Gravity.CENTER_VERTICAL
         background = views.rounded(views.keyColor)
     }
-    private val hint = views.label("Excluir", 14f, 0xFFB3261E.toInt()).apply {
-        setTextColor(0xFFFFFFFF.toInt()); isClickable = false; elevation = 0f
+    private val hint = views.label(leadingLabel, 13f, views.specialColor).apply {
+        setTextColor(Color.WHITE)
+        isClickable = false
+        elevation = 0f
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     private var startX = 0f
@@ -24,15 +32,18 @@ internal class ClipboardSwipeRow(context: Context, private val views: KeyboardVi
     private var cancelled = false
     init {
         clipChildren = true
-        addView(hint, LayoutParams(-1, -1)); hint.visibility = INVISIBLE
+        addView(hint, LayoutParams(-1, -1))
+        hint.visibility = INVISIBLE
         addView(content, LayoutParams(-1, -2))
     }
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 reset(); cancelled = false; startX = event.x; startY = event.y
-                gesture = ClipboardSwipeRules(ViewConfiguration.get(context).scaledTouchSlop.toFloat(),
-                    ClipboardSwipeRules.threshold(width, views.dp(72).toFloat()))
+                gesture = ClipboardSwipeRules(
+                    ViewConfiguration.get(context).scaledTouchSlop.toFloat(),
+                    ClipboardSwipeRules.threshold(width, views.dp(72).toFloat())
+                )
             }
             MotionEvent.ACTION_MOVE -> {
                 if (!cancelled && gesture?.move(event.x - startX, event.y - startY) == ClipboardSwipeRules.Axis.HORIZONTAL) {
@@ -41,7 +52,10 @@ internal class ClipboardSwipeRow(context: Context, private val views: KeyboardVi
                     return true
                 }
             }
-            MotionEvent.ACTION_POINTER_DOWN -> { cancelled = true; return true }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                cancelled = true
+                return true
+            }
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP -> reset()
         }
         return false
@@ -54,11 +68,18 @@ internal class ClipboardSwipeRow(context: Context, private val views: KeyboardVi
                 parent?.requestDisallowInterceptTouchEvent(true)
                 showDrag(dx)
             }
-            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> { cancelled = true; reset() }
-            MotionEvent.ACTION_UP -> {
-                val delete = !cancelled && event.pointerCount == 1 && gesture?.deletes(dx, dy) == true
+            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> {
+                cancelled = true
                 reset()
-                if (delete && isAttachedToWindow) onDelete()
+            }
+            MotionEvent.ACTION_UP -> {
+                val action = if (!cancelled && event.pointerCount == 1) gesture?.action(dx, dy) ?: ClipboardSwipeRules.Action.NONE else ClipboardSwipeRules.Action.NONE
+                reset()
+                when (action) {
+                    ClipboardSwipeRules.Action.LEADING -> if (isAttachedToWindow) onLeading()
+                    ClipboardSwipeRules.Action.TRAILING -> if (isAttachedToWindow) onTrailing()
+                    ClipboardSwipeRules.Action.NONE -> Unit
+                }
             }
             MotionEvent.ACTION_CANCEL -> reset()
         }
@@ -66,13 +87,26 @@ internal class ClipboardSwipeRow(context: Context, private val views: KeyboardVi
     }
     private fun showDrag(dx: Float) {
         hint.visibility = VISIBLE
-        hint.gravity = android.view.Gravity.CENTER_VERTICAL or (if (dx < 0) android.view.Gravity.RIGHT else android.view.Gravity.LEFT)
+        if (dx >= 0) {
+            hint.text = leadingLabel
+            hint.setBackgroundColor(views.specialColor)
+            hint.gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.LEFT
+        } else {
+            hint.text = trailingLabel
+            hint.setBackgroundColor(0xFFB3261E.toInt())
+            hint.gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.RIGHT
+        }
         hint.setPadding(views.dp(12), 0, views.dp(12), 0)
         content.translationX = dx.coerceIn(-width.toFloat(), width.toFloat())
     }
     private fun reset() {
-        content.translationX = 0f; hint.visibility = INVISIBLE; gesture = null
+        content.translationX = 0f
+        hint.visibility = INVISIBLE
+        gesture = null
         parent?.requestDisallowInterceptTouchEvent(false)
     }
-    override fun onDetachedFromWindow() { reset(); super.onDetachedFromWindow() }
+    override fun onDetachedFromWindow() {
+        reset()
+        super.onDetachedFromWindow()
+    }
 }

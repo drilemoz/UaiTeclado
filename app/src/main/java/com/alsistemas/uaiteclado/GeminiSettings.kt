@@ -1,11 +1,9 @@
 package com.alsistemas.uaiteclado
 
-import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.view.WindowManager
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -65,12 +63,6 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
             finally { if (sequence == id) { busy = ""; job = null } }
         }
     }
-    DisposableEffect(context) {
-        val window = (context as? Activity)?.window
-        val hadSecure = ((window?.attributes?.flags ?: 0) and WindowManager.LayoutParams.FLAG_SECURE) != 0
-        window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { if (!hadSecure) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
-    }
     LifecycleResumeEffect(Unit) {
         onPauseOrDispose { visible = false; if (busy.isNotEmpty() && busy.startsWith("Consultando")) cancel() }
     }
@@ -98,9 +90,10 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
             Switch(enabled, { next -> launchOperation("Salvando preferência") { withContext(Dispatchers.IO) { store.setEnabled(next) }; enabled = next } }, enabled = idle && saved != null && !changed)
         }
         Text("Integração experimental para desenvolvedores adultos. A digitação continua offline. Após a autorização inicial, tocar em IA ou em uma ação envia apenas a seleção ou frase atual (ou o parágrafo escolhido).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Esta tela agora permite capturas de tela normalmente. Proteja sua chave ao compartilhar prints.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
     }
     Panel {
-        Text("Conexão com Gemini", fontWeight = FontWeight.SemiBold)
+        SettingsSectionHeader(R.drawable.ic_toolbar_ai, "Conexão com Gemini", "Cadastre, teste e salve sua chave antes de ativar o assistente.")
         OutlinedTextField(key, { key = it.trim(); models = emptyList(); invalidate() }, modifier = Modifier.fillMaxWidth(), label = { Text("Chave API") }, placeholder = { Text("Cole sua chave do AI Studio") }, enabled = idle && !unreadable, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false), visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = {
                 IconButton(onClick = { visible = !visible }, enabled = idle && key.isNotEmpty()) { Icon(painterResource(if (visible) R.drawable.ic_gemini_eye_off else R.drawable.ic_gemini_eye), if (visible) "Ocultar chave" else "Mostrar chave") }
@@ -144,7 +137,7 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
         saved?.let { Text("Último teste salvo: ${DateFormat.getDateTimeInstance().format(Date(it.testedAt))}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
     Panel {
-        Text("Modelo de inteligência artificial", fontWeight = FontWeight.SemiBold)
+        SettingsSectionHeader(R.drawable.ic_gemini_refresh, "Modelo de inteligência artificial", "Escolha o modelo e atualize a lista oficial quando precisar.")
         Text(if (model == GeminiRules.recommended) "Recomendado • econômico" else "Modelo selecionado", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
         OutlinedButton(onClick = { choose = true }, enabled = idle && models.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text(models.firstOrNull { it.id == model }?.name ?: model, Modifier.weight(1f)); Text("⌄") }
         OutlinedButton(onClick = {
@@ -162,12 +155,13 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
         Text("Preferência por Flash-Lite estável. A disponibilidade, a cobrança e os limites dependem do seu projeto Google.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Panel {
-        Text("Instrução personalizada", fontWeight = FontWeight.SemiBold)
+        SettingsSectionHeader(R.drawable.ic_keyboard, "Instrução personalizada", "Defina um comando padrão curto para suas revisões personalizadas.")
         OutlinedTextField(customInstruction, { customInstruction = it.take(500) }, modifier = Modifier.fillMaxWidth(), label = { Text("Ex.: deixe o texto mais direto") }, maxLines = 3)
         Text("Instrução local opcional, usada ao escolher a ferramenta Personalizada. Não inclua dados privados.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { prefs.put(WritingRules.CUSTOM_PREF, customInstruction.trim()); status(GeminiNotice.SUCCESS, "Instrução personalizada salva.") }, modifier = Modifier.fillMaxWidth()) { Text("Salvar instrução") }
     }
     Panel {
+        SettingsSectionHeader(R.drawable.ic_toolbar_settings, "Ajuda e administração", "Links rápidos para suporte, diagnóstico e privacidade.")
         GeminiSettingsLink("Como conseguir uma chave?", "Tutorial rápido no Google AI Studio", { help = true })
         HorizontalDivider()
         GeminiSettingsLink("Uso e diagnóstico", "Último teste, limites e consumo", { diagnostics = true })

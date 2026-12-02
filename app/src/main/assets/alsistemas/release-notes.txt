@@ -1,2 +1,8 @@
-0.1.0-beta.6
-Identidade técnica e nomes de APK no singular. Nova instalação Android necessária.
+0.1.0-beta.8
+- Ajustes redesenhados com ícones e descrições curtas.
+- Tela de Inteligência artificial personalizada, com seções visuais melhores.
+- Removido o bloqueio de captura de tela na tela do Gemini.
+- Barra superior do teclado voltou para cima e com ícones menores.
+- Área de transferência agora permite arrastar para fixar/desafixar e excluir.
+- Texto de privacidade reorganizado em tópicos e parágrafos.
+- Memória de expressões integrada ao Dicionário pessoal.

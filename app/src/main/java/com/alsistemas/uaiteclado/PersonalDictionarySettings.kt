@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
         Text("Memória local, sem sincronização. Senhas e campos que proíbem aprendizado são ignorados.", style=MaterialTheme.typography.bodySmall)
     }
     PersonalFrequencySettings(prefs)
+    PhraseMemorySettings(prefs)
     Panel {
         Text("Adicionar termo", fontWeight=FontWeight.SemiBold)
         OutlinedTextField(text, { if (it.length <= PersonalDictionaryLogic.MAX_TOKEN) { text = it; message = "" } else message = "Termo acima de 80 unidades de texto." }, Modifier.fillMaxWidth(), singleLine=true,

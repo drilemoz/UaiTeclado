@@ -36,9 +36,10 @@ import androidx.compose.ui.text.font.FontWeight
         Text("$size de ${PersonalFrequency.LIMIT} palavras registradas", style = MaterialTheme.typography.bodySmall)
         Text("$corrections de ${LearnedCorrections.LIMIT} correções aprendidas", style = MaterialTheme.typography.bodySmall)
         LinearProgressIndicator(progress = { size.toFloat() / PersonalFrequency.LIMIT }, modifier = Modifier.fillMaxWidth())
-        Text("Palavras isoladas, contagens, pares de erro/correção e, se autorizado, pares de palavras consecutivas neste aparelho. Desfazer invalida a correção aprendida. Sem histórico de frases completas, endereços, senhas sinalizadas, campos que proíbem aprendizado ou texto colado. Desativar pausa o aprendizado e as sugestões; limpar apaga os registros. Alguns apps não sinalizam dados sensíveis; evite ativar o aprendizado ao digitar informações privadas.", style = MaterialTheme.typography.bodySmall)
+        Text("Palavras isoladas, contagens, pares de erro/correção e, se autorizado, pares de palavras consecutivas neste aparelho. Desfazer invalida a correção aprendida. Estes três mecanismos não guardam frases completas, endereços, senhas sinalizadas, campos que proíbem aprendizado ou texto colado. A memória opcional de expressões abaixo é independente. Desativar pausa o aprendizado e as sugestões; limpar apaga os registros. Alguns apps não sinalizam dados sensíveis; evite ativar o aprendizado ao digitar informações privadas.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Limpar aprendizado pessoal") }
     }
+    PhraseMemorySettings(prefs)
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Limpar aprendizado pessoal?") },
         text = { Text("Apaga as contagens, pares de contexto e todas as correções aprendidas, inclusive as pendentes. Seu dicionário pessoal e as demais configurações continuam intactos.") },
         confirmButton = { TextButton(onClick = { frequency.clear(); size = 0; corrections = 0; pairs = 0; confirm = false }) { Text("Limpar") } },

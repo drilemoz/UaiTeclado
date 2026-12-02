@@ -179,7 +179,8 @@ object KeyboardLogic {
 
     // Personal vocabulary is merged outside this shared linguistic cache.
     data class SuggestionContext(val prefix: String, val previous: List<String>,
-        val clause: EditorTextRules.Clause? = null, val personalOnly: Boolean = false)
+        val clause: EditorTextRules.Clause? = null, val personalOnly: Boolean = false,
+        val phrase: PhraseMemory.Query? = null, val phraseOnly: Boolean = false)
 
     fun suggestionContext(before: String, requestedLength: Int = 96): SuggestionContext? {
         val prefix = editablePrefix(before, requestedLength) ?: return null

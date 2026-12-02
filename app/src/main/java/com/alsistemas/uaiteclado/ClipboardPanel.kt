@@ -47,12 +47,12 @@ internal class ClipboardPanel(
         val button = ImageView(context).apply {
             setImageResource(res); setColorFilter(ink); contentDescription = description; tooltipText = description
             scaleType = ImageView.ScaleType.CENTER_INSIDE
-            setPadding(dp(11), dp(11), dp(11), dp(11))
+            setPadding(dp(10), dp(10), dp(10), dp(10))
             background = views.surfaceBackground(views.specialColor, 12)
             isFocusable = true
             setOnClickListener { if (usable() && isAttachedToWindow) action() }
         }
-        parent.addView(button, LinearLayout.LayoutParams(dp(48), dp(48)).apply { setMargins(dp(1), dp(1), dp(1), dp(1)) })
+        parent.addView(button, LinearLayout.LayoutParams(dp(42), dp(42)).apply { setMargins(dp(1), dp(1), dp(1), dp(1)) })
         return button
     }
     private fun disarmClear() {
@@ -77,14 +77,13 @@ internal class ClipboardPanel(
         val header = row(panel, 2)
         icon(header, R.drawable.ic_clip_back, "Voltar ao teclado") { onClose(false) }
         val title = TextView(context).apply {
-            text = "Área de transferência"; textSize = 13f; setTextColor(ink); gravity = Gravity.CENTER_VERTICAL
+            text = "Área de transferência"; textSize = 14f; setTextColor(ink); gravity = Gravity.CENTER_VERTICAL
             typeface = Typeface.DEFAULT_BOLD; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             setPadding(dp(3), 0, dp(3), 0)
         }
-        header.addView(title, LinearLayout.LayoutParams(0, dp(48), 1f))
+        header.addView(title, LinearLayout.LayoutParams(0, dp(44), 1f))
         icon(header, R.drawable.ic_clip_paste, "Colar atual") {
             disarmClear()
-            // Explicit editor action only; sensitive text is never previewed or saved here.
             if (onPasteCurrent()) onClose(true) else toast("O campo não aceitou a colagem.")
         }
         if (history.enabled()) {
@@ -162,22 +161,28 @@ internal class ClipboardPanel(
             message(if (pinned) "Fixados" else "Recentes · até 1 hora")
             for (entry in group) addEntry(list, entry)
         }
-        if (entries.isNotEmpty()) message("Arraste um item para o lado para excluir.")
+        if (entries.isNotEmpty()) message("Arraste para a direita para fixar ou desafixar e para a esquerda para excluir.")
         scheduleExpiry()
     }
     private fun addEntry(list: LinearLayout, entry: ClipboardLogic.Entry) {
         lateinit var item: ClipboardSwipeRow
-        item = ClipboardSwipeRow(context, views) { delete(entry, item) }
-        icon(item.content, if (entry.pinned) R.drawable.ic_clip_pin_off else R.drawable.ic_clip_pin,
-            if (entry.pinned) "Desafixar texto" else "Fixar texto") {
+        fun togglePin() {
             disarmClear()
-            if (history.entries().none { it == entry }) { refresh() }
+            if (history.entries().none { it == entry }) refresh()
             else if (!history.togglePin(entry.text)) toast("Limite de 10 fixados ou texto expirado.")
             refresh()
         }
+        item = ClipboardSwipeRow(
+            context,
+            views,
+            if (entry.pinned) "Desafixar" else "Fixar",
+            "Excluir",
+            ::togglePin,
+            { delete(entry, item) }
+        )
         val text = TextView(context).apply {
             this.text = ClipboardLogic.preview(entry.text); textSize = 14f; setTextColor(ink); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
-            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(5), dp(3), dp(6), dp(3)); isFocusable = true
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(6), dp(8), dp(6)); isFocusable = true
             setOnClickListener {
                 if (usable() && isAttachedToWindow && history.entries().any { it == entry }) {
                     disarmClear()
@@ -185,22 +190,33 @@ internal class ClipboardPanel(
                     else toast("O campo não aceitou a colagem.")
                 } else refresh()
             }
-            // Accessible deletion without a permanent X or a physical swipe (TalkBack etc.).
             accessibilityDelegate = object : View.AccessibilityDelegate() {
                 override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
                     info.isDismissable = true
                     info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_DISMISS, "Excluir texto do histórico"))
+                    info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, if (entry.pinned) "Desafixar" else "Fixar"))
                 }
                 override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
-                    if (action == AccessibilityNodeInfo.ACTION_DISMISS && usable() && host.isAttachedToWindow) {
-                        delete(entry, item); return true
+                    return when (action) {
+                        AccessibilityNodeInfo.ACTION_DISMISS -> { if (usable() && host.isAttachedToWindow) { delete(entry, item); true } else false }
+                        AccessibilityNodeInfo.ACTION_SET_SELECTION -> { if (usable() && host.isAttachedToWindow) { togglePin(); true } else false }
+                        else -> super.performAccessibilityAction(host, action, args)
                     }
-                    return super.performAccessibilityAction(host, action, args)
                 }
             }
         }
         item.content.addView(text, LinearLayout.LayoutParams(0, dp(50), 1f))
+        if (entry.pinned) {
+            val badge = ImageView(context).apply {
+                setImageResource(R.drawable.ic_clip_pin)
+                setColorFilter(ink)
+                contentDescription = "Texto fixado"
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                setPadding(dp(5), dp(5), dp(8), dp(5))
+            }
+            item.content.addView(badge, LinearLayout.LayoutParams(dp(24), dp(24)).apply { gravity = Gravity.CENTER_VERTICAL })
+        }
         list.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(3) })
     }
     private fun scheduleExpiry() { history.nextExpiry()?.let { handler.postDelayed(clipboardExpiry, it) } }

@@ -78,6 +78,9 @@ class UaiImeService : InputMethodService() {
     private val frequency by lazy { PersonalFrequencyStore.get(this) }
     private fun frequencyAllowed() = activeInput && windowVisible && !privateField && prefs.bool(PersonalFrequencyStore.ENABLED, false) &&
         currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo)
+    private val phrases by lazy { PhraseMemoryStore.get(this) }
+    private fun phraseAllowed() = activeInput && windowVisible && !privateField && prefs.bool(PhraseMemoryStore.ENABLED, false) &&
+        currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo)
     private fun observeTypedWord(word: String) {
         if (learningAllowed()) personalDictionary.observe(word)
         if (frequencyAllowed()) frequency.observe(word)
@@ -94,7 +97,7 @@ class UaiImeService : InputMethodService() {
     private fun activeCorrectionOptions() = if (canAutoCorrect()) correctionOptions() else null
     private fun readySuggestions(before: String): List<String> {
         val context = if (shownWords.isNotEmpty()) KeyboardLogic.suggestionContext(before) else null
-        return if (context != null && context == shownContext) shownLinguisticWords else emptyList()
+        return if (context != null && context == shownContext?.copy(phrase = null, phraseOnly = false)) shownLinguisticWords else emptyList()
     }
     private var clipboardOpen = false
     private var clipboardEditorReady = false
@@ -120,11 +123,15 @@ class UaiImeService : InputMethodService() {
         if (clipboardHistory.captureCurrent(clipboard) && clipboardOpen) clipboardPanel?.refresh()
     }
     private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == PersonalFrequencyStore.KEY || key == PersonalFrequencyStore.CORRECTIONS || key == PersonalFrequencyStore.LEARN_CORRECTIONS || key == PersonalFrequencyStore.ENABLED || key == PersonalFrequencyStore.LEARN_CONTEXT || key == PersonalFrequencyStore.CONTEXT_COUNTS) {
-            typing.resetLearning()
+        if (key == PhraseMemoryStore.ENABLED || key == PhraseMemoryStore.DATA) {
+            if (key == PhraseMemoryStore.ENABLED || prefs.store.getString(PhraseMemoryStore.DATA, "").isNullOrEmpty()) typing.resetLearning()
+            cancelSuggestionRefresh(); showSuggestions(null, emptyList()); refreshSuggestions()
+        } else if (key == PersonalFrequencyStore.KEY || key == PersonalFrequencyStore.CORRECTIONS || key == PersonalFrequencyStore.LEARN_CORRECTIONS || key == PersonalFrequencyStore.ENABLED || key == PersonalFrequencyStore.LEARN_CONTEXT || key == PersonalFrequencyStore.CONTEXT_COUNTS) {
+            if (key in setOf(PersonalFrequencyStore.KEY, PersonalFrequencyStore.CORRECTIONS, PersonalFrequencyStore.CONTEXT_COUNTS)) typing.resetWordLearning()
+            else typing.resetLearning()
             cancelSuggestionRefresh(); showSuggestions(null, emptyList()); refreshSuggestions()
         } else if (key?.startsWith("personal_") == true) {
-            typing.resetLearning()
+            if (key == PersonalDictionaryStore.KEY) typing.resetWordLearning() else typing.resetLearning()
             if (key != PersonalDictionaryStore.KEY) personalDictionary.clearPending()
             cancelSuggestionRefresh(); showSuggestions(null, emptyList())
             if (activeInput && isInputViewShown) {
@@ -347,13 +354,13 @@ class UaiImeService : InputMethodService() {
                 { typing.paste(editorPort(), it) }).also { it.render(base, height) }
             return
         }
+        renderTools(base)
         if(writing.applied) {
             WritingPanel(this,views).renderUndo(base,writing::undo, { writing.dismissUndo(); render() })
         } else if(canSuggest() && page == 0) {
             suggestionStrip = SuggestionStrip(this, views, row(base).apply { minimumHeight = dp(KeyboardGeometry.SUGGESTION_HEIGHT) }, ::acceptSuggestion); refreshSuggestions()
         }
         pages.render(base, page, shift, caps, KeyboardEditorLayout.enter(currentInputEditorInfo), KeyboardEditorLayout.restrictedRows(currentInputEditorInfo))
-        renderTools(base)
     }
     private val toolbar by lazy { KeyboardToolbar(this, views) }
     private fun renderTools(base: LinearLayout) {
@@ -387,7 +394,8 @@ class UaiImeService : InputMethodService() {
         if (writing.dismissUndo()) render()
         typing.commit(editorPort(), text, if (AutoCorrection.isBoundary(text)) activeCorrectionOptions() else null, ::readySuggestions,
             learn = if (canLearnWord()) ::observeTypedWord else null,
-            learnContext = if (frequencyAllowed() && frequency.contextEnabled()) frequency::observeContext else null)
+            learnContext = if (frequencyAllowed() && frequency.contextEnabled()) frequency::observeContext else null,
+            learnPhrase = if (phraseAllowed()) phrases::observe else null)
         updateCapitalization(); refreshSuggestions()
     }
     private fun updateCapitalization() {
@@ -397,7 +405,7 @@ class UaiImeService : InputMethodService() {
     }
     private fun readEditorSnapshot(): TypingController.EditorSnapshot? {
         if (!canSuggest()) return null
-        return typing.snapshot(editorPort(), personalEnabled() && !searchField(), addressField(), searchField())
+        return typing.snapshot(editorPort(), personalEnabled() && !searchField(), addressField(), searchField(), phraseAllowed())
     }
     private fun cancelSuggestionRefresh() {
         handler.removeCallbacks(suggestionRefresh)
@@ -433,7 +441,8 @@ class UaiImeService : InputMethodService() {
                 if (frequencyAllowed()) frequency.index() else null,
                 if (frequencyAllowed() && !context.personalOnly && !personalDictionary.protects(context.prefix))
                     frequency.suggestion(context.prefix) else null,
-                if (frequencyAllowed()) frequency.contextIndex() else null)
+                if (frequencyAllowed()) frequency.contextIndex() else null,
+                if (phraseAllowed()) phrases.index() else null)
             suggestionWorker.submit(request) { result ->
                 if (activeInput && windowVisible && isInputViewShown && canSuggest() &&
                     suggestionStrip != null && request.cacheEpoch == KeyboardLogic.suggestionCacheEpoch()) {
@@ -449,8 +458,8 @@ class UaiImeService : InputMethodService() {
             val editor = editorPort()
             val typed = if (frequencyAllowed() && !context.personalOnly && !addressField())
                 runCatching { typing.learningCandidate(editor) }.getOrNull()?.takeIf { it == context.prefix } else null
-            if (typing.acceptSuggestion(editor, context, word, personalEnabled() && !searchField(), addressField(), searchField()) &&
-                typed != null && frequencyAllowed()) frequency.observeChoice(typed, word)
+            if (typing.acceptSuggestion(editor, context, word, personalEnabled() && !searchField(), addressField(), searchField(), phraseAllowed()) &&
+                typed != null && frequencyAllowed() && !context.phraseOnly && !word.contains(' ')) frequency.observeChoice(typed, word)
         }
         showSuggestions(null, emptyList())
         updateCapitalization(); refreshSuggestions()
@@ -467,11 +476,17 @@ class UaiImeService : InputMethodService() {
         val action = KeyboardEditorLayout.enter(currentInputEditorInfo).action
         if (action != null) {
             val candidate = if (canLearnWord()) typing.learningCandidate(editorPort()) else null
-            val corrected = typing.correctBoundary(editorPort(), "", activeCorrectionOptions(), ::readySuggestions)
+            val phrase = if (phraseAllowed()) typing.phraseCandidate(editorPort()) else null
+            var replacement = phrase?.lastOrNull()
+            val corrected = typing.correctBoundary(editorPort(), "", activeCorrectionOptions(), ::readySuggestions) { change ->
+                replacement = change.replacement.takeIf { change.original == phrase?.lastOrNull() }
+            }
+            val completedPhrase = if (phrase != null) typing.finishPhraseForAction(editorPort(), phrase, replacement) else null
             if (corrected) typing.resetLearning()
             val handled = currentInputConnection?.performEditorAction(action) == true
             typing.clearCorrectionState(); typing.resetLearning()
             if (handled && !corrected && candidate != null) observeTypedWord(candidate)
+            if (handled && completedPhrase != null && phraseAllowed()) phrases.observe(completedPhrase)
             if (!handled) refreshSuggestions()
             return // Do not insert a newline or retry an explicitly requested action.
         }

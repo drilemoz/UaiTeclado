@@ -107,7 +107,29 @@ private val blue = Color(0xFF3578E5)
                         Panel { Text("Experimente seu teclado",fontWeight=FontWeight.Medium); OutlinedTextField(sample,{sample=it},Modifier.fillMaxWidth().onFocusChanged { sampleFocused = it.isFocused },placeholder={Text("Digite alguma coisa...")},shape=RoundedCornerShape(13.dp),maxLines=3); Preview(prefs) }
                         TextButton(onClick={screen="Sobre"},modifier=Modifier.align(Alignment.CenterHorizontally)) { Text("Sobre • ${BuildConfig.VERSION_NAME}") }
                     }
-                    "Ajustes" -> { Panel { listOf("Aparência","Digitação","Sons e vibração","Privacidade","Inteligência artificial","Dicionário pessoal","Atualizações","Sobre").forEach { name -> Row(Modifier.fillMaxWidth().clickable { screen=name }.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) { Text(name,Modifier.weight(1f)); Text("›",fontSize=22.sp,color=colors.primary) }; HorizontalDivider(color=colors.surfaceVariant) } } }
+                    "Ajustes" -> { Panel {
+                        val items = listOf(
+                            Triple("🎨", "Aparência", "Tema, altura das teclas e barra de ferramentas"),
+                            Triple("⌨️", "Digitação", "Sugestões, autocorreção e capitalização"),
+                            Triple("🔊", "Sons e vibração", "Toques e resposta tátil"),
+                            Triple("🔒", "Privacidade", "Resumo do armazenamento local e do Gemini"),
+                            Triple("✨", "Inteligência artificial", "Gemini, teste de API e revisão"),
+                            Triple("📚", "Dicionário pessoal", "Termos, frequência e memória de expressões"),
+                            Triple("⬆️", "Atualizações", "Nova versão, download e instalação"),
+                            Triple("ℹ️", "Sobre", "Informações do app e AL Sistemas Core")
+                        )
+                        items.forEachIndexed { index, (symbol, name, subtitle) ->
+                            Row(Modifier.fillMaxWidth().clickable { screen=name }.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                SettingsLeadingIcon(symbol)
+                                Column(Modifier.weight(1f)) {
+                                    Text(name, fontWeight = FontWeight.Medium)
+                                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                }
+                                Text("›",fontSize=22.sp,color=colors.primary)
+                            }
+                            if (index != items.lastIndex) HorizontalDivider(color=colors.surfaceVariant)
+                        }
+                    } }
                     "Aparência" -> AppearanceSettings(prefs, theme) { theme=it; prefs.put("theme",it) }
                     "Digitação" -> TypingSettings(prefs) { screen = "Dicionário pessoal" }
                     "Dicionário pessoal" -> PersonalDictionarySettings(prefs)

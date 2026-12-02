@@ -271,4 +271,54 @@ class TypingControllerTest {
         type("bom "); e.text = "mal "; type("dia "); assertTrue(pairs.isEmpty())
         type("hoje"); e.rejectedCommits = 1; type(" "); assertTrue(pairs.isEmpty())
     }
+
+    @Test fun learnsRepeatedExpressionThroughTypingIncludingNumbers() {
+        val memory = PhraseMemory()
+        repeat(3) {
+            val e = FakeEditor(""); val c = controller(e)
+            for (ch in "Uma descrição de 300 caracteres pro GitHub sem falar tecnologia ") {
+                c.commit(e, ch.toString(), null, noSuggestions, learnPhrase = { memory.observe(it) })
+                c.updateSelection(e.start,e.end)
+            }
+        }
+        val e = FakeEditor("Uma descrição de 300 caracteres pro GitHub "); val c = controller(e)
+        val ctx = c.snapshot(e,phrases = true)!!.context
+        val result = SuggestionPipeline.compute(SuggestionRequest(ctx,KeyboardLogic.suggestionCacheEpoch(),null,null,null,null,memory.index()))
+        assertEquals("sem falar tecnologia",result.words.first())
+        assertFalse(result.linguistic.contains("sem falar tecnologia"))
+        assertTrue(c.acceptSuggestion(e,ctx,result.words.first(),phrases = true))
+        assertEquals("Uma descrição de 300 caracteres pro GitHub sem falar tecnologia ", e.text)
+    }
+    @Test fun phraseLearningRejectsPasteCursorChangeAndDisabled() {
+        val memory = PhraseMemory(); val e = FakeEditor(""); val c = controller(e)
+        fun type(text: String, enabled: Boolean = true) {
+            for (ch in text) c.commit(e,ch.toString(),null,noSuggestions,learnPhrase = if (enabled) { words -> memory.observe(words); Unit } else null)
+        }
+        type("uma descrição "); c.paste(e,"de 300 "); type("caracteres ")
+        assertTrue(memory.entries().isEmpty())
+        c.reset(e.start,e.end); type("outra descrição "); c.updateSelection(e.start-1,e.end-1); c.updateSelection(e.start,e.end); type("curta ")
+        assertTrue(memory.entries().isEmpty())
+        c.reset(e.start,e.end); type("uma descrição curta ",false)
+        assertTrue(memory.entries().isEmpty())
+        assertNull(c.snapshot(FakeEditor("uma descrição 30"), search = true, phrases = true))
+    }
+    @Test fun phraseCompletionChecksActualEditorAndLearnsVerifiedAccent() {
+        val memory = PhraseMemory(); val e = FakeEditor(""); val c = controller(e)
+        for (ch in "eu quero voce ") c.commit(e,ch.toString(),options,noSuggestions,learnPhrase = { memory.observe(it) })
+        assertEquals("eu quero você ", e.text)
+        assertTrue(memory.entries().any { it.text == "eu quero você" })
+        c.reset(e.start,e.end)
+        for (ch in "outra frase final") c.commit(e,ch.toString(),null,noSuggestions,learnPhrase = { memory.observe(it) })
+        e.text = e.text.dropLast(1) + "x"
+        c.commit(e," ",null,noSuggestions,learnPhrase = { memory.observe(it) })
+        assertFalse(memory.entries().any { it.text.startsWith("outra") })
+    }
+    @Test fun phraseNumericPrefixRevalidatesContextAndRejectsDisabledFeature() {
+        val e = FakeEditor("Uma descrição de 30"); val c = controller(e)
+        val ctx = c.snapshot(e,personal = true,phrases = true)!!.context
+        assertTrue(ctx.phraseOnly)
+        assertFalse(c.acceptSuggestion(e,ctx,"300 caracteres pro",personal = true,phrases = false))
+        assertTrue(c.acceptSuggestion(e,ctx,"300 caracteres pro",personal = true,phrases = true))
+        assertEquals("Uma descrição de 300 caracteres pro ",e.text)
+    }
 }

@@ -19,7 +19,9 @@ internal class TypingController {
     var cursorEnd = -1; private set
     private val learning = PersonalLearningSession()
     private var lastCompleted: String? = null
-    fun resetLearning() { learning.reset(); lastCompleted = null }
+    private val phraseLearning = PhraseLearningSession()
+    fun resetWordLearning() { learning.reset(); lastCompleted = null }
+    fun resetLearning() { resetWordLearning(); phraseLearning.reset() }
     private var correctionUndo: AutoCorrection.Undo? = null
     private var undoSelection = -1
     private var restoredWord: AutoCorrection.Undo? = null
@@ -52,14 +54,18 @@ internal class TypingController {
         fallback
     }
     fun commit(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
-        learnContext: ((String, String) -> Unit)? = null, learn: ((String) -> Unit)? = null) {
-        editorOperation(Unit) { commitInternal(editor, text, options, ready, learn, learnContext) }
+        learnContext: ((String, String) -> Unit)? = null, learnPhrase: ((List<String>) -> Unit)? = null, learn: ((String) -> Unit)? = null) {
+        editorOperation(Unit) { commitInternal(editor, text, options, ready, learn, learnContext, learnPhrase) }
     }
     private fun commitInternal(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
-        learn: ((String) -> Unit)?, learnContext: ((String, String) -> Unit)?) {
+        learn: ((String) -> Unit)?, learnContext: ((String, String) -> Unit)?, learnPhrase: ((List<String>) -> Unit)?) {
         clearCorrectionUndo()
         if (editor == null) { reset(); return }
-        if (learn == null) resetLearning()
+        if (learn == null) resetWordLearning()
+        if (learnPhrase == null) phraseLearning.reset()
+        val phraseBoundary = text in listOf(" ", "\n", "\t", "!", "?")
+        val phraseCandidate = if (learnPhrase != null && phraseBoundary) phraseCandidate(editor) else null
+        var replacement: String? = null
         val boundary = text.length == 1 && text[0].isWhitespace()
         val candidate = if (learn != null && boundary) learningCandidate(editor) else null
         val previous = lastCompleted?.takeIf {
@@ -70,12 +76,18 @@ internal class TypingController {
                 } == true
         }
         if (learnContext == null || (!boundary && (text.length != 1 || !text[0].isLetter()))) lastCompleted = null
-        if (!correctBoundary(editor, text, options, ready)) {
+        if (!correctBoundary(editor, text, options, ready) { change ->
+            if (change.original == phraseCandidate?.lastOrNull()) replacement = change.replacement
+        }) {
             clearRestoredWord()
             if (editor.commit(text)) {
                 trackCommit(0, text.length)
+                if (learnPhrase != null) {
+                    if (phraseBoundary) phraseLearning.complete(phraseCandidate, phraseCandidate?.lastOrNull(), text, editor.before(PhraseMemory.READ_LIMIT))?.let(learnPhrase)
+                    else phraseLearning.append(text)
+                }
                 if (boundary) {
-                    resetLearning()
+                    resetWordLearning()
                     if (candidate != null) {
                         learn?.invoke(candidate)
                         if (text == " " && learnContext != null && candidate.all(Char::isLetter)) {
@@ -86,14 +98,24 @@ internal class TypingController {
                 }
                 else if (learn != null) learning.append(text)
             } else reset()
-        } else resetLearning()
+        } else {
+            resetWordLearning()
+            if (learnPhrase != null) phraseLearning.complete(phraseCandidate, replacement, text, editor.before(PhraseMemory.READ_LIMIT))?.let(learnPhrase)
+            else phraseLearning.reset()
+        }
     }
+    fun phraseCandidate(editor: EditorPort?): List<String>? {
+        if (editor == null || cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return null
+        return phraseLearning.candidate(editor.before(PhraseMemory.READ_LIMIT), editor.after(24))
+    }
+    fun finishPhraseForAction(editor: EditorPort?, candidate: List<String>?, replacement: String?): List<String>? =
+        phraseLearning.complete(candidate, replacement, "", editor?.before(PhraseMemory.READ_LIMIT))
     fun learningCandidate(editor: EditorPort?): String? {
         if (editor == null || cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return null
         return learning.candidate(editor.before(96), editor.after(24))
     }
     /** True means the delimiter was consumed; do not issue a second edit on failure. */
-    fun correctBoundary(editor: EditorPort?, separator: String, options: AutoCorrection.Options?, ready: (String) -> List<String>): Boolean {
+    fun correctBoundary(editor: EditorPort?, separator: String, options: AutoCorrection.Options?, ready: (String) -> List<String>, onCorrected: ((AutoCorrection.Change) -> Unit)? = null): Boolean {
         if (editor == null || options?.enabled != true || (separator.isNotEmpty() && !AutoCorrection.isBoundary(separator))) return false
         if (cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return false
         val before = editor.before(96) ?: return false
@@ -109,6 +131,7 @@ internal class TypingController {
             if (!editor.deleteBefore(change.original.length)) return false
             if (editor.commit(change.replacement + separator)) {
                 trackCommit(change.original.length, change.replacement.length + separator.length)
+                onCorrected?.invoke(change)
                 if (separator.isNotEmpty() && cursorStart >= 0) {
                     correctionUndo = change.undo(separator); undoSelection = cursorStart
                 }
@@ -163,23 +186,28 @@ internal class TypingController {
         }
     }
     data class EditorSnapshot(val context: KeyboardLogic.SuggestionContext, val after: String)
-    fun snapshot(editor: EditorPort?, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false): EditorSnapshot? =
-        editorOperation(null) { snapshotInternal(editor, personal, addressField, search) }
-    private fun snapshotInternal(editor: EditorPort?, personal: Boolean, addressField: Boolean, search: Boolean): EditorSnapshot? {
+    fun snapshot(editor: EditorPort?, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false): EditorSnapshot? =
+        editorOperation(null) { snapshotInternal(editor, personal, addressField, search, phrases) }
+    private fun snapshotInternal(editor: EditorPort?, personal: Boolean, addressField: Boolean, search: Boolean, phrases: Boolean): EditorSnapshot? {
         if (editor == null || (cursorStart >= 0 && cursorEnd >= 0 && cursorStart != cursorEnd) ||
             !editor.selectedText().isNullOrEmpty()) return null
         val after = editor.after(24) ?: return null
         val before = editor.before(96) ?: return null
+        val phrase = if (phrases && !addressField && !search && EditorTextRules.safeSuggestionRight(after))
+            editor.before(PhraseMemory.READ_LIMIT)?.let(PhraseMemory::query) else null
+        // Numeric prefixes in ordinary prose are eligible only for the phrase memory.
+        if (phrase != null && phrase.prefix.isNotEmpty() && phrase.prefix.all(Char::isDigit))
+            return EditorSnapshot(KeyboardLogic.SuggestionContext(phrase.prefix, emptyList(), phrase = phrase, phraseOnly = true), after)
         if (personal && !search) PersonalDictionaryLogic.context(before, after, addressField)?.let { return EditorSnapshot(it, after) }
         if (addressField || !EditorTextRules.safeSuggestionRight(after)) return null
-        val context = KeyboardLogic.suggestionContext(before) ?: return null
+        val context = KeyboardLogic.suggestionContext(before)?.copy(phrase = phrase) ?: return null
         return EditorSnapshot(if (search) EditorLanguagePolicy.searchContext(context) ?: return null else context, after)
     }
-    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false): Boolean =
-        editorOperation(false) { acceptSuggestionInternal(editor, context, word, personal, addressField, search) }
-    private fun acceptSuggestionInternal(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean, addressField: Boolean, search: Boolean): Boolean {
+    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false): Boolean =
+        editorOperation(false) { acceptSuggestionInternal(editor, context, word, personal, addressField, search, phrases) }
+    private fun acceptSuggestionInternal(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean, addressField: Boolean, search: Boolean, phrases: Boolean): Boolean {
         if (editor == null) return false
-        val snapshot = snapshot(editor, personal, addressField, search) ?: return false
+        val snapshot = snapshot(editor, personal, addressField, search, phrases) ?: return false
         if (snapshot.context != context) return false
         clearCorrectionState()
         val prefix = context.prefix
