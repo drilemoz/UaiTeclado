@@ -221,6 +221,10 @@ class UaiImeService : InputMethodService() {
         val auxiliaryLimit = AuxiliaryIndexPolicy.termLimit(activityManager?.isLowRamDevice ?: true,
             activityManager?.memoryClass ?: 0)
         Thread({
+            val cities = try {
+                assetManager.open("lexicon/municipios.txt").reader(Charsets.UTF_8).use(CityLexicon::install)
+            } catch (_: java.io.IOException) { 0 }
+            if (cities > 0) KeyboardLogic.clearSuggestionCache()
             val count = try {
                 KeyboardLogic.ensureFrequencyDictionary(factory = { dictionary ->
                     SymSpellKtAdapter.build(dictionary, auxiliaryLimit)
@@ -229,7 +233,7 @@ class UaiImeService : InputMethodService() {
                 android.util.Log.w("UaiTeclado", "Dicionário ampliado indisponível; usando base local", e)
                 0
             }
-            if (count > 0) handler.post {
+            if (count > 0 || cities > 0) handler.post {
                 if (!destroyed && activeInput) {
                     // Invalidate the displayed prefix, not the current editor selection.
                     showSuggestions(null, emptyList())

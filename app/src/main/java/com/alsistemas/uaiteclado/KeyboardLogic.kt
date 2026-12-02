@@ -96,7 +96,7 @@ object KeyboardLogic {
 
     // Balanced and strong modes use only already computed candidates, not a new fuzzy scan on the UI thread.
     internal fun confidentAutomaticTypo(raw: String, ready: List<String>, strong: Boolean): String? {
-        if (raw != fold(raw) || raw.length !in 5..20 || raw in editorialWords) return null
+        if (raw != fold(raw) || raw.length !in 5..20 || raw in editorialWords || CityLexicon.contains(raw)) return null
         val index = synchronized(cacheLock) { dictionary }
         fun exact(word: String): Entry? {
             val key = fold(word); var i = lowerBound(index, key)

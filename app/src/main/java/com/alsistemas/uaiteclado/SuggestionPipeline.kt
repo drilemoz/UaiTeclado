@@ -22,7 +22,17 @@ internal object SuggestionPipeline {
         val display = if (phrases.isEmpty() || context.personalOnly || personal.isNotEmpty()) base
             else if (context.prefix.isEmpty()) (phrases + base).distinct().take(3)
             else (listOf(context.prefix) + base.drop(1).take(1) + phrases + base.drop(1)).distinct().take(3)
-        return SuggestionResult(display,
+        // Places are explicit suggestions only, never inputs for autocorrection.
+        val cityEligible = !context.personalOnly && personal.isEmpty() && request.learned == null && context.prefix.length in 3..32
+        val knownPrefix = cityEligible && KeyboardLogic.isKnownWord(context.prefix)
+        val cities = if (cityEligible) CityLexicon.suggest(context.prefix, knownPrefix) else emptyList()
+        val withCities = if (cities.isEmpty()) display else {
+            val exactOrUnknown = !knownPrefix ||
+                cities.any { WordForms.fold(it) == WordForms.fold(context.prefix) }
+            val alternatives = display.filter { it != context.prefix && cities.none { city -> city.equals(it, ignoreCase = true) } }
+            (listOf(context.prefix) + (if (exactOrUnknown) cities + alternatives else alternatives.take(1) + cities + alternatives.drop(1))).distinct().take(3)
+        }
+        return SuggestionResult(withCities,
             // Keep the exact non-frequency suggestion path for automatic correction.
             words.filterNot { it in personal })
     }

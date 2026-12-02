@@ -8,3 +8,5 @@ secrets.local.*
 
 # Generated from pinned upstream data
 /app/src/main/assets/lexicon/pt_br.tsv
+
+/app/src/main/assets/lexicon/municipios.txt

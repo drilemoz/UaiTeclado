@@ -25,10 +25,13 @@ jobs:
         run: |
           python3 -B scripts/test-auditar-vero.py
           python3 -B scripts/test-preparar-apks.py
+          python3 -B scripts/test-preparar-municipios.py
       - name: Verificar SDK 36 do runner
         run: bash scripts/preparar-sdk.sh
       - name: Preparar dicionário pt-BR incorporado ao APK
-        run: python3 scripts/preparar-dicionario.py
+        run: |
+          python3 scripts/preparar-dicionario.py
+          python3 scripts/preparar-municipios.py
       - name: Testes JVM (inclui SymSpellKt real)
         run: gradle --no-daemon --stacktrace :app:testDebugUnitTest
       - name: Preparar assinatura permanente
@@ -74,7 +77,9 @@ jobs:
           fi
           flags=()
           if [[ "$VERSION" == *-alpha.* || "$VERSION" == *-beta.* ]]; then flags+=(--prerelease); fi
-          gh release create "v$VERSION" release/*.apk --target "$GITHUB_SHA" --title "Uai Teclado $VERSION" --notes-file CHANGELOG.md "${flags[@]}"
+          notes=app/src/main/assets/alsistemas/release-notes.txt
+          python3 -c 'import pathlib,sys; s=pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"); assert s.splitlines()[0].strip() == sys.argv[2], "Notas de versão divergentes"; assert len(s.encode("utf-8")) <= 120000, "Notas de versão muito longas"' "$notes" "$VERSION"
+          gh release create "v$VERSION" release/*.apk --target "$GITHUB_SHA" --title "Uai Teclado $VERSION" --notes-file "$notes" "${flags[@]}"
       - name: Remover chave temporária
         if: always()
         run: rm -f "$RUNNER_TEMP/uai-teclado.jks"

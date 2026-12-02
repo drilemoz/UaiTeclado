@@ -1,5 +1,5 @@
-0.1.0-beta.18
-- Atalhos horizontais compactos com ícones e nomes em maiúsculas.
-- Teclas maiores e letras de 24 sp por padrão.
-- Ajuste independente de altura e tamanho das letras, com prévia.
-- Mantidas as cores e as otimizações de digitação e atualização.
+0.1.0-beta.19
+- Corrigida a publicação das releases: notas da versão atual em vez do changelog completo (HTTP 422 nos logs 59).
+- Sugestões offline de cidades brasileiras com acentuação e maiúsculas, incluindo Uberlândia, Uberaba e Iguatama.
+- Base inicial com 290 nomes e preparação da lista nacional do IBGE durante a compilação.
+- Preservados o layout, a autocorreção, o aprendizado pessoal e as otimizações anteriores.
