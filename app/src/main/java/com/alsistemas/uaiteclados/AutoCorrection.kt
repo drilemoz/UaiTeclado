@@ -71,7 +71,7 @@ object AutoCorrection {
     )
     private val abbreviations = mapOf("vc" to "você", "vcs" to "vocês", "tbm" to "também", "tmb" to "também", "pfv" to "por favor")
     // Common valid alternatives: no dictionary-only accent conversion for these forms.
-    internal val ambiguous = setOf("e", "esta", "estas", "este", "tem", "vem", "por", "pode", "for", "forma", "sabia", "sabias", "secretaria", "secretarias", "pais", "avo", "avos", "publico", "publica", "numero", "numeros", "medico", "medica", "pratica", "pratico", "critica", "critico", "fabrica", "fabricas", "duvida", "duvidas", "musica", "musicas", "noticia", "noticias", "copia", "copias", "historico", "memoria", "inicio", "apoio", "apoia", "fluido", "gratuito", "ruim", "sai", "saia", "nunca", "pelo", "pela", "nos", "as", "a", "o", "se", "que", "como", "la", "da", "de", "do", "dos", "das")
+    internal val ambiguous = setOf("vo", "e", "esta", "estas", "este", "tem", "vem", "por", "pode", "for", "forma", "sabia", "sabias", "secretaria", "secretarias", "pais", "avo", "avos", "publico", "publica", "numero", "numeros", "medico", "medica", "pratica", "pratico", "critica", "critico", "fabrica", "fabricas", "duvida", "duvidas", "musica", "musicas", "noticia", "noticias", "copia", "copias", "historico", "memoria", "inicio", "apoio", "apoia", "fluido", "gratuito", "ruim", "sai", "saia", "nunca", "pelo", "pela", "nos", "as", "a", "o", "se", "que", "como", "la", "da", "de", "do", "dos", "das")
     // Resolve only a few unambiguous local phrase patterns; do not rewrite entire sentences.
     private val modalCues = setOf("poderia", "pode", "podemos", "deve", "deveria", "precisa", "preciso", "vamos")
     private val infinitiveCues = setOf("atuar", "revisar", "verificar", "analisar", "trabalhar")
@@ -105,6 +105,11 @@ object AutoCorrection {
         val replacement = when {
             phrase != null -> phrase
             options.spelling && raw == "corrigi" && hasInfinitiveContext(left, before.length >= requestedLength) -> "corrigir"
+            options.spelling && options.level != "safe" && raw == "vo" && token == raw &&
+                separator == " " && after.isBlank() &&
+                CorrectionContext.words(left, before.length >= requestedLength).let {
+                    it.lastOrNull() == "eu" && !CorrectionContext.unsafeSubject(it)
+                } -> "vou"
             agreement != null -> agreement
             contextual != null -> contextual
             raw.length == 1 -> null

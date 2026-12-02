@@ -1,4 +1,4 @@
-0.1.0-alpha.41
-Revisão Gemini: comparação visual e cancelamento mais acessível.
-Substituição e desfazer com validação reforçada do editor.
-Sem mudanças na digitação offline.
+0.1.0-alpha.42
+Previsão offline: 344 contextos e fallback de bigramas editorial.
+Correção contextual restrita de eu vo e preservação de ambiguidades.
+Sem mudanças no Gemini ou no histórico pessoal.

@@ -1,6 +1,14 @@
-# Uai Teclados — 0.1.0-alpha.41
+# Uai Teclados — 0.1.0-alpha.42
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.42 — Previsão contextual offline
+
+- Base real: ZIP alpha.41. `ContextWords.kt` ampliado de 297 para 344 contextos editoriais, com 47 novas combinações e alternativas extras para `eu`. O novo `EditorialBigramIndex.kt` pré-calcula um fallback ponderado a partir de contextos de duas palavras, com evidência em pelo menos dois contextos distintos, pesos por posição editorial e desempate determinístico. São pesos heurísticos, não frequências observadas de um corpus. O contexto explícito de duas palavras continua prioritário; o de uma palavra é o segundo nível. Inferências só entram quando não há candidato explícito para o caso; até três sugestões, sem substituir automaticamente pelo fallback. Aliases de uma palavra ambíguos não são inferidos sem acento.
+- Correção restrita de `eu vo` para `eu vou` ao inserir espaço, em modo equilibrado/forte, grafia ativada, token minúsculo, sem texto à direita, contexto seguro e sem proteção do dicionário pessoal. Mantido `agente` como palavra válida; nenhuma reescrita retrospectiva para `a gente`. Mantidos o token original no ranking de sugestões, prioridades editoriais, restrições de acentos explícitos, proteções de campos e desfazer já existentes. Não há novo armazenamento de texto, aprendizado de frequência pessoal, dependência, permissão nem chamada Gemini durante a digitação. Aprendizado do dicionário pessoal existente inalterado.
+- 59 arquivos Kotlin de produção, IME com 461 linhas. SymSpellKt, motor ortográfico, clipboard, AL Sistemas Core, assistente Gemini, SDK 36, applicationId, assinatura, Secrets, workflow único e cinco variantes preservados. Não alterados os arquivos Android de UI/IME nesta rodada.
+
+Validação alpha.42: 200 métodos Kotlin/JVM aprovados (195 anteriores + 5 novos), com Kotlin 1.9.0 e adaptador local de JUnit, não Gradle/JUnit oficial. Os novos testes cobrem pesos, evidência mínima, prioridade de contexto, ambiguidade, expansão, pontuação e autocorreção restrita. Três testes Python aprovados; 20 XMLs e JSON institucional analisados. Nove testes dependentes de JSON/SymSpellKt reais pendentes. Sem SDK/Gradle, compilação Android, APK, lint, testes em aparelho, chamadas reais Gemini ou benchmark. Não foram medidos acurácia, memória ou latência. A base editorial não constitui um modelo estatístico treinado. Próxima etapa: validar as versões recentes em aparelho e com CI, construir corpus de regressão e avaliar aprendizado local opcional de frequência, com limites e exclusão explícita.
 
 ## Alpha.41 — Estabilidade e edição segura
 

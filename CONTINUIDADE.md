@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.41**, versionCode 41. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.42**, versionCode 42. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -21,7 +21,7 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `KeyboardLogic.kt`: fachada, cache LRU, geração do cache, troca sincronizada do índice, composição de sugestões. Preservar a API pública e o protocolo de geração.
 - `LexiconIndex.kt`, `WordForms.kt`, `SuggestionRanking.kt`, `SpellingSearch.kt`: dicionário, normalização, ranking, buscas ortográficas e proximidade QWERTY. Extraídos na alpha.25. `HybridSpellingSearch.kt` e `SymSpellKtAdapter.kt` adicionados na alpha.30 para a busca híbrida limitada de dois erros; `AuxiliaryIndexPolicy.kt` adapta a capacidade do índice ao dispositivo.
 - `LatestSuggestionWorker.kt`: trabalhador de sugestões, uma consulta pendente, uma entrega pendente na UI e descarte de resultados obsoletos. `LexiconLoadGate.kt`: coordenação de carga única do dicionário por processo.
-- `ContextWords.kt`, `EditorTextRules.kt`: regras de previsão contextual e pontuação/espaçamento. Base contextual com 297 combinações.
+- `ContextWords.kt`, `EditorTextRules.kt`: regras de previsão contextual e pontuação/espaçamento. Base contextual com 344 combinações e fallback editorial em `EditorialBigramIndex.kt`.
 - `AutoCorrection.kt`, `ContextualCorrection.kt`, `AgreementCorrection.kt`, `PhraseCorrection.kt`, `CorrectionContext.kt`: autocorreção de grafia, acentuação, concordância e omissões selecionadas. Regras heurísticas locais, não revisão gramatical completa.
 - `ClipboardHistory.kt`, `ClipboardLogic.kt`, `ClipboardCaptureRules.kt`: área de transferência; restauração temporária com TTL original e limites preservados.
 - `GeminiRules.kt`, `GeminiClient.kt`, `GeminiStore.kt`, `GeminiSettings.kt`: política, transporte, credenciais e tela de configuração; sem acesso ao InputConnection.
@@ -30,6 +30,14 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.42 — Previsão contextual offline
+
+- Base real: ZIP alpha.41. `ContextWords.kt` ampliado de 297 para 344 contextos editoriais, com 47 novas combinações e alternativas extras para `eu`. O novo `EditorialBigramIndex.kt` pré-calcula um fallback ponderado a partir de contextos de duas palavras, com evidência em pelo menos dois contextos distintos, pesos por posição editorial e desempate determinístico. São pesos heurísticos, não frequências observadas de um corpus. O contexto explícito de duas palavras continua prioritário; o de uma palavra é o segundo nível. Inferências só entram quando não há candidato explícito para o caso; até três sugestões, sem substituir automaticamente pelo fallback. Aliases de uma palavra ambíguos não são inferidos sem acento.
+- Correção restrita de `eu vo` para `eu vou` ao inserir espaço, em modo equilibrado/forte, grafia ativada, token minúsculo, sem texto à direita, contexto seguro e sem proteção do dicionário pessoal. Mantido `agente` como palavra válida; nenhuma reescrita retrospectiva para `a gente`. Mantidos o token original no ranking de sugestões, prioridades editoriais, restrições de acentos explícitos, proteções de campos e desfazer já existentes. Não há novo armazenamento de texto, aprendizado de frequência pessoal, dependência, permissão nem chamada Gemini durante a digitação. Aprendizado do dicionário pessoal existente inalterado.
+- 59 arquivos Kotlin de produção, IME com 461 linhas. SymSpellKt, motor ortográfico, clipboard, AL Sistemas Core, assistente Gemini, SDK 36, applicationId, assinatura, Secrets, workflow único e cinco variantes preservados. Não alterados os arquivos Android de UI/IME nesta rodada.
+
+Validação alpha.42: 200 métodos Kotlin/JVM aprovados (195 anteriores + 5 novos), com Kotlin 1.9.0 e adaptador local de JUnit, não Gradle/JUnit oficial. Os novos testes cobrem pesos, evidência mínima, prioridade de contexto, ambiguidade, expansão, pontuação e autocorreção restrita. Três testes Python aprovados; 20 XMLs e JSON institucional analisados. Nove testes dependentes de JSON/SymSpellKt reais pendentes. Sem SDK/Gradle, compilação Android, APK, lint, testes em aparelho, chamadas reais Gemini ou benchmark. Não foram medidos acurácia, memória ou latência. A base editorial não constitui um modelo estatístico treinado. Próxima etapa: validar as versões recentes em aparelho e com CI, construir corpus de regressão e avaliar aprendizado local opcional de frequência, com limites e exclusão explícita.
 
 ## Validação da alpha.41 — Estabilidade e edição segura
 
@@ -160,9 +168,9 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 ## Próxima rodada
 
-1. Alpha.41: validar integração com editores reais, reforçar privacidade, falhas e cancelamento, aprimorar substituição/desfazer e experiência do painel. Revisar elegibilidade e termos antes de distribuição pública. Validar build e CI, SymSpellKt e Core.
-2. Alpha.42: otimização, previsão contextual e bigramas. VERO/Hunspell opcionais.
+1. Alpha.43: consolidar a validação Android, revisar os logs reais do CI e criar corpus de regressão pt-BR com positivos e negativos; medir sugestões e correções indevidas.
+2. Avaliar frequência pessoal opcional e limitada, sem texto de campos sensíveis, com limpeza e sem envio à rede. VERO/Hunspell opcionais.
 
 ## Texto para abrir o próximo chat
 
-> Continue a partir do ZIP alpha.40, leia CONTINUIDADE.md e preserve todas as funcionalidades. Alpha.40 implementou painel Gemini experimental para revisão explícita. Alpha.41: estabilidade, privacidade, integração segura com editor, validação Android quando disponível, melhorias visuais e cancelamento. Não recrie o projeto. Entregue ZIP completo com versão incrementada, análise, sugestões, testes e pendências.
+> Continue a partir do ZIP alpha.42, leia CONTINUIDADE.md e preserve todas as funcionalidades. Alpha.42 ampliou os contextos editoriais e implementou fallback de bigramas ponderado, sem treinamento estatístico. Alpha.43: validar build Android e regressões, melhorar precisão com corpus de testes e avaliar aprendizado local de frequência. Não recrie o projeto. Entregue ZIP completo com versão incrementada, análise, sugestões, testes e pendências.

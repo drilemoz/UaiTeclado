@@ -8,7 +8,7 @@ internal object ContextWords {
         como|você|assim|está
         como você|está|sabe|conseguiu
         você|está|pode|quer
-        eu|estou|quero|preciso
+        eu|estou|quero|preciso|vou|posso|tenho
         eu preciso|de|fazer|comprar
         preciso|de|fazer|comprar
         muito|obrigado|bem|tempo
@@ -300,32 +300,61 @@ internal object ContextWords {
         até logo|amigo|pessoal|então
         abraço|para|forte|amigo
         beijos|para|amigo|querida
+        você consegue|fazer|enviar|resolver
+        você precisa|de|fazer|saber
+        nós precisamos|de|fazer|resolver
+        preciso verificar|o|a|se
+        preciso corrigir|o|a|os
+        quero aprender|a|mais|sobre
+        quero continuar|com|amanhã|agora
+        vou precisar|de|fazer|comprar
+        vou conseguir|fazer|resolver|terminar
+        vamos tentar|resolver|fazer|novamente
+        pode deixar|comigo|assim|aqui
+        pode ajudar|com|a|na
+        está disponível|para|agora|no
+        deu certo|aqui|agora|sim
+        deu errado|aqui|de|novamente
+        ficou|bom|melhor|pronto
+        ficou pronto|agora|hoje|ontem
+        na verdade|eu|não|isso
+        além disso|eu|também|é
+        por exemplo|o|a|se
+        de acordo|com|sobre|entre
+        de qualquer|forma|jeito|maneira
+        em relação|a|ao|à
+        em vez|de|disso|daquilo
+        no momento|não|estou|está
+        tenho uma|dúvida|ideia|pergunta
+        tenho um|problema|exemplo|tempo
+        uma boa|ideia|notícia|opção
+        um novo|projeto|aplicativo|arquivo
+        o próximo|passo|dia|teste
+        a próxima|versão|vez|etapa
+        os arquivos|estão|foram|do
+        as configurações|estão|foram|do
+        fazer uma|pergunta|alteração|revisão
+        fazer um|teste|pedido|backup
+        salvar o|arquivo|texto|projeto
+        abrir o|arquivo|aplicativo|link
+        fechar o|aplicativo|teclado|painel
+        testar a|conexão|versão|chave
+        corrigir a|frase|ortografia|pontuação
+        área de|transferência|trabalho|edição
+        barra de|espaço|ferramentas|navegação
+        chave da|api|conta|aplicação
+        motor de|busca|correção|previsão
+        previsão de|tempo|palavras|chuva
+        o agente|chegou|informou|responsável
+        agente de|saúde|trânsito|segurança
     """.trimIndent().lineSequence().associate { line ->
         val parts = line.split('|')
         parts.first() to parts.drop(1)
     }
 
-    private val marks = Regex("\\p{M}+")
-    private fun fold(text: String): String = java.text.Normalizer.normalize(
-        text.lowercase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD
-    ).replace(marks, "")
-
-    // Only unambiguous accentless aliases; exact spellings always win.
-    private val aliases = rules.keys.groupBy(::fold).filterValues { it.size == 1 }
-        .mapValues { (_, keys) -> rules.getValue(keys.single()) }
-
-    private fun lookup(key: String): List<String> = rules[key]
-        ?: if (key == fold(key)) aliases[key].orEmpty() else emptyList()
-
+    private val model = EditorialBigramIndex(rules)
     internal val count: Int get() = rules.size
+    internal val inferredCount: Int get() = model.inferredCount
 
-    fun predict(previous: List<String>, prefix: String): List<String> {
-        val last = previous.lastOrNull() ?: return emptyList()
-        val specific = if (previous.size >= 2) lookup(previous.takeLast(2).joinToString(" ")) else emptyList()
-        val general = lookup(last)
-        if (prefix.isEmpty()) return specific.ifEmpty { general }
-        // Match both context levels; a specific phrase takes priority, then the last word.
-        val normalized = fold(prefix)
-        return (specific + general).distinct().filter { fold(it).startsWith(normalized) }
-    }
+    fun predict(previous: List<String>, prefix: String): List<String> = model.predict(previous, prefix)
 }
