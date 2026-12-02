@@ -44,6 +44,8 @@ internal class GeminiStore(context: Context) {
         val encrypted = Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(cipher.doFinal(data.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
         check(prefs.edit().putString("record", encrypted).putBoolean("enabled", false).commit())
     }
+    fun writingConsent() = prefs.getInt("writing_consent_version", 0) == WritingRules.CONSENT_VERSION
+    fun acceptWritingConsent() = prefs.edit().putInt("writing_consent_version", WritingRules.CONSENT_VERSION).commit()
     fun enabled() = prefs.getBoolean("enabled", false)
     @Synchronized fun setEnabled(value: Boolean) {
         if (value) check(read() != null)

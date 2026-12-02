@@ -6,7 +6,9 @@ import kotlinx.coroutines.*
 /** One ephemeral editor session. The panel never owns credentials or accesses InputConnection. */
 internal class WritingSession(context: Context, private val editor: WritingEditor,
     private val allowed: () -> Boolean, private val changed: () -> Unit, private val edited: () -> Unit) {
+    private val appContext = context.applicationContext
     private val store = GeminiStore(context)
+    private val preferences = context.getSharedPreferences("writing_preferences", Context.MODE_PRIVATE)
     private val client = GeminiClient()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var job: Job? = null
@@ -19,6 +21,8 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     var language = "Inglês"; private set
     var custom = ""; private set
     var expanded = false; private set
+    var showOriginal = false; private set
+    private var defaultCommand = WritingCommand.GRAMMAR
     var consent = false; private set
     var busy = false; private set
     var result: String? = null; private set
@@ -27,49 +31,78 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     private var undo: WritingSnapshot? = null
     private var editing = false
     val applied get() = undo != null
+    val canChooseScope get() = snapshot?.selection?.let { it.start == it.end } == true
     val original get() = snapshot?.let { s -> span?.let { s.text.substring(it.start,it.end) } }.orEmpty()
     val instruction get() = WritingRules.command(command, if (command == WritingCommand.CUSTOM) custom else language)
     fun start(customInstruction: String) {
         close(); open = true; custom = customInstruction.take(500)
         configured = allowed() && store.enabled()
-        message = if (configured) "Confirme o uso experimental para visualizar o trecho." else "Ative e configure Gemini nos Ajustes."
-        changed()
+        defaultCommand = WritingRules.savedCommand(preferences.getString("default_command", null))
+        command = defaultCommand
+        language = WritingRules.savedLanguage(preferences.getString("language", null))
+        consent = configured && store.writingConsent()
+        if (consent) { refreshSource(); submit() }
+        else { message = if (configured) "Antes de começar" else "Ative e configure Gemini nos Ajustes."; changed() }
     }
     fun authorize() {
         if (!open || !configured || !allowed() || !store.enabled()) return
-        consent = true; refreshSource()
+        if (!store.acceptWritingConsent()) { message = "Não foi possível salvar a autorização. Tente novamente."; changed(); return }
+        consent = true; refreshSource(); submit()
     }
     fun refreshSource() {
         if (!open || !consent || busy || !allowed() || !store.enabled()) return
         snapshot = editor.capture(); undo = null; result = null
-        sourceScope = if (snapshot?.selection?.let { it.start != it.end } == true) WritingScope.SELECTION else WritingScope.SENTENCE
+        sourceScope = WritingRules.defaultScope(snapshot)
         chooseScope(sourceScope)
     }
     fun chooseScope(value: WritingScope) {
         if (busy || applied || !consent) return
         sourceScope = value; span = snapshot?.let { WritingRules.span(it,value) }; result = null
-        message = if (span == null) "Trecho indisponível, vazio ou longo demais. Selecione até 4.000 caracteres em um editor compatível." else "Confira o trecho e a operação antes de enviar."
+        message = if (span == null) "Trecho indisponível. Selecione até 4.000 caracteres em um editor compatível." else "Toque em uma ação para revisar o trecho."
         changed()
     }
-    fun chooseCommand(value: WritingCommand) { if (!busy && !applied) { command = value; result = null; changed() } }
-    fun chooseLanguage(value: String) { if (!busy && !applied && value in WritingRules.languages) { language = value; result = null; changed() } }
-    fun toggleMore() { expanded = !expanded; changed() }
+    fun chooseDefault(value: WritingCommand) {
+        if (!open || busy || applied || !consent || value == WritingCommand.CUSTOM) return
+        defaultCommand = value; preferences.edit().putString("default_command",value.name).apply(); changed()
+    }
+    val preferredCommand get() = defaultCommand
+    fun runCommand(value: WritingCommand) {
+        if (!open || busy || applied || !consent) return
+        command = value; expanded = false
+        if (snapshot == null) refreshSource()
+        if (span == null) { changed(); return }
+        if (instruction == null) { message = "Defina a instrução personalizada nos Ajustes."; changed(); return }
+        submit()
+    }
+    fun retry() = runCommand(command)
+    fun chooseLanguage(value: String) {
+        if (!open || busy || applied || !consent || value !in WritingRules.languages) return
+        language = value; preferences.edit().putString("language",value).apply()
+        if (command == WritingCommand.TRANSLATE) { result = null; message = "Idioma alterado. Toque em Traduzir." }
+        changed()
+    }
+    fun toggleMore() { if (open && !busy && consent) { expanded = !expanded; changed() } }
+    fun toggleOriginal() { showOriginal = !showOriginal; changed() }
+    fun dismissUndo(): Boolean {
+        if (!applied) return false
+        close(); return true
+    }
     fun selectionChanged(start: Int, end: Int) {
         val current = snapshot ?: return
-        if (!open || editing || !consent) return
+        if ((!open && !applied) || editing || !consent) return
         val expected = undo ?: current
         if (start < 0 || end < 0 || expected.selection != WritingSpan(minOf(start,end),maxOf(start,end))) {
             // Android may deliver a delayed callback from our own edit.
-            if (editor.capture() != expected) invalidate()
+            if (editor.capture() != expected) { if (applied && !open) { close(); changed() } else invalidate() }
         }
     }
     private fun invalidate() {
         cancelInternal(); snapshot = null; span = null; result = null; undo = null
-        message = "O texto ou a seleção mudou. Atualize o trecho antes de continuar."; changed()
+        message = "O texto ou a seleção mudou. Toque em uma ação para revisar o novo trecho."; changed()
     }
     fun submit() {
         val captured = snapshot ?: return; val selected = span ?: return; val operation = instruction ?: return
-        if (!open || !consent || !configured || busy || applied || !allowed() || !store.enabled()) return
+        if (!open || !consent || !configured || busy || applied || !allowed() || !store.enabled() || !store.writingConsent()) return
         if (editor.capture() != captured) { invalidate(); return }
         val text = captured.text.substring(selected.start,selected.end)
         val token = ++generation; busy = true; result = null; message = "Revisando com Gemini…"; changed()
@@ -77,10 +110,10 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
             try {
                 val config = withContext(Dispatchers.IO) { if (store.enabled()) store.read() else null }
                     ?: throw GeminiFailure(null,"Configure e ative Gemini nos Ajustes.")
-                if (token != generation || !allowed() || !store.enabled() || editor.capture() != captured) { if (token == generation) invalidate(); return@launch }
+                if (token != generation || !allowed() || !store.enabled() || !store.writingConsent() || editor.capture() != captured) { if (token == generation) invalidate(); return@launch }
                 val output = withTimeout(60_000) { client.revise(config,operation,text) }
                 if (token != generation) return@launch
-                if (!allowed() || !store.enabled() || editor.capture() != captured) { invalidate(); return@launch }
+                if (!allowed() || !store.enabled() || !store.writingConsent() || editor.capture() != captured) { invalidate(); return@launch }
                 result = output; message = if (output == text) "Nenhuma alteração sugerida." else "Revise o resultado antes de substituir."
             } catch (_: TimeoutCancellationException) { if (token == generation) message = "Tempo limite atingido. Tente novamente." }
             catch (e: CancellationException) { throw e }
@@ -93,30 +126,30 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     private fun cancelInternal() { generation++; job?.cancel(); job = null; busy = false }
     fun apply() {
         val current = snapshot ?: return; val target = span ?: return; val output = result ?: return
-        if (!open || busy || applied || !allowed() || !store.enabled() || output == original) return
+        if (!open || busy || applied || !allowed() || !store.enabled() || !store.writingConsent() || output == original) return
         if (editor.capture() != current) { invalidate(); return }
         editing = true
         val after = try { editor.replace(current,target,output) } finally { editing = false }
         edited()
         when (after) {
-            is WritingEditResult.Confirmed -> { undo = after.snapshot; message = "Texto substituído. Desfazer disponível enquanto o editor permanecer igual." }
-            WritingEditResult.Refused -> { invalidate(); message = "Edição recusada antes da substituição. Atualize o trecho." }
+            is WritingEditResult.Confirmed -> { undo = after.snapshot; open = false; message = "Texto substituído." }
+            WritingEditResult.Refused -> { invalidate(); message = "Edição recusada antes da substituição. Toque em Corrigir para atualizar o trecho." }
             WritingEditResult.Unconfirmed -> { invalidate(); message = "O editor não confirmou a alteração. Confira o texto no aplicativo; não repetiremos a operação." }
         }
         changed()
     }
     fun undo() {
         val expected = undo ?: return; val target = span ?: return; val output = result ?: return
-        if (!open || !allowed() || editor.capture() != expected) { invalidate(); return }
+        if (!allowed() || editor.capture() != expected) { close(); changed(); return }
         editing = true
         val restored = try { editor.replace(expected, WritingSpan(target.start,target.start + output.length), original, snapshot?.selection) } finally { editing = false }
-        edited(); undo = null; snapshot = null; span = null; result = null
-        message = if (restored is WritingEditResult.Confirmed) "Texto original restaurado. Atualize o trecho para uma nova revisão." else "O editor não confirmou a restauração. Confira o texto no aplicativo."
+        edited(); close()
+        android.widget.Toast.makeText(appContext, if (restored is WritingEditResult.Confirmed) "Texto original restaurado." else "O editor não confirmou a restauração. Confira o texto.", android.widget.Toast.LENGTH_SHORT).show()
         changed()
     }
     fun close() {
         cancelInternal(); open = false; snapshot = null; span = null; result = null; undo = null; consent = false
-        command = WritingCommand.GRAMMAR; language = "Inglês"; expanded = false; custom = ""; message = ""; configured = false
+        command = WritingCommand.GRAMMAR; language = "Inglês"; expanded = false; showOriginal = false; custom = ""; message = ""; configured = false
     }
     fun destroy() { close(); scope.cancel() }
 }

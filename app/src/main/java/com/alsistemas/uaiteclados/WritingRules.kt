@@ -20,6 +20,10 @@ internal data class WritingSnapshot(val text: String, val selection: WritingSpan
     override fun toString() = "WritingSnapshot([redacted], selection=$selection)"
 }
 internal object WritingRules {
+    const val CONSENT_VERSION = 1
+    fun savedCommand(value: String?) = WritingCommand.entries.firstOrNull { it.name == value && it != WritingCommand.CUSTOM } ?: WritingCommand.GRAMMAR
+    fun savedLanguage(value: String?) = value?.takeIf { it in languages } ?: "Inglês"
+    fun defaultScope(snapshot: WritingSnapshot?) = if (snapshot?.selection?.let { it.start != it.end } == true) WritingScope.SELECTION else WritingScope.SENTENCE
     const val MAX_EDITOR = 24_000
     const val MAX_INPUT = 4_000
     const val MAX_OUTPUT = 8_000

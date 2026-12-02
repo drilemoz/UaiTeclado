@@ -1,4 +1,4 @@
-0.1.0-alpha.42
-Previsão offline: 344 contextos e fallback de bigramas editorial.
-Correção contextual restrita de eu vo e preservação de ambiguidades.
-Sem mudanças no Gemini ou no histórico pessoal.
+0.1.0-alpha.44
+Assistente de escrita simplificado: revisão direta, resultado em destaque e engrenagem.
+Consentimento no primeiro uso, tradução rápida e retorno ao teclado com Desfazer.
+Motor ortográfico offline preservado.

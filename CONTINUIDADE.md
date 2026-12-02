@@ -1,6 +1,6 @@
 # Uai Teclados — continuidade do desenvolvimento
 
-Base atual: **0.1.0-alpha.42**, versionCode 42. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-alpha.44**, versionCode 44. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Diretrizes do usuário
 
@@ -16,7 +16,7 @@ Base atual: **0.1.0-alpha.42**, versionCode 42. Esta é uma versão de desenvolv
 
 Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Material 3. Sugestões e correções continuam locais. Central Gemini e assistente de escrita experimental implementados; revisão sob demanda com consentimento e validação conservadora.
 
-- `UaiImeService.kt` (461 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
+- `UaiImeService.kt` (466 linhas): ciclo de vida, eventos, integração com editor e listener de clipboard, seleção de página e estado de caixa. `KeyboardViews.kt`, `KeyboardToolbar.kt`, `SuggestionStrip.kt`, `KeyboardPages.kt` e `ClipboardPanel.kt` concentram estilo, toolbar, sugestões, páginas/gestos/popups e painel/expiração visual. `ClipboardSwipeRow.kt` e `ClipboardSwipeRules.kt` concentram a interação horizontal e sua política pura. O listener não depende da existência do painel.
 - `TypingController.kt`, `AndroidEditorPort.kt`: edição, seleção, colagem, correção/desfazer e adaptação ao InputConnection.
 - `KeyboardLogic.kt`: fachada, cache LRU, geração do cache, troca sincronizada do índice, composição de sugestões. Preservar a API pública e o protocolo de geração.
 - `LexiconIndex.kt`, `WordForms.kt`, `SuggestionRanking.kt`, `SpellingSearch.kt`: dicionário, normalização, ranking, buscas ortográficas e proximidade QWERTY. Extraídos na alpha.25. `HybridSpellingSearch.kt` e `SymSpellKtAdapter.kt` adicionados na alpha.30 para a busca híbrida limitada de dois erros; `AuxiliaryIndexPolicy.kt` adapta a capacidade do índice ao dispositivo.
@@ -30,6 +30,22 @@ Um módulo Gradle, `app`. IME com Views nativas, configurações Compose/Materia
 - `Updates.kt`, `UpdateTransfer.kt`, `ReleaseAssets.kt`, `TransferRules.kt`: atualização, transferência e seleção de variantes.
 
 Dicionário FrequencyWords pt-BR fixado por commit e hash; o script `scripts/preparar-dicionario.py` importa a base no CI e incorpora `pt_br.tsv` ao APK. A base editorial de contingência permanece no código. O ZIP não inclui a base ampliada gerada. Não introduzir dependência de rede durante a digitação.
+
+## Validação da alpha.44 — Assistente de escrita simplificado
+
+- Base real: ZIP alpha.43. Simplificação solicitada após captura do teclado em uso: cabeçalho fixo com engrenagem, resultado em área rolável e ações fixas compactas. A interface padrão mostra somente a revisão; o original é opcional nas preferências. Corrigir, Melhorar e Traduzir são atalhos diretos; outras operações, idioma, escopo e operação padrão ficam no painel de preferências dentro do teclado (não uma janela Android separada). Gramática é a operação inicial; inglês é o idioma inicial, editável e persistido. Ações não substituem texto automaticamente.
+- Consentimento versionado salvo localmente em `gemini_secure` somente após confirmação explícita de 18+, uso profissional/de desenvolvimento e envio ao Google. Remover a chave limpa também essa autorização. Após o aceite, tocar em IA ou em uma ação constitui autorização do envio da seleção ou frase atual; parágrafo apenas por escolha explícita. O botão redundante Enviar ao Gemini foi removido. Não há envio na digitação, renderização, alteração de idioma, troca de escopo ou edição das preferências. O texto integral capturado para validação continua local; só o trecho autorizado e a instrução vão à API. Conservados bloqueios de campos sensíveis, limites, cancelamento e validação antes/depois da rede e do commit.
+- Após substituição confirmada, retorna ao teclado normal com faixa temporária Desfazer; invalidada ao mudar seleção/editor, digitar, apagar, pressionar Enter, trocar de painel ou ocultar IME. Sem alteração automática de mensagem nem repetição de commit incerto. O motor offline, central Gemini/Keystore, SymSpellKt, clipboard, AL Sistemas Core, assinatura, SDK 36, workflow e cinco variantes permanecem intactos. Sem dependências novas.
+
+Validação alpha.44: 207 métodos Kotlin/JVM aprovados (204 anteriores + 3 de preferências/escopo), adaptador local de JUnit, Kotlin 1.9.0/JVM 17; três testes Python aprovados. XML/JSON e integridade ZIP verificados. 59 arquivos Kotlin de produção e IME com 466 linhas. Nove testes dependentes de JSON/SymSpellKt reais pendentes. Sem SDK Android/Gradle, build, lint, APK, teste em aparelho, integração real de consentimento/Keystore/rede/undo ou validação de layout; a faixa de desfazer e o painel são alterações Android não exercitadas pelos testes puros. Próxima etapa: validar no aparelho/CI e avaliar aprendizado pessoal opcional na alpha.45, otimização medida na alpha.46.
+
+## Validação da alpha.43 — Precisão ortográfica e regressão
+
+- Base real: ZIP alpha.42. Nova suíte `PortugueseRegressionTest.kt` com 101 casos sintéticos editoriais (37 de correção/preservação, 32 negativos de preservação, 20 de guardas e 12 de sugestões entre as três primeiras). A comparação foi executada com a mesma base de contingência offline nas duas versões, sem a lista FrequencyWords gerada pelo CI.
+- `ate`, `agua` e `experiencia` são agora ambíguas, preservadas na ausência de pistas suficientes; acentuação contextual com verbos de movimento selecionados, pistas de consumo de água e determinantes femininos. As alternativas acentuadas permanecem disponíveis nas sugestões verificadas. Siglas maiúsculas que coincidem com as seis abreviações de conversa cadastradas não são expandidas automaticamente; minúsculas mantêm comportamento anterior. Dicionário pessoal, opções, proteção do editor e desfazer preservados. Trata-se de heurística conservadora: formas isoladas que deveriam ser acentuadas podem exigir toque na sugestão, e contextos não previstos podem permanecer ambíguos. Nenhuma alteração em ranking, bigramas, aprendizado, Gemini, UI, dependências, permissões, assinatura ou workflow.
+- Resultado comparativo: alpha.42 88/101 e alpha.43 101/101; correções 37/37 em ambas, preservação 20/32 → 32/32, guardas 19/20 → 20/20, sugestões 12/12 em ambas. São exemplos selecionados para regressão, não estimativa da acurácia real. 13 substituições indevidas reproduzidas e corrigidas neste conjunto. Detalhes em `docs/REGRESSAO-PT-BR.md`.
+
+Validação alpha.43: 204 métodos Kotlin/JVM aprovados (200 anteriores + 4 novos, que percorrem os 101 casos), Kotlin 1.9.0/JVM 17 com adaptador local de JUnit; 3 testes Python aprovados; validação sintática de XML/JSON e integridade do ZIP. Nove testes dependentes de JSON/SymSpellKt reais pendentes. Sem SDK Android/Gradle local ou logs novos de CI: build, lint, APK, aparelho, integração Android, base FrequencyWords completa, rede Gemini, precisão representativa, memória e latência ainda não validados. 59 arquivos Kotlin de produção, serviço IME com 461 linhas. Próxima etapa: validação em aparelho/CI e aprendizado de frequência pessoal opcional, limitado e apagável, sem conteúdo de campos sensíveis.
 
 ## Validação da alpha.42 — Previsão contextual offline
 
@@ -168,9 +184,10 @@ Validação: 125 métodos Kotlin/JVM aprovados (117 anteriores + 8 novos), Kotli
 
 ## Próxima rodada
 
-1. Alpha.43: consolidar a validação Android, revisar os logs reais do CI e criar corpus de regressão pt-BR com positivos e negativos; medir sugestões e correções indevidas.
-2. Avaliar frequência pessoal opcional e limitada, sem texto de campos sensíveis, com limpeza e sem envio à rede. VERO/Hunspell opcionais.
+1. Validar alpha.44 em aparelho e no CI, especialmente primeira autorização, correção direta, tradução, layout e retorno com Desfazer.
+2. Alpha.45: avaliar aprendizado de frequência pessoal opcional, limitado, apagável e inteiramente offline.
+3. Alpha.46: medir latência/memória e otimizar com dados reais; VERO/Hunspell opcionais.
 
 ## Texto para abrir o próximo chat
 
-> Continue a partir do ZIP alpha.42, leia CONTINUIDADE.md e preserve todas as funcionalidades. Alpha.42 ampliou os contextos editoriais e implementou fallback de bigramas ponderado, sem treinamento estatístico. Alpha.43: validar build Android e regressões, melhorar precisão com corpus de testes e avaliar aprendizado local de frequência. Não recrie o projeto. Entregue ZIP completo com versão incrementada, análise, sugestões, testes e pendências.
+> Continue a partir do ZIP alpha.44, leia CONTINUIDADE.md e preserve todas as funcionalidades. Alpha.44 simplificou o assistente Gemini, com autorização inicial, correção direta, engrenagem e retorno com Desfazer. Alpha.45: validar em aparelho/CI e avaliar aprendizado de frequência pessoal opcional, limitado e apagável, sem dados de campos sensíveis. Não recrie o projeto. Entregue ZIP completo com versão incrementada, análise, sugestões, testes e pendências.

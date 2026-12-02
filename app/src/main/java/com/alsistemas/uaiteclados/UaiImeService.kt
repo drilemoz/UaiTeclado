@@ -176,7 +176,7 @@ class UaiImeService : InputMethodService() {
         windowVisible = false
         pages.cancelInteractions()
         typing.clearCorrectionState(); typing.resetLearning()
-        if (clipboardOpen || writing.open) { writing.close(); clipboardOpen = false; render() }
+        if (clipboardOpen || writing.open || writing.applied) { writing.close(); clipboardOpen = false; render() }
         cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
         super.onWindowHidden()
     }
@@ -331,7 +331,7 @@ class UaiImeService : InputMethodService() {
         shownContext = null; shownWords = emptyList()
         clipboardPanel?.release(); clipboardPanel = null
         page = KeyboardLayoutRules.pageFor(page, KeyboardEditorLayout.field(currentInputEditorInfo), prefs.bool("toolbar_emoji"))
-        if (writing.open && !canUseWriting()) writing.close()
+        if ((writing.open || writing.applied) && !canUseWriting()) writing.close()
         if (writing.open) {
             val height = 4 * (dp(prefs.height()) + 2 * dp(3)) + if (page == 0 && canSuggest()) dp(37) else 0
             WritingPanel(this,views).render(base,height,writing,::closeWriting,::openGeminiSettings)
@@ -349,7 +349,9 @@ class UaiImeService : InputMethodService() {
             renderTools(base)
             return
         }
-        if(canSuggest() && page == 0) {
+        if(writing.applied) {
+            WritingPanel(this,views).renderUndo(base,writing::undo, { writing.dismissUndo(); render() })
+        } else if(canSuggest() && page == 0) {
             suggestionStrip = SuggestionStrip(this, views, row(base).apply { minimumHeight = dp(37) }, ::acceptSuggestion); refreshSuggestions()
         }
         pages.render(base, page, shift, caps, KeyboardEditorLayout.enter(currentInputEditorInfo), KeyboardEditorLayout.restrictedRows(currentInputEditorInfo))
@@ -370,10 +372,12 @@ class UaiImeService : InputMethodService() {
             onSettings = { closeWriting(); startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
     }
     private fun erase() {
+        if (writing.dismissUndo()) render()
         typing.erase(editorPort(), privateField, canAutoCorrect())
         updateCapitalization(); refreshSuggestions()
     }
     private fun commit(text: String) {
+        if (writing.dismissUndo()) render()
         typing.commit(editorPort(), text, if (AutoCorrection.isBoundary(text)) activeCorrectionOptions() else null, ::readySuggestions,
             learn = if (learningAllowed()) personalDictionary::observe else null)
         updateCapitalization(); refreshSuggestions()
@@ -435,6 +439,7 @@ class UaiImeService : InputMethodService() {
         updateCapitalization(); refreshSuggestions()
     }
     private fun enter() {
+        if (writing.dismissUndo()) render()
         try { enterInternal() } catch (_: RuntimeException) {
             // The editor may already have consumed part of the operation. Do not retry.
             typing.reset(); refreshSuggestions()

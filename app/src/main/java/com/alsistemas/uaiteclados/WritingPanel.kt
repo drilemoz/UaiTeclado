@@ -6,91 +6,108 @@ import android.content.Context
 import android.graphics.Typeface
 import android.os.PersistableBundle
 import android.view.Gravity
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.StyleSpan
-import android.text.style.BackgroundColorSpan
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
-/** Compact native panel, with fixed header and a scrollable body inside the keyboard height. */
+/** Fixed controls; only the result or preference contents scroll. */
 internal class WritingPanel(private val context: Context, private val views: KeyboardViews) {
     private fun dp(n: Int) = views.dp(n)
     private fun label(parent: LinearLayout, value: String, size: Float = 13f, bold: Boolean = false) = TextView(context).apply {
-        text = value; textSize = size; setTextColor(views.ink); setPadding(dp(8),dp(4),dp(8),dp(4))
+        text = value; textSize = size; setTextColor(views.ink); setPadding(dp(8),dp(3),dp(8),dp(3))
         if (bold) setTypeface(null,Typeface.BOLD)
         parent.addView(this,LinearLayout.LayoutParams(-1,-2))
     }
     private fun buttons(parent: LinearLayout, vararg items: Pair<String, () -> Unit>) {
         val row = views.row(parent)
         items.forEach { (name, action) ->
-            row.addView(views.label(name,13f,views.keyColor).apply { setPadding(dp(4),0,dp(4),0); setOnClickListener { if (isAttachedToWindow) action() } },
-                LinearLayout.LayoutParams(0,dp(44),1f).apply { setMargins(dp(2),dp(2),dp(2),dp(2)) })
+            row.addView(views.label(name,12f,if(name == "Substituir") 0xFF285CA8.toInt() else views.keyColor).apply {
+                setPadding(dp(3),0,dp(3),0); maxLines = 2
+                if(name == "Substituir") setTextColor(0xFFFFFFFF.toInt())
+                setOnClickListener { if (isAttachedToWindow) action() }
+            }, LinearLayout.LayoutParams(0,dp(44),1f).apply { setMargins(dp(2),dp(1),dp(2),dp(1)) })
         }
     }
-    private fun card(parent: LinearLayout, name: String, text: String, highlight: WritingSpan? = null) {
-        label(parent,name,12f,true)
-        label(parent,text,14f).apply {
-            background = views.rounded(views.keyColor,8); setPadding(dp(9),dp(8),dp(9),dp(8))
-            if (highlight != null && highlight.valid(text.length) && highlight.start < highlight.end) {
-                this.text = SpannableString(text).apply {
-                    setSpan(StyleSpan(Typeface.BOLD),highlight.start,highlight.end,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    setSpan(BackgroundColorSpan( if (views.dark) 0xFF294B69.toInt() else 0xFFC8E4FF.toInt()),highlight.start,highlight.end,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                }
-            }
+    private fun icon(row: LinearLayout, resource: Int, description: String, action: () -> Unit) {
+        row.addView(ImageView(context).apply {
+            setImageResource(resource); setColorFilter(views.ink); scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(12),dp(12),dp(12),dp(12)); contentDescription = description
+            setOnClickListener { if (isAttachedToWindow) action() }
+        },LinearLayout.LayoutParams(dp(48),dp(44)))
+    }
+    private fun card(parent: LinearLayout, name: String, value: String) {
+        label(parent,name,11f,true)
+        label(parent,value,15f).apply {
+            background = views.rounded(views.keyColor,9); setPadding(dp(10),dp(8),dp(10),dp(8))
         }
+    }
+    private fun copy(output: String) {
+        runCatching {
+            val clip = ClipData.newPlainText("Revisão Gemini",output)
+            clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE",true) }
+            (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+            Toast.makeText(context,"Resultado copiado",Toast.LENGTH_SHORT).show()
+        }.onFailure { Toast.makeText(context,"Não foi possível copiar o resultado",Toast.LENGTH_SHORT).show() }
     }
     fun render(parent: LinearLayout, height: Int, s: WritingSession, close: () -> Unit, settings: () -> Unit) {
-        val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(3),0,dp(3),dp(2)) }
         parent.addView(panel,LinearLayout.LayoutParams(-1,height))
         val header = views.row(panel)
-        header.addView(views.label("✦  Assistente de escrita",15f,views.specialColor).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8),0,0,0); isClickable = false }, LinearLayout.LayoutParams(0,dp(44),1f))
-        header.addView(views.label("×",23f,views.specialColor).apply { contentDescription = "Fechar assistente"; setOnClickListener { close() } },LinearLayout.LayoutParams(dp(48),dp(44)))
-        val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(3),dp(2),dp(3),dp(4)) }
-        panel.addView(ScrollView(context).apply { isFillViewport = true; addView(body) }, LinearLayout.LayoutParams(-1,0,1f))
-        label(body,s.message,13f)
-        if (!s.configured) { buttons(body,"Configurar Gemini" to settings); return }
+        header.addView(TextView(context).apply {
+            text = if (s.expanded) "Preferências de escrita" else "✦ Assistente de escrita"
+            textSize = 15f; setTextColor(views.ink); setTypeface(null,Typeface.BOLD)
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6),0,0,0); maxLines = 1
+        }, LinearLayout.LayoutParams(0,dp(44),1f))
+        if (s.configured && s.consent && !s.busy) icon(header,R.drawable.ic_toolbar_settings,if(s.expanded) "Voltar ao resultado" else "Preferências do assistente",s::toggleMore)
+        header.addView(views.label("×",23f,views.board).apply { elevation = 0f; contentDescription = "Fechar assistente"; setOnClickListener { if(isAttachedToWindow) close() } },LinearLayout.LayoutParams(dp(48),dp(44)))
+        val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2),0,dp(2),dp(2)) }
+        panel.addView(ScrollView(context).apply { isFillViewport = true; clipToPadding = true; addView(body) }, LinearLayout.LayoutParams(-1,0,1f))
+        if (!s.configured) { label(body,s.message); buttons(panel,"Configurar Gemini" to settings); return }
         if (!s.consent) {
-            label(body,"Experimental: somente uso profissional/de desenvolvimento, maiores de 18 anos. O trecho autorizado será enviado ao Google pela internet. No plano gratuito, conteúdo pode ser usado para melhoria. Não envie dados pessoais, sigilosos ou senhas.")
-            buttons(body,"Confirmo (18+), uso profissional" to s::authorize); return
+            label(body,"Primeiro uso • 18+",14f,true)
+            label(body,"Uso experimental profissional/de desenvolvimento, exclusivo para maiores de 18 anos. Ao tocar em IA ou em uma ação de revisão, a seleção ou frase atual será enviada ao Google pela internet. O plano gratuito pode usar conteúdo para melhoria. Não envie dados pessoais ou sigilosos. Pode consumir cota ou gerar cobrança. Nada será substituído sem sua confirmação.",12f)
+            if (s.message != "Antes de começar") label(body,s.message,12f)
+            buttons(panel,"Agora não" to close,"Tenho 18+ e aceito" to s::authorize); return
         }
-        if (s.snapshot == null || s.span == null) { buttons(body,"Atualizar trecho" to s::refreshSource); if (s.snapshot == null) return }
-        if (s.snapshot?.selection?.let { it.start == it.end } == true && !s.busy && !s.applied) {
-            buttons(body,(if(s.sourceScope == WritingScope.SENTENCE) "✓ Frase" else "Frase") to { s.chooseScope(WritingScope.SENTENCE) }, (if(s.sourceScope == WritingScope.PARAGRAPH) "✓ Parágrafo" else "Parágrafo") to { s.chooseScope(WritingScope.PARAGRAPH) })
+        if (s.expanded) {
+            label(body,"Operação padrão: ${s.preferredCommand.title}",12f,true)
+            val defaults = listOf(WritingCommand.GRAMMAR,WritingCommand.IMPROVE,WritingCommand.REWRITE,WritingCommand.TRANSLATE)
+            defaults.chunked(2).forEach { pair -> buttons(body,*pair.map { c -> (if(s.preferredCommand == c) "✓ ${c.title}" else c.title) to { s.chooseDefault(c) } }.toTypedArray()) }
+            label(body,"Idioma de tradução: ${s.language}",12f,true)
+            WritingRules.languages.chunked(3).forEach { pair -> buttons(body,*pair.map { l -> (if(s.language == l) "✓ $l" else l) to { s.chooseLanguage(l) } }.toTypedArray()) }
+            if(s.canChooseScope) buttons(body,(if(s.sourceScope == WritingScope.SENTENCE) "✓ Frase" else "Frase") to { s.chooseScope(WritingScope.SENTENCE) },(if(s.sourceScope == WritingScope.PARAGRAPH) "✓ Parágrafo" else "Parágrafo") to { s.chooseScope(WritingScope.PARAGRAPH) })
+            buttons(body,(if(s.showOriginal) "Ocultar original" else "Ver original") to s::toggleOriginal)
+            if(s.showOriginal && s.span != null) card(body,"Original",s.original)
+            label(body,"Outras ferramentas • toque para revisar",12f,true)
+            WritingCommand.entries.filterNot { it in listOf(WritingCommand.GRAMMAR,WritingCommand.IMPROVE,WritingCommand.TRANSLATE) }.chunked(2).forEach { pair ->
+                buttons(body,*pair.map { c -> c.title to { if(c == WritingCommand.CUSTOM && s.custom.isBlank()) settings() else s.runCommand(c) } }.toTypedArray())
+            }
+            buttons(panel,"Voltar" to s::toggleMore); return
         }
-        if (s.span == null) return
+        val scope = if(s.span != null) s.sourceScope.title else "Trecho indisponível"
+        label(body,"$scope • ${s.command.title}${if(s.command == WritingCommand.TRANSLATE) " · ${s.language}" else ""} • Gemini",11f,true)
         if (s.busy) {
+            label(body,"Revisando…")
             body.addView(ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal).apply { isIndeterminate = true })
-            buttons(body,"Cancelar" to s::cancel)
-            card(body,"Trecho enviado",s.original)
-            return
+            buttons(panel,"Cancelar" to s::cancel); return
         }
-        val comparison = s.result?.let { WritingRules.changedRegions(s.original,it) }
-        if (comparison != null) label(body,"Destaque: região que contém as alterações.",12f)
-        card(body,"Original • ${s.sourceScope.title} • ${s.original.length} unidades UTF-16",s.original,comparison?.first)
-        s.result?.let { output ->
-            card(body,if (output == s.original) "Resultado • sem alterações" else "Resultado • ${output.length} unidades UTF-16",output,comparison?.second)
-            val copy = { runCatching {
-                val clip = ClipData.newPlainText("Revisão Gemini",output)
-                clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE",true) }
-                (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
-                android.widget.Toast.makeText(context,"Resultado copiado",android.widget.Toast.LENGTH_SHORT).show()
-            }.onFailure { android.widget.Toast.makeText(context,"Não foi possível copiar o resultado",android.widget.Toast.LENGTH_SHORT).show() }; Unit }
-            if (s.applied) buttons(body,"Copiar" to copy,"Desfazer" to s::undo,"Fechar" to close)
-            else if (output == s.original) buttons(body,"Copiar" to copy,"Tentar novamente" to s::submit)
-            else buttons(body,"Copiar" to copy,"Substituir" to s::apply,"Tentar novamente" to s::submit)
-            if (s.applied) return
+        val output = s.result
+        if (output != null) {
+            card(body,if(output == s.original) "Sem alterações" else "Texto revisado",output)
+            if(s.showOriginal) card(body,"Original",s.original)
+            if (output == s.original) buttons(panel,"Copiar" to { copy(output) },"Refazer" to s::retry)
+            else buttons(panel,"Copiar" to { copy(output) },"Substituir" to s::apply,"Refazer" to s::retry)
+        } else {
+            label(body,s.message,13f)
+            if(s.showOriginal && s.span != null) card(body,"Original",s.original)
+            if(s.span != null) buttons(panel,"Refazer" to s::retry)
         }
-        label(body,"Operação",12f,true)
-        val main = listOf(WritingCommand.GRAMMAR,WritingCommand.IMPROVE,WritingCommand.REWRITE,WritingCommand.TRANSLATE)
-        val extra = WritingCommand.entries.filterNot { it in main }
-        fun commands(list: List<WritingCommand>) { list.chunked(2).forEach { pair -> buttons(body,*pair.map { c -> (if(s.command == c) "✓ ${c.title}" else c.title) to { s.chooseCommand(c) } }.toTypedArray()) } }
-        commands(main); buttons(body,(if(s.expanded) "Menos ferramentas" else "Mais ferramentas") to s::toggleMore)
-        if (s.expanded) commands(extra)
-        if (s.command == WritingCommand.TRANSLATE) { label(body,"Idioma de destino",12f,true); WritingRules.languages.chunked(2).forEach { pair -> buttons(body,*pair.map { lang -> (if(s.language == lang) "✓ $lang" else lang) to { s.chooseLanguage(lang) } }.toTypedArray()) } }
-        if (s.command == WritingCommand.CUSTOM) { card(body,"Instrução personalizada",s.custom.ifBlank { "Defina uma instrução em Ajustes > Inteligência artificial." }); buttons(body,"Editar instrução" to settings) }
-        if (s.instruction != null && s.result == null) { label(body,"Somente o trecho acima e a instrução escolhida serão enviados. Pode consumir cota ou gerar cobrança.",12f); buttons(body,"Enviar ao Gemini" to s::submit) }
+        buttons(panel,"Corrigir" to { s.runCommand(WritingCommand.GRAMMAR) },"Melhorar" to { s.runCommand(WritingCommand.IMPROVE) },"Traduzir\n${s.language}" to { s.runCommand(WritingCommand.TRANSLATE) })
+    }
+    fun renderUndo(parent: LinearLayout, undo: () -> Unit, dismiss: () -> Unit) {
+        buttons(parent,"Texto revisado • Desfazer" to undo,"× Fechar" to dismiss)
     }
 }

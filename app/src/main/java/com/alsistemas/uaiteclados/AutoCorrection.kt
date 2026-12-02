@@ -71,7 +71,7 @@ object AutoCorrection {
     )
     private val abbreviations = mapOf("vc" to "você", "vcs" to "vocês", "tbm" to "também", "tmb" to "também", "pfv" to "por favor")
     // Common valid alternatives: no dictionary-only accent conversion for these forms.
-    internal val ambiguous = setOf("vo", "e", "esta", "estas", "este", "tem", "vem", "por", "pode", "for", "forma", "sabia", "sabias", "secretaria", "secretarias", "pais", "avo", "avos", "publico", "publica", "numero", "numeros", "medico", "medica", "pratica", "pratico", "critica", "critico", "fabrica", "fabricas", "duvida", "duvidas", "musica", "musicas", "noticia", "noticias", "copia", "copias", "historico", "memoria", "inicio", "apoio", "apoia", "fluido", "gratuito", "ruim", "sai", "saia", "nunca", "pelo", "pela", "nos", "as", "a", "o", "se", "que", "como", "la", "da", "de", "do", "dos", "das")
+    internal val ambiguous = setOf("ate", "agua", "experiencia", "vo", "e", "esta", "estas", "este", "tem", "vem", "por", "pode", "for", "forma", "sabia", "sabias", "secretaria", "secretarias", "pais", "avo", "avos", "publico", "publica", "numero", "numeros", "medico", "medica", "pratica", "pratico", "critica", "critico", "fabrica", "fabricas", "duvida", "duvidas", "musica", "musicas", "noticia", "noticias", "copia", "copias", "historico", "memoria", "inicio", "apoio", "apoia", "fluido", "gratuito", "ruim", "sai", "saia", "nunca", "pelo", "pela", "nos", "as", "a", "o", "se", "que", "como", "la", "da", "de", "do", "dos", "das")
     // Resolve only a few unambiguous local phrase patterns; do not rewrite entire sentences.
     private val modalCues = setOf("poderia", "pode", "podemos", "deve", "deveria", "precisa", "preciso", "vamos")
     private val infinitiveCues = setOf("atuar", "revisar", "verificar", "analisar", "trabalhar")
@@ -97,6 +97,8 @@ object AutoCorrection {
         // Never change a fragment of a URL, path, hashtag, identifier or number.
         if (!EditorTextRules.safePrefixLeft(left)) return null
         val raw = Normalizer.normalize(token.lowercase(Locale.ROOT), Normalizer.Form.NFC)
+        // Uppercase chat shortcuts may be acronyms (VC, PFV, etc.). Keep them as typed.
+        if (raw in abbreviations && WordForms.allUppercase(token)) return null
         val contextual = if (options.accents && raw in ambiguous) ContextualCorrection.accent(raw, left, after, separator, before.length >= requestedLength) else null
         val agreement = if (options.spelling && options.level != "safe") AgreementCorrection.correct(raw, left, before.length >= requestedLength) else null
         // Insert an omitted connector only for a curated, lower-case final token.

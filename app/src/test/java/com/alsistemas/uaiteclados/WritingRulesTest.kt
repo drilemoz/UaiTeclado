@@ -54,4 +54,24 @@ class WritingRulesTest {
     @Test fun comparisonNeverSplitsEmoji() {
         assertEquals(WritingSpan(1,3) to WritingSpan(1,3),WritingRules.changedRegions("a😀z","a😁z"))
     }
+    @Test fun defaultsToGrammarAndValidSavedChoices() {
+        assertEquals(WritingCommand.GRAMMAR, WritingRules.savedCommand(null))
+        assertEquals(WritingCommand.GRAMMAR, WritingRules.savedCommand("INVALID"))
+        assertEquals(WritingCommand.GRAMMAR, WritingRules.savedCommand("CUSTOM"))
+        assertEquals(WritingCommand.TRANSLATE, WritingRules.savedCommand("TRANSLATE"))
+    }
+    @Test fun defaultsToEnglishAndRejectsUnknownLanguage() {
+        assertEquals("Inglês", WritingRules.savedLanguage(null))
+        assertEquals("Inglês", WritingRules.savedLanguage("invalid"))
+        assertEquals("Espanhol", WritingRules.savedLanguage("Espanhol"))
+    }
+    @Test fun defaultScopePrioritizesSelectionAndNeverExpandsToParagraph() {
+        assertEquals(WritingScope.SENTENCE, WritingRules.defaultScope(null))
+        assertEquals(WritingScope.SENTENCE, WritingRules.defaultScope(snapshot("Um. Dois.", 5)))
+        val selected = snapshot("Um. Dois.", 0, 3)
+        assertEquals(WritingScope.SELECTION, WritingRules.defaultScope(selected))
+        val oversized = snapshot("a".repeat(4001), 0, 4001)
+        assertEquals(WritingScope.SELECTION, WritingRules.defaultScope(oversized))
+        assertNull(WritingRules.span(oversized, WritingRules.defaultScope(oversized)))
+    }
 }

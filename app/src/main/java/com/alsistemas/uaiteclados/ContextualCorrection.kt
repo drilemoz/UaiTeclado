@@ -17,6 +17,9 @@ internal object ContextualCorrection {
     private val copulaSubjects = setOf("isso", "isto", "aquilo", "tudo", "nada", "problema", "motivo", "objetivo", "resultado")
     private val masculineNouns = mapOf("publico" to "público", "medico" to "médico", "critico" to "crítico", "numero" to "número", "inicio" to "início", "historico" to "histórico", "pais" to "país")
     private val feminineNouns = mapOf("medica" to "médica", "critica" to "crítica", "pratica" to "prática", "fabrica" to "fábrica", "duvida" to "dúvida", "musica" to "música", "noticia" to "notícia", "memoria" to "memória", "copia" to "cópia")
+    // Closed lists of editorial cues, not statistical estimates.
+    private val movementCues = setOf("vou", "vamos", "fui", "foi", "foram", "irei", "iremos", "cheguei", "chegamos", "chegou", "caminhei", "caminhamos")
+    private val waterCues = setOf("beber", "bebendo", "bebi", "bebeu", "beba", "tomar", "tomando", "tomei", "tomou")
     private fun fold(value: String) = mark.replace(Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD), "")
 
     fun accent(raw: String, left: String, right: String, separator: String, truncated: Boolean): String? {
@@ -31,6 +34,15 @@ internal object ContextualCorrection {
         fun question() = separator == "?" && !hasRightText
         if (raw in setOf("esta", "tem", "vem") && CorrectionContext.unsafeSubject(subjectWords)) return null
         return when (raw) {
+            // Atar, aguar e experienciar admit valid unaccented forms. Do not
+            // guess the intended word from a dictionary or an unfinished sentence.
+            "ate" -> "até".takeIf { previous in movementCues }
+            "agua" -> "água".takeIf {
+                !CorrectionContext.objectPronoun(words) && (previous in feminine || previous in waterCues)
+            }
+            "experiencia" -> "experiência".takeIf {
+                !CorrectionContext.objectPronoun(words) && previous in feminine
+            }
             // When right-hand text already exists, require a known predicate.
             // While typing a new sentence, explicit subject cues may still be ambiguous.
             "esta" -> "está".takeIf { subject in thirdPerson &&
