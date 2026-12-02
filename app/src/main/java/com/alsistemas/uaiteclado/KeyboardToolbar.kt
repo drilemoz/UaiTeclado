@@ -61,10 +61,12 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                 setMargins(views.dp(g.TOOL_MARGIN), 0, views.dp(g.TOOL_MARGIN), 0)
             })
         }
-        if (state.ai) tool(R.drawable.ic_toolbar_ai, "IA", if (state.aiOpen) "Fechar assistente de escrita" else "Assistente de escrita: revisar seleção ou frase atual com Gemini", state.aiOpen, action = onAi)
-        if (state.paste) tool(R.drawable.ic_clip_paste, "COLAR", "Colar conteúdo atual", action = onPaste)
-        if (state.emoji) tool(R.drawable.ic_toolbar_emoji, "EMOJI", if (state.emojiOpen) "Emojis abertos" else "Emojis", state.emojiOpen, !state.emojiOpen, onEmoji)
-        if (state.clipboard) tool(R.drawable.ic_clipboard, "ÁREA", if (state.clipboardOpen) "Voltar ao teclado" else "Área de transferência", state.clipboardOpen, action = onClipboard)
-        if (state.settings) tool(R.drawable.ic_toolbar_settings, "AJUSTES", "Ajustes", action = onSettings)
+        for (shortcut in state.visibleTools()) when (shortcut) {
+            KeyboardToolbarState.Tool.AI -> tool(R.drawable.ic_toolbar_ai, "IA", if (state.aiOpen) "Fechar assistente de escrita" else "Assistente de escrita: revisar seleção ou frase atual com Gemini", state.aiOpen, action = onAi)
+            KeyboardToolbarState.Tool.SETTINGS -> tool(R.drawable.ic_toolbar_settings, "AJUSTES", "Ajustes", action = onSettings)
+            KeyboardToolbarState.Tool.EMOJI -> tool(R.drawable.ic_toolbar_emoji, "EMOJI", if (state.emojiOpen) "Emojis abertos" else "Emojis", state.emojiOpen, !state.emojiOpen, onEmoji)
+            KeyboardToolbarState.Tool.CLIPBOARD -> tool(R.drawable.ic_clipboard, "ÁREA", if (state.clipboardOpen) "Voltar ao teclado" else "Área de transferência", state.clipboardOpen, action = onClipboard)
+            KeyboardToolbarState.Tool.PASTE -> tool(R.drawable.ic_clip_paste, "COLAR", "Colar conteúdo atual", action = onPaste)
+        }
     }
 }

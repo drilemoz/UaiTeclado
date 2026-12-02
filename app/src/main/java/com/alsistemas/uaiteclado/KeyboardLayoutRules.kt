@@ -20,6 +20,32 @@ internal object KeyboardLayoutRules {
         Field.DATETIME -> listOf("123", "456", "789", "0/.-: ")
         Field.TEXT -> emptyList()
     }
+    // Three equal digit columns plus a dedicated action column. Only characters
+    // allowed by restrictedRows are exposed, including all phone/date separators.
+    data class SideKeys(val labels: List<String>, val span: Int = 1)
+    data class NumericGrid(val digits: List<List<Char?>>, val side: List<SideKeys>)
+    fun numericGrid(rows: List<String>): NumericGrid {
+        require(rows.size == 4 && rows.take(3) == listOf("123", "456", "789"))
+        val symbols = rows.last().filter { it != '0' }.toMutableList()
+        fun take(vararg choices: Char): Char? {
+            val selected = choices.firstOrNull { it in symbols } ?: return null
+            symbols.remove(selected)
+            return selected
+        }
+        val left = take(',', '*', '/', ':', '-')
+        val right = take('.', '#', '+', '-', ':')
+        val side = mutableListOf(SideKeys(listOf("⌫"), if (symbols.isEmpty()) 2 else 1))
+        when (symbols.size) {
+            0 -> side.add(SideKeys(listOf("ENTER"), 2))
+            1 -> { side.add(SideKeys(listOf(symbols[0].toString()))); side.add(SideKeys(listOf("ENTER"), 2)) }
+            else -> {
+                side.add(SideKeys(listOf(symbols[0].toString())))
+                side.add(SideKeys(symbols.drop(1).map { it.toString() }))
+                side.add(SideKeys(listOf("ENTER")))
+            }
+        }
+        return NumericGrid(rows.take(3).map { it.toList() } + listOf(listOf(left, '0', right)), side)
+    }
     fun pageFor(requested: Int, field: Field, emojiEnabled: Boolean): Int = when {
         field != Field.TEXT -> NUMBERS
         requested !in LETTERS..EMOJI || (requested == EMOJI && !emojiEnabled) -> LETTERS

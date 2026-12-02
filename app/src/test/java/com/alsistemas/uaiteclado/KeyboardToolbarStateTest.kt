@@ -1,5 +1,6 @@
 package com.alsistemas.uaiteclado
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,5 +15,14 @@ class KeyboardToolbarStateTest {
         val state = KeyboardToolbarState(ai = true, paste = false, emoji = false, clipboard = false, settings = false,
             clipboardOpen = false, emojiOpen = false, aiOpen = false)
         assertTrue(state.hasVisibleTools())
+    }
+    @Test fun shortcutsFollowRequestedOrder() {
+        val state = KeyboardToolbarState(true, true, true, true, true, false, false, false)
+        assertEquals(listOf(KeyboardToolbarState.Tool.AI, KeyboardToolbarState.Tool.SETTINGS, KeyboardToolbarState.Tool.EMOJI, KeyboardToolbarState.Tool.CLIPBOARD, KeyboardToolbarState.Tool.PASTE), state.visibleTools())
+    }
+    @Test fun numericShortcutsKeepPasteLast() {
+        val state = KeyboardToolbarState(false, true, false, true, true, false, false, false)
+        assertEquals(listOf(KeyboardToolbarState.Tool.SETTINGS, KeyboardToolbarState.Tool.CLIPBOARD, KeyboardToolbarState.Tool.PASTE), state.visibleTools())
+        assertEquals(listOf(KeyboardToolbarState.Tool.SETTINGS, KeyboardToolbarState.Tool.CLIPBOARD), state.copy(paste = false).visibleTools())
     }
 }

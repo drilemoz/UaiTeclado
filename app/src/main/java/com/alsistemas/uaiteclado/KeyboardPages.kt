@@ -40,11 +40,7 @@ internal class KeyboardPages(
         release()
         this.shift = shift; this.caps = caps
         if (restrictedRows.isNotEmpty()) {
-            restrictedRows.forEachIndexed { index, line ->
-                val r = row(base)
-                line.forEach { c -> key(r, if (c == ' ') "espaço" else c.toString(), size = if (c == ' ') 15f else prefs.keyTextSize().toFloat()) { commit(c.toString()) } }
-                if (index == restrictedRows.lastIndex) { deleteKey(r); enterKey(r, returnKey, 1.5f) }
-            }
+            renderNumeric(base, KeyboardLayoutRules.numericGrid(restrictedRows), returnKey)
             return
         }
         when(page) {
@@ -78,14 +74,46 @@ internal class KeyboardPages(
         key(bottom, labels[3], weights[3], true, prefs.keyTextSize().toFloat()) { commit(".") }
         enterKey(bottom, returnKey, weights[4])
     }
-    private fun enterKey(parent: LinearLayout, enterKey: KeyboardLayoutRules.Enter, weight: Float) {
-        key(parent, enterKey.label, weight, true, if (enterKey.action == null) 22f else 13f) { enter() }.apply {
+    private fun renderNumeric(base: LinearLayout, grid: KeyboardLayoutRules.NumericGrid, returnKey: KeyboardLayoutRules.Enter) {
+        val columns = row(base).apply { gravity = android.view.Gravity.TOP }
+        fun column(weight: Float) = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            columns.addView(this, LinearLayout.LayoutParams(0, -2, weight))
+        }
+        val numbers = column(3f)
+        val actions = column(1f)
+        val height = dp(prefs.height())
+        val margin = dp(KeyboardGeometry.KEY_MARGIN_Y)
+        grid.digits.forEach { line ->
+            val r = row(numbers)
+            line.forEach { c ->
+                if (c == null) {
+                    r.addView(View(context), LinearLayout.LayoutParams(0, height, 1f).apply {
+                        setMargins(dp(KeyboardGeometry.KEY_MARGIN_X), margin, dp(KeyboardGeometry.KEY_MARGIN_X), margin)
+                    })
+                } else key(r, c.toString(), special = !c.isDigit()) { commit(c.toString()) }
+            }
+        }
+        grid.side.forEach { control ->
+            val r = row(actions)
+            val keyHeight = control.span * height + (control.span - 1) * 2 * margin
+            control.labels.forEach { label ->
+                when (label) {
+                    "⌫" -> deleteKey(r, weight = 1f, heightPx = keyHeight)
+                    "ENTER" -> enterKey(r, returnKey, 1f, heightPx = keyHeight)
+                    else -> key(r, if (label == " ") "␣" else label, special = true, heightPx = keyHeight) { commit(label) }
+                }
+            }
+        }
+    }
+    private fun enterKey(parent: LinearLayout, enterKey: KeyboardLayoutRules.Enter, weight: Float, heightPx: Int = dp(prefs.height())) {
+        key(parent, enterKey.label, weight, true, if (enterKey.action == null) 22f else 13f, heightPx) { enter() }.apply {
             contentDescription = enterKey.description
             maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(9, if (enterKey.action == null) 24 else 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
     }
-    private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else prefs.keyTextSize().toFloat(), action: () -> Unit): TextView {
+    private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else prefs.keyTextSize().toFloat(), heightPx: Int = dp(prefs.height()), action: () -> Unit): TextView {
         val v = label(text, size, if(special) specialColor else keyColor)
         if (text.length == 1 && text[0].let { it.isLetterOrDigit() || it in ",." }) {
             v.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
@@ -96,7 +124,7 @@ internal class KeyboardPages(
             v.setAutoSizeTextTypeUniformWithConfiguration(10, size.toInt().coerceAtLeast(10), 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
         v.contentDescription = when(text) { "⌫" -> "Apagar"; "⇧", "⬆" -> "Maiúsculas"; "↵" -> "Enter: nova linha"; "☺" -> "Emojis"; "⚙" -> "Ajustes"; else -> text }
-        parent.addView(v, LinearLayout.LayoutParams(0, dp(prefs.height()), weight).apply { setMargins(dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y), dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y)) })
+        parent.addView(v, LinearLayout.LayoutParams(0, heightPx, weight).apply { setMargins(dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y), dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y)) })
         v.isSoundEffectsEnabled = false
         v.isHapticFeedbackEnabled = prefs.bool("vibration")
         v.setOnClickListener { if (interactive() && v.isAttachedToWindow) { feedback(v); action() } }
@@ -164,8 +192,8 @@ internal class KeyboardPages(
         deleteRepeat = null
         pressedDelete?.isPressed = false; pressedDelete = null
     }
-    private fun deleteKey(row: LinearLayout) {
-        val v = key(row,"⌫",1.35f,true,23f) { erase() }
+    private fun deleteKey(row: LinearLayout, weight: Float = 1.35f, heightPx: Int = dp(prefs.height())) {
+        val v = key(row,"⌫",weight,true,23f,heightPx) { erase() }
         var repeated = false
         val repeat = object : Runnable { override fun run() { if (!interactive() || !v.isAttachedToWindow || deleteRepeat !== this) return; repeated = true; erase(); if (deleteRepeat === this) handler.postDelayed(this, 55) } }
         v.setOnTouchListener { _, e -> when(e.actionMasked) {

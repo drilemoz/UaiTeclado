@@ -420,7 +420,7 @@ class UaiImeService : InputMethodService() {
         val textField = KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT
         val state = KeyboardToolbarState(
             ai = textField && currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai"),
-            paste = textField && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard"),
+            paste = !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard"),
             emoji = textField && prefs.bool("toolbar_emoji"),
             clipboard = prefs.bool("toolbar_clipboard"),
             settings = prefs.bool("toolbar_settings"),

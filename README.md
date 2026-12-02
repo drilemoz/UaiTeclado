@@ -1,6 +1,12 @@
-# Uai Teclado — 0.1.0-beta.22
+# Uai Teclado — 0.1.0-beta.23
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## 0.1.0-beta.23 — Teclado numérico alinhado e ordem dos atalhos
+
+- Base beta.22 (80), beta.23 (81). Campos numéricos, telefone, data e hora usam três colunas de dígitos alinhadas, com zero centralizado e coluna lateral de ações Apagar e Enter/OK, que podem ocupar duas linhas quando não há símbolos adicionais. Vírgula e ponto ficam nas extremidades da última linha nos campos decimais; preservados os caracteres autorizados pelos tipos de campo e os demais separadores. Não modifica as páginas 123/símbolos do teclado de texto nem as teclas QWERTY. Altura e fonte personalizadas permanecem.
+- Ordem compartilhada pelos atalhos e prévia: IA, AJUSTES, EMOJI, ÁREA, COLAR. Em campos numéricos comuns, AJUSTES, ÁREA e COLAR; colagem rápida usa a ação nativa do editor e mantém os bloqueios de senha, campos sem aprendizado e preferências anteriores. O aplicativo de destino pode rejeitar a colagem. Sem alterações na distribuição, workflow, assinatura, dicionários, cores ou autocorreção.
+- Validação local: 20 métodos Kotlin (cinco novos), compilados com adaptador JUnit local, e 21 testes Python aprovados. Não houve compilação Android, lint, CI ou teste visual/de interação em aparelho. Consulte `docs/VALIDACAO-BETA23.md`.
 
 ## 0.1.0-beta.22 — Dicionários externos ao código e carregamento em segundo plano
 

@@ -62,4 +62,35 @@ class KeyboardLayoutRulesTest {
         assertNull(rules.enter(false,false,1).action)
         assertNull(rules.enter(false,false,99).action)
     }
+    @Test fun numericGridAlignsZeroAndDecimalSeparators() {
+        val n = KeyboardLayoutRules.Field.NUMBER
+        val grid = rules.numericGrid(rules.restrictedRows(n, false, true))
+        assertEquals(listOf('1', '2', '3'), grid.digits[0])
+        assertEquals(listOf('4', '5', '6'), grid.digits[1])
+        assertEquals(listOf('7', '8', '9'), grid.digits[2])
+        assertEquals(listOf(',', '0', '.'), grid.digits[3])
+        assertEquals(listOf(KeyboardLayoutRules.SideKeys(listOf("⌫"), 2), KeyboardLayoutRules.SideKeys(listOf("ENTER"), 2)), grid.side)
+    }
+    @Test fun numericGridPreservesEveryAllowedCharacterAndFourRows() {
+        for (field in KeyboardLayoutRules.Field.values().filter { it != KeyboardLayoutRules.Field.TEXT }) {
+            for (signed in listOf(false, true)) for (decimal in listOf(false, true)) {
+                val rows = rules.restrictedRows(field, signed, decimal)
+                val grid = rules.numericGrid(rows)
+                assertEquals(4, grid.digits.size)
+                assertTrue(grid.digits.all { it.size == 3 })
+                assertEquals('0', grid.digits.last()[1])
+                assertEquals(4, grid.side.sumOf { it.span })
+                val actions = grid.side.flatMap { it.labels }
+                assertEquals(1, actions.count { it == "⌫" })
+                assertEquals(1, actions.count { it == "ENTER" })
+                val actual = grid.digits.flatten().filterNotNull() + actions.filter { it != "⌫" && it != "ENTER" }.map { it.single() }
+                assertEquals(rows.joinToString("").toList().sorted(), actual.sorted())
+            }
+        }
+    }
+    @Test fun integerGridDoesNotInventSymbols() {
+        val grid = rules.numericGrid(rules.restrictedRows(KeyboardLayoutRules.Field.NUMBER, false, false))
+        assertEquals(listOf(null, '0', null), grid.digits.last())
+        assertEquals(listOf("⌫", "ENTER"), grid.side.flatMap { it.labels })
+    }
 }

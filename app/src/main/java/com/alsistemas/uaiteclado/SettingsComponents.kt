@@ -47,11 +47,19 @@ import androidx.compose.ui.unit.sp
     val ink = Color(palette.ink)
     Column(Modifier.fillMaxWidth().background(board,RoundedCornerShape(12.dp))) {
         if (ai || emoji || clipboard || settings) Row(Modifier.fillMaxWidth().padding(horizontal = g.TOOL_PADDING_X.dp, vertical = g.TOOL_PADDING_Y.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (ai) PreviewToolIcon(R.drawable.ic_toolbar_ai, "IA", ink, special, Modifier.weight(g.toolWeight("IA")))
-            if (clipboard) PreviewToolIcon(R.drawable.ic_clip_paste, "COLAR", ink, special, Modifier.weight(g.toolWeight("COLAR")))
-            if (emoji) PreviewToolIcon(R.drawable.ic_toolbar_emoji, "EMOJI", ink, special, Modifier.weight(g.toolWeight("EMOJI")))
-            if (clipboard) PreviewToolIcon(R.drawable.ic_clipboard, "ÁREA", ink, special, Modifier.weight(g.toolWeight("ÁREA")))
-            if (settings) PreviewToolIcon(R.drawable.ic_toolbar_settings, "AJUSTES", ink, special, Modifier.weight(g.toolWeight("AJUSTES")))
+            val state = KeyboardToolbarState(ai, clipboard, emoji, clipboard, settings, false, false, false)
+            state.visibleTools().forEach { shortcut ->
+                androidx.compose.runtime.key(shortcut) {
+                    val (res, label) = when (shortcut) {
+                        KeyboardToolbarState.Tool.AI -> R.drawable.ic_toolbar_ai to "IA"
+                        KeyboardToolbarState.Tool.SETTINGS -> R.drawable.ic_toolbar_settings to "AJUSTES"
+                        KeyboardToolbarState.Tool.EMOJI -> R.drawable.ic_toolbar_emoji to "EMOJI"
+                        KeyboardToolbarState.Tool.CLIPBOARD -> R.drawable.ic_clipboard to "ÁREA"
+                        KeyboardToolbarState.Tool.PASTE -> R.drawable.ic_clip_paste to "COLAR"
+                    }
+                    PreviewToolIcon(res, label, ink, special, Modifier.weight(g.toolWeight(label)))
+                }
+            }
         }
         if (suggestions) Row(Modifier.fillMaxWidth().height(g.SUGGESTION_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf("Eu", "Olá", "Tudo").forEachIndexed { index, word ->

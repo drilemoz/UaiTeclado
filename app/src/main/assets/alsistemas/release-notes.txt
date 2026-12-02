@@ -1,5 +1,6 @@
-0.1.0-beta.22
+0.1.0-beta.23
 
-- Dicionários organizados em arquivos UTF-8 por categoria, sem perder palavras existentes.
-- Índices preparados em segundo plano, sem leitura de arquivos a cada toque.
-- Preservados layout, aprendizado pessoal, correções e publicação em Release normal.
+- Teclado numérico alinhado em três colunas, zero central e ações laterais.
+- Atalhos: IA, AJUSTES, EMOJI, ÁREA, COLAR.
+- Colagem rápida em campos numéricos comuns, respeitando proteção de campos sensíveis.
+- Preservados os dicionários, aparência e publicação como Release normal.
