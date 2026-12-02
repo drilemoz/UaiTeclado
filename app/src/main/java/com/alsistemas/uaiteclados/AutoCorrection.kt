@@ -70,7 +70,9 @@ object AutoCorrection {
         "autocoreção" to "autocorreção", "comfiguração" to "configuração", "aplicatvo" to "aplicativo", "autocorrecaoo" to "autocorreção",
         "mehorias" to "melhorias", "implrmente" to "implemente", "melhrar" to "melhorar",
         "corecao" to "correção", "aprendziado" to "aprendizado", "inteligetne" to "inteligente",
-        "tranferencia" to "transferência", "establidade" to "estabilidade", "desempenhp" to "desempenho"
+        "tranferencia" to "transferência", "establidade" to "estabilidade", "desempenhp" to "desempenho",
+        "ortogarfia" to "ortografia", "dicionairo" to "dicionário", "trasnferencia" to "transferência",
+        "apredizado" to "aprendizado", "sugestoess" to "sugestões", "confgiuração" to "configuração"
     )
     private val abbreviations = mapOf("vc" to "você", "vcs" to "vocês", "tbm" to "também", "tmb" to "também", "pfv" to "por favor")
     // Common valid alternatives: no dictionary-only accent conversion for these forms.

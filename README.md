@@ -1,6 +1,13 @@
-# Uai Teclados — 0.1.0-alpha.55
+# Uai Teclados — 0.1.0-alpha.56
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## Alpha.56 — Colagem rápida e precisão ortográfica
+
+- Base real: alpha.55 (código 55), nova alpha.56 (código 56). Atalho Colar conteúdo atual imediatamente após Gemini, antes de Emojis. Reutiliza ícone `ic_clip_paste`, mantém a altura da barra e a opção de área de transferência existente; funciona sem histórico e sem configuração Gemini. Prévia dos ajustes atualizada. O atalho aparece em campos textuais não privados; a ação revalida editor ativo, janela, visibilidade, privacidade e configuração. O painel original permanece disponível.
+- `TypingController.pasteCurrent` e `UaiImeService.pasteCurrent` compartilham uma única solicitação nativa `performContextMenuAction(android.R.id.paste)` entre painel e atalho. Sem leitura explícita do clipboard pelo atalho, sem fallback para histórico, sem envio Gemini, sem tentativas automáticas de repetição. Limpa estado de aprendizado, cursor e desfazer da autocorreção antes/depois; invalida sugestões antigas. Se houver painel Gemini ou clipboard aberto, fecha-o e retorna ao teclado; a revisão/desfazer Gemini pendente é descartada. O editor hospedeiro controla colagem, seleção, formatos e resultado; retorno true não comprova inserção. Em rejeição explícita ou exceção, exibe aviso; clipboard vazio pode não produzir alteração mesmo com true. O histórico opcional mantém sua política anterior e não é necessário para a ação. Não há mudança de permissões.
+- Seis regras ortográficas explícitas: ortogarfia, dicionairo, trasnferencia, apredizado, sugestoess, confgiuração. Respeitam os níveis/opções e proteções existentes. Sem alegação de ganho de precisão ou desempenho, sem novo modelo de linguagem ou mudanças no ranking.
+- Testes locais: 263 métodos Kotlin/JVM aprovados (4 novos; adaptador JUnit por reflexão), 16 testes Python aprovados; 9 métodos dependentes de bibliotecas reais não executados. Sem Gradle/SDK, build Android, lint, CI desta versão, teste no aparelho, Gemini real ou benchmark. Consulte `docs/VALIDACAO-ALPHA56.md`. Beta.1 requer homologação e versionCode >=57.
 
 ## Alpha.55 — Precisão ortográfica offline
 

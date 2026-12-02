@@ -44,6 +44,32 @@ class TypingControllerTest {
     private val noSuggestions: (String) -> List<String> = { emptyList() }
     private fun controller(e: FakeEditor) = TypingController().apply { reset(e.start,e.end) }
 
+    @Test fun nativePasteDispatchesOnceAndClearsPendingLearning() {
+        val e = FakeEditor(""); val c = controller(e)
+        for (ch in "tecldo") c.commit(e, ch.toString(), null, noSuggestions, learn = {})
+        assertEquals("tecldo", c.learningCandidate(e))
+        var requests = 0
+        assertTrue(c.pasteCurrent { requests++; e.commit(" texto"); true })
+        assertEquals(1, requests); assertEquals(-1, c.cursorStart)
+        c.updateSelection(e.start, e.end)
+        assertNull(c.learningCandidate(e))
+    }
+    @Test fun nativePasteRejectionAndExceptionNeverRetry() {
+        val c = TypingController().apply { reset(4, 4) }; var requests = 0
+        assertFalse(c.pasteCurrent { requests++; false })
+        assertEquals(1, requests); assertEquals(-1, c.cursorStart)
+        assertFalse(c.pasteCurrent { requests++; throw IllegalStateException("editor gone") })
+        assertEquals(2, requests); assertEquals(-1, c.cursorEnd)
+    }
+    @Test fun nativePasteDisarmsCorrectionUndo() {
+        val e = FakeEditor("nao"); val c = controller(e)
+        c.commit(e," ",options,noSuggestions)
+        assertEquals("não ", e.text)
+        assertTrue(c.pasteCurrent { true })
+        c.updateSelection(e.start, e.end)
+        c.erase(e,false,true)
+        assertEquals("não", e.text)
+    }
     @Test fun searchSuggestionUsesPrefixAndPreservesExplicitEdit() {
         val e = FakeEditor("modelo caf"); val c = controller(e)
         val ctx = c.snapshot(e, personal = true, search = true)!!.context

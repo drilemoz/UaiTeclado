@@ -194,6 +194,11 @@ internal class TypingController {
             return false
         } finally { editor.endBatch() }
     }
+    /** A native paste is a single opaque request; acceptance is not proof of an edit. */
+    fun pasteCurrent(action: () -> Boolean): Boolean {
+        reset()
+        return try { action() } catch (_: RuntimeException) { false } finally { reset() }
+    }
     /** Explicit paste never runs autocorrection or reads the editor. */
     fun paste(editor: EditorPort?, text: String): Boolean {
         clearCorrectionState()

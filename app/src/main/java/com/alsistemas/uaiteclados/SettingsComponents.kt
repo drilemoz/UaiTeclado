@@ -40,7 +40,8 @@ import androidx.compose.ui.unit.sp
         if (language || ai || emoji || clipboard || settings) Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             if (language) Icon(painterResource(R.drawable.ic_toolbar_language),"Trocar teclado",tint=ink,modifier=Modifier.size(20.dp))
             Spacer(Modifier.weight(1f))
-            if (ai) Icon(painterResource(R.drawable.ic_toolbar_ai),"Assistente de escrita em breve",tint=ink,modifier=Modifier.size(20.dp))
+            if (ai) Icon(painterResource(R.drawable.ic_toolbar_ai),"Assistente de escrita",tint=ink,modifier=Modifier.size(20.dp))
+            if (clipboard) Icon(painterResource(R.drawable.ic_clip_paste),"Colar conteúdo atual",tint=ink,modifier=Modifier.size(20.dp))
             if (emoji) Icon(painterResource(R.drawable.ic_toolbar_emoji),"Emojis",tint=ink,modifier=Modifier.size(20.dp))
             if (clipboard) Icon(painterResource(R.drawable.ic_clipboard),"Área de transferência",tint=ink,modifier=Modifier.size(20.dp))
             if (settings) Icon(painterResource(R.drawable.ic_toolbar_settings),"Ajustes",tint=ink,modifier=Modifier.size(20.dp))

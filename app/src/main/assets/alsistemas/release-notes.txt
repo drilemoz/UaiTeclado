@@ -1,2 +1,2 @@
-0.1.0-alpha.55
-Sugestões mais sensíveis a letras repetidas e proteção contra correções aproximadas ambíguas ou de grafias existentes. Homologação Android pendente.
+0.1.0-alpha.56
+Atalho de colagem rápida ao lado do Gemini, independente do histórico. Seis novas correções ortográficas. Homologação Android pendente.

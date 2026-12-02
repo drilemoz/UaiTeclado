@@ -60,6 +60,13 @@ class PortugueseRegressionTest {
     private fun verify(cases: List<Case>) {
         for (c in cases) assertEquals("${c.before} | ${c.after}", c.expected, actual(c))
     }
+    @Test fun curatedRapidTypingErrors() = verify(listOf(
+        Case("ortogarfia", "ortografia"), Case("dicionairo", "dicionário"),
+        Case("trasnferencia", "transferência"), Case("apredizado", "aprendizado"),
+        Case("sugestoess", "sugestões"), Case("confgiuração", "configuração"),
+        Case("Dicionairo", "Dicionário"), Case("dicionairo", null, options = AutoCorrection.Options(spelling = false)),
+        Case("@dicionairo", null), Case("ortografia", null), Case("aprendizado", null)
+    ))
     @Test fun expectedCorrections() = verify(corrections)
     @Test fun validWordsArePreserved() = verify(preservation)
     @Test fun editorAndOptionGuards() = verify(guards)

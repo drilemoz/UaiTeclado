@@ -321,6 +321,21 @@ class UaiImeService : InputMethodService() {
         lastShift = now
         pages.updateCase(shift, caps)
     }
+    private fun pasteCurrent(): Boolean {
+        if (!canUseClipboard() || destroyed) return false
+        val connection = currentInputConnection ?: return false
+        cancelSuggestionRefresh(); showSuggestions(null, emptyList())
+        return typing.pasteCurrent { connection.performContextMenuAction(android.R.id.paste) }
+    }
+    private fun quickPaste() {
+        if (!canUseClipboard() || destroyed) return
+        val panelWasOpen = writing.open || writing.applied || clipboardOpen
+        writing.close(); clipboardOpen = false
+        val requested = pasteCurrent()
+        if (panelWasOpen) render()
+        updateCapitalization(); refreshSuggestions()
+        if (!requested) android.widget.Toast.makeText(this, "O campo não aceitou a solicitação de colagem.", android.widget.Toast.LENGTH_SHORT).show()
+    }
     private fun closeClipboard(pasted: Boolean) {
         clipboardOpen = false; render()
         if (pasted) { updateCapitalization(); refreshSuggestions() }
@@ -350,8 +365,7 @@ class UaiImeService : InputMethodService() {
             val height = 4 * (dp(prefs.height()) + 2 * dp(3)) + if (page == 0 && canSuggest()) dp(37) else 0
             clipboardPanel = ClipboardPanel(this, views, handler, clipboardHistory,
                 { clipboardOpen && canUseClipboard() }, { ClipboardHistory.readCurrent(clipboard) }, ::closeClipboard,
-                { runCatching { currentInputConnection?.performContextMenuAction(android.R.id.paste) == true }
-                    .getOrDefault(false).also { typing.reset() } },
+                ::pasteCurrent,
                 { typing.paste(editorPort(), it) }).also { it.render(base, height) }
             renderTools(base)
             return
@@ -368,10 +382,11 @@ class UaiImeService : InputMethodService() {
     private fun renderTools(base: LinearLayout) {
         val textField = KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT
         toolbar.render(base, prefs.bool("toolbar_language"), textField && currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai"),
+            textField && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard"),
             textField && prefs.bool("toolbar_emoji"), prefs.bool("toolbar_clipboard"),
             prefs.bool("toolbar_settings"), clipboardOpen, page == KeyboardLayoutRules.EMOJI && !clipboardOpen && !writing.open, writing.open,
             onLanguage = { closeWriting(); (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() },
-            onAi = ::toggleWriting,
+            onAi = ::toggleWriting, onPaste = ::quickPaste,
             onEmoji = { if (activeInput && windowVisible) { clipboardOpen = false; switchPage(KeyboardLayoutRules.EMOJI) } },
             onClipboard = { if (canUseClipboard()) {
                 writing.close(); typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) captureClipboard(); clipboardOpen = !clipboardOpen; render()

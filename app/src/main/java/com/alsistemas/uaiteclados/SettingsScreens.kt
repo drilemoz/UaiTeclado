@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
         Toggle(prefs,"toolbar_language","Seletor de teclado","Mostrar o globo na barra inferior")
         Toggle(prefs,"toolbar_ai","Assistente de escrita","Exibir atalho do painel; configure Gemini em Inteligência artificial")
         Toggle(prefs,"toolbar_emoji","Emojis","Mostrar o atalho para a página de emojis")
-        Toggle(prefs,"toolbar_clipboard","Área de transferência","Mostrar o atalho ao lado dos ajustes")
+        Toggle(prefs,"toolbar_clipboard","Área de transferência","Mostrar o painel ao lado dos ajustes e a colagem rápida ao lado do Gemini")
         Toggle(prefs,"toolbar_settings","Configurações","Mostrar a engrenagem")
         HorizontalDivider()
         Toggle(prefs,"clipboard_history","Histórico da área de transferência","Opcional. Captura mesmo com teclado fechado enquanto Uai for o teclado padrão e seu serviço estiver ativo. Recentes em memória por até uma hora. Até 100 mil unidades de texto por item; itens antigos podem sair antes por limite de memória.",false) { on -> if (!on) ClipboardHistory.get(context).clear() }
