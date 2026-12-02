@@ -1,2 +1,2 @@
-0.1.0-alpha.51
-Preparação para beta: reconhecimento de versões beta, ajustes de segurança na substituição Gemini e testes de distribuição. Homologação em aparelho e CI desta versão pendentes.
+0.1.0-alpha.52
+Aprendizado offline por escolhas explícitas, correções recorrentes opcionais e descarte de aprendizado ao desfazer. Seis regras ortográficas novas. Homologação Android pendente.

@@ -181,4 +181,23 @@ class TypingControllerTest {
         assertFalse(d.acceptSuggestion(f, ctx, "café")); assertEquals(1, f.commitCalls)
         assertEquals(0, f.batches); assertEquals(-1, d.cursorStart)
     }
+    @Test fun successfulUndoReportsOriginalButFailedUndoDoesNot() {
+        val e = FakeEditor("nao"); val c = controller(e); val rejected = mutableListOf<String>()
+        c.commit(e," ",options,noSuggestions)
+        c.erase(e,false,true) { rejected.add(it) }
+        assertEquals(listOf("nao"),rejected); assertEquals("nao",e.text)
+        val f = FakeEditor("nao"); val d = controller(f)
+        d.commit(f," ",options,noSuggestions); f.rejectDelete=true
+        d.erase(f,false,true) { rejected.add(it) }
+        assertEquals(listOf("nao"),rejected)
+    }
+    @Test fun explicitChoiceOnlyHasEvidenceForTypedToken() {
+        val e = FakeEditor(""); val c = controller(e)
+        for (char in "tecldo") c.commit(e,char.toString(),null,noSuggestions) {}
+        assertEquals("tecldo",c.learningCandidate(e))
+        val ctx = c.snapshot(e)!!.context
+        assertTrue(c.acceptSuggestion(e,ctx,"teclado")); assertNull(c.learningCandidate(e))
+        val f = FakeEditor(""); val d = controller(f)
+        assertTrue(d.paste(f,"tecldo")); assertNull(d.learningCandidate(f))
+    }
 }

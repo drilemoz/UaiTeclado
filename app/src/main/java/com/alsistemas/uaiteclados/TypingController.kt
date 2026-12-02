@@ -101,7 +101,7 @@ internal class TypingController {
             return true
         } finally { editor.endBatch() }
     }
-    private fun undoCorrection(editor: EditorPort, allowed: Boolean): Boolean {
+    private fun undoCorrection(editor: EditorPort, allowed: Boolean, rejected: ((String) -> Unit)?): Boolean {
         val undo = correctionUndo ?: return false
         val expected = undoSelection
         clearCorrectionUndo()
@@ -114,17 +114,18 @@ internal class TypingController {
                 trackCommit(undo.deleteLength, undo.original.length)
                 restoredWord = AutoCorrection.Undo(undo.original, undo.expectedBefore.dropLast(undo.deleteLength) + undo.original, undo.expectedAfter, undo.original.length)
                 restoredSelection = cursorStart
+                rejected?.invoke(undo.original)
             } else { editor.commit(undo.expectedBefore.takeLast(undo.deleteLength)); reset() }
             return true
         } finally { editor.endBatch() }
     }
-    fun erase(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean) {
-        editorOperation(Unit) { eraseInternal(editor, privateField, correctionAllowed) }
+    fun erase(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean, rejected: ((String) -> Unit)? = null) {
+        editorOperation(Unit) { eraseInternal(editor, privateField, correctionAllowed, rejected) }
     }
-    private fun eraseInternal(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean) {
+    private fun eraseInternal(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean, rejected: ((String) -> Unit)?) {
         resetLearning()
         if (editor == null) { reset(); return }
-        if (undoCorrection(editor, correctionAllowed && !privateField)) return
+        if (undoCorrection(editor, correctionAllowed && !privateField, rejected)) return
         clearRestoredWord()
         if (!privateField && !editor.selectedText().isNullOrEmpty()) {
             if (editor.commit("")) trackCommit(0, 0) else reset()

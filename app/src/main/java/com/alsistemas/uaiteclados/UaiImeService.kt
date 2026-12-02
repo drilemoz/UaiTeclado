@@ -121,7 +121,8 @@ class UaiImeService : InputMethodService() {
     private fun correctionOptions() = AutoCorrection.Options(prefs.bool("autocorrect"),
         prefs.bool("autocorrect_accents"), prefs.bool("autocorrect_spelling"),
         prefs.store.getString("autocorrect_level", "balanced") ?: "balanced",
-        protectedWord = { personalDictionary.protects(it) })
+        protectedWord = { personalDictionary.protects(it) },
+        learnedWord = { if (frequencyAllowed()) frequency.replacement(it) else null })
     private fun activeCorrectionOptions() = if (canAutoCorrect()) correctionOptions() else null
     private fun readySuggestions(before: String): List<String> {
         val context = if (shownWords.isNotEmpty()) KeyboardLogic.suggestionContext(before) else null
@@ -151,7 +152,7 @@ class UaiImeService : InputMethodService() {
         if (clipboardHistory.captureCurrent(clipboard) && clipboardOpen) clipboardPanel?.refresh()
     }
     private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == PersonalFrequencyStore.KEY || key == PersonalFrequencyStore.ENABLED) {
+        if (key == PersonalFrequencyStore.KEY || key == PersonalFrequencyStore.CORRECTIONS || key == PersonalFrequencyStore.LEARN_CORRECTIONS || key == PersonalFrequencyStore.ENABLED) {
             typing.resetLearning()
             cancelSuggestionRefresh(); showSuggestions(null, emptyList()); refreshSuggestions()
         } else if (key?.startsWith("personal_") == true) {
@@ -392,7 +393,8 @@ class UaiImeService : InputMethodService() {
     }
     private fun erase() {
         if (writing.dismissUndo()) render()
-        typing.erase(editorPort(), privateField, canAutoCorrect())
+        typing.erase(editorPort(), privateField, canAutoCorrect(),
+            rejected = if (frequencyAllowed()) frequency::reject else null)
         updateCapitalization(); refreshSuggestions()
     }
     private fun commit(text: String) {
@@ -454,7 +456,11 @@ class UaiImeService : InputMethodService() {
         val context = shownContext ?: return
         val word = shownWords.getOrNull(index) ?: return
         if (canSuggest()) {
-            typing.acceptSuggestion(editorPort(), context, word, personalEnabled(), addressField())
+            val editor = editorPort()
+            val typed = if (frequencyAllowed() && !context.personalOnly && !addressField())
+                runCatching { typing.learningCandidate(editor) }.getOrNull()?.takeIf { it == context.prefix } else null
+            if (typing.acceptSuggestion(editor, context, word, personalEnabled(), addressField()) &&
+                typed != null && frequencyAllowed()) frequency.observeChoice(typed, word)
         }
         showSuggestions(null, emptyList())
         updateCapitalization(); refreshSuggestions()

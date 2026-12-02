@@ -7,7 +7,8 @@ import java.util.Locale
 object AutoCorrection {
     data class Options(val enabled: Boolean = true, val accents: Boolean = true,
         val spelling: Boolean = true, val level: String = "balanced",
-        val protectedWord: (String) -> Boolean = { false })
+        val protectedWord: (String) -> Boolean = { false },
+        val learnedWord: (String) -> String? = { null })
     data class Change(val original: String, val replacement: String, val left: String, val right: String) {
         fun undo(separator: String) = Undo(original, left + replacement + separator, right, replacement.length + separator.length)
     }
@@ -67,6 +68,8 @@ object AutoCorrection {
         "correçao" to "correção", "sugestaoes" to "sugestões", "tecllado" to "teclado",
         "desenvolvimetno" to "desenvolvimento", "aplicaitvo" to "aplicativo",
         "autocoreção" to "autocorreção", "comfiguração" to "configuração", "aplicatvo" to "aplicativo", "autocorrecaoo" to "autocorreção",
+        "mehorias" to "melhorias", "implrmente" to "implemente", "melhrar" to "melhorar",
+        "corecao" to "correção", "aprendziado" to "aprendizado", "inteligetne" to "inteligente",
         "tranferencia" to "transferência", "establidade" to "estabilidade", "desempenhp" to "desempenho"
     )
     private val abbreviations = mapOf("vc" to "você", "vcs" to "vocês", "tbm" to "também", "tmb" to "também", "pfv" to "por favor")
@@ -120,7 +123,9 @@ object AutoCorrection {
             options.spelling && options.level != "safe" && abbreviations.containsKey(raw) -> abbreviations[raw]
             options.accents && options.level != "safe" && raw !in ambiguous -> KeyboardLogic.uniqueAutomaticAccent(raw)
             else -> null
-        } ?: if (options.spelling && options.level != "safe" && raw !in ambiguous && token == raw) KeyboardLogic.confidentAutomaticTypo(raw, ready, options.level == "strong") else null
+        } ?: if (options.spelling && options.level != "safe" && raw !in ambiguous && token == raw) {
+            options.learnedWord(raw) ?: KeyboardLogic.confidentAutomaticTypo(raw, ready, options.level == "strong")
+        } else null
         val output = replacement?.let { cased(it, token) } ?: return null
         if (output == token) return null
         // Respect the accent switch even for spelling rules that also add marks.
