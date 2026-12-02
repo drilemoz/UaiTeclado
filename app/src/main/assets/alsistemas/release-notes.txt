@@ -1,5 +1,5 @@
-0.1.0-beta.19
-- Corrigida a publicação das releases: notas da versão atual em vez do changelog completo (HTTP 422 nos logs 59).
-- Sugestões offline de cidades brasileiras com acentuação e maiúsculas, incluindo Uberlândia, Uberaba e Iguatama.
-- Base inicial com 290 nomes e preparação da lista nacional do IBGE durante a compilação.
-- Preservados o layout, a autocorreção, o aprendizado pessoal e as otimizações anteriores.
+0.1.0-beta.21
+- Vocabulário complementar de 915 entradas: tecnologia, nomes próprios, regionalismos, futebol e palavras frequentes no contexto de uso.
+- Sugestões com a grafia GitHub, ChatGPT, MongoDB, Corinthians e outras.
+- Toque em + palavra para salvar um termo desconhecido no dicionário pessoal.
+- Mantidos o layout, a atualização e a publicação como Release normal.

@@ -82,7 +82,7 @@ private val blue = Color(0xFF3578E5)
                 is Updates.CheckResult.Checked -> {
                     release = result.release
                     if (manual) dismissed = ""
-                    updateMessage = if (transfer.state.value.release == null && result.release == null) "Nenhuma atualização disponível." else "Nova versão encontrada."
+                    updateMessage = UpdateCheckPolicy.resultMessage(result.release?.version, transfer.state.value.release?.version, result.unavailableVersion)
                 }
                 is Updates.CheckResult.Deferred -> if (manual || result.failed || updateMessage.isBlank()) {
                     val date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(result.until))

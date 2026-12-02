@@ -10,6 +10,14 @@ internal object UpdateCheckPolicy {
     const val POLL_MS = 60_000L
     data class Failure(val message: String, val until: Long)
 
+    fun resultMessage(compatible: String?, downloading: String?, unavailable: String?): String = when {
+        unavailable != null && compatible != null -> "Versão $unavailable publicada, mas sem APK compatível e validável. Versão $compatible disponível para atualização."
+        unavailable != null -> "Versão $unavailable publicada, mas sem APK compatível e validável. Confira os arquivos nas Releases do GitHub."
+        compatible != null -> "Nova versão encontrada: $compatible."
+        downloading != null -> "Atualização $downloading em acompanhamento."
+        else -> "Nenhuma atualização disponível."
+    }
+
     fun nextAllowed(now: Long, lastAttempt: Long, blockedUntil: Long, manual: Boolean): Long {
         val interval = if (manual) MANUAL_MS else AUTO_MS
         val recent = if (lastAttempt > 0 && lastAttempt <= now) lastAttempt + interval else 0L

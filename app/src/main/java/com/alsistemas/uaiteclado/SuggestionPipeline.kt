@@ -3,8 +3,8 @@ package com.alsistemas.uaiteclado
 /** Immutable inputs from the IME; no editor or Android access on the worker. */
 internal data class SuggestionRequest(val context: KeyboardLogic.SuggestionContext, val cacheEpoch: Long,
     val personal: PersonalDictionaryLogic.SuggestionIndex?, val frequency: PersonalFrequency.Index?,
-    val learned: String?, val contextual: PersonalContext.Index?, val phrases: PhraseMemory.Index? = null)
-internal data class SuggestionResult(val words: List<String>, val linguistic: List<String>)
+    val learned: String?, val contextual: PersonalContext.Index?, val phrases: PhraseMemory.Index? = null, val allowAddWord: Boolean = false)
+internal data class SuggestionResult(val words: List<String>, val linguistic: List<String>, val addWord: String? = null)
 
 internal object SuggestionPipeline {
     fun compute(request: SuggestionRequest): SuggestionResult {
@@ -32,8 +32,24 @@ internal object SuggestionPipeline {
             val alternatives = display.filter { it != context.prefix && cities.none { city -> city.equals(it, ignoreCase = true) } }
             (listOf(context.prefix) + (if (exactOrUnknown) cities + alternatives else alternatives.take(1) + cities + alternatives.drop(1))).distinct().take(3)
         }
-        return SuggestionResult(withCities,
+        // Curated names remain manual alternatives; do not alter linguistic evidence.
+        val vocabulary = if (!context.personalOnly && personal.isEmpty() && request.learned == null && cities.isEmpty() && context.prefix.length in 2..32)
+            VocabularyLexicon.suggest(context.prefix, KeyboardLogic.isKnownWord(context.prefix)) else emptyList()
+        val withVocabulary = if (vocabulary.isEmpty()) withCities else {
+            val exact = vocabulary.firstOrNull { WordForms.fold(it) == WordForms.fold(context.prefix) }
+            val alternatives = withCities.filter { it != context.prefix && it !in vocabulary }
+            val preferred = if (exact != null || !KeyboardLogic.isKnownWord(context.prefix)) vocabulary + alternatives
+                else alternatives.take(1) + vocabulary + alternatives.drop(1)
+            (listOf(context.prefix) + preferred).distinct().take(3)
+        }
+        val addWord = context.prefix.takeIf { raw ->
+            request.allowAddWord && !context.personalOnly && request.personal != null &&
+                withVocabulary.contains(raw) && PersonalDictionaryLogic.kind(raw) == PersonalDictionaryLogic.Kind.WORD &&
+                !request.personal.containsWord(raw) && !KeyboardLogic.isKnownWord(raw) &&
+                !VocabularyLexicon.recognizes(raw) && !CityLexicon.contains(raw)
+        }
+        return SuggestionResult(withVocabulary,
             // Keep the exact non-frequency suggestion path for automatic correction.
-            words.filterNot { it in personal })
+            words.filterNot { it in personal }, addWord)
     }
 }

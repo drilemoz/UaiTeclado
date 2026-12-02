@@ -5,6 +5,21 @@ import org.junit.Test
 
 class UpdateCheckPolicyTest {
     private val now = 1_800_000_000_000L
+    @Test fun publishedWithoutCompatibleAssetIsNotReportedAsNoUpdate() {
+        val msg = UpdateCheckPolicy.resultMessage(null, null, "0.1.0-beta.20")
+        assertTrue(msg.contains("0.1.0-beta.20"))
+        assertTrue(msg.contains("sem APK"))
+    }
+    @Test fun compatibleFallbackAndUnavailableNewerAreBothReported() {
+        val msg = UpdateCheckPolicy.resultMessage("0.1.0-beta.20", null, "0.1.0-beta.21")
+        assertTrue(msg.contains("0.1.0-beta.20"))
+        assertTrue(msg.contains("0.1.0-beta.21"))
+    }
+    @Test fun normalCheckMessagesDistinguishAvailableAndAbsent() {
+        assertEquals("Nenhuma atualização disponível.", UpdateCheckPolicy.resultMessage(null, null, null))
+        assertEquals("Nova versão encontrada: 0.1.0-beta.20.", UpdateCheckPolicy.resultMessage("0.1.0-beta.20", null, null))
+        assertTrue(UpdateCheckPolicy.resultMessage(null, "0.1.0-beta.20", null).contains("acompanhamento"))
+    }
     @Test fun automaticAndManualIntervals() {
         assertEquals(now + 900_000L, UpdateCheckPolicy.nextAllowed(now, now, 0L, false))
         assertEquals(now + 60_000L, UpdateCheckPolicy.nextAllowed(now, now, 0L, true))

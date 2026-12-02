@@ -49,6 +49,10 @@ internal class PersonalDictionaryLogic {
                 }
             }
         }
+        fun containsWord(text: String): Boolean {
+            val lower = key(text)
+            return ranked.any { it.type == Kind.WORD && it.key == lower }
+        }
         fun suggest(prefix: String, addressesOnly: Boolean): List<String> {
             if (prefix.length < 2 || ranked.isEmpty()) return emptyList()
             val lower = key(prefix)

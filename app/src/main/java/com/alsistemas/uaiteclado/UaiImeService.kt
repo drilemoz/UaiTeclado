@@ -29,6 +29,7 @@ class UaiImeService : InputMethodService() {
     private var shownContext: KeyboardLogic.SuggestionContext? = null
     private var shownWords: List<String> = emptyList()
     private var shownLinguisticWords: List<String> = emptyList()
+    private var shownAddWord: String? = null
     private var activeInput = false
     private var windowVisible = false
     private var destroyed = false
@@ -81,6 +82,9 @@ class UaiImeService : InputMethodService() {
     private fun addressField() = languageMode() == EditorLanguagePolicy.Mode.ADDRESS
     private fun searchField() = languageMode() == EditorLanguagePolicy.Mode.SEARCH
     private fun personalEnabled() = prefs.bool("personal_dictionary")
+    private fun manualWordAllowed() = activeInput && windowVisible && !destroyed && !privateField &&
+        !isPrivateEditor(currentInputEditorInfo) && personalEnabled() && currentInputEditorInfo?.packageName != packageName &&
+        allowsLanguageTools(currentInputEditorInfo)
     private fun learningAllowed() = activeInput && windowVisible && !privateField && personalEnabled() &&
         prefs.bool("personal_learning", false) && currentInputEditorInfo?.packageName != packageName &&
         (allowsLanguageTools(currentInputEditorInfo) || (addressField() && prefs.bool("personal_addresses", false)))
@@ -477,11 +481,11 @@ class UaiImeService : InputMethodService() {
         refreshPending = true
         handler.postDelayed(suggestionRefresh, 40L)
     }
-    private fun showSuggestions(context: KeyboardLogic.SuggestionContext?, words: List<String>, linguistic: List<String> = words) {
+    private fun showSuggestions(context: KeyboardLogic.SuggestionContext?, words: List<String>, linguistic: List<String> = words, addWord: String? = null) {
         shownLinguisticWords = linguistic
-        if (shownContext == context && shownWords == words) return
-        shownContext = context; shownWords = words
-        suggestionStrip?.show(words)
+        if (shownContext == context && shownWords == words && shownAddWord == addWord) return
+        shownContext = context; shownWords = words; shownAddWord = addWord
+        suggestionStrip?.show(words, addWord)
     }
     private fun refreshSuggestionsNow() {
         if (!activeInput || !windowVisible || !isInputViewShown || suggestionStrip == null) return
@@ -499,11 +503,11 @@ class UaiImeService : InputMethodService() {
                 if (frequencyAllowed() && !context.personalOnly && !personalDictionary.protects(context.prefix))
                     frequency.suggestion(context.prefix) else null,
                 if (frequencyAllowed()) frequency.contextIndex() else null,
-                if (phraseAllowed()) phrases.index() else null)
+                if (phraseAllowed()) phrases.index() else null, allowAddWord = manualWordAllowed())
             suggestionWorker.submit(request) { result ->
                 if (activeInput && windowVisible && isInputViewShown && canSuggest() &&
                     suggestionStrip != null && request.cacheEpoch == KeyboardLogic.suggestionCacheEpoch()) {
-                    showSuggestions(context, result.words, result.linguistic)
+                    showSuggestions(context, result.words, result.linguistic, result.addWord)
                 }
             }
         }
@@ -515,8 +519,13 @@ class UaiImeService : InputMethodService() {
             val editor = editorPort()
             val typed = if (frequencyAllowed() && !context.personalOnly && !addressField())
                 runCatching { typing.learningCandidate(editor) }.getOrNull()?.takeIf { it == context.prefix } else null
-            if (typing.acceptSuggestion(editor, context, word, personalEnabled() && !searchField(), addressField(), searchField(), phraseAllowed()) &&
-                typed != null && frequencyAllowed() && !context.phraseOnly && !word.contains(' ')) frequency.observeChoice(typed, word)
+            val add = word == shownAddWord && word == context.prefix && manualWordAllowed()
+            if (typing.acceptSuggestion(editor, context, word, personalEnabled() && !searchField(), addressField(), searchField(), phraseAllowed())) {
+                if (add && manualWordAllowed()) {
+                    val saved = personalDictionary.add(word)
+                    android.widget.Toast.makeText(this, if (saved) "Palavra adicionada ao dicionário" else "Palavra já salva ou limite do dicionário atingido", android.widget.Toast.LENGTH_SHORT).show()
+                } else if (typed != null && frequencyAllowed() && !context.phraseOnly && !word.contains(' ')) frequency.observeChoice(typed, word)
+            }
         }
         showSuggestions(null, emptyList())
         updateCapitalization(); refreshSuggestions()

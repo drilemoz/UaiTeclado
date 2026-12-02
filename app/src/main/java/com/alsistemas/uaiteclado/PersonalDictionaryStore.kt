@@ -23,7 +23,7 @@ internal class PersonalDictionaryStore private constructor(context: Context) {
     fun clearPending() = logic.clearPending()
     fun observe(text: String) {
         if (!prefs.bool("personal_dictionary") || !prefs.bool("personal_learning", false)) return
-        if (logic.observe(text, prefs.bool("personal_addresses", false), KeyboardLogic.isKnownWord(text))) persistence.mark(KEY, ::encode)
+        if (logic.observe(text, prefs.bool("personal_addresses", false), KeyboardLogic.isKnownWord(text) || VocabularyLexicon.recognizes(text) || CityLexicon.contains(text))) persistence.mark(KEY, ::encode)
     }
     fun protects(token: String) = prefs.bool("personal_dictionary") && logic.protects(token)
     private fun save() { persistence.discard(KEY); prefs.put(KEY, encode()) }

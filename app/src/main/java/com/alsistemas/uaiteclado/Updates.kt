@@ -21,7 +21,7 @@ object Updates {
     data class Release(val version: String, val notes: String, val url: String, val size: Long, val digest: String)
     private val checkLock = Mutex()
     internal sealed interface CheckResult {
-        data class Checked(val release: Release?) : CheckResult
+        data class Checked(val release: Release?, val unavailableVersion: String? = null) : CheckResult
         data class Deferred(val message: String, val until: Long, val failed: Boolean) : CheckResult
     }
     private class HttpFailure(val code: Int, val remaining: String?, val reset: String?, val retry: String?) :
@@ -60,7 +60,7 @@ object Updates {
                 val edit = prefs.edit().putInt("failures", 0)
                 if (prefs.getLong("blocked_until", 0L) <= System.currentTimeMillis()) edit.remove("blocked_until").remove("block_reason")
                 edit.apply()
-                CheckResult.Checked(found)
+                found
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 val http = e as? HttpFailure
@@ -72,7 +72,7 @@ object Updates {
             }
         }
     }
-    private fun fetch(onQuota: (Long) -> Unit): Release? {
+    private fun fetch(onQuota: (Long) -> Unit): CheckResult.Checked {
         val conn = connect("https://api.github.com/repos/$repo/releases?per_page=30")
         val arr = try {
             onQuota(UpdateCheckPolicy.serverDeadline(System.currentTimeMillis(), conn.getHeaderField("X-RateLimit-Remaining"), conn.getHeaderField("X-RateLimit-Reset"), conn.getHeaderField("Retry-After")))
@@ -84,9 +84,11 @@ object Updates {
             JSONArray(bytes.toString("UTF-8"))
         } finally { conn.disconnect() }
         var best: Release? = null
+        var newestPublished: String? = null
         for(i in 0 until arr.length()) {
             val item = arr.getJSONObject(i); val tag = item.optString("tag_name"); val v = tag.removePrefix("v")
             if(tag != "v$v" || !ReleaseVersion.valid(v) || item.optBoolean("draft") || !KeyboardLogic.isNewer(v, BuildConfig.VERSION_NAME)) continue
+            if(newestPublished == null || KeyboardLogic.isNewer(v, newestPublished)) newestPublished = v
             if(best != null && !KeyboardLogic.isNewer(v, best.version)) continue
             val assets = item.optJSONArray("assets") ?: continue
             val names = ReleaseAssets.preferredNames(v, Build.SUPPORTED_ABIS.toList())
@@ -102,7 +104,8 @@ object Updates {
             val compatible = names.firstNotNullOfOrNull { candidates[it] }
             if (compatible != null) best = compatible
         }
-        return best
+        val selected = best
+        return CheckResult.Checked(selected, newestPublished?.takeIf { selected == null || KeyboardLogic.isNewer(it, selected.version) })
     }
     internal fun valid(release: Release): Boolean = ReleaseVersion.valid(release.version) &&
         KeyboardLogic.isNewer(release.version, BuildConfig.VERSION_NAME) && release.size in 1..maxBytes &&

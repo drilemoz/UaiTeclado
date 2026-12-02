@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
         onDispose { prefs.store.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     Panel {
-        Toggle(prefs, "personal_dictionary", "Usar dicionário pessoal", "Sugere seus termos salvos e protege suas palavras contra autocorreção.") { enabled = it; dictionary.clearPending() }
+        Toggle(prefs, "personal_dictionary", "Usar dicionário pessoal", "Sugere e protege seus termos salvos. Toque em + palavra na barra de sugestões para cadastrar uma palavra desconhecida.") { enabled = it; dictionary.clearPending() }
         if (enabled) {
             Toggle(prefs, "personal_learning", "Aprender automaticamente", "Memoriza termos desconhecidos após duas digitações completas. Desativado por padrão.", false) { learn = it; dictionary.clearPending() }
             if (learn) Toggle(prefs, "personal_addresses", "Aprender e-mails e sites", "Apenas endereços simples, sem caminhos ou parâmetros. Não salve dados sensíveis.", false) { dictionary.clearPending() }

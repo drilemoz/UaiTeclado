@@ -27,14 +27,17 @@ internal class SuggestionStrip(context: Context, views: KeyboardViews, val bar: 
             bar.addView(slot, LinearLayout.LayoutParams(0, views.dp(KeyboardGeometry.SUGGESTION_HEIGHT), 1f))
         }
     }
-    fun show(words: List<String>) {
+    fun show(words: List<String>, addWord: String? = null) {
         suggestionViews.forEachIndexed { index, view ->
             val word = words.getOrNull(index)
-            if (view.text.toString() != word.orEmpty()) {
+            val add = word != null && word == addWord
+            val label = if (add) "+ $word" else word.orEmpty()
+            view.contentDescription = if (add) "Adicionar $word ao dicionário pessoal" else word
+            if (view.text.toString() != label) {
                 val expression = word?.contains(' ') == true
                 view.maxLines = if (expression) 2 else 1
                 view.textSize = if (expression) 12f else 15f
-                view.text = word.orEmpty()
+                view.text = label
             }
             val visible = if (word == null) View.GONE else View.VISIBLE
             if (view.visibility != visible) view.visibility = visible

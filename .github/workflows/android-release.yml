@@ -75,11 +75,9 @@ jobs:
             echo 'Release já existe. Incremente a versão para publicar outro APK.'
             exit 0
           fi
-          flags=()
-          if [[ "$VERSION" == *-alpha.* || "$VERSION" == *-beta.* ]]; then flags+=(--prerelease); fi
           notes=app/src/main/assets/alsistemas/release-notes.txt
           python3 -c 'import pathlib,sys; s=pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"); assert s.splitlines()[0].strip() == sys.argv[2], "Notas de versão divergentes"; assert len(s.encode("utf-8")) <= 120000, "Notas de versão muito longas"' "$notes" "$VERSION"
-          gh release create "v$VERSION" release/*.apk --target "$GITHUB_SHA" --title "Uai Teclado $VERSION" --notes-file "$notes" "${flags[@]}"
+          gh release create "v$VERSION" release/*.apk --target "$GITHUB_SHA" --title "Uai Teclado $VERSION" --notes-file "$notes"
       - name: Remover chave temporária
         if: always()
         run: rm -f "$RUNNER_TEMP/uai-teclado.jks"
