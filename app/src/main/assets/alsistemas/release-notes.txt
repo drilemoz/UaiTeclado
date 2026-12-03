@@ -1,6 +1,6 @@
-0.1.0-beta.32
+0.1.0-beta.33
 
-- Correção gramatical Gemini com um toque (ativação nos Ajustes).
-- IA à direita de Colar; toque longo abre o assistente.
-- Indicador de processamento e cancelamento ao editar.
-- Substituição verificada e opção Desfazer.
+- Sete atalhos com ícones maiores e nomes opcionais.
+- Traduzir, Melhorar e Corrigir independentes.
+- Menu de alternativas, tom, tamanho e outras revisões.
+- Correção rápida configurável, com fluidez opcional.

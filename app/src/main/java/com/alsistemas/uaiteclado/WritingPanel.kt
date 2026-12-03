@@ -48,7 +48,7 @@ internal class WritingPanel(private val context: Context, private val views: Key
                 contentDescription = if(active) "$title, operação atual" else title
                 isEnabled = !s.busy
                 alpha = if(s.busy && !active) 0.5f else 1f
-                setOnClickListener { if (isAttachedToWindow && isEnabled) s.runCommand(command) }
+                setOnClickListener { if (isAttachedToWindow && isEnabled) { if (command == WritingCommand.IMPROVE) s.toggleTools() else s.runCommand(command) } }
             }, LinearLayout.LayoutParams(0,dp(44),1f).apply { setMargins(dp(2),dp(1),dp(2),dp(1)) })
         }
     }
@@ -79,24 +79,33 @@ internal class WritingPanel(private val context: Context, private val views: Key
         parent.addView(panel,LinearLayout.LayoutParams(-1,height))
         val header = views.row(panel)
         header.addView(TextView(context).apply {
-            text = if (s.translating) "Tradutor Gemini" else if (s.expanded) "Preferências de escrita" else "✦ Assistente de escrita"
+            text = if (s.translating) "Tradutor Gemini" else if (s.expanded) "Preferências de escrita" else if (s.choosingTool) "Melhorar texto" else "✦ Assistente de escrita"
             textSize = 15f; setTextColor(views.ink); setTypeface(null,Typeface.BOLD)
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6),0,0,0); maxLines = 1
         }, LinearLayout.LayoutParams(0,dp(44),1f))
         if (s.configured && s.consent && !s.busy && !s.translating) icon(header,R.drawable.ic_toolbar_settings,if(s.expanded) "Voltar ao resultado" else "Preferências do assistente",s::toggleMore)
         header.addView(views.label("×",23f,views.toolbarColor).apply { elevation = 0f; contentDescription = "Fechar assistente"; setOnClickListener { if(isAttachedToWindow) close() } },LinearLayout.LayoutParams(dp(48),dp(44)))
-        if (s.configured && s.consent && !s.expanded && !s.translating) operationButtons(panel,s)
+        if (s.configured && s.consent && !s.expanded && !s.translating && !s.choosingTool) operationButtons(panel,s)
         if (s.configured && s.consent && s.translating) translationLanguages(panel,s)
         val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2),0,dp(2),dp(2)) }
         panel.addView(ScrollView(context).apply { isFillViewport = true; clipToPadding = true; addView(body) }, LinearLayout.LayoutParams(-1,0,1f))
         if (!s.configured) { label(body,s.message); buttons(panel,"Configurar Gemini" to settings); return }
         if (!s.consent) {
             label(body,"Primeiro uso • 18+",14f,true)
-            label(body,"Uso experimental profissional/de desenvolvimento, exclusivo para maiores de 18 anos. Ao solicitar uma revisão ou tradução, a seleção ou frase atual será enviada ao Google pela internet. O plano gratuito pode usar conteúdo para melhoria. Não envie dados pessoais ou sigilosos. Pode consumir cota ou gerar cobrança. No assistente, nada será substituído sem sua confirmação. Se ativar a Correção rápida nos Ajustes, o toque em IA autoriza também a substituição automática.",12f)
+            label(body,"Uso experimental profissional/de desenvolvimento, exclusivo para maiores de 18 anos. Ao solicitar uma revisão ou tradução, a seleção ou frase atual será enviada ao Google pela internet. O plano gratuito pode usar conteúdo para melhoria. Não envie dados pessoais ou sigilosos. Pode consumir cota ou gerar cobrança. No assistente, nada será substituído sem sua confirmação. Se ativar a Correção rápida nos Ajustes, o toque em Corrigir autoriza também a substituição automática.",12f)
             if (s.message != "Antes de começar") label(body,s.message,12f)
             buttons(panel,"Agora não" to close,"Tenho 18+ e aceito" to s::authorize); return
         }
         if (s.translating) { renderTranslation(panel,body,s); return }
+        if (s.choosingTool) {
+            label(body,"Escolha como melhorar o texto",13f,true)
+            if (s.canChooseScope) buttons(body,(if(s.sourceScope == WritingScope.SENTENCE) "✓ Frase" else "Frase") to { s.chooseScope(WritingScope.SENTENCE) },(if(s.sourceScope == WritingScope.PARAGRAPH) "✓ Parágrafo" else "Parágrafo") to { s.chooseScope(WritingScope.PARAGRAPH) })
+            if (s.span == null) label(body,s.message,12f)
+            WritingPanelRules.improvementTools.chunked(2).forEach { pair ->
+                buttons(body,*pair.map { c -> WritingPanelRules.toolTitle(c) to { if(c == WritingCommand.CUSTOM && s.custom.isBlank()) settings() else s.runCommand(c) } }.toTypedArray())
+            }
+            return
+        }
         if (s.expanded) {
             label(body,"Operação padrão: ${s.preferredCommand.title}",12f,true)
             val defaults = listOf(WritingCommand.GRAMMAR,WritingCommand.IMPROVE,WritingCommand.REWRITE)

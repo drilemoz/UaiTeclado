@@ -16,6 +16,15 @@ class QuickWritingRulesTest {
         assertFalse(QuickWritingRules.start(true, true, false, false))
         assertFalse(QuickWritingRules.start(true, true, true, true))
     }
+    @Test fun fluencyIsOptionalAndPreservesMeaning() {
+        val plain = QuickWritingRules.instruction(WritingCommand.GRAMMAR.instruction, false)
+        val fluent = QuickWritingRules.instruction(WritingCommand.GRAMMAR.instruction, true)
+        assertFalse(plain.contains("Melhore levemente"))
+        assertTrue(fluent.contains("Melhore levemente"))
+        assertTrue(plain.contains("Não acrescente nem omita"))
+        assertTrue(fluent.contains("Não acrescente nem omita"))
+        assertTrue(QuickWritingRules.DEFAULT_ENABLED)
+    }
     @Test fun validGrammarCorrectionMayApply() { assertEquals(QuickWritingRules.Completion.APPLY, decide("Olá mundo.")) }
     @Test fun unchangedDoesNotEdit() { assertEquals(QuickWritingRules.Completion.UNCHANGED, decide("Ola mundo")) }
     @Test fun revokedPreferenceOrAuthorizationPreventsApply() {

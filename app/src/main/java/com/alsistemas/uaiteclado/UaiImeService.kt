@@ -68,14 +68,14 @@ class UaiImeService : InputMethodService() {
         startActivity(Intent(this, MainActivity::class.java).putExtra("open_gemini", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
     }
     private fun closeWriting() { writing.close(); render() }
-    private fun toggleWriting() = openWriting(false, prefs.bool(QuickWritingRules.PREF, false))
-    private fun openFullWriting() = openWriting(false, false)
-    private fun openWriting(translate: Boolean, quick: Boolean = false) {
+    private fun toggleWriting() = openWriting(WritingEntry.CORRECT, prefs.bool(QuickWritingRules.PREF, QuickWritingRules.DEFAULT_ENABLED))
+    private fun openFullWriting() = openWriting(WritingEntry.FULL)
+    private fun openWriting(entry: WritingEntry, quick: Boolean = false) {
         if (!canUseWriting()) return
         if (writing.quickActive) { closeWriting(); return }
         if (writing.open) { closeWriting(); return }
         clipboardOpen = false; typing.clearCorrectionState(); typing.resetLearning()
-        writing.start(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty(), translate, quick)
+        writing.start(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty(), entry, quick)
     }
     private fun editorPort() = currentInputConnection?.let(::AndroidEditorPort)
     private fun languageMode(info: EditorInfo? = currentInputEditorInfo) =
@@ -432,12 +432,14 @@ class UaiImeService : InputMethodService() {
             emojiOpen = page == KeyboardLayoutRules.EMOJI && !clipboardOpen && !writing.panelVisible,
             aiOpen = writing.panelVisible,
             aiBusy = writing.quickActive && writing.busy,
-            quickCorrection = prefs.bool(QuickWritingRules.PREF, false)
+            quickCorrection = prefs.bool(QuickWritingRules.PREF, QuickWritingRules.DEFAULT_ENABLED),
+            showLabels = prefs.bool(KeyboardGeometry.TOOL_LABELS_PREF)
         )
         toolbar.render(base, state,
             onAi = ::toggleWriting,
             onAiLong = ::openFullWriting,
-            onTranslate = { openWriting(true) },
+            onTranslate = { openWriting(WritingEntry.TRANSLATE) },
+            onImprove = { openWriting(WritingEntry.IMPROVE_MENU) },
             onPaste = ::quickPaste,
             onEmoji = { if (activeInput && windowVisible) { clipboardOpen = false; switchPage(KeyboardLayoutRules.EMOJI) } },
             onClipboard = { if (canUseClipboard()) {

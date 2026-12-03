@@ -17,7 +17,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     var quickActive = false; private set
     val panelVisible get() = open && !quickActive
     private val keyboardPrefs = Prefs(appContext)
-    private val quickEnabled get() = keyboardPrefs.bool(QuickWritingRules.PREF, false)
+    private val quickEnabled get() = keyboardPrefs.bool(QuickWritingRules.PREF, QuickWritingRules.DEFAULT_ENABLED)
     private fun toast(text: String) = android.widget.Toast.makeText(appContext, text, android.widget.Toast.LENGTH_SHORT).show()
     fun cancelQuick(): Boolean {
         if (!quickActive) return false
@@ -34,6 +34,12 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         if (authorized() && translating && !busy && !applied) { choosingLanguage = !choosingLanguage; changed() }
     }
     var expanded = false; private set
+    private var entry = WritingEntry.FULL
+    var choosingTool = false; private set
+    fun toggleTools() {
+        if (!open || busy || applied || !authorized() || translating) return
+        choosingTool = !choosingTool; expanded = false; changed()
+    }
     var showOriginal = false; private set
     private var defaultCommand = WritingCommand.GRAMMAR
     var consent = false; private set
@@ -67,18 +73,20 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     private fun beginAuthorized() {
         refreshSource()
         if (quickActive && span == null) { quickActive = false; changed(); return }
-        if (!translating) submit()
-        else if (span != null) { message = "Escolha o idioma de destino e toque em Traduzir."; changed() }
+        if (entry.autoSubmit(command)) submit()
+        else if (span != null) {
+            message = if (translating) "Escolha o idioma de destino e toque em Traduzir." else "Escolha como melhorar o trecho."
+            changed()
+        }
     }
-    fun start(customInstruction: String, translate: Boolean = false, quick: Boolean = false) {
+    fun start(customInstruction: String, launchEntry: WritingEntry, quick: Boolean = false) {
         close(); open = true; custom = customInstruction.take(500)
         configured = allowed() && store.enabled()
         defaultCommand = WritingRules.savedCommand(preferences.getString("default_command", null))
-        command = if (translate) WritingCommand.TRANSLATE else defaultCommand
+        entry = launchEntry; command = entry.command(defaultCommand); choosingTool = entry == WritingEntry.IMPROVE_MENU
         language = WritingRules.savedLanguage(preferences.getString("language", null))
         consent = configured && store.writingConsent()
-        quickActive = QuickWritingRules.start(quick && quickEnabled, configured, consent, translate)
-        if (quick && !translate) command = WritingCommand.GRAMMAR
+        quickActive = QuickWritingRules.start(quick && entry == WritingEntry.CORRECT && quickEnabled, configured, consent, translating)
         if (consent) beginAuthorized()
         else { message = if (configured) "Antes de começar" else "Ative e configure Gemini nos Ajustes."; changed() }
     }
@@ -108,7 +116,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         if (!open || busy || applied || !consent) return
         val enteringTranslator = command != value && value == WritingCommand.TRANSLATE
         if (command != value) clearResult()
-        command = value; expanded = false; choosingLanguage = false
+        command = value; expanded = false; choosingLanguage = false; choosingTool = false
         if (snapshot == null) refreshSource()
         if (span == null) { changed(); return }
         if (enteringTranslator) { message = "Escolha o idioma de destino e toque em Traduzir."; changed(); return }
@@ -124,7 +132,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         if (command == WritingCommand.TRANSLATE) { clearResult(); message = "Idioma alterado. Toque em Traduzir." }
         changed()
     }
-    fun toggleMore() { if (open && !busy && consent) { expanded = !expanded; changed() } }
+    fun toggleMore() { if (open && !busy && consent) { expanded = !expanded; choosingTool = false; changed() } }
     fun toggleOriginal() { showOriginal = !showOriginal; changed() }
     fun dismissUndo(): Boolean {
         if (!applied) return false
@@ -161,7 +169,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         val text = captured.text.substring(selected.start,selected.end)
         val requestedCommand = command
         val requestedQuick = quickActive
-        val requestInstruction = if (requestedQuick) "$operation Preserve rigorosamente o sentido, os fatos, os nomes e a formatação. Não acrescente nem omita informações." else operation
+        val requestInstruction = if (requestedQuick) QuickWritingRules.instruction(operation, keyboardPrefs.bool(QuickWritingRules.FLUENCY_PREF, false)) else operation
         val token = ++generation; busy = true; clearResult(); message = if (translating) "Traduzindo com Gemini…" else "Revisando com Gemini…"; changed()
         job = scope.launch {
             try {
@@ -250,7 +258,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     }
     fun close() {
         cancelInternal(); open = false; quickActive = false; snapshot = null; span = null; clearResult(); undo = null; consent = false
-        command = WritingCommand.GRAMMAR; language = "Inglês"; expanded = false; choosingLanguage = false; showOriginal = false; custom = ""; message = ""; configured = false
+        command = WritingCommand.GRAMMAR; entry = WritingEntry.FULL; choosingTool = false; language = "Inglês"; expanded = false; choosingLanguage = false; showOriginal = false; custom = ""; message = ""; configured = false
     }
     fun destroy() { close(); scope.cancel() }
 }

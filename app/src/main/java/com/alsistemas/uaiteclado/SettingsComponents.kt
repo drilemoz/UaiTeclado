@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
     var emoji by remember(prefs) { mutableStateOf(prefs.bool("toolbar_emoji")) }
     var clipboard by remember(prefs) { mutableStateOf(prefs.bool("toolbar_clipboard")) }
     var settings by remember(prefs) { mutableStateOf(prefs.bool("toolbar_settings")) }
+    var showLabels by remember(prefs) { mutableStateOf(prefs.bool(g.TOOL_LABELS_PREF)) }
     var suggestions by remember(prefs) { mutableStateOf(prefs.bool("suggestions")) }
     var height by remember(prefs) { mutableIntStateOf(prefs.height()) }
     var font by remember(prefs) { mutableIntStateOf(prefs.keyTextSize()) }
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.sp
                 "toolbar_emoji" -> emoji = prefs.bool("toolbar_emoji")
                 "toolbar_clipboard" -> clipboard = prefs.bool("toolbar_clipboard")
                 "toolbar_settings" -> settings = prefs.bool("toolbar_settings")
+                g.TOOL_LABELS_PREF -> showLabels = prefs.bool(g.TOOL_LABELS_PREF)
                 "suggestions" -> suggestions = prefs.bool("suggestions")
                 "height" -> height = prefs.height()
                 "key_text_size" -> font = prefs.keyTextSize()
@@ -50,15 +52,9 @@ import androidx.compose.ui.unit.sp
             val state = KeyboardToolbarState(ai, clipboard, emoji, clipboard, settings, false, false, false)
             state.visibleTools().forEach { shortcut ->
                 androidx.compose.runtime.key(shortcut) {
-                    val (res, label) = when (shortcut) {
-                        KeyboardToolbarState.Tool.AI -> R.drawable.ic_toolbar_ai to "IA"
-                        KeyboardToolbarState.Tool.TRANSLATE -> R.drawable.ic_toolbar_translate to "TRAD."
-                        KeyboardToolbarState.Tool.SETTINGS -> R.drawable.ic_toolbar_settings to "AJUSTES"
-                        KeyboardToolbarState.Tool.EMOJI -> R.drawable.ic_toolbar_emoji to "EMOJI"
-                        KeyboardToolbarState.Tool.CLIPBOARD -> R.drawable.ic_clipboard to "ÁREA"
-                        KeyboardToolbarState.Tool.PASTE -> R.drawable.ic_clip_paste to "COLAR"
+                    androidx.compose.runtime.key(showLabels) {
+                        PreviewToolIcon(shortcut.iconResource(), shortcut.title, ink, special, showLabels, Modifier.weight(g.TOOL_WEIGHT))
                     }
-                    PreviewToolIcon(res, label, ink, special, Modifier.weight(g.toolWeight(label)))
                 }
             }
         }
@@ -82,28 +78,28 @@ import androidx.compose.ui.unit.sp
         }
     }
 }
-@Composable private fun PreviewToolIcon(res: Int, label: String, ink: Color, bg: Color, modifier: Modifier) {
+@Composable private fun PreviewToolIcon(res: Int, label: String, ink: Color, bg: Color, showLabels: Boolean, modifier: Modifier) {
     val g = KeyboardGeometry
     // Same native autosizing as the actual toolbar, even in a narrower settings card.
     androidx.compose.ui.viewinterop.AndroidView(
         factory = { context ->
             val views = KeyboardViews(context)
             android.widget.LinearLayout(context).apply {
-                orientation = android.widget.LinearLayout.HORIZONTAL
+                orientation = android.widget.LinearLayout.VERTICAL
                 gravity = android.view.Gravity.CENTER
                 background = views.rounded(bg.toArgb(), g.TOOL_RADIUS)
-                setPadding(views.dp(2), 0, views.dp(2), 0)
+                setPadding(views.dp(1), views.dp(2), views.dp(1), views.dp(2))
                 addView(android.widget.ImageView(context).apply {
                     setImageResource(res); setColorFilter(ink.toArgb())
                     scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                }, android.widget.LinearLayout.LayoutParams(views.dp(g.TOOL_ICON_SIZE), views.dp(g.TOOL_ICON_SIZE)).apply { marginEnd = if (label == "TRAD.") 0 else views.dp(g.TOOL_GAP) })
-                if (label != "TRAD.") addView(android.widget.TextView(context).apply {
+                }, android.widget.LinearLayout.LayoutParams(views.dp(g.TOOL_ICON_SIZE), views.dp(g.TOOL_ICON_SIZE)))
+                if (showLabels) addView(android.widget.TextView(context).apply {
                     text = label; textSize = g.TOOL_TEXT_SIZE.toFloat(); setTextColor(ink.toArgb())
-                    gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL; includeFontPadding = false; maxLines = 1
+                    gravity = android.view.Gravity.CENTER; includeFontPadding = false; maxLines = 1
                     typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     setAutoSizeTextTypeUniformWithConfiguration(7, g.TOOL_TEXT_SIZE, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-                }, android.widget.LinearLayout.LayoutParams(0, -1, 1f))
+                }, android.widget.LinearLayout.LayoutParams(-1, views.dp(16)).apply { topMargin = views.dp(g.TOOL_GAP) })
                 importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             }
         }, modifier = modifier.padding(horizontal = g.TOOL_MARGIN.dp).height(g.TOOL_HEIGHT.dp)

@@ -18,19 +18,25 @@ class KeyboardToolbarStateTest {
     }
     @Test fun shortcutsFollowRequestedOrder() {
         val state = KeyboardToolbarState(true, true, true, true, true, false, false, false)
-        assertEquals(listOf(KeyboardToolbarState.Tool.TRANSLATE, KeyboardToolbarState.Tool.SETTINGS, KeyboardToolbarState.Tool.EMOJI, KeyboardToolbarState.Tool.CLIPBOARD, KeyboardToolbarState.Tool.PASTE, KeyboardToolbarState.Tool.AI), state.visibleTools())
+        assertEquals(listOf(KeyboardToolbarState.Tool.SETTINGS, KeyboardToolbarState.Tool.EMOJI, KeyboardToolbarState.Tool.CLIPBOARD, KeyboardToolbarState.Tool.PASTE, KeyboardToolbarState.Tool.TRANSLATE, KeyboardToolbarState.Tool.IMPROVE, KeyboardToolbarState.Tool.CORRECT), state.visibleTools())
     }
     @Test fun translationShortcutFollowsAiPermission() {
         val state = KeyboardToolbarState(true, false, false, false, false, false, false, false)
-        assertEquals(listOf(KeyboardToolbarState.Tool.TRANSLATE, KeyboardToolbarState.Tool.AI),state.visibleTools())
+        assertEquals(listOf(KeyboardToolbarState.Tool.TRANSLATE, KeyboardToolbarState.Tool.IMPROVE, KeyboardToolbarState.Tool.CORRECT),state.visibleTools())
         assertFalse(state.copy(ai = false).hasVisibleTools())
     }
     @Test fun busyAndQuickModesKeepIaAtRightEdge() {
         val state = KeyboardToolbarState(true, true, true, true, true, false, false, false)
         assertEquals(state.visibleTools(), state.copy(aiBusy = true, quickCorrection = true).visibleTools())
-        assertEquals(KeyboardToolbarState.Tool.AI, state.visibleTools().last())
-        assertEquals(KeyboardToolbarState.Tool.PASTE, state.visibleTools()[state.visibleTools().lastIndex - 1])
-        assertEquals(KeyboardGeometry.toolWeight("IA"), KeyboardGeometry.toolWeight("IA…"))
+        assertEquals(KeyboardToolbarState.Tool.CORRECT, state.visibleTools().last())
+        assertEquals(KeyboardToolbarState.Tool.PASTE, state.visibleTools()[state.visibleTools().lastIndex - 3])
+        assertEquals(1f, KeyboardGeometry.TOOL_WEIGHT)
+    }
+    @Test fun labelsCanBeHiddenWithoutChangingActions() {
+        val state = KeyboardToolbarState(true, true, true, true, true, false, false, false)
+        assertEquals(state.visibleTools(), state.copy(showLabels = false).visibleTools())
+        assertEquals(7, state.visibleTools().size)
+        assertEquals(listOf("Traduzir", "Melhorar", "Corrigir"), state.visibleTools().takeLast(3).map { it.title })
     }
     @Test fun numericShortcutsKeepPasteLast() {
         val state = KeyboardToolbarState(false, true, false, true, true, false, false, false)

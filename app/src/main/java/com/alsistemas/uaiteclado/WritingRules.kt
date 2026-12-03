@@ -10,6 +10,7 @@ internal enum class WritingCommand(val title: String, val instruction: String) {
     IMPROVE("Melhorar", "Melhore a clareza e a fluidez sem mudar o sentido."),
     REWRITE("Reescrever", "Reescreva de forma natural preservando o sentido."),
     PROFESSIONAL("Profissional", "Use tom profissional."), INFORMAL("Informal", "Use tom informal natural."),
+    SHORTEN("Encurtar", "Reduza o tamanho do texto mantendo todos os fatos e a intenção, sem resumir informações essenciais."),
     SUMMARY("Resumir", "Resuma preservando as informações essenciais."), EXPAND("Expandir", "Expanda com clareza sem inventar fatos."),
     TRANSLATE("Traduzir", "Traduza para o idioma solicitado."), CUSTOM("Personalizada", "Siga a instrução de revisão solicitada.")
 }

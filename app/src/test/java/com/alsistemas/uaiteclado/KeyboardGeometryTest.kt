@@ -13,16 +13,16 @@ class KeyboardGeometryTest {
     @Test fun compactSpacingLeavesRoomForKeys() {
         assertEquals(4, KeyboardGeometry.KEY_MARGIN_X * 2)
         assertEquals(6, KeyboardGeometry.KEY_MARGIN_Y * 2)
-        assertEquals(36, KeyboardGeometry.TOOL_HEIGHT + 2 * KeyboardGeometry.TOOL_PADDING_Y)
+        assertEquals(52, KeyboardGeometry.TOOL_HEIGHT + 2 * KeyboardGeometry.TOOL_PADDING_Y)
     }
-    @Test fun tallerToolbarAddsOnlySixDpToKeyboard() {
+    @Test fun tallerToolbarAddsSixteenDpToPreviousKeyboard() {
         val g = KeyboardGeometry
         assertEquals(50, g.DEFAULT_KEY_HEIGHT)
         assertEquals(24, g.DEFAULT_KEY_TEXT)
-        val previous = 44 + g.panelHeight(46, 3, 37)
+        val previous = 36 + g.panelHeight(g.DEFAULT_KEY_HEIGHT, 3, g.SUGGESTION_HEIGHT)
         val now = g.TOOL_HEIGHT + 2 * g.TOOL_PADDING_Y + g.panelHeight(g.DEFAULT_KEY_HEIGHT, 3, g.SUGGESTION_HEIGHT)
-        assertEquals(295, now)
-        assertEquals(previous + 6, now)
+        assertEquals(311, now)
+        assertEquals(previous + 16, now)
     }
     @Test fun hitCellIncludesFormerMarginsWithoutIncreasingRowHeight() {
         val g = KeyboardGeometry
@@ -44,11 +44,10 @@ class KeyboardGeometryTest {
         assertEquals(38, g.keyHeight(0)); assertEquals(60, g.keyHeight(90)); assertEquals(46, g.keyHeight(46))
         assertEquals(18, g.keyText(0)); assertEquals(28, g.keyText(99)); assertEquals(24, g.keyText(24))
     }
-    @Test fun widerLabelsReceiveMoreSpace() {
+    @Test fun verticalIconsUseEqualCells() {
         val g = KeyboardGeometry
-        assertTrue(g.toolWeight("AJUSTES") > g.toolWeight("EMOJI"))
-        assertTrue(g.toolWeight("EMOJI") > g.toolWeight("IA"))
-        assertEquals(14, g.TOOL_ICON_SIZE)
+        assertEquals(1f, g.TOOL_WEIGHT)
+        assertEquals(22, g.TOOL_ICON_SIZE)
         assertEquals(10, g.TOOL_TEXT_SIZE)
     }
 }

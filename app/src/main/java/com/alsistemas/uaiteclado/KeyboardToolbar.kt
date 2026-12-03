@@ -12,9 +12,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/** Compact horizontal shortcuts, above the suggestions. */
+/** Equal-width vertical icon/label shortcuts, above the suggestions. */
 internal class KeyboardToolbar(private val context: Context, private val views: KeyboardViews) {
-    fun render(base: LinearLayout, state: KeyboardToolbarState, onAi: () -> Unit, onAiLong: () -> Unit, onTranslate: () -> Unit, onPaste: () -> Unit,
+    fun render(base: LinearLayout, state: KeyboardToolbarState, onAi: () -> Unit, onAiLong: () -> Unit, onTranslate: () -> Unit, onImprove: () -> Unit, onPaste: () -> Unit,
         onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit) {
         if (!state.hasVisibleTools()) return
         val g = KeyboardGeometry
@@ -23,10 +23,10 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
             setPadding(views.dp(g.TOOL_PADDING_X), views.dp(g.TOOL_PADDING_Y), views.dp(g.TOOL_PADDING_X), views.dp(g.TOOL_PADDING_Y))
         }
         fun tool(resource: Int, label: String, description: String, selected: Boolean = false,
-                 enabled: Boolean = true, iconOnly: Boolean = false, longAction: (() -> Unit)? = null, action: () -> Unit) {
+                 enabled: Boolean = true, loading: Boolean = false, longAction: (() -> Unit)? = null, action: () -> Unit) {
             val color = if (selected) views.accent else views.ink
             val item = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 isEnabled = enabled
                 isSelected = selected
@@ -38,7 +38,8 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                     addState(intArrayOf(android.R.attr.state_pressed), views.rounded(0xFFB8DCE2.toInt(), g.TOOL_RADIUS))
                     addState(intArrayOf(), views.rounded(if (selected) views.keyColor else views.specialColor, g.TOOL_RADIUS))
                 }, margin, 0, margin, 0)
-                setPadding(margin + views.dp(2), 0, margin + views.dp(2), 0)
+                setPadding(margin + views.dp(1), views.dp(2), margin + views.dp(1), views.dp(2))
+                alpha = if (enabled) 1f else .55f
                 if (enabled) {
                     setOnClickListener { action() }
                     if (longAction != null) setOnLongClickListener { longAction(); true }
@@ -53,7 +54,7 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                 this.text = label
                 textSize = g.TOOL_TEXT_SIZE.toFloat()
                 setTextColor(color)
-                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                gravity = Gravity.CENTER
                 includeFontPadding = false
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 maxLines = 1
@@ -61,22 +62,31 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 setAutoSizeTextTypeUniformWithConfiguration(7, g.TOOL_TEXT_SIZE, 1, TypedValue.COMPLEX_UNIT_SP)
             }
-            item.addView(icon, LinearLayout.LayoutParams(views.dp(g.TOOL_ICON_SIZE), views.dp(g.TOOL_ICON_SIZE)).apply { marginEnd = if (iconOnly) 0 else views.dp(g.TOOL_GAP) })
-            if (!iconOnly) item.addView(text, LinearLayout.LayoutParams(0, -1, 1f))
-            tools.addView(item, LinearLayout.LayoutParams(2 * views.dp(g.TOOL_MARGIN), views.dp(g.TOOL_HEIGHT), g.toolWeight(label)))
+            val indicator: View = if (loading) android.widget.ProgressBar(context).apply {
+                isIndeterminate = true
+                indeterminateTintList = android.content.res.ColorStateList.valueOf(color)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            } else icon
+            item.addView(indicator, LinearLayout.LayoutParams(views.dp(g.TOOL_ICON_SIZE), views.dp(g.TOOL_ICON_SIZE)))
+            if (state.showLabels) item.addView(text, LinearLayout.LayoutParams(-1, views.dp(16)).apply { topMargin = views.dp(g.TOOL_GAP) })
+            tools.addView(item, LinearLayout.LayoutParams(0, views.dp(g.TOOL_HEIGHT), g.TOOL_WEIGHT))
         }
-        for (shortcut in state.visibleTools()) when (shortcut) {
-            KeyboardToolbarState.Tool.AI -> tool(R.drawable.ic_toolbar_ai, if (state.aiBusy) "IA…" else "IA", when {
-                state.aiBusy -> "Corrigindo com Gemini. Toque para cancelar."
-                state.aiOpen -> "Fechar assistente de escrita"
-                state.quickCorrection -> "Correção rápida. Toque prolongado para abrir assistente."
-                else -> "Assistente de escrita: revisar seleção ou frase atual com Gemini"
-            }, state.aiOpen || state.aiBusy, longAction = onAiLong, action = onAi)
-            KeyboardToolbarState.Tool.TRANSLATE -> tool(R.drawable.ic_toolbar_translate, "TRAD.", "Tradutor Gemini", iconOnly = true, action = onTranslate)
-            KeyboardToolbarState.Tool.SETTINGS -> tool(R.drawable.ic_toolbar_settings, "AJUSTES", "Ajustes", action = onSettings)
-            KeyboardToolbarState.Tool.EMOJI -> tool(R.drawable.ic_toolbar_emoji, "EMOJI", if (state.emojiOpen) "Emojis abertos" else "Emojis", state.emojiOpen, !state.emojiOpen, action = onEmoji)
-            KeyboardToolbarState.Tool.CLIPBOARD -> tool(R.drawable.ic_clipboard, "ÁREA", if (state.clipboardOpen) "Voltar ao teclado" else "Área de transferência", state.clipboardOpen, action = onClipboard)
-            KeyboardToolbarState.Tool.PASTE -> tool(R.drawable.ic_clip_paste, "COLAR", "Colar conteúdo atual", action = onPaste)
+        for (shortcut in state.visibleTools()) {
+            val resource = shortcut.iconResource()
+            val label = shortcut.title
+            when (shortcut) {
+                KeyboardToolbarState.Tool.CORRECT -> tool(resource, if (state.aiBusy) "Corrigindo…" else label, when {
+                    state.aiBusy -> "Corrigindo com Gemini. Toque para cancelar."
+                    state.quickCorrection -> "Corrigir e substituir com Gemini. Segure para revisar."
+                    else -> "Corrigir com revisão manual"
+                }, state.aiOpen || state.aiBusy, loading = state.aiBusy, longAction = onAiLong, action = onAi)
+                KeyboardToolbarState.Tool.TRANSLATE -> tool(resource, label, "Tradutor Gemini", enabled = !state.aiBusy, action = onTranslate)
+                KeyboardToolbarState.Tool.IMPROVE -> tool(resource, label, "Menu de melhorias Gemini", enabled = !state.aiBusy, action = onImprove)
+                KeyboardToolbarState.Tool.SETTINGS -> tool(resource, label, "Ajustes", action = onSettings)
+                KeyboardToolbarState.Tool.EMOJI -> tool(resource, label, if (state.emojiOpen) "Emojis abertos" else "Emojis", state.emojiOpen, !state.emojiOpen, action = onEmoji)
+                KeyboardToolbarState.Tool.CLIPBOARD -> tool(resource, label, if (state.clipboardOpen) "Voltar ao teclado" else "Área de transferência", state.clipboardOpen, action = onClipboard)
+                KeyboardToolbarState.Tool.PASTE -> tool(resource, label, "Colar conteúdo atual", action = onPaste)
+            }
         }
     }
 }

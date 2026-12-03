@@ -1,6 +1,12 @@
-# Uai Teclado — 0.1.0-beta.32
+# Uai Teclado — 0.1.0-beta.33
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## 0.1.0-beta.33 — Três atalhos Gemini e menu de melhorias
+
+- Base beta.32 (90), beta.33 (91). Barra com sete células iguais: Ajustes, Emoji, Área, Colar, Traduzir, Melhorar e Corrigir. Altura de 50 dp (mais 2 dp de padding vertical), ícones de 22 dp e rótulos abaixo de 10 sp com ajuste automático. A opção Nomes dos atalhos controla também a prévia. A digitação e as dimensões das teclas não foram modificadas.
+- Traduzir mantém painel independente e envio sob comando. Melhorar abre menu sem chamada automática: três alternativas, reescrever, profissional, informal, encurtar, expandir, resumir, ortografia e personalizada. A seleção da operação inicia revisão manual; preservados o idioma salvo, a seleção/frase e a opção de parágrafo. Encurtar é operação distinta de resumir. Corrigir força Gramática e usa a correção rápida por padrão quando não existe escolha salva; respeita a desativação explícita e o consentimento inicial com revisão manual. Ajustes permitem fluidez leve opcional, desligada por padrão. Toque longo abre assistente completo. Indicador circular durante solicitação, inclusive sem rótulos; outros atalhos Gemini ficam bloqueados durante correção rápida. Cancelamento, validação do trecho e desfazer preservados.
+- Validação local: 65 métodos Kotlin/JVM de regras e transação (cinco novos) via adaptador JUnit mínimo, 26 testes Python aprovados. Sem SDK/Gradle Android, build, lint, CI, APK, teste real do Gemini ou aparelho. Nenhuma dependência nova. Consulte docs/VALIDACAO-BETA33.md.
 
 ## 0.1.0-beta.32 — Correção rápida Gemini
 
