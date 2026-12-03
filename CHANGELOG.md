@@ -1,3 +1,11 @@
+## 0.1.0-beta.38 — Emojis e diálogos responsivos
+
+- Base beta.37 (95), entrega beta.38 (96). Novo painel nativo com 416 entradas base (emojis, símbolos e emoticons), categorias, busca local por palavras em português sem acentos, recentes, favoritos e frequentes. Toque longo permite fixar e acessar tons de pele e variações selecionadas. O botão de emoji existente alterna entre painel e letras; ABC volta às letras. Busca interna não altera o texto do aplicativo. Renderização depende das fontes Unicode do aparelho.
+- Aparência: linha rápida opcional e sugestões por contexto opcionais, usando regras locais e a consulta de sugestões já existente; sem Gemini ou dependências novas. Personalização de emojis é local e pode ser desativada/limpa. Campos privados não oferecem o painel. Mantidos atalhos existentes e QWERTY.
+- Boas-vindas, aviso pós-instalação e diálogo de nova versão usam componente responsivo com margens externas de 12 dp, largura máxima de 560 dp, corpo rolável e ações separadas. Apoio voluntário em área secundária. Atualização mostra resumo expansível, tamanho/canal, progresso agrupado, pausa/retomada, ocultar, instalar e cancelamento confirmado (aguarda o término do escritor e desliga download automático). Verificações de integridade, identidade e assinatura preservadas.
+- Identidade `alsistemas.uaiteclado`, SDK 36/minSdk 26, workflow, distribuição de cinco APKs, assinatura e Gemini mantidos. Atualiza normalmente a beta.37 de mesma assinatura. Sem GIFs ou catálogo Unicode completo nesta rodada.
+- Validação local: 37 testes Python aprovados e 13 verificações Kotlin/JVM isoladas do catálogo aprovadas. Testes JUnit acrescentados para CI, ainda não executados pelo Gradle. Build Android, lint, comportamento visual e fluxo real de atualização pendentes. Consulte [VALIDACAO-BETA38](docs/VALIDACAO-BETA38.md).
+
 ## 0.1.0-beta.37 — Identidade AL Sistemas e correção do Release 77
 
 - Base: beta.36 (94); entrega beta.37 (95). Identidade Android `alsistemas.uaiteclado` e namespace Kotlin correspondente. Core interno `alsistemas.core`. Migração de fontes, imports, testes, benchmark, manifesto, configuração do IME, autoridades FileProvider, configuração Core e validador dos cinco APKs. Referências antigas permanecem exclusivamente no histórico, identificadas como tais.

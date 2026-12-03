@@ -83,7 +83,7 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                 KeyboardToolbarState.Tool.TRANSLATE -> tool(resource, label, "Tradutor Gemini", enabled = !state.aiBusy, action = onTranslate)
                 KeyboardToolbarState.Tool.IMPROVE -> tool(resource, label, "Menu de melhorias Gemini", enabled = !state.aiBusy, action = onImprove)
                 KeyboardToolbarState.Tool.SETTINGS -> tool(resource, label, "Ajustes", action = onSettings)
-                KeyboardToolbarState.Tool.EMOJI -> tool(resource, label, if (state.emojiOpen) "Emojis abertos" else "Emojis", state.emojiOpen, !state.emojiOpen, action = onEmoji)
+                KeyboardToolbarState.Tool.EMOJI -> tool(resource, label, if (state.emojiOpen) "Voltar às letras" else "Emojis", state.emojiOpen, action = onEmoji)
                 KeyboardToolbarState.Tool.CLIPBOARD -> tool(resource, label, if (state.clipboardOpen) "Voltar ao teclado" else "Área de transferência", state.clipboardOpen, action = onClipboard)
                 KeyboardToolbarState.Tool.PASTE -> tool(resource, label, "Colar conteúdo atual", action = onPaste)
             }

@@ -1,0 +1,111 @@
+package alsistemas.uaiteclado
+
+import android.content.Context
+import android.graphics.Paint
+import android.view.Gravity
+import android.view.View
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.PopupWindow
+
+/** IME-owned search: no focus change, no editor writes until a glyph is selected. */
+internal class EmojiPanel(private val context: Context, private val views: KeyboardViews, private val store: EmojiStore,
+    private val allowed: () -> Boolean, private val personal: () -> Boolean, private val insert: (String) -> Unit,
+    private val erase: () -> Unit, private val close: () -> Unit) {
+    private var popup: PopupWindow? = null
+    private var tab = if (personal()) "Recentes" else "Carinhas"
+    private var query = ""
+    private var searching = false
+    private val paint = Paint()
+    private val supported = mutableMapOf<String, Boolean>()
+    private fun visible(glyph: String) = EmojiCatalog.groups.last().entries.any { it.glyph == glyph } || supported.getOrPut(glyph) { paint.hasGlyph(glyph) }
+    fun release() { popup?.dismiss(); popup = null; query = ""; searching = false }
+    fun render(parent: LinearLayout, height: Int) {
+        val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        parent.addView(body, LinearLayout.LayoutParams(-1, height))
+        fun redraw() {
+            popup?.dismiss(); popup = null
+            body.removeAllViews()
+            val top = views.row(body)
+            fun control(row: LinearLayout, text: String, desc: String, weight: Float = 1f, action: () -> Unit): TextView {
+                return views.label(text, 15f, views.specialColor).apply {
+                    contentDescription = desc; maxLines = 1
+                    setOnClickListener { if (allowed() && isAttachedToWindow) action() }
+                    row.addView(this, LinearLayout.LayoutParams(0, views.dp(36), weight).apply { setMargins(views.dp(2),0,views.dp(2),0) })
+                }
+            }
+            control(top, "ABC", "Voltar às letras") { close() }
+            control(top, if (searching) query.ifBlank { "Buscar emoji…" } else "Buscar", "Buscar emojis em português", 4f) { searching = !searching; query = ""; redraw() }
+            control(top, "⌫", if (searching) "Apagar letra da busca" else "Apagar no texto") {
+                if (searching) { query = query.dropLast(1); redraw() } else erase()
+            }
+            if (searching) {
+                // Compact local QWERTY: the app's input connection is never used for search.
+                listOf("qwertyuiop", "asdfghjkl", "zxcvbnm").forEach { letters ->
+                    val row = views.row(body)
+                    letters.forEach { c -> control(row, c.toString(), "Buscar: $c") { if (query.length < 40) { query += c; redraw() } }.layoutParams.height = views.dp(25) }
+                    if (letters.startsWith("z")) control(row, "␣", "Espaço na busca") { if (query.length < 40) { query += " "; redraw() } }.layoutParams.height = views.dp(25)
+                }
+            } else {
+                val tabs = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
+                val items = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+                tabs.addView(items); body.addView(tabs, LinearLayout.LayoutParams(-1, views.dp(37)))
+                val categories = (if (personal()) listOf("Recentes" to "◷", "Favoritos" to "★", "Frequentes" to "↗") else emptyList()) + EmojiCatalog.groups.map { it.name to it.icon }
+                categories.forEach { (name, icon) ->
+                    items.addView(views.label(icon, 19f, if (tab == name) views.keyColor else views.panelColor).apply {
+                        contentDescription = name; tooltipText = name; isSelected = tab == name
+                        setOnClickListener { if (allowed()) { tab = name; redraw() } }
+                    }, LinearLayout.LayoutParams(views.dp(42), -1))
+                }
+                tabs.post { if (tabs.isAttachedToWindow) tabs.scrollTo((categories.indexOfFirst { it.first == tab } * views.dp(42) - views.dp(84)).coerceAtLeast(0),0) }
+            }
+            val scroll = ScrollView(context).apply { isFillViewport = false }
+            val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            body.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f)); scroll.addView(grid)
+            val glyphs = when {
+                searching -> EmojiCatalog.search(query).map { it.glyph }
+                tab == "Recentes" && personal() -> store.recent().ifEmpty { EmojiCatalog.defaults }
+                tab == "Favoritos" && personal() -> store.favorites()
+                tab == "Frequentes" && personal() -> store.frequent()
+                else -> EmojiCatalog.groups.firstOrNull { it.name == tab }?.entries?.map { it.glyph } ?: EmojiCatalog.defaults
+            }.filter(::visible)
+            if (glyphs.isEmpty()) grid.addView(views.label(if (searching && query.isBlank()) "Digite uma palavra" else if (tab == "Favoritos" && !searching) "Segure um emoji para fixar" else "Nenhum emoji encontrado", 14f, views.panelColor), LinearLayout.LayoutParams(-1, views.dp(42)))
+            val columns = if (tab == "Texto" && !searching || glyphs.any { g -> EmojiCatalog.groups.last().entries.any { it.glyph == g } }) 3 else 8
+            glyphs.chunked(columns).forEach { group ->
+                val row = views.row(grid)
+                group.forEach { glyph ->
+                    val label = views.label(glyph, if (columns == 3) 14f else 23f, views.keyColor).apply {
+                        maxLines = 1; contentDescription = EmojiCatalog.all.firstOrNull { it.glyph == glyph }?.words ?: glyph
+                        setAutoSizeTextTypeUniformWithConfiguration(10, if (columns == 3) 14 else 23, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                        setOnClickListener { if (allowed() && isAttachedToWindow) insert(glyph) }
+                        setOnLongClickListener {
+                            if (!allowed() || !isAttachedToWindow) false else { options(this, glyph) { redraw() }; true }
+                        }
+                    }
+                    row.addView(label, LinearLayout.LayoutParams(0, views.dp(40), 1f))
+                }
+                repeat(columns - group.size) { row.addView(View(context), LinearLayout.LayoutParams(0, views.dp(40), 1f)) }
+            }
+        }
+        redraw()
+    }
+    private fun options(anchor: View, glyph: String, refresh: () -> Unit) {
+        popup?.dismiss()
+        val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(views.dp(6),views.dp(6),views.dp(6),views.dp(6)); background = views.surfaceBackground() }
+        val variants = EmojiCatalog.variants(glyph).filter(::visible)
+        variants.chunked(6).forEach { chunk ->
+            val row = views.row(content)
+            chunk.forEach { value -> row.addView(views.label(value, 22f, views.keyColor).apply {
+                setOnClickListener { if (allowed()) { popup?.dismiss(); insert(value) } }
+            }, LinearLayout.LayoutParams(0, views.dp(44), 1f)) }
+        }
+        if (personal()) content.addView(views.label(if (glyph in store.favorites()) "Remover favorito" else "Fixar favorito ★", 15f, views.specialColor).apply {
+            setOnClickListener { if (allowed() && personal()) { store.toggle(glyph); popup?.dismiss(); refresh() } }
+        }, LinearLayout.LayoutParams(-1, views.dp(40)))
+        if (content.childCount == 0) return
+        val width = minOf(views.dp(300), context.resources.displayMetrics.widthPixels - views.dp(16)).coerceAtLeast(views.dp(100))
+        popup = PopupWindow(content, width, -2, false).apply { setBackgroundDrawable(views.surfaceBackground()); isOutsideTouchable = true; elevation = views.dp(6).toFloat(); content.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); showAsDropDown(anchor, 0, -anchor.height - content.measuredHeight - views.dp(4), Gravity.START) }
+    }
+}

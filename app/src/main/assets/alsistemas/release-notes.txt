@@ -1,6 +1,6 @@
-0.1.0-beta.37
+0.1.0-beta.38
 
-- Novo identificador Android: alsistemas.uaiteclado. Instalação independente das versões anteriores; sem migração de dados.
-- Versionamento centralizado em version.properties; correção da falha de configuração Gradle do Release 77.
-- Pacotes Kotlin, IME, AL Sistemas Core, empacotamento, testes e documentação sincronizados.
-- Mantidos tradutor direto, assistente Gemini, autocorreção, SDK 36 e cinco variantes de APK.
+- Novo painel de emojis offline: categorias, pesquisa em português, recentes, favoritos, frequentes, tons de pele e variações selecionadas.
+- Linha rápida e sugestões por contexto opcionais, sem consumo de Gemini.
+- Boas-vindas e avisos de atualização mais largos, com conteúdo organizado e ações visíveis.
+- Resumo expansível das novidades, progresso agrupado e cancelamento de download com confirmação.

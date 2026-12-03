@@ -49,7 +49,11 @@ import androidx.compose.ui.unit.dp
         SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Barra de ferramentas", "Atalhos com ícones maiores acima das teclas.")
         Toggle(prefs, "toolbar_ai", "Assistente de escrita", "Exibir Traduzir, Melhorar e Corrigir; configure Gemini em Inteligência artificial")
         Toggle(prefs, KeyboardGeometry.TOOL_LABELS_PREF, "Nomes dos atalhos", "Mostrar os nomes abaixo dos ícones; desative para usar somente ícones")
-        Toggle(prefs, "toolbar_emoji", "Emojis", "Mostrar o atalho para a página de emojis")
+        Toggle(prefs, "toolbar_emoji", "Emojis", "Mostrar o painel pesquisável de emojis")
+        Toggle(prefs, "emoji_quick", "Linha rápida de emojis", "Mostrar favoritos e mais usados acima das letras", false)
+        Toggle(prefs, "emoji_context", "Sugestões de emojis por contexto", "Na linha rápida, usa palavras da sugestão local; não envia dados. Requer sugestões de digitação ativadas.", false)
+        Toggle(prefs, "emoji_history", "Personalizar emojis", "Recentes, frequentes e favoritos armazenados só no aparelho", true) { on -> if (!on) EmojiStore(context).clear() }
+        TextButton(onClick = { EmojiStore(context).clear() }, modifier = Modifier.fillMaxWidth()) { Text("Limpar recentes, frequentes e favoritos") }
         Toggle(prefs, "toolbar_clipboard", "Área de transferência", "Mostrar o painel de histórico e a colagem rápida à direita")
         Toggle(prefs, "toolbar_settings", "Ajustes", "Mostrar a engrenagem")
         HorizontalDivider()
@@ -126,6 +130,8 @@ import androidx.compose.ui.unit.dp
         PrivacyTopic("6. Internet e Gemini", "A internet é usada para verificar atualizações, baixar informações públicas e, se você configurar o Gemini, realizar testes e revisões solicitadas manualmente. Nessas ações, apenas o trecho mostrado e a instrução escolhida são enviados após sua confirmação. Dicionário e histórico da área de transferência não são enviados ao Gemini.")
         Spacer(Modifier.height(8.dp))
         PrivacyTopic("7. Controle do usuário", "Você pode desligar os aprendizados opcionais, excluir termos e expressões, limpar o histórico da área de transferência e remover a chave Gemini quando quiser.")
+        Spacer(Modifier.height(8.dp))
+        PrivacyTopic("8. Emojis", "Busca, categorias e sugestões de emojis são locais. Se Personalizar emojis estiver ligado, apenas emojis escolhidos, contagens e favoritos são salvos; a pesquisa e as palavras usadas para sugestões não são gravadas pelo painel. Limpe ou desative em Aparência. O painel não é oferecido em campos privados.")
     }
 }
 

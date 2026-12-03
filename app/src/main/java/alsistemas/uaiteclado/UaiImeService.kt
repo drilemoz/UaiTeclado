@@ -167,7 +167,7 @@ class UaiImeService : InputMethodService() {
         }
         if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardHistory.clear()
         if (key == "suggestions" && !prefs.bool("suggestions")) { cancelSuggestionRefresh(); KeyboardLogic.clearSuggestionCache() }
-        if (key in setOf("toolbar_ai", "toolbar_emoji", "toolbar_clipboard", "toolbar_settings", "clipboard_history", "suggestions")) {
+        if (key in setOf("toolbar_ai", "toolbar_emoji", "toolbar_clipboard", "toolbar_settings", "clipboard_history", "suggestions", "emoji_quick", "emoji_context", "emoji_history")) {
             if (!prefs.bool("toolbar_clipboard")) clipboardOpen = false
             if (!prefs.bool("toolbar_ai")) { writing.close(); writing.clearReuse() }
             syncClipboardListener()
@@ -191,14 +191,14 @@ class UaiImeService : InputMethodService() {
     private fun stopClipboardListener() {
         if (clipboardListening) { runCatching { clipboard.removePrimaryClipChangedListener(clipboardListener) }; clipboardListening = false }
     }
-    override fun onWindowShown() { super.onWindowShown(); windowVisible = true; syncClipboardListener(); captureClipboard(); refreshSuggestions() }
+    override fun onWindowShown() { super.onWindowShown(); windowVisible = true; syncClipboardListener(); captureClipboard(); updateEmojiQuick(); refreshSuggestions() }
     override fun onWindowHidden() {
         windowVisible = false
         writing.clearReuse()
         cancelCapitalizationRefresh()
-        pages.cancelInteractions()
+        pages.cancelInteractions(); emojiPanel?.release(); emojiPanel = null
         typing.clearCorrectionState(); typing.resetLearning()
-        if (clipboardOpen || writing.open || writing.applied) { writing.close(); clipboardOpen = false; render() }
+        if (clipboardOpen || writing.open || writing.applied || page == KeyboardLayoutRules.EMOJI) { writing.close(); clipboardOpen = false; page = 0; render() }
         cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
         LearningPersistence.flushPending()
         super.onWindowHidden()
@@ -208,7 +208,7 @@ class UaiImeService : InputMethodService() {
         // Evaluate editor privacy even if the IME window will remain hidden.
         writing.close(); writing.clearReuse()
         typing.reset(attribute?.initialSelStart ?: -1, attribute?.initialSelEnd ?: -1)
-        activeInput = false; pages.cancelInteractions(); cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
+        activeInput = false; pages.cancelInteractions(); emojiPanel?.release(); emojiPanel = null; cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
         clipboardPrivateEditor = isPrivateEditor(attribute); clipboardEditorReady = false; clipboardOpen = false
         clipboardPanel?.release(); clipboardPanel = null
         super.onStartInput(attribute, restarting)
@@ -310,7 +310,7 @@ class UaiImeService : InputMethodService() {
         typing.reset()
         activeInput = false
         clipboardEditorReady = false; clipboardOpen = false; clipboardPanel?.release(); clipboardPanel = null
-        pages.cancelInteractions()
+        pages.cancelInteractions(); emojiPanel?.release(); emojiPanel = null
         cancelSuggestionRefresh()
         showSuggestions(null, emptyList())
         KeyboardLogic.clearSuggestionCache()
@@ -353,6 +353,33 @@ class UaiImeService : InputMethodService() {
     private val keyFeedback by lazy { KeyboardFeedback(this, prefs) }
     private fun feedback(v: View) = keyFeedback.perform(v)
     private var clipboardPanel: ClipboardPanel? = null
+    private val emojiStore by lazy { EmojiStore(this) }
+    private var emojiPanel: EmojiPanel? = null
+    private var emojiQuickRow: LinearLayout? = null
+    private var quickGlyphs = emptyList<String>()
+    private var quickBase: List<String>? = null
+    private fun emojiPersonal() = !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("emoji_history", true)
+    private fun emojiAllowed() = activeInput && windowVisible && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_emoji") && KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT
+    private fun insertEmoji(glyph: String) {
+        if (!emojiAllowed() || !EmojiCatalog.valid(glyph)) return
+        if (writing.cancelQuick()) render()
+        if (writing.dismissUndo()) render()
+        if (typing.paste(editorPort(), glyph) && emojiPersonal()) { emojiStore.record(glyph); quickBase = null }
+        updateEmojiQuick(); updateCapitalization(); refreshSuggestions()
+    }
+    private fun updateEmojiQuick(context: KeyboardLogic.SuggestionContext? = null) {
+        val row = emojiQuickRow ?: return
+        if (!emojiAllowed()) { row.removeAllViews(); row.visibility = View.GONE; quickGlyphs = emptyList(); return }
+        val suggested = if (prefs.bool("emoji_context", false) && allowsLanguageTools(currentInputEditorInfo))
+            EmojiCatalog.contextual(context?.let { it.prefix.ifBlank { it.previous.lastOrNull().orEmpty() } }.orEmpty()) else emptyList()
+        val base = quickBase ?: (if (emojiPersonal()) emojiStore.quick() else EmojiCatalog.defaults).also { quickBase = it }
+        val glyphs = (suggested + base).distinct().take(8)
+        if (glyphs == quickGlyphs) return
+        quickGlyphs = glyphs; row.removeAllViews(); row.visibility = View.VISIBLE
+        glyphs.forEach { glyph -> row.addView(views.label(glyph, 21f, views.panelColor).apply {
+            contentDescription = "Inserir $glyph"; setOnClickListener { if (isAttachedToWindow && page == 0) insertEmoji(glyph) }
+        }, LinearLayout.LayoutParams(0, dp(34), 1f)) }
+    }
     private val pages by lazy { KeyboardPages(this, prefs, views, handler,
         { activeInput && windowVisible && !destroyed }, { !privateField && prefs.bool("preview") },
         ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter) }
@@ -394,7 +421,7 @@ class UaiImeService : InputMethodService() {
         val base = root ?: return
         if (clipboardOpen || writing.panelVisible || page != 0) cancelCapitalizationRefresh()
         cancelSuggestionRefresh()
-        pages.release(); base.removeAllViews(); base.setBackgroundColor(board); applyBoardPadding(base); suggestionStrip = null
+        pages.release(); emojiPanel?.release(); emojiPanel = null; emojiQuickRow = null; quickGlyphs = emptyList(); quickBase = null; base.removeAllViews(); base.setBackgroundColor(board); applyBoardPadding(base); suggestionStrip = null
         shownContext = null; shownWords = emptyList(); shownLinguisticWords = emptyList()
         clipboardPanel?.release(); clipboardPanel = null
         page = KeyboardLayoutRules.pageFor(page, KeyboardEditorLayout.field(currentInputEditorInfo), prefs.bool("toolbar_emoji"))
@@ -413,7 +440,16 @@ class UaiImeService : InputMethodService() {
                 { typing.paste(editorPort(), it) }).also { it.render(base, height) }
             return
         }
+        if (page == KeyboardLayoutRules.EMOJI && (privateField || isPrivateEditor(currentInputEditorInfo))) page = 0
         renderTools(base)
+        if (page == KeyboardLayoutRules.EMOJI) {
+            emojiPanel = EmojiPanel(this, views, emojiStore, ::emojiAllowed, ::emojiPersonal, ::insertEmoji, ::erase) { switchPage(0) }
+                .also { it.render(base, height) }
+            return
+        }
+        if (page == 0 && !privateField && prefs.bool("toolbar_emoji") && prefs.bool("emoji_quick", false) && KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT) {
+            emojiQuickRow = row(base); updateEmojiQuick()
+        }
         if(writing.applied) {
             WritingPanel(this,views).renderUndo(base,writing::undo, { writing.dismissUndo(); render() })
         } else if(canSuggest() && page == 0) {
@@ -427,7 +463,7 @@ class UaiImeService : InputMethodService() {
         val state = KeyboardToolbarState(
             ai = textField && currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai"),
             paste = !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard"),
-            emoji = textField && prefs.bool("toolbar_emoji"),
+            emoji = textField && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_emoji"),
             clipboard = prefs.bool("toolbar_clipboard"),
             settings = prefs.bool("toolbar_settings"),
             clipboardOpen = clipboardOpen,
@@ -443,7 +479,7 @@ class UaiImeService : InputMethodService() {
             onTranslate = { openWriting(WritingEntry.TRANSLATE) },
             onImprove = { openWriting(WritingEntry.IMPROVE_MENU) },
             onPaste = ::quickPaste,
-            onEmoji = { if (activeInput && windowVisible) { clipboardOpen = false; switchPage(KeyboardLayoutRules.EMOJI) } },
+            onEmoji = { if (emojiAllowed()) { clipboardOpen = false; switchPage(if (page == KeyboardLayoutRules.EMOJI) 0 else KeyboardLayoutRules.EMOJI) } },
             onClipboard = { if (canUseClipboard()) {
                 writing.close(); typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) captureClipboard(); clipboardOpen = !clipboardOpen; render()
             } },
@@ -519,6 +555,7 @@ class UaiImeService : InputMethodService() {
         }
         if (!BundledLexicons.ready) { showSuggestions(null, emptyList()); return }
         val context = readEditorSnapshot()?.context
+        updateEmojiQuick(context)
         if (context == null) showSuggestions(null, emptyList())
         else if (context != shownContext) {
             // Do not leave a previous word tappable while the worker is busy.

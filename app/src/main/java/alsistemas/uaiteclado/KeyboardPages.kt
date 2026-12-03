@@ -63,9 +63,7 @@ internal class KeyboardPages(
                     if(i == 2) deleteKey(r)
                 }
             }
-            else -> listOf(listOf("😀","😂","😍","🤣","😊","🥰","😎","😭"),listOf("❤️","👍","🙏","🔥","🎉","💙","🤔","😅"),listOf("😡","😴","😳","🙄","💩","👏","🚲","✅")).forEachIndexed { i, emojis ->
-                val r = row(base); emojis.forEach { e -> key(r,e, size = 22f) { commit(e) } }; if (i == 2) deleteKey(r)
-            }
+            else -> return // EmojiPanel owns the emoji page.
         }
         val bottom = row(base)
         val weights = KeyboardLayoutRules.bottomWeights

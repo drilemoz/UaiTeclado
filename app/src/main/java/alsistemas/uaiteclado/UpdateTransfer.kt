@@ -29,6 +29,7 @@ internal class UpdateTransfer private constructor(private val context: Context) 
     private val prefs = context.getSharedPreferences("update_transfer", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var job: Job? = null
+    private var cancelling = false
     private val _state = MutableStateFlow(restore())
     val state = _state.asStateFlow()
 
@@ -45,7 +46,7 @@ internal class UpdateTransfer private constructor(private val context: Context) 
 
     // Called on main; an in-flight transfer is never replaced by release polling.
     fun start(release: Updates.Release) {
-        if (job?.isActive == true || !Updates.valid(release)) return
+        if (cancelling || job?.isActive == true || !Updates.valid(release)) return
         val old = _state.value.release
         if (old == null || !TransferRules.sameAsset(old.version, old.url, old.size, old.digest, release.version, release.url, release.size, release.digest)) {
             if ((partial.exists() && !partial.delete()) || (apk.exists() && !apk.delete())) {
@@ -88,6 +89,18 @@ internal class UpdateTransfer private constructor(private val context: Context) 
     fun discard() {
         if(job?.isActive == true) return
         partial.delete(); apk.delete(); prefs.edit().remove("release").apply(); _state.value = State()
+    }
+
+    /** Stop the writer before removing its files. Never interrupt signature/hash verification. */
+    suspend fun cancelDownload() {
+        val phase = _state.value.phase
+        if (cancelling || phase == Phase.VERIFYING || phase == Phase.IDLE) return
+        cancelling = true
+        try {
+            if (phase == Phase.DOWNLOADING) pause()
+            job?.join()
+            if (_state.value.phase != Phase.VERIFYING) discard()
+        } finally { cancelling = false }
     }
 
     private fun transfer(r: Updates.Release) {

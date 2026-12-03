@@ -180,22 +180,42 @@ private data class AboutAction(val label: String, val icon: ImageVector, val run
     val type=core.dialog ?: return
     val i=core.config.identity
     val title=when(type) { "welcome" -> "Bem-vindo!"; "updated" -> "Atualização instalada"; "support" -> "Apoie o projeto"; "supporters" -> "Mural de apoiadores"; "catalog" -> "Projetos AL Sistemas"; "announcements" -> "Comunicados"; "announcement" -> core.announcement?.title ?: "Comunicado"; "licenses" -> "Licenças de terceiros"; "privacy" -> "Privacidade"; else -> "Informações" }
+    if (type == "welcome" || type == "updated") {
+        WideDialog(if (type == "welcome") "Bem-vindo" else title, { core.dialog = null }, actions = {
+            Button(onClick = { core.dialog = null }, modifier = Modifier.fillMaxWidth()) { Text(if (type == "welcome") "Começar" else "Continuar") }
+            if (core.config.donationsEnabled) TextButton(onClick = { core.dialog = "support" }, modifier = Modifier.fillMaxWidth()) { Text("Apoiar projeto (opcional)") }
+        }) {
+            AppHeader(core)
+            if (type == "welcome") {
+                Text("Digite com praticidade e personalize seu teclado.", style = MaterialTheme.typography.bodyMedium)
+                listOf("Correção inteligente e sugestões" to Icons.Default.CheckCircle,
+                    "Área de transferência" to Icons.Default.List,
+                    "Assistente de escrita com Gemini" to Icons.Default.Create,
+                    "Emojis, símbolos e personalização" to Icons.Default.Settings).forEach { (label, icon) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text(label, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                core.config.welcomeMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                HorizontalDivider()
+                Text("Desenvolvimento independente • ${i.developer}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (core.config.donationsEnabled) {
+                    Text("Apoie o desenvolvimento", fontWeight = FontWeight.Medium)
+                    Text("Contribuição voluntária. Você também pode apoiar depois em Sobre.", style = MaterialTheme.typography.bodySmall)
+                    PixBlock(core)
+                }
+            } else {
+                Text("${core.initial.previous ?: "Versão anterior não registrada"} → ${core.installed}", fontWeight = FontWeight.Medium)
+                Text(core.initial.notes ?: "Notas desta versão indisponíveis no dispositivo.", style = MaterialTheme.typography.bodySmall)
+                Action("Histórico completo", Icons.Default.List, Modifier.fillMaxWidth()) { core.openUrl(i.repository + "/releases") }
+            }
+        }
+        return
+    }
     AlertDialog(onDismissRequest={core.dialog=null},title={Text(title)},text={
         Column(Modifier.heightIn(max=400.dp).verticalScroll(key(type) { rememberScrollState() }),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             when(type) {
-                "welcome" -> {
-                    AppHeader(core)
-                    Text("Este projeto é desenvolvido de forma independente por ${i.developer}, através da ${i.organization}.")
-                    core.config.welcomeMessage?.let { Text(it,style=MaterialTheme.typography.bodySmall) }
-                    if(core.config.donationsEnabled) { Text("Se o aplicativo é útil para você, considere apoiar seu desenvolvimento. Sua contribuição ajuda a manter o projeto ativo e corrigir problemas. Qualquer contribuição é bem-vinda e totalmente voluntária."); PixBlock(core) }
-                }
-                "updated" -> {
-                    AppHeader(core)
-                    Text("${core.initial.previous ?: "Versão anterior não registrada"} → ${core.installed}",fontWeight=FontWeight.Medium)
-                    Text(core.initial.notes ?: "Notas desta versão indisponíveis no dispositivo.",style=MaterialTheme.typography.bodySmall)
-                    Action("Histórico completo",Icons.Default.List,Modifier.fillMaxWidth()) { core.openUrl(i.repository+"/releases") }
-                    if(core.config.donationsEnabled) Text("Se quiser, apoie voluntariamente a continuidade do projeto.",style=MaterialTheme.typography.bodySmall)
-                }
                 "support" -> {
                     AppHeader(core); Text("Ajude a manter nossos projetos vivos. Sua contribuição incentiva novos recursos, melhorias e ferramentas independentes. Obrigado por fazer parte dessa história!")
                     PixBlock(core)

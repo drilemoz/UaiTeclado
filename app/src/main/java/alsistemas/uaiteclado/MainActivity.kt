@@ -168,18 +168,15 @@ private val blue = Color(0xFF3578E5)
             }
         }
         val available = transferState.release ?: release
-        if(initialReady && core.dialog == null && !imeVisible && (screen == "Atualizações" || (screen == "Início" && !sampleFocused)) && available != null && dismissed != available.version) AlertDialog(
-            onDismissRequest = { dismissed = available.version },
-            title = { Text("Nova atualização") },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("${BuildConfig.VERSION_NAME} → ${available.version}", fontWeight = FontWeight.SemiBold)
-                Text(available.notes.ifBlank { "Notas da versão indisponíveis." }.lineSequence().joinToString("\n") { it.trimStart().removePrefix("## ").removePrefix("# ").replace("**", "").let { line -> if(line.startsWith("- ")) "• " + line.drop(2) else line } }.take(700), Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState()), style=MaterialTheme.typography.bodySmall)
-                TransferDetails(available,transferState)
-                TransferButtons(available,transferState,transfer,context)
-            } },
-            confirmButton = { TextButton(onClick = { dismissed = available.version }) { Text(if(transferState.phase == UpdateTransfer.Phase.DOWNLOADING) "Minimizar" else "Fechar") } },
-            dismissButton = { TextButton(onClick = { dismissed = available.version; screen="Atualizações" }) { Text("Atualizações") } }
-        )
+        if(initialReady && core.dialog == null && !imeVisible && (screen == "Atualizações" || (screen == "Início" && !sampleFocused)) && available != null && dismissed != available.version) {
+            UpdateDialog(available, transferState, transfer, context,
+                onDismiss = { dismissed = available.version },
+                onUpdates = { dismissed = available.version; screen = "Atualizações" },
+                onCancel = {
+                    autoDownload = false; prefs.put("auto_download_updates", false)
+                    scope.launch { transfer.cancelDownload() }
+                })
+        }
         CoreDialog(core) { screen="Privacidade" }
     }
 }
