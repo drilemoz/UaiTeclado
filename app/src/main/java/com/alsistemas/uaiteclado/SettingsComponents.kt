@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
                 androidx.compose.runtime.key(shortcut) {
                     val (res, label) = when (shortcut) {
                         KeyboardToolbarState.Tool.AI -> R.drawable.ic_toolbar_ai to "IA"
+                        KeyboardToolbarState.Tool.TRANSLATE -> R.drawable.ic_toolbar_translate to "TRAD."
                         KeyboardToolbarState.Tool.SETTINGS -> R.drawable.ic_toolbar_settings to "AJUSTES"
                         KeyboardToolbarState.Tool.EMOJI -> R.drawable.ic_toolbar_emoji to "EMOJI"
                         KeyboardToolbarState.Tool.CLIPBOARD -> R.drawable.ic_clipboard to "ÁREA"
@@ -95,8 +96,8 @@ import androidx.compose.ui.unit.sp
                 addView(android.widget.ImageView(context).apply {
                     setImageResource(res); setColorFilter(ink.toArgb())
                     scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                }, android.widget.LinearLayout.LayoutParams(views.dp(g.TOOL_ICON_SIZE), views.dp(g.TOOL_ICON_SIZE)).apply { marginEnd = views.dp(g.TOOL_GAP) })
-                addView(android.widget.TextView(context).apply {
+                }, android.widget.LinearLayout.LayoutParams(views.dp(g.TOOL_ICON_SIZE), views.dp(g.TOOL_ICON_SIZE)).apply { marginEnd = if (label == "TRAD.") 0 else views.dp(g.TOOL_GAP) })
+                if (label != "TRAD.") addView(android.widget.TextView(context).apply {
                     text = label; textSize = g.TOOL_TEXT_SIZE.toFloat(); setTextColor(ink.toArgb())
                     gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL; includeFontPadding = false; maxLines = 1
                     typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)

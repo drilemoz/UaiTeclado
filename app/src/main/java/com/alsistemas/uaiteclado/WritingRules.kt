@@ -24,7 +24,7 @@ internal object WritingRules {
     /** A completed response may remain copy-only, never reattached to a different target. */
     fun copyOnlyResult(result: String?, requested: Boolean, authorized: Boolean): String? =
         result.takeIf { requested && authorized }
-    fun savedCommand(value: String?) = WritingCommand.entries.firstOrNull { it.name == value && it != WritingCommand.CUSTOM } ?: WritingCommand.GRAMMAR
+    fun savedCommand(value: String?) = WritingCommand.entries.firstOrNull { it.name == value && it !in listOf(WritingCommand.CUSTOM, WritingCommand.TRANSLATE) } ?: WritingCommand.GRAMMAR
     fun savedLanguage(value: String?) = value?.takeIf { it in languages } ?: "Inglês"
     fun defaultScope(snapshot: WritingSnapshot?) = if (snapshot?.selection?.let { it.start != it.end } == true) WritingScope.SELECTION else WritingScope.SENTENCE
     private const val OBJECT_REPLACEMENT = '\uFFFC'
@@ -92,7 +92,7 @@ internal object WritingRules {
         return WritingSpan(prefix,original.length-suffix) to WritingSpan(prefix,result.length-suffix)
     }
     fun command(command: WritingCommand, extra: String): String? = when(command) {
-        WritingCommand.TRANSLATE -> extra.takeIf { it in languages }?.let { "${command.instruction} Idioma: $it." }
+        WritingCommand.TRANSLATE -> extra.takeIf { it in languages }?.let { "Detecte automaticamente o idioma de origem. ${command.instruction} Idioma de destino: $it. Preserve o sentido, nomes próprios e formatação; se já estiver no idioma de destino, mantenha o texto." }
         WritingCommand.CUSTOM -> extra.trim().takeIf { it.isNotBlank() && it.length <= 500 }?.let { "${command.instruction} Instrução: $it" }
         else -> command.instruction
     }

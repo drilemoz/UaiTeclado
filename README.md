@@ -1,6 +1,12 @@
-# Uai Teclado — 0.1.0-beta.30
+# Uai Teclado — 0.1.0-beta.31
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## 0.1.0-beta.31 — Tradutor Gemini independente
+
+- Base beta.30 (88), beta.31 (89). Novo ícone de tradução ao lado de IA na barra do teclado, ligado à mesma preferência e restrições de campos; a prévia nos ajustes foi sincronizada. Traduzir continua disponível também no assistente e abre o painel dedicado. O idioma de origem é inferido pelo Gemini; o destino é selecionável em seis opções diretamente no painel e persistido. Abrir o tradutor, autorizar ou trocar o idioma não dispara tradução; é necessário tocar em Traduzir. Preferência antiga de tradução automática como operação padrão do assistente retorna a Gramática, preservando o idioma salvo.
+- Original e tradução em área rolável; seleção ou frase atual por padrão, parágrafo opcional. Cancelar, copiar, substituir, refazer e desfazer preservados. Ao mudar idioma, o resultado anterior é descartado. Reaproveitada a sessão protegida do Gemini; sem dependências novas, sem alteração de modelo/API, motor de digitação, SDK, assinatura ou workflow.
+- Validação local: 52 métodos Kotlin/JVM das regras de escrita, alternativas, transação, painel, barra e geometria, via adaptador JUnit mínimo; 26 testes Python aprovados. Sem build Android, lint, CI, APK, chamada real ao Gemini ou teste em dispositivo. Consulte docs/VALIDACAO-BETA31.md.
 
 ## 0.1.0-beta.30 — Alternativas de escrita com Gemini
 

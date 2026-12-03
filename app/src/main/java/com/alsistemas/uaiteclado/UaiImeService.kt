@@ -68,11 +68,12 @@ class UaiImeService : InputMethodService() {
         startActivity(Intent(this, MainActivity::class.java).putExtra("open_gemini", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
     }
     private fun closeWriting() { writing.close(); render() }
-    private fun toggleWriting() {
+    private fun toggleWriting() = openWriting(false)
+    private fun openWriting(translate: Boolean) {
         if (!canUseWriting()) return
         if (writing.open) { closeWriting(); return }
         clipboardOpen = false; typing.clearCorrectionState(); typing.resetLearning()
-        writing.start(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty())
+        writing.start(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty(), translate)
     }
     private fun editorPort() = currentInputConnection?.let(::AndroidEditorPort)
     private fun languageMode(info: EditorInfo? = currentInputEditorInfo) =
@@ -431,6 +432,7 @@ class UaiImeService : InputMethodService() {
         )
         toolbar.render(base, state,
             onAi = ::toggleWriting,
+            onTranslate = { openWriting(true) },
             onPaste = ::quickPaste,
             onEmoji = { if (activeInput && windowVisible) { clipboardOpen = false; switchPage(KeyboardLayoutRules.EMOJI) } },
             onClipboard = { if (canUseClipboard()) {

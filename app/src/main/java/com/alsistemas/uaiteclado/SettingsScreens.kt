@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
     }
     Panel {
         SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Barra de ferramentas", "Atalhos horizontais compactos acima das teclas.")
-        Toggle(prefs, "toolbar_ai", "Assistente de escrita", "Exibir o atalho do painel; configure Gemini em Inteligência artificial")
+        Toggle(prefs, "toolbar_ai", "Assistente de escrita", "Exibir os atalhos de escrita e tradução; configure Gemini em Inteligência artificial")
         Toggle(prefs, "toolbar_emoji", "Emojis", "Mostrar o atalho para a página de emojis")
         Toggle(prefs, "toolbar_clipboard", "Área de transferência", "Mostrar o painel de histórico e a colagem rápida à direita")
         Toggle(prefs, "toolbar_settings", "Ajustes", "Mostrar a engrenagem")

@@ -47,6 +47,14 @@ class WritingRulesTest {
         assertNull(WritingRules.command(WritingCommand.CUSTOM,"a".repeat(501)))
         assertTrue(WritingRules.command(WritingCommand.CUSTOM,"Sem gírias")!!.contains("Sem gírias"))
     }
+    @Test fun translationDetectsOriginAndPreservesMeaningForEverySavedLanguage() {
+        for (language in WritingRules.languages) {
+            val prompt = WritingRules.command(WritingCommand.TRANSLATE, language)!!
+            assertTrue(prompt.contains("Detecte automaticamente o idioma de origem"))
+            assertTrue(prompt.contains("Idioma de destino: $language"))
+            assertTrue(prompt.contains("mantenha o texto"))
+        }
+    }
     @Test fun cursorAtEndUsesLastSentence() {
         val text = "Um. Dois."
         val span = WritingRules.span(snapshot(text,text.length),WritingScope.SENTENCE)!!
@@ -64,7 +72,8 @@ class WritingRulesTest {
         assertEquals(WritingCommand.GRAMMAR, WritingRules.savedCommand(null))
         assertEquals(WritingCommand.GRAMMAR, WritingRules.savedCommand("INVALID"))
         assertEquals(WritingCommand.GRAMMAR, WritingRules.savedCommand("CUSTOM"))
-        assertEquals(WritingCommand.TRANSLATE, WritingRules.savedCommand("TRANSLATE"))
+        assertEquals(WritingCommand.GRAMMAR, WritingRules.savedCommand("TRANSLATE"))
+        assertEquals(WritingCommand.IMPROVE, WritingRules.savedCommand("IMPROVE"))
     }
     @Test fun defaultsToEnglishAndRejectsUnknownLanguage() {
         assertEquals("Inglês", WritingRules.savedLanguage(null))

@@ -18,7 +18,12 @@ class KeyboardToolbarStateTest {
     }
     @Test fun shortcutsFollowRequestedOrder() {
         val state = KeyboardToolbarState(true, true, true, true, true, false, false, false)
-        assertEquals(listOf(KeyboardToolbarState.Tool.AI, KeyboardToolbarState.Tool.SETTINGS, KeyboardToolbarState.Tool.EMOJI, KeyboardToolbarState.Tool.CLIPBOARD, KeyboardToolbarState.Tool.PASTE), state.visibleTools())
+        assertEquals(listOf(KeyboardToolbarState.Tool.AI, KeyboardToolbarState.Tool.TRANSLATE, KeyboardToolbarState.Tool.SETTINGS, KeyboardToolbarState.Tool.EMOJI, KeyboardToolbarState.Tool.CLIPBOARD, KeyboardToolbarState.Tool.PASTE), state.visibleTools())
+    }
+    @Test fun translationShortcutFollowsAiPermission() {
+        val state = KeyboardToolbarState(true, false, false, false, false, false, false, false)
+        assertEquals(listOf(KeyboardToolbarState.Tool.AI, KeyboardToolbarState.Tool.TRANSLATE),state.visibleTools())
+        assertFalse(state.copy(ai = false).hasVisibleTools())
     }
     @Test fun numericShortcutsKeepPasteLast() {
         val state = KeyboardToolbarState(false, true, false, true, true, false, false, false)

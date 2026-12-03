@@ -11,9 +11,9 @@ internal data class KeyboardToolbarState(
     val emojiOpen: Boolean,
     val aiOpen: Boolean
 ) {
-    enum class Tool { AI, SETTINGS, EMOJI, CLIPBOARD, PASTE }
+    enum class Tool { AI, TRANSLATE, SETTINGS, EMOJI, CLIPBOARD, PASTE }
     fun visibleTools() = listOfNotNull(
-        Tool.AI.takeIf { ai }, Tool.SETTINGS.takeIf { settings }, Tool.EMOJI.takeIf { emoji },
+        Tool.AI.takeIf { ai }, Tool.TRANSLATE.takeIf { ai }, Tool.SETTINGS.takeIf { settings }, Tool.EMOJI.takeIf { emoji },
         Tool.CLIPBOARD.takeIf { clipboard }, Tool.PASTE.takeIf { paste }
     )
     fun hasVisibleTools() = visibleTools().isNotEmpty()

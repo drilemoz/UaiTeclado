@@ -79,28 +79,28 @@ internal class WritingPanel(private val context: Context, private val views: Key
         parent.addView(panel,LinearLayout.LayoutParams(-1,height))
         val header = views.row(panel)
         header.addView(TextView(context).apply {
-            text = if (s.expanded) "Preferências de escrita" else "✦ Assistente de escrita"
+            text = if (s.translating) "Tradutor Gemini" else if (s.expanded) "Preferências de escrita" else "✦ Assistente de escrita"
             textSize = 15f; setTextColor(views.ink); setTypeface(null,Typeface.BOLD)
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6),0,0,0); maxLines = 1
         }, LinearLayout.LayoutParams(0,dp(44),1f))
-        if (s.configured && s.consent && !s.busy) icon(header,R.drawable.ic_toolbar_settings,if(s.expanded) "Voltar ao resultado" else "Preferências do assistente",s::toggleMore)
+        if (s.configured && s.consent && !s.busy && !s.translating) icon(header,R.drawable.ic_toolbar_settings,if(s.expanded) "Voltar ao resultado" else "Preferências do assistente",s::toggleMore)
         header.addView(views.label("×",23f,views.toolbarColor).apply { elevation = 0f; contentDescription = "Fechar assistente"; setOnClickListener { if(isAttachedToWindow) close() } },LinearLayout.LayoutParams(dp(48),dp(44)))
-        if (s.configured && s.consent && !s.expanded) operationButtons(panel,s)
+        if (s.configured && s.consent && !s.expanded && !s.translating) operationButtons(panel,s)
+        if (s.configured && s.consent && s.translating) translationLanguages(panel,s)
         val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2),0,dp(2),dp(2)) }
         panel.addView(ScrollView(context).apply { isFillViewport = true; clipToPadding = true; addView(body) }, LinearLayout.LayoutParams(-1,0,1f))
         if (!s.configured) { label(body,s.message); buttons(panel,"Configurar Gemini" to settings); return }
         if (!s.consent) {
             label(body,"Primeiro uso • 18+",14f,true)
-            label(body,"Uso experimental profissional/de desenvolvimento, exclusivo para maiores de 18 anos. Ao tocar em IA ou em uma ação de revisão, a seleção ou frase atual será enviada ao Google pela internet. O plano gratuito pode usar conteúdo para melhoria. Não envie dados pessoais ou sigilosos. Pode consumir cota ou gerar cobrança. Nada será substituído sem sua confirmação.",12f)
+            label(body,"Uso experimental profissional/de desenvolvimento, exclusivo para maiores de 18 anos. Ao solicitar uma revisão ou tradução, a seleção ou frase atual será enviada ao Google pela internet. O plano gratuito pode usar conteúdo para melhoria. Não envie dados pessoais ou sigilosos. Pode consumir cota ou gerar cobrança. Nada será substituído sem sua confirmação.",12f)
             if (s.message != "Antes de começar") label(body,s.message,12f)
             buttons(panel,"Agora não" to close,"Tenho 18+ e aceito" to s::authorize); return
         }
+        if (s.translating) { renderTranslation(panel,body,s); return }
         if (s.expanded) {
             label(body,"Operação padrão: ${s.preferredCommand.title}",12f,true)
-            val defaults = listOf(WritingCommand.GRAMMAR,WritingCommand.IMPROVE,WritingCommand.REWRITE,WritingCommand.TRANSLATE)
+            val defaults = listOf(WritingCommand.GRAMMAR,WritingCommand.IMPROVE,WritingCommand.REWRITE)
             defaults.chunked(2).forEach { pair -> buttons(body,*pair.map { c -> (if(s.preferredCommand == c) "✓ ${c.title}" else c.title) to { s.chooseDefault(c) } }.toTypedArray()) }
-            label(body,"Idioma de tradução: ${s.language}",12f,true)
-            WritingRules.languages.chunked(3).forEach { pair -> buttons(body,*pair.map { l -> (if(s.language == l) "✓ $l" else l) to { s.chooseLanguage(l) } }.toTypedArray()) }
             if(s.canChooseScope) buttons(body,(if(s.sourceScope == WritingScope.SENTENCE) "✓ Frase" else "Frase") to { s.chooseScope(WritingScope.SENTENCE) },(if(s.sourceScope == WritingScope.PARAGRAPH) "✓ Parágrafo" else "Parágrafo") to { s.chooseScope(WritingScope.PARAGRAPH) })
             buttons(body,(if(s.showOriginal) "Ocultar original" else "Ver original") to s::toggleOriginal)
             if(s.showOriginal && s.span != null) card(body,"Original",s.original)
@@ -145,6 +145,46 @@ internal class WritingPanel(private val context: Context, private val views: Key
             if(s.showOriginal && s.span != null) card(body,"Original",s.original)
             if(s.span != null) buttons(panel,"Refazer" to s::retry)
         }
+    }
+    private fun translationLanguages(parent: LinearLayout, s: WritingSession) {
+        val row = views.row(parent)
+        row.addView(views.label("Origem: automática",12f,views.keyColor),LinearLayout.LayoutParams(0,dp(44),1f).apply { setMargins(dp(2),dp(1),dp(2),dp(1)) })
+        val target = views.label("${s.language} ▾",13f,views.specialColor).apply {
+            contentDescription = "Idioma de destino: ${s.language}"
+            isEnabled = !s.busy
+            setOnClickListener {
+                if (isAttachedToWindow && isEnabled) s.toggleLanguages()
+            }
+        }
+        row.addView(target,LinearLayout.LayoutParams(0,dp(44),1f).apply { setMargins(dp(2),dp(1),dp(2),dp(1)) })
+    }
+    private fun renderTranslation(panel: LinearLayout, body: LinearLayout, s: WritingSession) {
+        if (s.choosingLanguage) {
+            label(body,"Idioma de destino",12f,true)
+            WritingRules.languages.chunked(2).forEach { pair ->
+                buttons(body,*pair.map { l -> (if(s.language == l) "✓ $l" else l) to { s.chooseLanguage(l) } }.toTypedArray())
+            }
+            buttons(panel,"Voltar" to s::toggleLanguages); return
+        }
+        if (s.span != null) card(body,"Original • ${s.sourceScope.title}",s.original)
+        if (!s.busy && s.canChooseScope && s.result == null) {
+            buttons(body,(if(s.sourceScope == WritingScope.SENTENCE) "✓ Frase" else "Frase") to { s.chooseScope(WritingScope.SENTENCE) },
+                (if(s.sourceScope == WritingScope.PARAGRAPH) "✓ Parágrafo" else "Parágrafo") to { s.chooseScope(WritingScope.PARAGRAPH) })
+        }
+        if (s.busy) {
+            label(body,"Traduzindo…")
+            body.addView(ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal).apply { isIndeterminate = true })
+            buttons(panel,"Cancelar" to s::cancel); return
+        }
+        val output = s.result
+        if (output == null) {
+            label(body,s.message,12f)
+            buttons(panel,"Traduzir" to s::retry); return
+        }
+        if (s.message !in listOf("Revise o resultado antes de substituir.", "Nenhuma alteração sugerida.")) label(body,s.message,12f)
+        card(body,WritingPanelRules.resultTitle(s.command,s.span != null,output == s.original),output)
+        if (s.canReplaceResult) buttons(panel,"Copiar" to { copy(s,output) },"Substituir" to s::apply,"Refazer" to s::retry)
+        else buttons(panel,"Copiar" to { copy(s,output) },"Refazer" to s::retry)
     }
     fun renderUndo(parent: LinearLayout, undo: () -> Unit, dismiss: () -> Unit) {
         buttons(parent,"Texto revisado • Desfazer" to undo,"× Fechar" to dismiss)

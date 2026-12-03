@@ -20,6 +20,10 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     var command = WritingCommand.GRAMMAR; private set
     var language = "Inglês"; private set
     var custom = ""; private set
+    var choosingLanguage = false; private set
+    fun toggleLanguages() {
+        if (authorized() && translating && !busy && !applied) { choosingLanguage = !choosingLanguage; changed() }
+    }
     var expanded = false; private set
     var showOriginal = false; private set
     private var defaultCommand = WritingCommand.GRAMMAR
@@ -50,20 +54,26 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     val canChooseScope get() = snapshot?.selection?.let { it.start == it.end } == true
     val original get() = snapshot?.let { s -> span?.let { s.text.substring(it.start,it.end) } }.orEmpty()
     val instruction get() = WritingRules.command(command, if (command == WritingCommand.CUSTOM) custom else language)
-    fun start(customInstruction: String) {
+    val translating get() = command == WritingCommand.TRANSLATE
+    private fun beginAuthorized() {
+        refreshSource()
+        if (!translating) submit()
+        else if (span != null) { message = "Escolha o idioma de destino e toque em Traduzir."; changed() }
+    }
+    fun start(customInstruction: String, translate: Boolean = false) {
         close(); open = true; custom = customInstruction.take(500)
         configured = allowed() && store.enabled()
         defaultCommand = WritingRules.savedCommand(preferences.getString("default_command", null))
-        command = defaultCommand
+        command = if (translate) WritingCommand.TRANSLATE else defaultCommand
         language = WritingRules.savedLanguage(preferences.getString("language", null))
         consent = configured && store.writingConsent()
-        if (consent) { refreshSource(); submit() }
+        if (consent) beginAuthorized()
         else { message = if (configured) "Antes de começar" else "Ative e configure Gemini nos Ajustes."; changed() }
     }
     fun authorize() {
         if (!open || !configured || !allowed() || !store.enabled()) return
         if (!store.acceptWritingConsent()) { message = "Não foi possível salvar a autorização. Tente novamente."; changed(); return }
-        consent = true; refreshSource(); submit()
+        consent = true; beginAuthorized()
     }
     fun refreshSource() {
         if (!open || !consent || busy || !allowed() || !store.enabled()) return
@@ -74,26 +84,30 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     fun chooseScope(value: WritingScope) {
         if (busy || applied || !consent) return
         sourceScope = value; span = snapshot?.let { WritingRules.span(it,value) }; clearResult()
-        message = if (span == null) "Trecho indisponível. Selecione até 4.000 caracteres em um editor compatível." else "Toque em uma ação para revisar o trecho."
+        message = if (span == null) "Trecho indisponível. Selecione até 4.000 caracteres em um editor compatível." else if (translating) "Toque em Traduzir para enviar o trecho." else "Toque em uma ação para revisar o trecho."
         changed()
     }
     fun chooseDefault(value: WritingCommand) {
-        if (!open || busy || applied || !consent || value == WritingCommand.CUSTOM) return
+        if (!open || busy || applied || !consent || value in listOf(WritingCommand.CUSTOM, WritingCommand.TRANSLATE)) return
         defaultCommand = value; preferences.edit().putString("default_command",value.name).apply(); changed()
     }
     val preferredCommand get() = defaultCommand
     fun runCommand(value: WritingCommand) {
         if (!open || busy || applied || !consent) return
+        val enteringTranslator = command != value && value == WritingCommand.TRANSLATE
         if (command != value) clearResult()
-        command = value; expanded = false
+        command = value; expanded = false; choosingLanguage = false
         if (snapshot == null) refreshSource()
         if (span == null) { changed(); return }
+        if (enteringTranslator) { message = "Escolha o idioma de destino e toque em Traduzir."; changed(); return }
         if (instruction == null) { message = "Defina a instrução personalizada nos Ajustes."; changed(); return }
         submit()
     }
     fun retry() = runCommand(command)
     fun chooseLanguage(value: String) {
         if (!open || busy || applied || !consent || value !in WritingRules.languages) return
+        choosingLanguage = false
+        if (language == value) { changed(); return }
         language = value; preferences.edit().putString("language",value).apply()
         if (command == WritingCommand.TRANSLATE) { clearResult(); message = "Idioma alterado. Toque em Traduzir." }
         changed()
@@ -131,7 +145,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         if (editor.capture() != captured) { invalidate(); return }
         val text = captured.text.substring(selected.start,selected.end)
         val requestedCommand = command
-        val token = ++generation; busy = true; clearResult(); message = "Revisando com Gemini…"; changed()
+        val token = ++generation; busy = true; clearResult(); message = if (translating) "Traduzindo com Gemini…" else "Revisando com Gemini…"; changed()
         job = scope.launch {
             try {
                 val config = withContext(Dispatchers.IO) { if (store.enabled()) store.read() else null }
@@ -203,7 +217,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     }
     fun close() {
         cancelInternal(); open = false; snapshot = null; span = null; clearResult(); undo = null; consent = false
-        command = WritingCommand.GRAMMAR; language = "Inglês"; expanded = false; showOriginal = false; custom = ""; message = ""; configured = false
+        command = WritingCommand.GRAMMAR; language = "Inglês"; expanded = false; choosingLanguage = false; showOriginal = false; custom = ""; message = ""; configured = false
     }
     fun destroy() { close(); scope.cancel() }
 }
