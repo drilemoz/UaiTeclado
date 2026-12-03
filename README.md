@@ -1,4 +1,16 @@
-# Uai Teclado — 0.1.0-beta.56
+# Uai Teclado — 0.1.0-beta.57
+
+## 0.1.0-beta.57 — Aparência mais visual nas escolhas de tema
+
+- Base beta.56 (114), entrega beta.57 (115).
+- A tela **Aparência** deixou de usar listas simples com rádio para os temas principais.
+- **Tema do aplicativo** agora usa chips grandes de seleção com subtítulo.
+- **Tema do teclado** agora usa cards clicáveis com mini prévia visual do teclado, facilitando comparar os estilos antes de aplicar.
+- Mantidos os sliders de altura e tamanho das letras e a prévia completa do teclado abaixo.
+- Nenhuma dependência nova. Preferências existentes preservadas.
+- **Limitação importante:** a tela **"Conferir envio"** com o aviso vermelho não foi localizada no código-fonte deste projeto de teclado. Por isso, essa parte não foi alterada aqui e precisa ser ajustada no app correspondente.
+- Build Android completo e homologação visual continuam pendentes neste ambiente.
+
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
 

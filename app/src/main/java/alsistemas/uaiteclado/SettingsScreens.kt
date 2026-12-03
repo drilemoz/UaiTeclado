@@ -14,20 +14,13 @@ import androidx.compose.ui.unit.dp
     val context = LocalContext.current
     Panel {
         SettingsSectionHeader(R.drawable.ic_toolbar_settings, "Tema do aplicativo", "Estas opções alteram apenas as telas internas do aplicativo.")
-        Column(Modifier.selectableGroup()) {
-            listOf("auto" to "Automático", "light" to "Claro", "dark" to "Escuro").forEach { (value, name) ->
-                SettingsRadioRow(name, theme == value) { onTheme(value) }
-            }
-        }
+        AppThemeChoiceRow(selected = theme, onSelect = onTheme)
         HorizontalDivider()
         SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Tema do teclado", "Escolha a aparência das teclas, independente do tema do aplicativo.")
         var keyboardTheme by remember(prefs) { mutableStateOf(prefs.keyboardTheme()) }
-        Column(Modifier.selectableGroup()) {
-            KeyboardPaletteDefaults.options.forEach { (value, name) ->
-                SettingsRadioRow(name, keyboardTheme == value) {
-                    keyboardTheme = value; prefs.put(KeyboardPaletteDefaults.PREF, value)
-                }
-            }
+        KeyboardThemeCardGrid(selected = keyboardTheme) { value ->
+            keyboardTheme = value
+            prefs.put(KeyboardPaletteDefaults.PREF, value)
         }
         var h by remember { mutableFloatStateOf(prefs.height().toFloat()) }
         var fontSize by remember { mutableFloatStateOf(prefs.keyTextSize().toFloat()) }
