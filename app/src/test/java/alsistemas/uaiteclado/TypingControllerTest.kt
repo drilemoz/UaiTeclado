@@ -399,4 +399,17 @@ class TypingControllerTest : LexiconTestBase() {
         for (ch in "teclado") c.commit(e,ch.toString(),null,noSuggestions,smartPunctuation=true)
         assertEquals(0,e.reads); assertEquals("teclado",e.text)
     }
+    @Test fun beta40PunctuationTracksCursorAndPreservesExplicitSpace() {
+        for (mark in ";!?") {
+            val e = FakeEditor("Olá "); val c = controller(e)
+            c.commit(e,mark.toString(),options,noSuggestions,smartPunctuation=true)
+            c.updateSelection(e.start,e.end)
+            c.commit(e,"T",options,noSuggestions,smartPunctuation=true)
+            assertEquals("Olá$mark T",e.text); assertEquals(e.start,c.cursorStart)
+            assertEquals(0,e.batches)
+            val f = FakeEditor("Olá"); val d = controller(f)
+            for (ch in "$mark t") d.commit(f,ch.toString(),null,noSuggestions,smartPunctuation=true)
+            assertEquals("Olá$mark t",f.text)
+        }
+    }
 }

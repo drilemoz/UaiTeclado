@@ -11,6 +11,7 @@ import android.widget.TextView
 
 /** Native view styling shared by keyboard, toolbar and panels. */
 internal class KeyboardViews(private val context: Context) {
+    private val normalTypeface = Typeface.create("sans-serif", Typeface.NORMAL)
     private val palette = KeyboardPaletteDefaults.iosLike()
     val ink get() = palette.ink
     val board get() = palette.board
@@ -48,7 +49,7 @@ internal class KeyboardViews(private val context: Context) {
         setTextColor(ink)
         gravity = Gravity.CENTER
         includeFontPadding = false
-        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        typeface = normalTypeface
         background = when (backgroundColor) {
             specialColor -> keyBackground(true)
             keyColor -> keyBackground(false)

@@ -56,6 +56,11 @@ internal object ContextualCorrection {
             // A final interrogative 'quê' is stressed; do not guess before a space.
             "que" -> "quê".takeIf { question() && previous in setOf("por", "para", "pra", "o") }
             "avo" -> when (previous) { "meu", "seu", "nosso" -> "avô"; "minha", "sua", "nossa" -> "avó"; else -> null }
+            "duvida" -> "dúvida".takeIf { !CorrectionContext.objectPronoun(words) && (previous in feminine || previous in setOf("sem", "em")) }
+            "publico" -> "público".takeIf {
+                !CorrectionContext.objectPronoun(words) && (previous in masculine || previous == "em")
+            }
+            "la" -> "lá".takeIf { previous in movementCues || previous in setOf("para", "pra") }
             "pais" -> "país".takeIf { previous in setOf("nosso", "meu", "seu", "neste", "nesse", "naquele", "cada") }
             // A/O may be object pronouns rather than articles: "ela a fabrica", "eu o publico".
             else -> when {

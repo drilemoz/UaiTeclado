@@ -7,7 +7,7 @@ internal object QuickWritingRules {
     const val FLUENCY_PREF = "writing_quick_fluency"
     fun instruction(operation: String, fluency: Boolean) = operation +
         (if (fluency) " Melhore levemente a fluidez, somente quando necessário." else "") +
-        " Preserve rigorosamente o sentido, os fatos, os nomes e a formatação. Não acrescente nem omita informações."
+        " Preserve sentido, fatos, nomes e formatação. Não acrescente nem omita informações."
     enum class Completion { APPLY, UNCHANGED, REVIEW }
     fun start(requested: Boolean, configured: Boolean, consent: Boolean, translate: Boolean) =
         requested && configured && consent && !translate

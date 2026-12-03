@@ -5,6 +5,7 @@ internal object SmartPunctuation {
     const val DOUBLE_SPACE_MS = 700L
     const val READ_LIMIT = 96
     data class Edit(val remove: Int, val insert: String, val undo: Boolean = false)
+    fun spacesAfter(text: String?): Boolean = text?.length == 1 && text[0] in ",;!?"
     private val word = Regex("[\\p{L}\\p{M}]{2,32}\\z")
     private fun proseWord(before: String): Boolean {
         val match = word.find(before) ?: return false
@@ -23,9 +24,9 @@ internal object SmartPunctuation {
         }
         if (doubleSpace && input == " " && previous == " " && elapsedMs in 0..DOUBLE_SPACE_MS &&
             before.endsWith(' ') && proseWord(before.dropLast(1))) return Edit(1, ". ", true)
-        // Only a comma explicitly typed in this session, after a plain word.
+        // Only a supported mark explicitly typed in this session, after a plain word.
         // Do not infer spacing after periods: domains, abbreviations and versions are common.
-        if (previous == "," && input[0].isLetter() && before.endsWith(',') &&
+        if (spacesAfter(previous) && input[0].isLetter() && before.endsWith(previous!!) &&
             proseWord(before.dropLast(1))) return Edit(0, " $input")
         return null
     }

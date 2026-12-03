@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
     var message by remember { mutableStateOf("") }
     var page by remember { mutableIntStateOf(0) }
     var confirm by remember { mutableStateOf(false) }
+    var confirmAutomatic by remember { mutableStateOf(false) }
     DisposableEffect(dictionary, prefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == PersonalDictionaryStore.KEY) entries = dictionary.entries()
@@ -31,8 +32,8 @@ import androidx.compose.ui.unit.dp
     Panel {
         Toggle(prefs, "personal_dictionary", "Usar dicionário pessoal", "Sugere e protege seus termos salvos. Toque em + palavra na barra de sugestões para cadastrar uma palavra desconhecida.") { enabled = it; dictionary.clearPending() }
         if (enabled) {
-            Toggle(prefs, "personal_learning", "Aprender automaticamente", "Memoriza termos desconhecidos após duas digitações completas. Desativado por padrão.", false) { learn = it; dictionary.clearPending() }
-            if (learn) Toggle(prefs, "personal_addresses", "Aprender e-mails e sites", "Apenas endereços simples, sem caminhos ou parâmetros. Não salve dados sensíveis.", false) { dictionary.clearPending() }
+            Toggle(prefs, "personal_learning", "Aprender automaticamente", "Aprende palavras desconhecidas após três digitações completas, ignorando erros reconhecidos. Desativado por padrão.", false) { learn = it; dictionary.clearPending() }
+            if (learn) Toggle(prefs, "personal_addresses", "Aprender e-mails e sites", "Aprende endereços simples após duas digitações completas, sem caminhos ou parâmetros. Não salve dados sensíveis.", false) { dictionary.clearPending() }
         }
         Text("Memória local e sem sincronização. Senhas e campos que proíbem aprendizado são ignorados.", style=MaterialTheme.typography.bodySmall)
     }
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
     }
     Panel {
         Text("Termos salvos · ${entries.size}/${PersonalDictionaryLogic.MAX_ENTRIES}", fontWeight=FontWeight.SemiBold)
+        Text("${entries.count { it.manual }} manuais · ${entries.count { !it.manual }} aprendidos", style=MaterialTheme.typography.bodySmall)
         OutlinedTextField(search, { search = it.take(80); page = 0 }, Modifier.fillMaxWidth(), singleLine=true, label={Text("Buscar")})
         val matches = remember(entries, search) { entries.asReversed().filter { it.text.contains(search.trim(), ignoreCase=true) } }
         val last = ((matches.size - 1).coerceAtLeast(0)) / 20
@@ -60,6 +62,7 @@ import androidx.compose.ui.unit.dp
                     Text(entry.text)
                     Text(if (entry.manual) "Manual" else "Aprendido", style=MaterialTheme.typography.labelSmall)
                 }
+                if (!entry.manual) TextButton(onClick={ dictionary.add(entry.text); entries = dictionary.entries() }) { Text("Fixar") }
                 TextButton(onClick={ dictionary.remove(entry.text); entries = dictionary.entries() }) { Text("Excluir") }
             }
             HorizontalDivider()
@@ -69,8 +72,13 @@ import androidx.compose.ui.unit.dp
             Text("${current+1}/${last+1}")
             TextButton(onClick={page=current+1}, enabled=current<last) { Text("Próximo") }
         }
+        OutlinedButton(onClick={confirmAutomatic=true}, modifier=Modifier.fillMaxWidth(), enabled=entries.any { !it.manual }) { Text("Limpar aprendidos") }
         OutlinedButton(onClick={confirm=true}, modifier=Modifier.fillMaxWidth(), enabled=entries.isNotEmpty()) { Text("Limpar dicionário") }
     }
+    if (confirmAutomatic) AlertDialog(onDismissRequest={confirmAutomatic=false}, title={Text("Limpar termos aprendidos?")},
+        text={Text("Remove somente termos aprendidos automaticamente e observações temporárias. Termos manuais e fixados serão mantidos.")},
+        confirmButton={TextButton(onClick={dictionary.clearAutomatic(); entries=dictionary.entries(); page=0; confirmAutomatic=false}) { Text("Limpar") }},
+        dismissButton={TextButton(onClick={confirmAutomatic=false}) { Text("Cancelar") }})
     if (confirm) AlertDialog(onDismissRequest={confirm=false}, title={Text("Limpar dicionário pessoal?")},
         text={Text("Exclui todos os termos salvos e as observações temporárias. O dicionário padrão não será alterado.")},
         confirmButton={TextButton(onClick={dictionary.clear(); entries=emptyList(); page=0; confirm=false}) { Text("Limpar") }},

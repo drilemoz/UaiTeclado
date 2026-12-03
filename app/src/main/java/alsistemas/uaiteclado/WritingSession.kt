@@ -175,6 +175,9 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         val requestedCommand = command
         val requestedQuick = quickActive
         val requestInstruction = if (requestedQuick) QuickWritingRules.instruction(operation, keyboardPrefs.bool(QuickWritingRules.FLUENCY_PREF, false)) else operation
+        val reuseRequested = keyboardPrefs.bool(GeminiEconomy.REUSE_PREF, true)
+        if (!reuseRequested) reuse.clear()
+        val reuseTicket = reuse.ticket()
         val token = ++generation; busy = true; clearResult(); message = if (translating) "Traduzindo com Gemini…" else "Revisando com Gemini…"; changed()
         job = scope.launch {
             try {
@@ -182,12 +185,11 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
                     ?: throw GeminiFailure(null,"Configure e ative Gemini nos Ajustes.")
                 if (token != generation || !allowed() || !store.enabled() || !store.writingConsent() || editor.capture() != captured) { if (token == generation) invalidate(); return@launch }
                 val multiple = requestedCommand == WritingCommand.IMPROVE
-                val cacheKey = GeminiEconomy.key(config.key, config.model, config.testedAt,
-                    if (multiple) WritingAlternatives.INSTRUCTION else requestInstruction, text, multiple)
-                if (forceFresh) reuse.remove(cacheKey)
-                val reuseEnabled = keyboardPrefs.bool(GeminiEconomy.REUSE_PREF, true)
-                if (!reuseEnabled) reuse.clear()
-                val cached = if (reuseEnabled) reuse.get(cacheKey) else null
+                val reuseEnabled = reuseRequested && reuseTicket == reuse.ticket() && keyboardPrefs.bool(GeminiEconomy.REUSE_PREF, true)
+                val cacheKey = if (reuseEnabled) GeminiEconomy.key(config.key, config.model, config.testedAt,
+                    if (multiple) WritingAlternatives.INSTRUCTION else requestInstruction, text, multiple) else null
+                if (forceFresh && cacheKey != null) reuse.remove(cacheKey)
+                val cached = if (!forceFresh && cacheKey != null) reuse.getIfCurrent(reuseTicket, cacheKey) else null
                 if (cached != null) runCatching { usage.reuse() }
                 val response = cached ?: withTimeout(60_000) {
                     if (multiple) {
@@ -207,8 +209,8 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
                     message = "Resultado incompatível com o trecho. Copie se necessário; nada foi substituído."
                     changed(); return@launch
                 }
-                if (cached == null && reuseEnabled && keyboardPrefs.bool(GeminiEconomy.REUSE_PREF, true) && WritingRules.expected(captured, selected, output) != null &&
-                    options.all { WritingRules.expected(captured, selected, it.text) != null }) reuse.put(cacheKey, response)
+                if (cached == null && cacheKey != null && keyboardPrefs.bool(GeminiEconomy.REUSE_PREF, true) && WritingRules.expected(captured, selected, output) != null &&
+                    options.all { WritingRules.expected(captured, selected, it.text) != null }) reuse.putIfCurrent(reuseTicket, cacheKey, response)
                 alternatives = options; selectedStyle = options.firstOrNull()?.style
                 result = output; message = resultMessage(output) + if (cached != null) " Reutilizado sem nova chamada." else ""
             } catch (_: TimeoutCancellationException) { if (token == generation) message = "Tempo limite atingido. Tente novamente." }

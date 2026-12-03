@@ -25,4 +25,16 @@ class SmartPunctuationTest {
         assertNull(edit("Olá,","t")); assertNull(edit("3,","1",previous=",")); assertNull(edit("Olá,"," ",previous=","))
         assertNull(edit("github.","c",previous=".")); assertNull(edit("abc@xyz,","a",previous=","))
     }
+    @Test fun beta40SpacingAfterExplicitMarks() {
+        for (mark in ",;!?") {
+            val m = mark.toString()
+            assertEquals(SmartPunctuation.Edit(0, " t"), edit("Olá$m", "t", previous=m))
+            assertNull(edit("site.com$m", "t", previous=m))
+            assertNull(edit("Olá$m", "t", previous=m, after="exto"))
+            assertNull(edit("Olá$m", "t"))
+            assertNull(edit("Olá$m", "3", previous=m))
+            assertNull(edit("Olá$m", "!", previous=m))
+        }
+        for (mark in ".:") assertNull(edit("Olá$mark", "t", previous=mark.toString()))
+    }
 }

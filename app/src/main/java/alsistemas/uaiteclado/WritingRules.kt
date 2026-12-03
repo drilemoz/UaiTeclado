@@ -97,7 +97,7 @@ internal object WritingRules {
         return WritingSpan(prefix,original.length-suffix) to WritingSpan(prefix,result.length-suffix)
     }
     fun command(command: WritingCommand, extra: String): String? = when(command) {
-        WritingCommand.TRANSLATE -> extra.takeIf { it in languages }?.let { "Detecte automaticamente o idioma de origem. ${command.instruction} Idioma de destino: $it. Preserve o sentido, nomes próprios e formatação; se já estiver no idioma de destino, mantenha o texto." }
+        WritingCommand.TRANSLATE -> extra.takeIf { it in languages }?.let { "Detecte automaticamente o idioma de origem. Idioma de destino: $it. Traduza preservando sentido, nomes próprios e formatação; se já estiver nesse idioma, mantenha o texto." }
         WritingCommand.CUSTOM -> extra.trim().takeIf { it.isNotBlank() && it.length <= 500 }?.let { "${command.instruction} Instrução: $it" }
         else -> command.instruction
     }

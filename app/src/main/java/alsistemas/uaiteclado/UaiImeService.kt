@@ -231,6 +231,7 @@ class UaiImeService : InputMethodService() {
             activityManager?.memoryClass ?: 0)
         Thread({
             fun notifyReady() = handler.post {
+                if (!destroyed) personalDictionary.removeAutomaticErrors()
                 if (!destroyed && activeInput) {
                     showSuggestions(null, emptyList())
                     refreshSuggestions()
@@ -327,18 +328,20 @@ class UaiImeService : InputMethodService() {
         suggestionWorker.close(); suggestionExecutor.shutdownNow()
         handler.removeCallbacksAndMessages(null)
         root?.let { ViewCompat.setOnApplyWindowInsetsListener(it, null); it.removeAllViews() }
-        root = null; suggestionStrip = null; pages.release()
+        root = null; suggestionStrip = null; emojiQuickRow = null; quickEmojiViews.clear(); quickGlyphs = emptyList(); quickBase = null; pages.release()
         keyFeedback.release()
         super.onDestroy()
     }
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         val changed = CapitalizationRules.selectionChanged(typing.cursorStart, typing.cursorEnd, newSelStart, newSelEnd)
+        val refresh = SelectionRefreshRules.needsRefresh(typing.cursorStart, typing.cursorEnd,
+            oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         typing.updateSelection(newSelStart, newSelEnd)
         writing.selectionChanged(newSelStart,newSelEnd)
         // Acknowledgements of our own edits do not trigger another capitalization query.
         if (changed) deferCapitalizationRefresh()
-        refreshSuggestions()
+        if (refresh) refreshSuggestions()
     }
     private fun capitalizationFlags(): Int {
         if (privateField || !prefs.bool("capitalization")) return 0
@@ -357,6 +360,7 @@ class UaiImeService : InputMethodService() {
     private var emojiPanel: EmojiPanel? = null
     private var emojiQuickRow: LinearLayout? = null
     private var quickGlyphs = emptyList<String>()
+    private val quickEmojiViews = mutableListOf<android.widget.TextView>()
     private var quickBase: List<String>? = null
     private fun emojiPersonal() = !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("emoji_history", true)
     private fun emojiAllowed() = activeInput && windowVisible && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_emoji") && KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT
@@ -369,16 +373,43 @@ class UaiImeService : InputMethodService() {
     }
     private fun updateEmojiQuick(context: KeyboardLogic.SuggestionContext? = null) {
         val row = emojiQuickRow ?: return
-        if (!emojiAllowed()) { row.removeAllViews(); row.visibility = View.GONE; quickGlyphs = emptyList(); return }
+        if (!emojiAllowed()) { row.visibility = View.GONE; quickGlyphs = emptyList(); return }
         val suggested = if (prefs.bool("emoji_context", false) && allowsLanguageTools(currentInputEditorInfo))
             EmojiCatalog.contextual(context?.let { it.prefix.ifBlank { it.previous.lastOrNull().orEmpty() } }.orEmpty()) else emptyList()
         val base = quickBase ?: (if (emojiPersonal()) emojiStore.quick() else EmojiCatalog.defaults).also { quickBase = it }
         val glyphs = (suggested + base).distinct().take(8)
         if (glyphs == quickGlyphs) return
-        quickGlyphs = glyphs; row.removeAllViews(); row.visibility = View.VISIBLE
-        glyphs.forEach { glyph -> row.addView(views.label(glyph, 21f, views.panelColor).apply {
-            contentDescription = "Inserir $glyph"; setOnClickListener { if (isAttachedToWindow && page == 0) insertEmoji(glyph) }
-        }, LinearLayout.LayoutParams(0, dp(34), 1f)) }
+        quickGlyphs = glyphs; row.visibility = View.VISIBLE
+        if (quickEmojiViews.isEmpty()) repeat(8) { index ->
+            val slot = views.label("", 21f, views.panelColor).apply {
+                var pressedGlyph: String? = null
+                setOnTouchListener { _, event ->
+                    when (event.actionMasked) {
+                        android.view.MotionEvent.ACTION_DOWN -> pressedGlyph = quickGlyphs.getOrNull(index)
+                        android.view.MotionEvent.ACTION_CANCEL -> pressedGlyph = null
+                    }
+                    false
+                }
+                setOnClickListener {
+                    val current = quickGlyphs.getOrNull(index)
+                    val expected = pressedGlyph; pressedGlyph = null
+                    if (isAttachedToWindow && page == 0 && current != null && (expected == null || expected == current)) insertEmoji(current)
+                }
+            }
+            quickEmojiViews.add(slot)
+            row.addView(slot, LinearLayout.LayoutParams(0, dp(34), 1f))
+        }
+        quickEmojiViews.forEachIndexed { index, slot ->
+            val glyph = glyphs.getOrNull(index)
+            val label = glyph.orEmpty()
+            if (slot.text.toString() != label) {
+                slot.cancelPendingInputEvents()
+                slot.text = label
+                slot.contentDescription = glyph?.let { "Inserir $it" }
+            }
+            val visibility = if (glyph == null) View.GONE else View.VISIBLE
+            if (slot.visibility != visibility) slot.visibility = visibility
+        }
     }
     private val pages by lazy { KeyboardPages(this, prefs, views, handler,
         { activeInput && windowVisible && !destroyed }, { !privateField && prefs.bool("preview") },
@@ -421,8 +452,8 @@ class UaiImeService : InputMethodService() {
         val base = root ?: return
         if (clipboardOpen || writing.panelVisible || page != 0) cancelCapitalizationRefresh()
         cancelSuggestionRefresh()
-        pages.release(); emojiPanel?.release(); emojiPanel = null; emojiQuickRow = null; quickGlyphs = emptyList(); quickBase = null; base.removeAllViews(); base.setBackgroundColor(board); applyBoardPadding(base); suggestionStrip = null
-        shownContext = null; shownWords = emptyList(); shownLinguisticWords = emptyList()
+        pages.release(); emojiPanel?.release(); emojiPanel = null; emojiQuickRow = null; quickEmojiViews.clear(); quickGlyphs = emptyList(); quickBase = null; base.removeAllViews(); base.setBackgroundColor(board); applyBoardPadding(base); suggestionStrip = null
+        shownContext = null; shownWords = emptyList(); shownLinguisticWords = emptyList(); shownAddWord = null
         clipboardPanel?.release(); clipboardPanel = null
         page = KeyboardLayoutRules.pageFor(page, KeyboardEditorLayout.field(currentInputEditorInfo), prefs.bool("toolbar_emoji"))
         if ((writing.open || writing.applied) && !canUseWriting()) writing.close()

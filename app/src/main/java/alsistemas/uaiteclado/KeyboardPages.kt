@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
@@ -25,6 +26,9 @@ internal class KeyboardPages(
     private var previewLabel: TextView? = null
     private var pendingPreview: Runnable? = null
     private var previewAnchor: View? = null
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private val activePresses = mutableSetOf<() -> Unit>()
+    private val mediumTypeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     private val keyColor get() = views.keyColor
     private val specialColor get() = views.specialColor
     private fun dp(n: Int) = views.dp(n)
@@ -33,6 +37,7 @@ internal class KeyboardPages(
     }
     private fun label(text: String, size: Float, color: Int) = views.label(text, size, color)
     fun cancelInteractions() {
+        activePresses.toList().forEach { it() }; activePresses.clear()
         stopDeleteRepeat()
         popup?.dismiss(); popup = null
         cancelPreview(); preview = null; previewLabel = null
@@ -118,7 +123,7 @@ internal class KeyboardPages(
     private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else prefs.keyTextSize().toFloat(), heightPx: Int = dp(prefs.height()), action: () -> Unit): TextView {
         val v = label(text, size, if(special) specialColor else keyColor)
         if (text.length == 1 && text[0].let { it.isLetterOrDigit() || it in ",." }) {
-            v.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            v.typeface = mediumTypeface
         }
         // Fit single-glyph keys when the window is unusually narrow or font scaling is large.
         if (text.length == 1 && text[0].code < 0xD800 && text[0] != '↵') {
@@ -141,7 +146,9 @@ internal class KeyboardPages(
     }
     private fun displayLetter(letter: Char): String = (if (shift || caps) letter.uppercaseChar() else letter).toString()
     fun updateCase(shift: Boolean, caps: Boolean) {
+        val wasUpper = this.shift || this.caps
         this.shift = shift; this.caps = caps
+        if (wasUpper == (shift || caps)) return
         letterViews.forEach { (letter, view) ->
             val text = displayLetter(letter)
             if (view.text.toString() != text) { view.text = text; view.contentDescription = text }
@@ -153,11 +160,47 @@ internal class KeyboardPages(
         if (letter != null) letterViews.add(letter to v)
         val accents = letter?.let { KeyboardLogic.accents[it] }
         if(accents != null) v.setOnLongClickListener { if (!interactive() || !v.isAttachedToWindow) false else { cancelPreview(); showAccents(v, if(shift || caps) accents.uppercase() else accents); true } }
+        // Commit on this UP rather than Android's deferred click runnable. Preserve
+        // performClick/performLongClick for accessibility and alternate input.
+        val press = KeyPressState()
+        val longTask = Runnable {
+            if (press.active && v.isAttachedToWindow && interactive() && accents != null) {
+                if (press.consumeLong()) {
+                    v.isPressed = false
+                    v.performLongClick()
+                }
+            }
+        }
+        val cancel: () -> Unit = {
+            press.cancel(); handler.removeCallbacks(longTask); v.isPressed = false
+            if (previewAnchor === v) cancelPreview()
+        }
         v.setOnTouchListener { _, event ->
-            when(event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> if(interactive() && previewAllowed()) schedulePreview(v)
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (previewAnchor === v) cancelPreview()
-            }; false
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    if (!interactive() || !v.isAttachedToWindow) return@setOnTouchListener false
+                    cancel(); press.start(); activePresses.add(cancel); v.isPressed = true
+                    if (previewAllowed()) schedulePreview(v)
+                    if (accents != null) handler.postDelayed(longTask, ViewConfiguration.getLongPressTimeout().toLong())
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (!KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)) {
+                        cancel(); activePresses.remove(cancel)
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    val click = press.release() && KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)
+                    cancel(); activePresses.remove(cancel)
+                    if (click && interactive() && v.isAttachedToWindow) v.performClick()
+                    true
+                }
+                MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> {
+                    cancel(); activePresses.remove(cancel); true
+                }
+                else -> true
+            }
         }
     }
     private fun cancelPreview() {
@@ -207,8 +250,9 @@ internal class KeyboardPages(
         val repeat = object : Runnable { override fun run() { if (!interactive() || !v.isAttachedToWindow || deleteRepeat !== this) return; repeated = true; erase(); if (deleteRepeat === this) handler.postDelayed(this, 55) } }
         v.setOnTouchListener { _, e -> when(e.actionMasked) {
             MotionEvent.ACTION_DOWN -> { if (!interactive()) return@setOnTouchListener false; stopDeleteRepeat(); repeated = false; deleteRepeat = repeat; handler.postDelayed(repeat, 380); pressedDelete = v; v.isPressed = true; true }
-            MotionEvent.ACTION_UP -> { val valid = deleteRepeat === repeat; if (valid) stopDeleteRepeat(); v.isPressed = false; if(valid && !repeated && interactive()) v.performClick(); true }
-            MotionEvent.ACTION_CANCEL -> { if (deleteRepeat === repeat) stopDeleteRepeat(); v.isPressed = false; true }
+            MotionEvent.ACTION_UP -> { val valid = deleteRepeat === repeat; if (valid) stopDeleteRepeat(); v.isPressed = false; if(valid && !repeated && interactive() && KeyTouchRules.inside(e.x, e.y, v.width, v.height, touchSlop)) v.performClick(); true }
+            MotionEvent.ACTION_MOVE -> { if (deleteRepeat === repeat && !KeyTouchRules.inside(e.x, e.y, v.width, v.height, touchSlop)) stopDeleteRepeat(); true }
+            MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> { if (deleteRepeat === repeat) stopDeleteRepeat(); v.isPressed = false; true }
             else -> true
         } }
     }

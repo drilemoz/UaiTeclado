@@ -7,7 +7,7 @@ internal class PersonalDictionaryLogic {
     enum class Kind { WORD, EMAIL, SITE }
     data class Entry(val text: String, val manual: Boolean)
     private val items = LinkedHashMap<String, Entry>()
-    private val pending = LinkedHashSet<String>()
+    private val pending = LinkedHashMap<String, Int>()
     private var cachedSnapshot: SuggestionIndex? = null
     fun suggestionIndex(): SuggestionIndex = cachedSnapshot ?: SuggestionIndex(entries()).also { cachedSnapshot = it }
 
@@ -27,15 +27,32 @@ internal class PersonalDictionaryLogic {
     fun remove(text: String): Boolean { pending.remove(key(text)); return (items.remove(key(text)) != null).also { if (it) cachedSnapshot = null } }
     fun clear() { items.clear(); pending.clear(); cachedSnapshot = null }
     fun clearPending() { pending.clear() }
+    fun removeAutomatic(): Boolean {
+        pending.clear()
+        val changed = items.entries.removeAll { !it.value.manual }
+        if (changed) cachedSnapshot = null
+        return changed
+    }
+    fun removeAutomaticErrors(): Boolean {
+        val changed = items.entries.removeAll { !it.value.manual && isEditorialError(it.value.text) }
+        if (changed) cachedSnapshot = null
+        return changed
+    }
     fun observe(text: String, allowAddresses: Boolean, knownWord: Boolean): Boolean {
         val kind = kind(text) ?: return false
-        if ((kind == Kind.WORD && knownWord) || (kind != Kind.WORD && !allowAddresses)) return false
+        if ((kind == Kind.WORD && (knownWord || text.length < 3 || isEditorialError(text))) ||
+            (kind != Kind.WORD && !allowAddresses)) {
+            pending.remove(key(text)); return false
+        }
         val key = key(text)
         if (key in items) return false
-        // Two separate completed typed tokens; first observation only lives in RAM.
-        if (pending.remove(key)) return insert(Entry(text, false))
-        if (pending.size >= MAX_PENDING) pending.remove(pending.first())
-        pending.add(key); return false
+        // Bounded RAM-only evidence; addresses have separate consent.
+        val count = (pending.remove(key) ?: 0) + 1
+        val threshold = if (kind == Kind.WORD) WORD_OBSERVATIONS else ADDRESS_OBSERVATIONS
+        if (count >= threshold) return insert(Entry(text, false))
+        if (pending.size >= MAX_PENDING) pending.remove(pending.keys.first())
+        pending[key] = count
+        return false
     }
     /** Immutable snapshot; safe to reuse in the suggestion worker after a mutation. */
     class SuggestionIndex(values: List<Entry>) {
@@ -68,6 +85,17 @@ internal class PersonalDictionaryLogic {
         const val MAX_AUTO = 300
         const val MAX_PENDING = 100
         const val MAX_TOKEN = 80
+        const val WORD_OBSERVATIONS = 3
+        const val ADDRESS_OBSERVATIONS = 2
+        /** Only curated corrections, never fuzzy guesses or grammatical ambiguity. */
+        fun isEditorialError(text: String): Boolean {
+            if (kind(text) != Kind.WORD || VocabularyLexicon.protects(text) || CityLexicon.contains(text)) return false
+            val raw = key(text)
+            if (raw in AutoCorrection.ambiguous) return false
+            return CorrectionLexicon.typos[raw]?.let { it != raw } == true ||
+                CorrectionLexicon.accents[raw]?.let { it != raw } == true ||
+                (CorrectionLexicon.abbreviations.containsKey(raw) && !WordForms.allUppercase(text))
+        }
         private val word = Regex("[\\p{L}][\\p{L}\\p{M}]{1,31}")
         private val domain = "(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,24}"
         private val email = Regex("[A-Za-z0-9](?:[A-Za-z0-9._+%-]{0,62}[A-Za-z0-9])?@$domain")

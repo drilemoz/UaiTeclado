@@ -46,8 +46,9 @@ internal class KeyboardFeedback(private val context: Context, private val prefs:
     fun release() { releasePool() }
 
     fun sound(): Boolean {
+        if (!prefs.bool("sound", false)) return false
         val volume = FeedbackRules.volume(prefs.store.getInt("sound_volume", FeedbackRules.DEFAULT_VOLUME))
-        if (!prefs.bool("sound", false) || volume == 0f || audio?.ringerMode != AudioManager.RINGER_MODE_NORMAL) return false
+        if (volume == 0f || audio?.ringerMode != AudioManager.RINGER_MODE_NORMAL) return false
         prepare()
         return runCatching {
             if (ready && sample != 0) (pool?.play(sample, volume, volume, 1, 0, 1f) ?: 0) != 0

@@ -63,12 +63,12 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
             lastPunctuationInput = null; punctuationUndo = null
             val inspect = smartPunctuation && ((text.length == 1 && text[0] in ",.;:!?") ||
                 (doubleSpace && text == " " && previous?.text == " ") ||
-                (previous?.text == "," && text.length == 1 && text[0].isLetter()))
+                (SmartPunctuation.spacesAfter(previous?.text) && text.length == 1 && text[0].isLetter()))
             val scoped = if (editor != null && (inspect || (AutoCorrection.isBoundary(text) && (learn != null || learnPhrase != null)))) EditorReadCache(editor) else editor
             val oldCursor = cursorStart.takeIf { it == cursorEnd } ?: -1
             if (inspect && scoped != null && smartEdit(scoped, text, previous, doubleSpace, learn != null, learnPhrase != null)) return@editorOperation
             commitInternal(scoped, text, options, ready, learn, learnContext, learnPhrase)
-            if (smartPunctuation && cursorStart > oldCursor && oldCursor >= 0 && cursorStart == cursorEnd && (text == " " || text == ","))
+            if (smartPunctuation && cursorStart > oldCursor && oldCursor >= 0 && cursorStart == cursorEnd && (text == " " || SmartPunctuation.spacesAfter(text)))
                 lastPunctuationInput = PunctuationInput(text, cursorStart, nowMs())
         }
     }
@@ -92,7 +92,7 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
                 punctuationUndo = cursorStart to AutoCorrection.Undo(before.takeLast(edit.remove),
                     before.dropLast(edit.remove).takeLast(24) + edit.insert, after, edit.insert.length)
             }
-            if (input == "," && cursorStart >= 0) lastPunctuationInput = PunctuationInput(input, cursorStart, nowMs())
+            if (SmartPunctuation.spacesAfter(input) && cursorStart >= 0) lastPunctuationInput = PunctuationInput(input, cursorStart, nowMs())
             if (edit.remove == 0 && input.length == 1 && input[0].isLetter()) {
                 if (learnWord) learning.append(input)
                 if (learnPhrase) phraseLearning.append(input)
@@ -106,7 +106,7 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         if (editor == null) { reset(); return }
         if (learn == null) resetWordLearning()
         if (learnPhrase == null) phraseLearning.reset()
-        val phraseBoundary = text in listOf(" ", "\n", "\t", "!", "?")
+        val phraseBoundary = learnPhrase != null && text.length == 1 && text[0] in " \n\t!?"
         val phraseCandidate = if (learnPhrase != null && phraseBoundary) phraseCandidate(editor) else null
         var replacement: String? = null
         val boundary = text.length == 1 && text[0].isWhitespace()

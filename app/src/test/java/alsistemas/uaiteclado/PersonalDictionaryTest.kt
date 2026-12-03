@@ -16,9 +16,9 @@ class PersonalDictionaryTest : LexiconTestBase() {
         val d = PersonalDictionaryLogic()
         for (s in listOf("123456", "hello world", "https://example.com/token", "example.com?a=b", "abc123", "a..b@example.com")) assertFalse(d.add(s))
     }
-    @Test fun learningRequiresTwoObservationsAndAddressConsent() {
+    @Test fun learningRequiresThreeWordObservationsAndTwoForAddresses() {
         val d = PersonalDictionaryLogic()
-        assertFalse(d.observe("Iguatama", false, false)); assertTrue(d.observe("Iguatama", false, false))
+        repeat(2) { assertFalse(d.observe("Iguatama", false, false)) }; assertTrue(d.observe("Iguatama", false, false))
         repeat(2) { assertFalse(d.observe("example.com", false, false)); assertFalse(d.observe("teclado", true, true)) }
         assertFalse(d.observe("example.com", true, false)); assertTrue(d.observe("example.com", true, false))
         assertEquals(2,d.entries().size)
@@ -40,7 +40,7 @@ class PersonalDictionaryTest : LexiconTestBase() {
     @Test fun manualFirstAndDirectProtection() {
         val d = PersonalDictionaryLogic()
         d.add("Iguatama"); d.add("Iguaçu")
-        repeat(2) { d.observe("iguana", false, false) }
+        repeat(3) { d.observe("iguana", false, false) }
         assertEquals(listOf("Iguaçu", "Iguatama"), PersonalDictionaryLogic.suggest(d.entries(), "igu", false))
         assertTrue(d.protects("IGUATAMA")); assertTrue(d.remove("Iguatama")); assertFalse(d.protects("Iguatama"))
         d.add("iguatama.online"); assertFalse(d.protects("iguatama.online"))
@@ -65,7 +65,7 @@ class PersonalDictionaryTest : LexiconTestBase() {
     @Test fun indexPreservesPriorityAccentsAndAddressPolicy() {
         val d = PersonalDictionaryLogic()
         d.add("café"); d.add("cafeteria.example"); d.add("cafeteira")
-        repeat(2) { d.observe("cafezal", false, false) }
+        repeat(3) { d.observe("cafezal", false, false) }
         val index = d.suggestionIndex()
         assertEquals(listOf("cafeteira", "cafeteria.example"), index.suggest("cafe", false))
         assertEquals(listOf("cafeteria.example"), index.suggest("cafe", true))
@@ -77,5 +77,46 @@ class PersonalDictionaryTest : LexiconTestBase() {
         val d = PersonalDictionaryLogic()
         repeat(550) { d.add("user$it@example.com") }
         assertEquals(500,d.entries().size)
+    }
+    @Test fun editorialErrorsDoNotBecomeProtectedWords() {
+        val d = PersonalDictionaryLogic()
+        for (word in listOf("corrije", "nao", "vc", "adiciinar", "zz")) {
+            repeat(6) { assertFalse(word, d.observe(word, false, false)) }
+            assertFalse(d.protects(word))
+        }
+        assertTrue(d.add("corrije")); assertTrue(d.protects("corrije"))
+    }
+    @Test fun manualPromotionSurvivesSelectiveClear() {
+        val d = PersonalDictionaryLogic()
+        repeat(3) { d.observe("testezz", false, false); d.observe("testezy", false, false) }
+        assertTrue(d.add("testezz")); assertTrue(d.entries().first { it.text == "testezz" }.manual)
+        assertTrue(d.removeAutomatic()); assertEquals(listOf("testezz"), d.entries().map { it.text })
+        assertFalse(d.removeAutomatic())
+    }
+    @Test fun oldAutomaticErrorsAreRemovedButManualTermsArePreserved() {
+        val d = PersonalDictionaryLogic()
+        d.restore(listOf(PersonalDictionaryLogic.Entry("corrije", false), PersonalDictionaryLogic.Entry("nao", true),
+            PersonalDictionaryLogic.Entry("testezz", false), PersonalDictionaryLogic.Entry("example.com", false)))
+        val before = d.suggestionIndex()
+        assertTrue(d.removeAutomaticErrors()); assertFalse(d.protects("corrije")); assertTrue(d.protects("nao"))
+        assertTrue(d.protects("testezz")); assertEquals(3, d.entries().size)
+        assertFalse(before === d.suggestionIndex()); assertFalse(d.removeAutomaticErrors())
+    }
+    @Test fun pendingEvidenceIsBoundedAndCanBeReset() {
+        val d = PersonalDictionaryLogic()
+        repeat(2) { d.observe("testezz", false, false) }; d.clearPending()
+        assertFalse(d.observe("testezz", false, false)); assertFalse(d.observe("testezz", false, false))
+        assertTrue(d.observe("testezz", false, false))
+        val e = PersonalDictionaryLogic()
+        repeat(2) { e.observe("testezz", false, false) }
+        repeat(101) { e.observe("user$it@example.com", true, false) }
+        assertFalse(e.observe("testezz", false, false)); assertFalse(e.observe("testezz", false, false))
+        assertTrue(e.observe("testezz", false, false))
+    }
+    @Test fun ambiguityIsNotAnEditorialError() {
+        assertFalse(PersonalDictionaryLogic.isEditorialError("publico"))
+        assertFalse(PersonalDictionaryLogic.isEditorialError("duvida"))
+        assertFalse(PersonalDictionaryLogic.isEditorialError("GitHub"))
+        assertFalse(PersonalDictionaryLogic.isEditorialError("example.com"))
     }
 }

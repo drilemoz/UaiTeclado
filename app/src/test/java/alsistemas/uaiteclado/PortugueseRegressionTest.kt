@@ -67,6 +67,17 @@ class PortugueseRegressionTest : LexiconTestBase() {
         Case("Dicionairo", "Dicionário"), Case("dicionairo", null, options = AutoCorrection.Options(spelling = false)),
         Case("@dicionairo", null), Case("ortografia", null), Case("aprendizado", null)
     ))
+    @Test fun beta40Precision() = verify(listOf(
+        Case("corrije", "corrige"), Case("corrijir", "corrigir"), Case("adiciinar", "adicionar"),
+        Case("pontuacão", "pontuação"), Case("digtiar", "digitar"), Case("proxmio", "próximo"),
+        Case("Corrije", "Corrige"), Case("CORRIJE", "CORRIGE"),
+        Case("sem duvida", "dúvida"), Case("em publico", "público"), Case("vou la", "lá"),
+        Case("ela duvida", null), Case("eu publico", null), Case("la", null),
+        Case("@corrije", null), Case("corrije", null, ".com"),
+        Case("corrije", null, options = AutoCorrection.Options(spelling = false)),
+        Case("sem duvida", null, options = AutoCorrection.Options(accents = false)),
+        Case("adiciinar", null, options = AutoCorrection.Options(protectedWord = { true }))
+    ))
     @Test fun expectedCorrections() = verify(corrections)
     @Test fun validWordsArePreserved() = verify(preservation)
     @Test fun editorAndOptionGuards() = verify(guards)

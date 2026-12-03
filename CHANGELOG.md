@@ -1,3 +1,31 @@
+## 0.1.0-beta.42 — Eficiência do Gemini
+
+- Base beta.41 (99), entrega beta.42 (100). Prompts de revisão, correção rápida e tradução mais concisos, mantendo separação entre texto e instrução, proteção de fatos, nomes e sentido. Modelos, limites de geração e ausência de tentativas automáticas preservados. Menos caracteres de instrução não prova redução proporcional de tokens.
+- Cache exato local de até 16 respostas por 120 segundos, agora limitado também a 48.000 unidades UTF-16 de texto agregado (contagem conservadora, não medição de RAM). Descarte LRU; expiração e limpeza preservadas. Controle de época impede que resposta em andamento repovoe o cache após limpeza. Se reutilização estiver desativada, não calcula a chave; Refazer não consulta cache. SHA-256 com campos prefixados por tamanho e codificação hexadecimal sem formatação por byte.
+- Mantidos consentimento, validação do editor, tradução por idioma, alternativas, estatísticas de consumo, SDK 36, identidade, assinatura, workflow e cinco APKs. Sem novas dependências. Consulte [VALIDACAO-BETA42](docs/VALIDACAO-BETA42.md).
+
+## 0.1.0-beta.41 — Dicionário pessoal e aprendizado seletivo
+
+- Base beta.40 (98), entrega beta.41 (99). Palavras desconhecidas com pelo menos três caracteres exigem três ocorrências completas, com evidência temporária limitada a 100 termos em RAM. E-mails e sites simples mantêm duas ocorrências e autorização específica. As opções continuam desativadas por padrão.
+- Filtro local por tabelas editoriais de ortografia, acentos e abreviações; não usa aproximações, preserva ambiguidades, nomes protegidos e cidades. Após carregar as bases, remove somente entradas automáticas antigas reconhecidas como erros; os termos manuais permanecem, inclusive quando o usuário deseja preservar uma grafia alternativa. Frequência e contexto deixam de acumular novas ocorrências de erros editoriais; não são apagados os contadores históricos.
+- Ajustes do dicionário mostram quantidades manuais/aprendidas, ação Fixar e limpeza seletiva confirmada. Limites de 500 entradas e 300 automáticas, proteção de campos privados, armazenamento local, prioridade manual e snapshot imutável preservados. Não há garantia de que um erro desconhecido repetido nunca será aprendido.
+- Mantidos SDK 36, identificador `alsistemas.uaiteclado`, assinatura, cinco APKs, workflow, Gemini, layout e emojis. Sem novas dependências. Consulte [VALIDACAO-BETA41](docs/VALIDACAO-BETA41.md).
+
+## 0.1.0-beta.40 — Precisão em português e pontuação
+
+- Base beta.39 (97), entrega beta.40 (98). Mais 34 mapeamentos ortográficos editoriais no asset `lexicon/correcoes.tsv`, incluindo corrige, corrigir, adicionar, próximo, digitar e documentação. Não altera o mecanismo de sugestões aproximadas nem adiciona um segundo corretor.
+- Acentuação contextual restrita: sem dúvida, em público e vou lá; preservadas as formas ambíguas quando não há contexto suficiente. Mantidos proteção do dicionário pessoal, controles de acentuação/ortografia e limites de texto estruturado.
+- Pontuação inteligente insere espaço após vírgula, ponto e vírgula, exclamação e interrogação explicitamente digitados na mesma posição, seguidos de letra em texto comum. Preserva espaços explícitos, números, texto à direita, pontos e dois-pontos, assim como o comportamento de desfazer dois espaços. Atualizada a descrição nos ajustes.
+- SDK 36, identificador `alsistemas.uaiteclado`, assinatura, cinco APKs, workflow, Gemini, layout, emojis e otimizações beta.39 preservados. Sem novas dependências ou chamadas de IA.
+- Validação local: 96 métodos Kotlin/JVM isolados (adaptador de asserções JUnit), 37 testes Python; build Android e homologação no aparelho pendentes. Consulte [VALIDACAO-BETA40](docs/VALIDACAO-BETA40.md).
+
+## 0.1.0-beta.39 — Fluidez da digitação
+
+- Base beta.38 (96), entrega beta.39 (97). Letras e símbolos das fileiras usam `performClick` diretamente na soltura válida, sem a fila de clique padrão da View. Mantidos toque longo de acentos, prévia, tolerância de movimento, cancelamento ao trocar de painel e caminhos de acessibilidade. Backspace cancela repetição ao sair da área tolerada.
+- Confirmações ordinárias do cursor já previsto não invalidam novamente o trabalhador de sugestões. Mudanças externas, composição e notificações de posição igual continuam atualizando. A linha rápida de emojis reutiliza até oito Views por painel; proteção contra troca de emoji durante o toque. Fontes compartilhadas, menos atualizações redundantes de caixa e menos alocações no caminho de digitação.
+- Mantidos SDK 36, pacote `alsistemas.uaiteclado`, assinatura, cinco APKs, Gemini, regras de autocorreção e interfaces beta.38. Nenhuma nova dependência. Não há medição de latência ou RAM no aparelho nesta entrega.
+- Validação: seis métodos de teste Kotlin/JVM isolados (adaptador JUnit mínimo), incluindo 1.000 ciclos simulados de toque. Build Android e testes de integração/toque no aparelho pendentes. Consulte [VALIDACAO-BETA39](docs/VALIDACAO-BETA39.md).
+
 ## 0.1.0-beta.38 — Emojis e diálogos responsivos
 
 - Base beta.37 (95), entrega beta.38 (96). Novo painel nativo com 416 entradas base (emojis, símbolos e emoticons), categorias, busca local por palavras em português sem acentos, recentes, favoritos e frequentes. Toque longo permite fixar e acessar tons de pele e variações selecionadas. O botão de emoji existente alterna entre painel e letras; ABC volta às letras. Busca interna não altera o texto do aplicativo. Renderização depende das fontes Unicode do aparelho.

@@ -1,6 +1,6 @@
-0.1.0-beta.38
+0.1.0-beta.42
 
-- Novo painel de emojis offline: categorias, pesquisa em português, recentes, favoritos, frequentes, tons de pele e variações selecionadas.
-- Linha rápida e sugestões por contexto opcionais, sem consumo de Gemini.
-- Boas-vindas e avisos de atualização mais largos, com conteúdo organizado e ações visíveis.
-- Resumo expansível das novidades, progresso agrupado e cancelamento de download com confirmação.
+- Prompts mais compactos para revisão, correção rápida e tradução.
+- Reutilização local protegida contra respostas atrasadas após limpeza.
+- Cache limitado por quantidade e tamanho agregado; menos alocações ao identificar solicitações.
+- Mantidos modelos, privacidade, confirmação de edição e estatísticas reais de tokens.

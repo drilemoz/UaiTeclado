@@ -21,6 +21,10 @@ internal class PersonalDictionaryStore private constructor(context: Context) {
     fun remove(text: String) = logic.remove(text).also { if (it) save() }
     fun clear() { logic.clear(); save() }
     fun clearPending() = logic.clearPending()
+    fun clearAutomatic() { if (logic.removeAutomatic()) save() }
+    fun removeAutomaticErrors() {
+        if (BundledLexicons.ready && logic.removeAutomaticErrors()) save()
+    }
     fun observe(text: String) {
         if (!prefs.bool("personal_dictionary") || !prefs.bool("personal_learning", false)) return
         if (logic.observe(text, prefs.bool("personal_addresses", false), KeyboardLogic.isKnownWord(text) || VocabularyLexicon.recognizes(text) || CityLexicon.contains(text))) persistence.mark(KEY, ::encode)

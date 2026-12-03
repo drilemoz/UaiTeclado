@@ -9,11 +9,12 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
     private val logic = PersonalFrequency().apply { restore(prefs.store.getString(KEY, "").orEmpty()) }
     private val corrections = LearnedCorrections().apply { restore(prefs.store.getString(CORRECTIONS, "").orEmpty()) }
     private val contextCounts = PersonalContext().apply { restore(prefs.store.getString(CONTEXT_COUNTS, "").orEmpty()) }
+    private fun knownForLearning(word: String) = KeyboardLogic.isKnownWord(word) && !PersonalDictionaryLogic.isEditorialError(word)
     val contextSize get() = contextCounts.size
     fun contextEnabled() = enabled() && prefs.bool(LEARN_CONTEXT, false)
     fun contextIndex() = if (contextEnabled()) contextCounts.index() else null
     fun observeContext(previous: String, next: String) {
-        if (contextEnabled() && contextCounts.observe(previous, next, KeyboardLogic::isKnownWord)) persistence.mark(CONTEXT_COUNTS, contextCounts::encode)
+        if (contextEnabled() && contextCounts.observe(previous, next, ::knownForLearning)) persistence.mark(CONTEXT_COUNTS, contextCounts::encode)
     }
     val size get() = logic.size
     val correctionSize get() = corrections.size
@@ -21,7 +22,7 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
     fun correctionsEnabled() = enabled() && prefs.bool(LEARN_CORRECTIONS, false)
     fun index() = if (enabled()) logic.index() else null
     fun observe(text: String) {
-        if (enabled() && logic.observe(text, KeyboardLogic::isKnownWord)) persistence.mark(KEY, logic::encode)
+        if (enabled() && logic.observe(text, ::knownForLearning)) persistence.mark(KEY, logic::encode)
     }
     fun observeChoice(raw: String, target: String) {
         if (!enabled()) return
