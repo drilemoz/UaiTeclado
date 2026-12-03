@@ -9,7 +9,7 @@ internal enum class WritingEntry {
         TRANSLATE -> WritingCommand.TRANSLATE
         FULL -> preferred
     }
-    fun autoSubmit(command: WritingCommand) = this != IMPROVE_MENU && command != WritingCommand.TRANSLATE
+    fun autoSubmit() = this != IMPROVE_MENU
 }
 
 internal object WritingPanelRules {

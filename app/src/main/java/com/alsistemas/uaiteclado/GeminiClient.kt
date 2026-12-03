@@ -15,12 +15,13 @@ import kotlin.coroutines.resumeWithException
 internal class GeminiFailure(val status: Int?, message: String) : IOException(message)
 internal data class GeminiTest(val model: String, val elapsedMs: Long, val tokens: Int?)
 /** Explicit test and authorized revision; transport never reads the editor. */
-internal class GeminiClient {
+internal class GeminiClient(private val usage: GeminiUsageStore) {
     private val base = "https://generativelanguage.googleapis.com/v1beta/"
     private suspend fun request(key: String, path: String, body: JSONObject? = null): JSONObject = suspendCancellableCoroutine { cont ->
         val connection = AtomicReference<HttpsURLConnection?>()
         cont.invokeOnCancellation { connection.get()?.let { c -> Thread({ c.disconnect() }, "uai-gemini-cancel").start() } }
         Thread({
+            var usageTicket: Long? = null
             try {
                 if (!cont.isActive) return@Thread
                 val c = URL(base + path).openConnection() as HttpsURLConnection
@@ -32,7 +33,11 @@ internal class GeminiClient {
                     c.requestMethod = "POST"; c.doOutput = true
                     c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     val bytes = body.toString().toByteArray(Charsets.UTF_8)
-                    c.setFixedLengthStreamingMode(bytes.size); c.outputStream.use { it.write(bytes) }
+                    c.setFixedLengthStreamingMode(bytes.size)
+                    if (!cont.isActive) return@Thread
+                    // Count attempted generations (including tests), not GET model-list requests.
+                    if (path.endsWith(":generateContent")) usageTicket = runCatching { usage.begin() }.getOrNull()
+                    c.outputStream.use { it.write(bytes) }
                 }
                 val code = c.responseCode
                 if (code !in 200..299) throw GeminiFailure(code, GeminiRules.failure(code))
@@ -47,6 +52,14 @@ internal class GeminiClient {
                     out.toString("UTF-8")
                 }
                 val json = JSONObject(raw)
+                // Account even for blocked/truncated candidates and responses later rejected by the editor.
+                usageTicket?.let { ticket ->
+                    json.optJSONObject("usageMetadata")?.let { metadata ->
+                        fun count(name: String) = metadata.optLong(name, -1L).takeIf { it >= 0 }
+                        runCatching { usage.record(ticket, GeminiTokenUsage(count("totalTokenCount"),
+                            count("promptTokenCount"), count("candidatesTokenCount"), count("thoughtsTokenCount"), count("cachedContentTokenCount"))) }
+                    }
+                }
                 if (cont.isActive) cont.resume(json)
             } catch (e: Exception) {
                 val safe = when (e) {

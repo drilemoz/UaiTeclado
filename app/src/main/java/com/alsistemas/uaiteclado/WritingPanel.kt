@@ -92,7 +92,7 @@ internal class WritingPanel(private val context: Context, private val views: Key
         if (!s.configured) { label(body,s.message); buttons(panel,"Configurar Gemini" to settings); return }
         if (!s.consent) {
             label(body,"Primeiro uso • 18+",14f,true)
-            label(body,"Uso experimental profissional/de desenvolvimento, exclusivo para maiores de 18 anos. Ao solicitar uma revisão ou tradução, a seleção ou frase atual poderá ser enviada ao Google pela internet. Resultados idênticos podem ser reutilizados em memória temporária (opcional nos Ajustes). O plano gratuito pode usar conteúdo para melhoria. Não envie dados pessoais ou sigilosos. Pode consumir cota ou gerar cobrança. No assistente, nada será substituído sem sua confirmação. Se ativar a Correção rápida nos Ajustes, o toque em Corrigir autoriza também a substituição automática.",12f)
+            label(body,"Uso experimental profissional/de desenvolvimento, exclusivo para maiores de 18 anos. Ao solicitar uma revisão ou tradução, a seleção, frase ou parágrafo configurado poderá ser enviado ao Google pela internet. Resultados idênticos podem ser reutilizados em memória temporária (opcional nos Ajustes). O plano gratuito pode usar conteúdo para melhoria. Não envie dados pessoais ou sigilosos. Pode consumir cota ou gerar cobrança. No assistente, nada será substituído sem sua confirmação. Se ativar a Correção rápida nos Ajustes, o toque em Corrigir autoriza também a substituição automática.",12f)
             if (s.message != "Antes de começar") label(body,s.message,12f)
             buttons(panel,"Agora não" to close,"Tenho 18+ e aceito" to s::authorize); return
         }
@@ -157,8 +157,7 @@ internal class WritingPanel(private val context: Context, private val views: Key
     }
     private fun translationLanguages(parent: LinearLayout, s: WritingSession) {
         val row = views.row(parent)
-        row.addView(views.label("Origem: automática",12f,views.keyColor),LinearLayout.LayoutParams(0,dp(44),1f).apply { setMargins(dp(2),dp(1),dp(2),dp(1)) })
-        val target = views.label("${s.language} ▾",13f,views.specialColor).apply {
+        val target = views.label("Traduzir para: ${s.language} ▾",14f,views.specialColor).apply {
             contentDescription = "Idioma de destino: ${s.language}"
             isEnabled = !s.busy
             setOnClickListener {
@@ -175,11 +174,6 @@ internal class WritingPanel(private val context: Context, private val views: Key
             }
             buttons(panel,"Voltar" to s::toggleLanguages); return
         }
-        if (s.span != null) card(body,"Original • ${s.sourceScope.title}",s.original)
-        if (!s.busy && s.canChooseScope && s.result == null) {
-            buttons(body,(if(s.sourceScope == WritingScope.SENTENCE) "✓ Frase" else "Frase") to { s.chooseScope(WritingScope.SENTENCE) },
-                (if(s.sourceScope == WritingScope.PARAGRAPH) "✓ Parágrafo" else "Parágrafo") to { s.chooseScope(WritingScope.PARAGRAPH) })
-        }
         if (s.busy) {
             label(body,"Traduzindo…")
             body.addView(ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal).apply { isIndeterminate = true })
@@ -188,7 +182,7 @@ internal class WritingPanel(private val context: Context, private val views: Key
         val output = s.result
         if (output == null) {
             label(body,s.message,12f)
-            buttons(panel,"Traduzir" to s::retry); return
+            buttons(panel,"Tentar novamente" to s::retry); return
         }
         if (s.message !in listOf("Revise o resultado antes de substituir.", "Nenhuma alteração sugerida.")) label(body,s.message,12f)
         card(body,WritingPanelRules.resultTitle(s.command,s.span != null,output == s.original),output)

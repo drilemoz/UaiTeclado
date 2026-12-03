@@ -16,11 +16,11 @@ class WritingPanelRulesTest {
             assertEquals(preferred, WritingEntry.FULL.command(preferred))
         }
     }
-    @Test fun menusAndTranslatorNeverAutoSubmit() {
-        assertFalse(WritingEntry.IMPROVE_MENU.autoSubmit(WritingCommand.IMPROVE))
-        assertFalse(WritingEntry.TRANSLATE.autoSubmit(WritingCommand.TRANSLATE))
-        assertTrue(WritingEntry.CORRECT.autoSubmit(WritingCommand.GRAMMAR))
-        assertTrue(WritingEntry.FULL.autoSubmit(WritingCommand.IMPROVE))
+    @Test fun onlyImprovementMenuWaitsForToolChoice() {
+        assertFalse(WritingEntry.IMPROVE_MENU.autoSubmit())
+        assertTrue(WritingEntry.TRANSLATE.autoSubmit())
+        assertTrue(WritingEntry.CORRECT.autoSubmit())
+        assertTrue(WritingEntry.FULL.autoSubmit())
     }
     @Test fun improvementsIncludeStylesAndSizeWithoutDuplicates() {
         val tools = WritingPanelRules.improvementTools

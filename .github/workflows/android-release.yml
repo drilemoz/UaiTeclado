@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v6
+      - name: Validar versão e notas antes da compilação
+        run: python3 scripts/verificar-versao.py
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -26,6 +28,7 @@ jobs:
           python3 -B scripts/test-auditar-vero.py
           python3 -B scripts/test-preparar-apks.py
           python3 -B scripts/test-preparar-municipios.py
+          python3 -B scripts/test-verificar-versao.py
       - name: Verificar SDK 36 do runner
         run: bash scripts/preparar-sdk.sh
       - name: Preparar dicionário pt-BR incorporado ao APK

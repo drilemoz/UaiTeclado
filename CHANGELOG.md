@@ -1,3 +1,16 @@
+## 0.1.0-beta.36 — Tradutor direto e correção da publicação
+
+- Base beta.35 (93), beta.36 (94). Traduzir inicia automaticamente após autorização existente, usando o último idioma salvo. Trocar idioma inicia tradução do mesmo trecho válido; escolher o mesmo idioma não gera nova chamada. Painel mostra seletor de destino e resultado, sem duplicar o original ou exibir seleção de escopo. Copiar, Substituir, Refazer, cancelamento e cache preservados.
+- Ajustes Gemini > Tradução permite escolher frase ou parágrafo (padrão: parágrafo atual); seleção explícita tem prioridade. Correção e outras revisões mantêm escopo anterior. Limites de trecho, consentimento, verificações do editor e desfazer preservados.
+- Log Android APK Release 76 da beta.34: build e validação dos APKs concluídos; publicação falhou por notas de versão divergentes. Na base beta.35, release-notes.txt ainda indicava beta.33. Notas sincronizadas e nova checagem antecipada antes do build, mantendo validação final, assinatura e cinco APKs.
+- Validação local: 84 métodos Kotlin/JVM de regras e transação (adaptador JUnit mínimo) e 28 testes Python aprovados. Sem compilação Android ou teste real Gemini nesta versão. Consulte docs/VALIDACAO-BETA36.md.
+
+## 0.1.0-beta.35 — Estatísticas e consolidação Gemini
+
+- Base beta.34 (92), beta.35 (93). Economia de tokens exibe consumo informado pelo Gemini, tentativas de geração (incluindo testes da chave), chamadas sem total informado e reutilizações do cache local. Diagnóstico detalha tokens de entrada, saída, raciocínio e entrada em cache do Google. O total é o `totalTokenCount` da API, não a soma dos componentes. Sem solicitações extras, estimativas fictícias ou cálculo de cobrança. Somente números agregados persistidos; opção de zerar com confirmação e proteção contra respostas tardias. Estatísticas começam nesta versão e abrangem apenas este aparelho.
+- Preservados sete atalhos, cache temporário, alternativas, tradução, correção rápida, validação do editor e desfazer. Nenhuma alteração no SDK, pacote, assinatura, workflow ou dependências. Contadores não interferem na geração se houver falha de registro.
+- Validação local: 81 métodos Kotlin/JVM (sete novos) via adaptador JUnit mínimo e 26 testes Python aprovados. Build Android, CI, APK, persistência/interface no dispositivo e uso real da API pendentes. Consulte docs/VALIDACAO-BETA35.md. Rodada Gemini consolidada em código; homologação antes de novas funcionalidades.
+
 ## 0.1.0-beta.34 — Economia de tokens Gemini
 
 - Base beta.33 (91), beta.34 (92). Reutilização opcional ativada por padrão: cache LRU em RAM com até 16 respostas completas, validade de 120 segundos para consulta no mesmo campo. Chave SHA-256 inclui texto exato, instrução, credencial, modelo, momento do teste e tipo de resposta. O botão Refazer ignora e remove a entrada anterior; resultados incompletos, incompatíveis ou cancelados não são cacheados. Cache limpo ao trocar campo, ocultar teclado, desligar atalho IA, alterar a preferência ou destruir o serviço. Sem gravação do cache em disco; expiração verificada nas consultas/inserções. A substituição continua a exigir autorização e conferência do editor.

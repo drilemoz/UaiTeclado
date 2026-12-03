@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -33,11 +35,21 @@ import java.util.Date
 private enum class GeminiNotice { INFO, SUCCESS, ERROR }
 @Composable internal fun GeminiSettings() {
     val context = LocalContext.current
-    val store = remember { GeminiStore(context) }; val client = remember { GeminiClient() }
+    val store = remember { GeminiStore(context) }
+    val usage = remember { GeminiUsageStore(context) }; val client = remember { GeminiClient(usage) }
+    var usageTotals by remember { mutableStateOf(usage.snapshot()) }
+    var resetUsage by remember { mutableStateOf(false) }
+    DisposableEffect(usage) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> usageTotals = usage.snapshot() }
+        usage.preferences.registerOnSharedPreferenceChangeListener(listener)
+        usageTotals = usage.snapshot()
+        onDispose { usage.preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     val scope = rememberCoroutineScope()
     var saved by remember { mutableStateOf<GeminiConfig?>(null) }
     var key by remember { mutableStateOf("") }; var model by remember { mutableStateOf(GeminiRules.recommended) }
     val prefs = remember { Prefs(context) }
+    var translationScope by remember { mutableStateOf(WritingRules.savedTranslationScope(prefs.store.getString(WritingRules.TRANSLATION_SCOPE_PREF, null))) }
     var quickCorrection by remember { mutableStateOf(prefs.bool(QuickWritingRules.PREF, QuickWritingRules.DEFAULT_ENABLED)) }
     var reuseResults by remember { mutableStateOf(prefs.bool(GeminiEconomy.REUSE_PREF, true)) }
     var quickFluency by remember { mutableStateOf(prefs.bool(QuickWritingRules.FLUENCY_PREF, false)) }
@@ -92,7 +104,7 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
             }
             Switch(enabled, { next -> launchOperation("Salvando preferência") { withContext(Dispatchers.IO) { store.setEnabled(next) }; enabled = next } }, enabled = idle && saved != null && !changed)
         }
-        Text("Integração experimental para desenvolvedores adultos. A digitação continua offline. Após a autorização inicial, tocar em IA ou em uma ação envia apenas a seleção ou frase atual (ou o parágrafo escolhido).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Integração experimental para desenvolvedores adultos. A digitação continua offline. Após a autorização inicial, tocar em Corrigir, Traduzir ou em uma ação envia apenas a seleção ou frase atual (ou o parágrafo escolhido).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Oculte a chave antes de compartilhar capturas.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Panel {
@@ -114,6 +126,19 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
         Text("Quando ativada, a correção rápida substitui automaticamente a seleção ou frase atual após a autorização inicial. A opção Desfazer aparece após a edição.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Panel {
+        SettingsSectionHeader(R.drawable.ic_toolbar_ai, "Tradução", "O atalho Traduzir usa o último idioma e inicia automaticamente.")
+        listOf(WritingScope.SENTENCE, WritingScope.PARAGRAPH).forEach { option ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = translationScope == option, onClick = {
+                    translationScope = option
+                    prefs.put(WritingRules.TRANSLATION_SCOPE_PREF, option.name)
+                })
+                Text(option.title)
+            }
+        }
+        Text("Uma seleção explícita tem prioridade. Alterar o idioma no tradutor inicia outra tradução; resultados idênticos podem ser reutilizados.", style = MaterialTheme.typography.bodySmall)
+    }
+    Panel {
         SettingsSectionHeader(R.drawable.ic_toolbar_ai, "Economia de tokens", "Evite chamadas repetidas ao Gemini.")
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -123,6 +148,10 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
             Switch(reuseResults, { next -> prefs.put(GeminiEconomy.REUSE_PREF, next); reuseResults = next })
         }
         Text("Somente memória temporária, sem gravação em disco. A troca de campo ou o fechamento do teclado limpa os resultados.", style = MaterialTheme.typography.bodySmall)
+        HorizontalDivider()
+        Text("${usageTotals.total} tokens informados • ${usageTotals.reused} chamadas economizadas", fontWeight = FontWeight.SemiBold)
+        Text("${usageTotals.attempts} tentativas de geração • ${usageTotals.unmeasured} sem total informado", style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = { diagnostics = true }, modifier = Modifier.fillMaxWidth()) { Text("Ver consumo detalhado") }
     }
     Panel {
         SettingsSectionHeader(R.drawable.ic_toolbar_ai, "Conexão com Gemini", "Cadastre, teste e salve sua chave antes de ativar o assistente.")
@@ -208,14 +237,24 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
         }
     }, confirmButton = { TextButton(onClick = { choose = false }) { Text("Fechar") } })
     if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text("Obter chave Gemini") }, text = { Text("1. Abra o Google AI Studio e entre na sua conta.\n2. Crie uma chave API em um projeto habilitado.\n3. Copie a chave e volte aqui.\n4. Cole, teste o modelo e salve.\n\nNão compartilhe a chave. O acesso gratuito, a cobrança e os limites dependem do projeto.") }, confirmButton = { TextButton(onClick = { help = false; open("https://aistudio.google.com/apikey") }) { Text("Abrir AI Studio") } }, dismissButton = { TextButton(onClick = { help = false }) { Text("Fechar") } })
-    if (diagnostics) AlertDialog(onDismissRequest = { diagnostics = false }, title = { Text("Uso e diagnóstico") }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (diagnostics) AlertDialog(onDismissRequest = { diagnostics = false }, title = { Text("Uso e diagnóstico") }, text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Modelo salvo: ${saved?.model ?: "Nenhum"}")
         Text("Último teste salvo: ${saved?.let { DateFormat.getDateTimeInstance().format(Date(it.testedAt)) } ?: "Nenhum"}")
         test?.let { Text("Teste nesta sessão: ${it.elapsedMs} ms • ${it.tokens?.let { t -> "$t tokens" } ?: "tokens não informados"}") }
-        Text("O aplicativo ainda não contabiliza o uso global. Os limites são por projeto e podem variar por modelo. HTTP 429 indica limite de uso; 402 pode indicar cobrança ou créditos; 503 indica indisponibilidade temporária.")
+        HorizontalDivider()
+        Text("Consumo neste aparelho desde o último reset", fontWeight = FontWeight.SemiBold)
+        Text("Tokens totais informados: ${usageTotals.total}")
+        Text("Entrada: ${usageTotals.input} • Saída: ${usageTotals.output}")
+        Text("Raciocínio: ${usageTotals.thoughts} • Entrada em cache do Google: ${usageTotals.cachedInput}")
+        Text("Tentativas de geração: ${usageTotals.attempts} • Com total: ${usageTotals.measured}")
+        Text("Sem total informado (inclui pendentes, falhas e cancelamentos): ${usageTotals.unmeasured}")
+        Text("Chamadas economizadas pelo cache local: ${usageTotals.reused}")
+        Text("Somente contagens informadas pela API; campos ausentes não são estimados. Os tokens em cache do Google fazem parte da entrada. Inclui testes da chave, mas não a listagem de modelos. Não representa a fatura nem o uso de outros aparelhos.", style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = { diagnostics = false; resetUsage = true }) { Text("Zerar estatísticas") }
         TextButton(onClick = { open("https://aistudio.google.com/rate-limit") }) { Text("Consultar cotas") }; TextButton(onClick = { open("https://aistudio.google.com/usage") }) { Text("Consultar uso") }
     } }, confirmButton = { TextButton(onClick = { diagnostics = false }) { Text("Fechar") } })
-    if (privacy) AlertDialog(onDismissRequest = { privacy = false }, title = { Text("Privacidade Gemini") }, text = { Text("A chave autentica consultas, testes fixos e revisões autorizadas no endpoint oficial HTTPS. Somente a seleção ou frase atual (ou o parágrafo escolhido) e a instrução da operação são enviados ao tocar em Corrigir ou escolher uma ação de revisão, após a autorização inicial. Dicionário e histórico não são enviados. A reutilização opcional mantém até 16 resultados em memória, com validade de 2 minutos para consulta no mesmo campo; nunca grava o texto em disco. Ao mudar de campo ou ocultar o teclado, os resultados são descartados. A chave é protegida localmente pelo Android Keystore, mas não é invulnerável em um dispositivo comprometido. Evite copiar chaves em dispositivos compartilhados; o botão Colar remove a entrada correspondente do histórico local do Uai, mas não limpa a área de transferência do Android nem históricos de outros apps. O teste pode consumir cota ou gerar cobrança. No nível gratuito, o Google pode usar os conteúdos enviados para melhorar produtos; não envie informações pessoais ou confidenciais. No modo normal, a substituição exige confirmação. Com Correção rápida ativada, tocar em Corrigir autoriza também a substituição automática da correção gramatical, desde que o trecho não tenha mudado. Uso experimental profissional/de desenvolvimento, maiores de 18 anos.") }, confirmButton = { TextButton(onClick = { privacy = false }) { Text("Fechar") } }, dismissButton = { TextButton(onClick = { open("https://ai.google.dev/gemini-api/terms") }) { Text("Termos do Google") } })
+    if (resetUsage) AlertDialog(onDismissRequest = { resetUsage = false }, title = { Text("Zerar estatísticas Gemini?") }, text = { Text("Apaga apenas os contadores deste aparelho. Não altera sua chave, a cota ou a cobrança do Google. Solicitações anteriores ao reset não serão contabilizadas quando terminarem.") }, confirmButton = { TextButton(onClick = { usage.reset(); usageTotals = usage.snapshot(); resetUsage = false }) { Text("Zerar") } }, dismissButton = { TextButton(onClick = { resetUsage = false }) { Text("Cancelar") } })
+    if (privacy) AlertDialog(onDismissRequest = { privacy = false }, title = { Text("Privacidade Gemini") }, text = { Text("A chave autentica consultas, testes fixos e revisões autorizadas no endpoint oficial HTTPS. Somente a seleção ou frase atual (ou o parágrafo escolhido) e a instrução da operação são enviados ao tocar em Corrigir, Traduzir ou escolher uma ação de revisão, após a autorização inicial. Dicionário e histórico não são enviados. A reutilização opcional mantém até 16 resultados em memória, com validade de 2 minutos para consulta no mesmo campo; nunca grava o texto em disco. Ao mudar de campo ou ocultar o teclado, os resultados são descartados. As estatísticas locais guardam somente números agregados de consumo e reutilização, com opção de zerar. A chave é protegida localmente pelo Android Keystore, mas não é invulnerável em um dispositivo comprometido. Evite copiar chaves em dispositivos compartilhados; o botão Colar remove a entrada correspondente do histórico local do Uai, mas não limpa a área de transferência do Android nem históricos de outros apps. O teste pode consumir cota ou gerar cobrança. No nível gratuito, o Google pode usar os conteúdos enviados para melhorar produtos; não envie informações pessoais ou confidenciais. No modo normal, a substituição exige confirmação. Com Correção rápida ativada, tocar em Corrigir autoriza também a substituição automática da correção gramatical, desde que o trecho não tenha mudado. Uso experimental profissional/de desenvolvimento, maiores de 18 anos.") }, confirmButton = { TextButton(onClick = { privacy = false }) { Text("Fechar") } }, dismissButton = { TextButton(onClick = { open("https://ai.google.dev/gemini-api/terms") }) { Text("Termos do Google") } })
     if (remove) AlertDialog(onDismissRequest = { remove = false }, title = { Text("Remover chave Gemini?") }, text = { Text("Apaga a configuração protegida neste aparelho e desativa a preferência de IA. A chave continua válida no Google até ser revogada por você.") }, confirmButton = { TextButton(onClick = {
         remove = false; launchOperation("Removendo chave") { withContext(Dispatchers.IO) { store.remove() }; prefs.put(WritingRules.CUSTOM_PREF, ""); customInstruction = ""; saved = null; key = ""; model = GeminiRules.recommended; enabled = false; unreadable = false; models = emptyList(); visible = false; invalidate(); status(GeminiNotice.INFO, "Credencial local removida.") }
     }) { Text("Remover") } }, dismissButton = { TextButton(onClick = { remove = false }) { Text("Cancelar") } })

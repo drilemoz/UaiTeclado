@@ -9,7 +9,8 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     private val appContext = context.applicationContext
     private val store = GeminiStore(context)
     private val preferences = context.getSharedPreferences("writing_preferences", Context.MODE_PRIVATE)
-    private val client = GeminiClient()
+    private val usage = GeminiUsageStore(appContext)
+    private val client = GeminiClient(usage)
     private val reuse = WritingReuseCache(android.os.SystemClock::elapsedRealtime)
     fun clearReuse() = reuse.clear()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -75,9 +76,9 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     private fun beginAuthorized() {
         refreshSource()
         if (quickActive && span == null) { quickActive = false; changed(); return }
-        if (entry.autoSubmit(command)) submit()
+        if (entry.autoSubmit()) submit()
         else if (span != null) {
-            message = if (translating) "Escolha o idioma de destino e toque em Traduzir." else "Escolha como melhorar o trecho."
+            message = "Escolha como melhorar o trecho."
             changed()
         }
     }
@@ -100,13 +101,13 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     fun refreshSource() {
         if (!open || !consent || busy || !allowed() || !store.enabled()) return
         snapshot = editor.capture(); undo = null; clearResult()
-        sourceScope = WritingRules.defaultScope(snapshot)
+        sourceScope = WritingRules.defaultScope(snapshot, if (translating) WritingRules.savedTranslationScope(keyboardPrefs.store.getString(WritingRules.TRANSLATION_SCOPE_PREF, null)) else WritingScope.SENTENCE)
         chooseScope(sourceScope)
     }
     fun chooseScope(value: WritingScope) {
         if (busy || applied || !consent) return
         sourceScope = value; span = snapshot?.let { WritingRules.span(it,value) }; clearResult()
-        message = if (span == null) "Trecho indisponível. Selecione até 4.000 caracteres em um editor compatível." else if (translating) "Toque em Traduzir para enviar o trecho." else "Toque em uma ação para revisar o trecho."
+        message = if (span == null) "Trecho indisponível. Selecione até 4.000 caracteres em um editor compatível." else if (translating) "Pronto para traduzir." else "Toque em uma ação para revisar o trecho."
         if (!quickActive) changed()
     }
     fun chooseDefault(value: WritingCommand) {
@@ -119,9 +120,8 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         val enteringTranslator = command != value && value == WritingCommand.TRANSLATE
         if (command != value) clearResult()
         command = value; expanded = false; choosingLanguage = false; choosingTool = false
-        if (snapshot == null) refreshSource()
+        if (snapshot == null || enteringTranslator) refreshSource()
         if (span == null) { changed(); return }
-        if (enteringTranslator) { message = "Escolha o idioma de destino e toque em Traduzir."; changed(); return }
         if (instruction == null) { message = "Defina a instrução personalizada nos Ajustes."; changed(); return }
         submit(forceFresh)
     }
@@ -131,8 +131,11 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         choosingLanguage = false
         if (language == value) { changed(); return }
         language = value; preferences.edit().putString("language",value).apply()
-        if (command == WritingCommand.TRANSLATE) { clearResult(); message = "Idioma alterado. Toque em Traduzir." }
-        changed()
+        if (translating) {
+            clearResult()
+            // Reuse the original snapshot when valid. If it was invalidated, capture the current editor.
+            runCommand(WritingCommand.TRANSLATE)
+        } else changed()
     }
     fun toggleMore() { if (open && !busy && consent) { expanded = !expanded; choosingTool = false; changed() } }
     fun toggleOriginal() { showOriginal = !showOriginal; changed() }
@@ -185,6 +188,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
                 val reuseEnabled = keyboardPrefs.bool(GeminiEconomy.REUSE_PREF, true)
                 if (!reuseEnabled) reuse.clear()
                 val cached = if (reuseEnabled) reuse.get(cacheKey) else null
+                if (cached != null) runCatching { usage.reuse() }
                 val response = cached ?: withTimeout(60_000) {
                     if (multiple) {
                         val choices = client.alternatives(config, text)

@@ -27,7 +27,11 @@ internal object WritingRules {
         result.takeIf { requested && authorized }
     fun savedCommand(value: String?) = WritingCommand.entries.firstOrNull { it.name == value && it !in listOf(WritingCommand.CUSTOM, WritingCommand.TRANSLATE) } ?: WritingCommand.GRAMMAR
     fun savedLanguage(value: String?) = value?.takeIf { it in languages } ?: "Inglês"
-    fun defaultScope(snapshot: WritingSnapshot?) = if (snapshot?.selection?.let { it.start != it.end } == true) WritingScope.SELECTION else WritingScope.SENTENCE
+    const val TRANSLATION_SCOPE_PREF = "translation_scope"
+    fun savedTranslationScope(value: String?) = if (value == WritingScope.SENTENCE.name) WritingScope.SENTENCE else WritingScope.PARAGRAPH
+    fun defaultScope(snapshot: WritingSnapshot?, preferred: WritingScope = WritingScope.SENTENCE) =
+        if (snapshot?.selection?.let { it.start != it.end } == true) WritingScope.SELECTION
+        else if (preferred == WritingScope.PARAGRAPH) WritingScope.PARAGRAPH else WritingScope.SENTENCE
     private const val OBJECT_REPLACEMENT = '\uFFFC'
     const val MAX_EDITOR = 24_000
     const val MAX_INPUT = 4_000

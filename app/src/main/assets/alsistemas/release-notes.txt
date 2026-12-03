@@ -1,6 +1,6 @@
-0.1.0-beta.33
+0.1.0-beta.36
 
-- Sete atalhos com ícones maiores e nomes opcionais.
-- Traduzir, Melhorar e Corrigir independentes.
-- Menu de alternativas, tom, tamanho e outras revisões.
-- Correção rápida configurável, com fluidez opcional.
+- Tradutor automático ao tocar no atalho ou selecionar outro idioma.
+- Painel compacto, somente resultado; frase ou parágrafo configurável (parágrafo por padrão).
+- Estatísticas Gemini e cache preservados.
+- Correção das notas de versão e validação antecipada no workflow.

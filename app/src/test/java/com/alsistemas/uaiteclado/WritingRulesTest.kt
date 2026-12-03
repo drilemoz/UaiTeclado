@@ -112,4 +112,26 @@ class WritingRulesTest {
         }
         assertNull(WritingRules.span(snapshot(text,0,text.length),WritingScope.SELECTION))
     }
+    @Test fun translatorDefaultsToParagraphAndAcceptsSentencePreference() {
+        assertEquals(WritingScope.PARAGRAPH, WritingRules.savedTranslationScope(null))
+        assertEquals(WritingScope.PARAGRAPH, WritingRules.savedTranslationScope("invalid"))
+        assertEquals(WritingScope.PARAGRAPH, WritingRules.savedTranslationScope("SELECTION"))
+        assertEquals(WritingScope.SENTENCE, WritingRules.savedTranslationScope("SENTENCE"))
+    }
+    @Test fun translationScopeCoversAllSentencesInCurrentParagraph() {
+        val text = "Primeira frase. Segunda frase.\nOutro parágrafo."
+        val cursor = text.indexOf('\n')
+        val snap = WritingSnapshot(text, WritingSpan(cursor,cursor))
+        val scope = WritingRules.defaultScope(snap, WritingRules.savedTranslationScope(null))
+        val span = WritingRules.span(snap, scope)!!
+        assertEquals("Primeira frase. Segunda frase.", text.substring(span.start,span.end))
+        val sentence = WritingRules.span(snap, WritingRules.defaultScope(snap, WritingScope.SENTENCE))!!
+        assertEquals("Segunda frase.", text.substring(sentence.start,sentence.end))
+    }
+    @Test fun explicitSelectionOverridesTranslationScope() {
+        val snap = WritingSnapshot("Um. Dois.", WritingSpan(0,3))
+        assertEquals(WritingScope.SELECTION, WritingRules.defaultScope(snap, WritingScope.PARAGRAPH))
+        assertEquals(snap.selection, WritingRules.span(snap, WritingRules.defaultScope(snap, WritingScope.PARAGRAPH)))
+        assertEquals(WritingScope.SENTENCE, WritingRules.defaultScope(null))
+    }
 }
