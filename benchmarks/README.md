@@ -1,6 +1,6 @@
 # Microbenchmark de frequência pessoal
 
-Execute `PersonalFrequencyBenchmark.kt` no mesmo módulo Kotlin/JVM das regras puras (ou com o JAR de testes e `-Xfriend-paths=<jar>` no kotlinc). Para comparar versões, compile uma vez contra a alpha.45 e execute com o JAR de testes de cada versão no classpath, usando `kotlin -J-Xmx512m -classpath <testes.jar>:<benchmark.jar> com.alsistemas.uaiteclado.PersonalFrequencyBenchmarkKt`. Use o mesmo ambiente, parâmetros e dados. Não execute em sessão de produção; todos os dados são sintéticos.
+Execute `PersonalFrequencyBenchmark.kt` no mesmo módulo Kotlin/JVM das regras puras (ou com o JAR de testes e `-Xfriend-paths=<jar>` no kotlinc). Para comparar versões, compile uma vez contra a alpha.45 e execute com o JAR de testes de cada versão no classpath, usando `kotlin -J-Xmx512m -classpath <testes.jar>:<benchmark.jar> alsistemas.uaiteclado.PersonalFrequencyBenchmarkKt`. Use o mesmo ambiente, parâmetros e dados. Não execute em sessão de produção; todos os dados são sintéticos.
 
 Ambiente local: Kotlin 1.9.0, target JVM 17, OpenJDK 21.0.12.1, x86_64 AMD EPYC 9V74. Medianas de 7 rodadas após aquecimento. O teste de restauração inclui parsing dos 300 registros e cinco consultas, não I/O. Os tempos podem variar, não há intervalos de confiança. O hash é uma verificação indicativa, não prova de equivalência para todas as entradas.
 
@@ -16,3 +16,5 @@ Não foram medidos heap, tempo de abertura, InputConnection, renderização, I/O
 ## Avaliação Hunspell (opcional)
 
 Corpus editorial `hunspell-ptbr.tsv`: 67 casos. Execute `python3 scripts/avaliar-hunspell.py --vero /caminho/pt_BR --repeats 5` a partir do projeto. Requer biblioteca nativa e dicionário UTF-8 local; não integra dados ao APK. Consulte `docs/VALIDACAO-BETA27.md` para interpretação e limitações.
+
+Para comparar com versões anteriores à beta.37, use o nome de classe/pacote correspondente a cada ZIP histórico. O comando acima é o atual.

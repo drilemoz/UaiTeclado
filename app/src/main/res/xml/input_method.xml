@@ -1,3 +1,3 @@
-<input-method xmlns:android="http://schemas.android.com/apk/res/android" android:settingsActivity="com.alsistemas.uaiteclado.MainActivity" android:supportsSwitchingToNextInputMethod="false">
+<input-method xmlns:android="http://schemas.android.com/apk/res/android" android:settingsActivity="alsistemas.uaiteclado.MainActivity" android:supportsSwitchingToNextInputMethod="false">
     <subtype android:label="@string/pt_br" android:imeSubtypeLocale="pt_BR" android:languageTag="pt-BR" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
 </input-method>

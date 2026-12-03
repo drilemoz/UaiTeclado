@@ -23,7 +23,7 @@ class PackagingTest(unittest.TestCase):
         self.version = '0.1.0-alpha.50'
         self.code = 50
         self.lexicon = b'casa\t10\n'
-        self.metadata = {'applicationId': 'com.alsistemas.uaiteclado', 'elements': []}
+        self.metadata = {'applicationId': 'alsistemas.uaiteclado', 'elements': []}
         for abi in sorted(packaging.ABIS | {'universal'}):
             name = f'fixture-{abi}.apk'
             self.write_fixture(name, self.lexicon, sorted(packaging.ABIS) if abi == 'universal' else [abi])

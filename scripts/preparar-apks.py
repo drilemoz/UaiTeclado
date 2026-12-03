@@ -18,7 +18,7 @@ def prepare(outputs, destination, version, code, lexicon):
     if not valid_version(version) or type(code) is not int or not 1 <= code <= 2_100_000_000:
         raise ValueError('Versão ou versionCode inválido')
     metadata = json.loads((outputs / 'output-metadata.json').read_text(encoding='utf-8'))
-    if metadata.get('applicationId') != 'com.alsistemas.uaiteclado':
+    if metadata.get('applicationId') != 'alsistemas.uaiteclado':
         raise ValueError('Identidade do aplicativo inesperada')
     found = {}
     for element in metadata['elements']:

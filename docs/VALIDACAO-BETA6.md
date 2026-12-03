@@ -1,6 +1,6 @@
 # Validação beta.6 — identidade integral
 
-Base beta.5, código 63; entrega beta.6, código 64. Novo pacote `com.alsistemas.uaiteclado`. A mudança abrange fontes, caminhos, testes, benchmark, Core, atualizador, script de empacotamento, workflow e documentação. Nomes históricos de arquivos e pacote foram descritos genericamente nos registros anteriores para não confundir a nomenclatura atual.
+Base beta.5, código 63; entrega beta.6, código 64. Novo pacote `com.alsistemas.uaiteclado`. A mudança abrange fontes, caminhos, testes, benchmark, Core, atualizador, script de empacotamento, workflow e documentação. Nomes históricos de arquivos e pacote foram descritos genericamente nos registros anteriores para não confundir a nomenclatura atual. (Registro histórico; identificadores substituídos na beta.37.)
 
 ## Testes executados
 

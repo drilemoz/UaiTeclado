@@ -4,22 +4,19 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-val version = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
+val releaseVersion = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
 val keyPath = System.getenv("SIGNING_KEYSTORE_PATH")
 android {
-    namespace = "com.alsistemas.uaiteclado"
+    namespace = "alsistemas.uaiteclado"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
     defaultConfig {
-        applicationId = "com.alsistemas.uaiteclado"
+        applicationId = "alsistemas.uaiteclado"
         minSdk = 26
         targetSdk = 36
-        versionCode = 93
-        versionName = "0.1.0-beta.35"
-        require(versionCode == version.getProperty("versionCode").toInt() &&
-                versionName == version.getProperty("versionName")) {
-            "Versões divergentes entre app/build.gradle.kts e version.properties"
-        }
+        // Single source of truth for Gradle, release scripts and CI.
+        versionCode = releaseVersion.getProperty("versionCode").toInt()
+        versionName = releaseVersion.getProperty("versionName")
     }
     splits {
         abi {

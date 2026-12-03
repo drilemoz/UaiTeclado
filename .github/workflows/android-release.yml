@@ -29,6 +29,7 @@ jobs:
           python3 -B scripts/test-preparar-apks.py
           python3 -B scripts/test-preparar-municipios.py
           python3 -B scripts/test-verificar-versao.py
+          python3 -B scripts/test-identidade.py
       - name: Verificar SDK 36 do runner
         run: bash scripts/preparar-sdk.sh
       - name: Preparar dicionário pt-BR incorporado ao APK

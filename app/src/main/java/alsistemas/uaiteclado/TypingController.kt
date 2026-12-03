@@ -1,0 +1,298 @@
+package alsistemas.uaiteclado
+
+/** Minimal editor contract; no Android types or editor reference retained between events. */
+internal interface EditorPort {
+    fun selectedText(): String?
+    fun before(limit: Int): String?
+    fun after(limit: Int): String?
+    fun beginBatch()
+    fun endBatch()
+    fun deleteBefore(units: Int): Boolean
+    fun deleteCodePoint(): Boolean
+    fun commit(text: String): Boolean
+    fun sendDelete()
+}
+
+/** Main-thread state machine for text edits, cursor tracking and reversible corrections. */
+internal class TypingController(private val nowMs: () -> Long = { System.nanoTime() / 1_000_000L }) {
+    var cursorStart = -1; private set
+    var cursorEnd = -1; private set
+    private val learning = PersonalLearningSession()
+    private var lastCompleted: String? = null
+    private val phraseLearning = PhraseLearningSession()
+    fun resetWordLearning() { learning.reset(); lastCompleted = null }
+    private data class PunctuationInput(val text: String, val cursor: Int, val time: Long)
+    private var lastPunctuationInput: PunctuationInput? = null
+    private var punctuationUndo: Pair<Int, AutoCorrection.Undo>? = null
+    fun resetLearning() { resetWordLearning(); phraseLearning.reset(); lastPunctuationInput = null; punctuationUndo = null }
+    private var correctionUndo: AutoCorrection.Undo? = null
+    private var undoSelection = -1
+    private var restoredWord: AutoCorrection.Undo? = null
+    private var restoredSelection = -1
+    fun clearCorrectionUndo() { correctionUndo = null; undoSelection = -1 }
+    private fun clearRestoredWord() { restoredWord = null; restoredSelection = -1 }
+    fun clearCorrectionState() { clearCorrectionUndo(); clearRestoredWord(); lastPunctuationInput = null; punctuationUndo = null }
+    fun reset(start: Int = -1, end: Int = -1) {
+        clearCorrectionState(); resetLearning(); cursorStart = start; cursorEnd = end
+    }
+    fun ensureSelection(start: Int, end: Int) {
+        if (cursorStart < 0 || cursorEnd < 0) reset(start, end)
+    }
+    fun updateSelection(start: Int, end: Int) {
+        if (correctionUndo != null && (start != undoSelection || end != undoSelection)) clearCorrectionUndo()
+        if (restoredWord != null && (start != restoredSelection || end != restoredSelection)) clearRestoredWord()
+        if (start != cursorStart || end != cursorEnd) resetLearning()
+        cursorStart = start; cursorEnd = end
+    }
+    private fun trackCommit(removed: Int, inserted: Int) {
+        if (cursorStart >= 0 && cursorEnd >= 0) {
+            val end = (minOf(cursorStart, cursorEnd) - removed + inserted).coerceAtLeast(0)
+            cursorStart = end; cursorEnd = end
+        }
+    }
+    private inline fun <T> editorOperation(fallback: T, block: () -> T): T = try {
+        block()
+    } catch (_: RuntimeException) {
+        reset()
+        fallback
+    }
+    fun commit(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
+        learnContext: ((String, String) -> Unit)? = null, learnPhrase: ((List<String>) -> Unit)? = null, smartPunctuation: Boolean = false, doubleSpace: Boolean = true, learn: ((String) -> Unit)? = null) {
+        editorOperation(Unit) {
+            val previous = lastPunctuationInput?.takeIf { it.cursor == cursorStart && cursorStart == cursorEnd }
+            lastPunctuationInput = null; punctuationUndo = null
+            val inspect = smartPunctuation && ((text.length == 1 && text[0] in ",.;:!?") ||
+                (doubleSpace && text == " " && previous?.text == " ") ||
+                (previous?.text == "," && text.length == 1 && text[0].isLetter()))
+            val scoped = if (editor != null && (inspect || (AutoCorrection.isBoundary(text) && (learn != null || learnPhrase != null)))) EditorReadCache(editor) else editor
+            val oldCursor = cursorStart.takeIf { it == cursorEnd } ?: -1
+            if (inspect && scoped != null && smartEdit(scoped, text, previous, doubleSpace, learn != null, learnPhrase != null)) return@editorOperation
+            commitInternal(scoped, text, options, ready, learn, learnContext, learnPhrase)
+            if (smartPunctuation && cursorStart > oldCursor && oldCursor >= 0 && cursorStart == cursorEnd && (text == " " || text == ","))
+                lastPunctuationInput = PunctuationInput(text, cursorStart, nowMs())
+        }
+    }
+    private fun smartEdit(editor: EditorPort, input: String, previous: PunctuationInput?, doubleSpace: Boolean,
+                          learnWord: Boolean, learnPhrase: Boolean): Boolean {
+        if (cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return false
+        val before = editor.before(SmartPunctuation.READ_LIMIT) ?: return false
+        val after = editor.after(24) ?: return false
+        val edit = SmartPunctuation.decide(before, after, input, previous?.text,
+            previous?.let { nowMs() - it.time } ?: Long.MAX_VALUE, doubleSpace) ?: return false
+        editor.beginBatch()
+        try {
+            if (edit.remove > 0 && !editor.deleteBefore(edit.remove)) return false
+            clearCorrectionState(); resetLearning()
+            if (!editor.commit(edit.insert)) {
+                if (edit.remove > 0) editor.commit(before.takeLast(edit.remove))
+                reset(); return true
+            }
+            trackCommit(edit.remove, edit.insert.length)
+            if (edit.undo && cursorStart >= 0) {
+                punctuationUndo = cursorStart to AutoCorrection.Undo(before.takeLast(edit.remove),
+                    before.dropLast(edit.remove).takeLast(24) + edit.insert, after, edit.insert.length)
+            }
+            if (input == "," && cursorStart >= 0) lastPunctuationInput = PunctuationInput(input, cursorStart, nowMs())
+            if (edit.remove == 0 && input.length == 1 && input[0].isLetter()) {
+                if (learnWord) learning.append(input)
+                if (learnPhrase) phraseLearning.append(input)
+            }
+            return true
+        } finally { editor.endBatch() }
+    }
+    private fun commitInternal(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
+        learn: ((String) -> Unit)?, learnContext: ((String, String) -> Unit)?, learnPhrase: ((List<String>) -> Unit)?) {
+        clearCorrectionUndo()
+        if (editor == null) { reset(); return }
+        if (learn == null) resetWordLearning()
+        if (learnPhrase == null) phraseLearning.reset()
+        val phraseBoundary = text in listOf(" ", "\n", "\t", "!", "?")
+        val phraseCandidate = if (learnPhrase != null && phraseBoundary) phraseCandidate(editor) else null
+        var replacement: String? = null
+        val boundary = text.length == 1 && text[0].isWhitespace()
+        val candidate = if (learn != null && boundary) learningCandidate(editor) else null
+        val previous = lastCompleted?.takeIf {
+            learnContext != null && text == " " && candidate != null &&
+                editor.before(96)?.let { before ->
+                    KeyboardLogic.suggestionContext(before)?.previous?.lastOrNull() == it &&
+                        before.endsWith("$it $candidate")
+                } == true
+        }
+        if (learnContext == null || (!boundary && (text.length != 1 || !text[0].isLetter()))) lastCompleted = null
+        if (!correctBoundary(editor, text, options, ready) { change ->
+            if (change.original == phraseCandidate?.lastOrNull()) replacement = change.replacement
+        }) {
+            clearRestoredWord()
+            if (editor.commit(text)) {
+                trackCommit(0, text.length)
+                if (learnPhrase != null) {
+                    if (phraseBoundary) phraseLearning.complete(phraseCandidate, phraseCandidate?.lastOrNull(), text, editor.before(PhraseMemory.READ_LIMIT))?.let(learnPhrase)
+                    else phraseLearning.append(text)
+                }
+                if (boundary) {
+                    resetWordLearning()
+                    if (candidate != null) {
+                        learn?.invoke(candidate)
+                        if (text == " " && learnContext != null && candidate.all(Char::isLetter)) {
+                            if (previous != null) learnContext(previous, candidate)
+                            lastCompleted = candidate
+                        }
+                    }
+                }
+                else if (learn != null) learning.append(text)
+            } else reset()
+        } else {
+            resetWordLearning()
+            if (learnPhrase != null) phraseLearning.complete(phraseCandidate, replacement, text, editor.before(PhraseMemory.READ_LIMIT))?.let(learnPhrase)
+            else phraseLearning.reset()
+        }
+    }
+    fun phraseCandidate(editor: EditorPort?): List<String>? {
+        if (editor == null || cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return null
+        return phraseLearning.candidate(editor.before(PhraseMemory.READ_LIMIT), editor.after(24))
+    }
+    fun finishPhraseForAction(editor: EditorPort?, candidate: List<String>?, replacement: String?): List<String>? =
+        phraseLearning.complete(candidate, replacement, "", editor?.before(PhraseMemory.READ_LIMIT))
+    fun learningCandidate(editor: EditorPort?): String? {
+        if (editor == null || cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return null
+        return learning.candidate(editor.before(96), editor.after(24))
+    }
+    /** True means the delimiter was consumed; do not issue a second edit on failure. */
+    fun correctBoundary(editor: EditorPort?, separator: String, options: AutoCorrection.Options?, ready: (String) -> List<String>, onCorrected: ((AutoCorrection.Change) -> Unit)? = null): Boolean {
+        if (editor == null || options?.enabled != true || (separator.isNotEmpty() && !AutoCorrection.isBoundary(separator))) return false
+        if (cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return false
+        val before = editor.before(96) ?: return false
+        val after = editor.after(24) ?: return false
+        val restored = restoredWord
+        if (restored != null && cursorStart == restoredSelection && cursorEnd == restoredSelection && restored.matches(before, after, false)) {
+            clearRestoredWord(); return false
+        }
+        clearRestoredWord()
+        val change = AutoCorrection.decide(before, after, options, ready(before), separator = separator) ?: return false
+        editor.beginBatch()
+        try {
+            if (!editor.deleteBefore(change.original.length)) return false
+            if (editor.commit(change.replacement + separator)) {
+                trackCommit(change.original.length, change.replacement.length + separator.length)
+                onCorrected?.invoke(change)
+                if (separator.isNotEmpty() && cursorStart >= 0) {
+                    correctionUndo = change.undo(separator); undoSelection = cursorStart
+                }
+            } else {
+                if (editor.commit(change.original + separator)) trackCommit(change.original.length, change.original.length + separator.length)
+                else reset()
+            }
+            return true
+        } finally { editor.endBatch() }
+    }
+    private fun undoCorrection(editor: EditorPort, allowed: Boolean, rejected: ((String) -> Unit)?): Boolean {
+        val undo = correctionUndo ?: return false
+        val expected = undoSelection
+        clearCorrectionUndo()
+        if (!allowed || expected < 0 || cursorStart != expected || cursorEnd != expected) return false
+        if (!undo.matches(editor.before(96), editor.after(24), !editor.selectedText().isNullOrEmpty())) return false
+        editor.beginBatch()
+        try {
+            if (!editor.deleteBefore(undo.deleteLength)) return false
+            if (editor.commit(undo.original)) {
+                trackCommit(undo.deleteLength, undo.original.length)
+                restoredWord = AutoCorrection.Undo(undo.original, undo.expectedBefore.dropLast(undo.deleteLength) + undo.original, undo.expectedAfter, undo.original.length)
+                restoredSelection = cursorStart
+                rejected?.invoke(undo.original)
+            } else { editor.commit(undo.expectedBefore.takeLast(undo.deleteLength)); reset() }
+            return true
+        } finally { editor.endBatch() }
+    }
+    fun erase(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean, rejected: ((String) -> Unit)? = null) {
+        editorOperation(Unit) { eraseInternal(editor, privateField, correctionAllowed, rejected) }
+    }
+    private fun eraseInternal(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean, rejected: ((String) -> Unit)?) {
+        val punct = punctuationUndo
+        resetLearning()
+        if (editor == null) { reset(); return }
+        if (!privateField && punct != null && cursorStart == punct.first && cursorEnd == punct.first &&
+            punct.second.matches(editor.before(96), editor.after(24), !editor.selectedText().isNullOrEmpty())) {
+            val undo = punct.second
+            editor.beginBatch()
+            try {
+                if (editor.deleteBefore(undo.deleteLength)) {
+                    if (editor.commit(undo.original)) trackCommit(undo.deleteLength, undo.original.length)
+                    else { editor.commit(undo.expectedBefore.takeLast(undo.deleteLength)); reset() }
+                    return
+                }
+            } finally { editor.endBatch() }
+        }
+        if (undoCorrection(editor, correctionAllowed && !privateField, rejected)) return
+        clearRestoredWord()
+        if (!privateField && !editor.selectedText().isNullOrEmpty()) {
+            if (editor.commit("")) trackCommit(0, 0) else reset()
+        } else if (privateField) {
+            editor.sendDelete(); reset()
+        } else {
+            if (!editor.deleteCodePoint()) {
+                val before = editor.before(2)
+                if (before == null || (before.length == 1 && Character.isLowSurrogate(before[0]))) editor.sendDelete()
+                else if (before.isNotEmpty()) {
+                    val units = Character.charCount(before.codePointBefore(before.length))
+                    if (!editor.deleteBefore(units)) editor.sendDelete()
+                }
+            }
+            // UTF-16 selection may change by two units. Wait for editor acknowledgement.
+            reset()
+        }
+    }
+    data class EditorSnapshot(val context: KeyboardLogic.SuggestionContext, val after: String)
+    fun snapshot(editor: EditorPort?, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false): EditorSnapshot? =
+        editorOperation(null) { snapshotInternal(editor, personal, addressField, search, phrases) }
+    private fun snapshotInternal(editor: EditorPort?, personal: Boolean, addressField: Boolean, search: Boolean, phrases: Boolean): EditorSnapshot? {
+        if (editor == null || (cursorStart >= 0 && cursorEnd >= 0 && cursorStart != cursorEnd) ||
+            !editor.selectedText().isNullOrEmpty()) return null
+        val after = editor.after(24) ?: return null
+        // The phrase window contains the shorter spelling window. Reuse it when
+        // available; a host that rejects the larger read still gets normal suggestions.
+        val phraseBefore = if (phrases && !addressField && !search && EditorTextRules.safeSuggestionRight(after))
+            editor.before(PhraseMemory.READ_LIMIT) else null
+        val before = phraseBefore?.takeLast(96) ?: editor.before(96) ?: return null
+        val phrase = phraseBefore?.let(PhraseMemory::query)
+        // Numeric prefixes in ordinary prose are eligible only for the phrase memory.
+        if (phrase != null && phrase.prefix.isNotEmpty() && phrase.prefix.all(Char::isDigit))
+            return EditorSnapshot(KeyboardLogic.SuggestionContext(phrase.prefix, emptyList(), phrase = phrase, phraseOnly = true), after)
+        if (personal && !search) PersonalDictionaryLogic.context(before, after, addressField)?.let { return EditorSnapshot(it, after) }
+        if (addressField || !EditorTextRules.safeSuggestionRight(after)) return null
+        val context = KeyboardLogic.suggestionContext(before)?.copy(phrase = phrase) ?: return null
+        return EditorSnapshot(if (search) EditorLanguagePolicy.searchContext(context) ?: return null else context, after)
+    }
+    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false): Boolean =
+        editorOperation(false) { acceptSuggestionInternal(editor, context, word, personal, addressField, search, phrases) }
+    private fun acceptSuggestionInternal(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean, addressField: Boolean, search: Boolean, phrases: Boolean): Boolean {
+        if (editor == null) return false
+        val snapshot = snapshot(editor, personal, addressField, search, phrases) ?: return false
+        if (snapshot.context != context) return false
+        clearCorrectionState()
+        val prefix = context.prefix
+        resetLearning()
+        val text = if (addressField) word else EditorTextRules.suggestionText(word, snapshot.after)
+        editor.beginBatch()
+        try {
+            if (prefix.isNotEmpty() && !editor.deleteBefore(prefix.length)) return false
+            if (editor.commit(text)) { trackCommit(prefix.length, text.length); return true }
+            // Recover deleted prefix if the editor rejects the replacement.
+            if (prefix.isNotEmpty() && !editor.commit(prefix)) reset()
+            return false
+        } finally { editor.endBatch() }
+    }
+    /** A native paste is a single opaque request; acceptance is not proof of an edit. */
+    fun pasteCurrent(action: () -> Boolean): Boolean {
+        reset()
+        return try { action() } catch (_: RuntimeException) { false } finally { reset() }
+    }
+    /** Explicit paste never runs autocorrection or reads the editor. */
+    fun paste(editor: EditorPort?, text: String): Boolean {
+        clearCorrectionState()
+        resetLearning()
+        // A single commit avoids partial pastes or duplicate retries.
+        val accepted = try { editor?.commit(text) == true } catch (_: RuntimeException) { false }
+        if (accepted) trackCommit(0, text.length) else reset()
+        return accepted
+    }
+}

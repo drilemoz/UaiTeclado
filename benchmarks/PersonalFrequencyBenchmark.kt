@@ -1,4 +1,4 @@
-package com.alsistemas.uaiteclado
+package alsistemas.uaiteclado
 
 /** Synthetic JVM microbenchmark, not an Android latency or heap measurement. */
 fun main() {

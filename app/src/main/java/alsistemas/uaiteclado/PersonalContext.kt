@@ -1,0 +1,72 @@
+package alsistemas.uaiteclado
+
+/** Bounded local counts of adjacent known words, independent of autocorrection. */
+internal class PersonalContext {
+    private val counts = LinkedHashMap<Pair<String, String>, Int>()
+    private var cached: Index? = null
+    val size get() = counts.size
+
+    fun observe(previous: String, next: String, known: (String) -> Boolean): Boolean {
+        val a = normalize(previous) ?: return false
+        val b = normalize(next) ?: return false
+        if (!known(a) || !known(b)) return false
+        val key = a to b
+        val old = counts[key] ?: 0
+        if (old == MAX_COUNT && counts.keys.lastOrNull() == key) return false
+        counts.remove(key)
+        if (counts.size >= LIMIT) counts.remove(counts.keys.first())
+        counts[key] = (old + 1).coerceAtMost(MAX_COUNT)
+        cached = null
+        return true
+    }
+    fun clear() { counts.clear(); cached = null }
+    fun encode() = counts.entries.joinToString("\n") { (pair, count) -> "${pair.first}\t${pair.second}\t$count" }
+    fun restore(data: String) {
+        clear()
+        if (data.length > LIMIT * 70) return
+        data.lineSequence().take(LIMIT).forEach { line ->
+            val p = line.split('\t')
+            if (p.size == 3 && normalize(p[0]) == p[0] && normalize(p[1]) == p[1]) {
+                val count = p[2].toIntOrNull()
+                if (count != null && count in 1..MAX_COUNT) counts[p[0] to p[1]] = count
+            }
+        }
+    }
+    fun index(): Index = cached ?: Index(counts).also { cached = it }
+
+    class Index(counts: Map<Pair<String, String>, Int>) {
+        private val snapshot = counts.toMap()
+        private val byPrevious by lazy { snapshot.entries.filter { it.value >= MIN_COUNT }.groupBy { it.key.first } }
+        fun rank(context: KeyboardLogic.SuggestionContext, base: List<String>, personal: List<String>, known: (String) -> Boolean): List<String> {
+            if (context.personalOnly || context.clause != null || personal.isNotEmpty()) return base
+            val previous = context.previous.lastOrNull()?.let(::normalize) ?: return base
+            if (!known(previous)) return base
+            val prefix = context.prefix
+            if (prefix.length > 32 || WordForms.allUppercase(prefix)) return base
+            val lower = WordForms.canonical(prefix.lowercase(WordForms.locale))
+            val folded = WordForms.fold(lower)
+            val candidates = byPrevious[previous].orEmpty().asSequence()
+                .filter { entry -> val word = entry.key.second
+                    known(word) && WordForms.fold(word).startsWith(folded) && word != lower &&
+                        WordForms.preservesTypedAccents(word, lower, folded) }
+                .sortedWith(compareByDescending<Map.Entry<Pair<String, String>, Int>> { it.value }.thenBy { it.key.second })
+                .map { it.key.second }.take(3).toList()
+            if (candidates.isEmpty()) return base
+            if (prefix.isEmpty()) return (candidates + base).distinct().take(3)
+            // Keep both slots if they are spelling/accents rather than completions.
+            val protected = base.drop(1).filter { !WordForms.fold(it).startsWith(folded) || WordForms.fold(it) == folded }
+            val cased = candidates.map { if (prefix.first().isUpperCase()) it.replaceFirstChar(Char::uppercaseChar) else it }
+            return (listOf(prefix) + protected + base.drop(1).take(1) + cased + base.drop(1)).distinct().take(3)
+        }
+    }
+    companion object {
+        const val LIMIT = 200
+        const val MIN_COUNT = 3
+        const val MAX_COUNT = 30
+        private val shape = Regex("[\\p{L}]{1,32}")
+        private fun normalize(text: String): String? {
+            if (text.length !in 1..32 || WordForms.allUppercase(text)) return null
+            return WordForms.canonical(text.lowercase(WordForms.locale)).takeIf { shape.matches(it) }
+        }
+    }
+}

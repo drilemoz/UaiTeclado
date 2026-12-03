@@ -1,0 +1,53 @@
+package alsistemas.uaiteclado
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class KeyboardGeometryTest {
+    @Test fun panelMatchesFourRowsWithoutSuggestions() {
+        assertEquals(208, KeyboardGeometry.panelHeight(46, 3, 0))
+    }
+    @Test fun panelIncludesSuggestionsAndPixelRounding() {
+        assertEquals(349, KeyboardGeometry.panelHeight(69, 5, 33))
+    }
+    @Test fun compactSpacingLeavesRoomForKeys() {
+        assertEquals(4, KeyboardGeometry.KEY_MARGIN_X * 2)
+        assertEquals(6, KeyboardGeometry.KEY_MARGIN_Y * 2)
+        assertEquals(52, KeyboardGeometry.TOOL_HEIGHT + 2 * KeyboardGeometry.TOOL_PADDING_Y)
+    }
+    @Test fun tallerToolbarAddsSixteenDpToPreviousKeyboard() {
+        val g = KeyboardGeometry
+        assertEquals(50, g.DEFAULT_KEY_HEIGHT)
+        assertEquals(24, g.DEFAULT_KEY_TEXT)
+        val previous = 36 + g.panelHeight(g.DEFAULT_KEY_HEIGHT, 3, g.SUGGESTION_HEIGHT)
+        val now = g.TOOL_HEIGHT + 2 * g.TOOL_PADDING_Y + g.panelHeight(g.DEFAULT_KEY_HEIGHT, 3, g.SUGGESTION_HEIGHT)
+        assertEquals(311, now)
+        assertEquals(previous + 16, now)
+    }
+    @Test fun hitCellIncludesFormerMarginsWithoutIncreasingRowHeight() {
+        val g = KeyboardGeometry
+        assertEquals(4, g.cellWidthBase(2))
+        assertEquals(56, g.cellHeight(50, 3))
+        assertEquals(224, g.panelHeight(50, 3, 0))
+    }
+    @Test fun numericActionCellsAlignWithDigitRowsAtAnyDensity() {
+        val g = KeyboardGeometry
+        for (height in listOf(38, 50, 75, 101)) for (margin in listOf(3, 5, 7)) {
+            for (span in 1..4) {
+                val face = g.spannedFaceHeight(span, height, margin)
+                assertEquals(span * g.cellHeight(height, margin), g.cellHeight(face, margin))
+            }
+        }
+    }
+    @Test fun heightAndFontHaveIndependentBounds() {
+        val g = KeyboardGeometry
+        assertEquals(38, g.keyHeight(0)); assertEquals(60, g.keyHeight(90)); assertEquals(46, g.keyHeight(46))
+        assertEquals(18, g.keyText(0)); assertEquals(28, g.keyText(99)); assertEquals(24, g.keyText(24))
+    }
+    @Test fun verticalIconsUseEqualCells() {
+        val g = KeyboardGeometry
+        assertEquals(1f, g.TOOL_WEIGHT)
+        assertEquals(22, g.TOOL_ICON_SIZE)
+        assertEquals(10, g.TOOL_TEXT_SIZE)
+    }
+}

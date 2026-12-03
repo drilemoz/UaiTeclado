@@ -1,6 +1,6 @@
-0.1.0-beta.36
+0.1.0-beta.37
 
-- Tradutor automático ao tocar no atalho ou selecionar outro idioma.
-- Painel compacto, somente resultado; frase ou parágrafo configurável (parágrafo por padrão).
-- Estatísticas Gemini e cache preservados.
-- Correção das notas de versão e validação antecipada no workflow.
+- Novo identificador Android: alsistemas.uaiteclado. Instalação independente das versões anteriores; sem migração de dados.
+- Versionamento centralizado em version.properties; correção da falha de configuração Gradle do Release 77.
+- Pacotes Kotlin, IME, AL Sistemas Core, empacotamento, testes e documentação sincronizados.
+- Mantidos tradutor direto, assistente Gemini, autocorreção, SDK 36 e cinco variantes de APK.
