@@ -99,72 +99,73 @@ private val blue = Color(0xFF3578E5)
     val colors = if(dark) darkColorScheme(primary=Color(0xFF9ABCFF), background=Color(0xFF17181C), surface=Color(0xFF23252A), surfaceVariant=Color(0xFF303238)) else lightColorScheme(primary=blue, background=Color(0xFFF2F2F7), surface=Color.White, surfaceVariant=Color(0xFFE8E9EE))
     MaterialTheme(colorScheme=colors) {
         Scaffold(containerColor=colors.background, topBar={ TopAppBar(title={ Text(if(screen == "Início") stringResource(R.string.app_name) else screen, fontWeight=FontWeight.SemiBold) }, navigationIcon={ if(screen != "Início") IconButton(onClick={ screen = if(screen == "Ajustes") "Início" else "Ajustes" }) { Icon(Icons.Default.ArrowBack,"Voltar") } }, actions={ if(screen == "Início") IconButton(onClick={screen="Ajustes"}) { Icon(Icons.Default.Settings,"Ajustes") } }, colors=TopAppBarDefaults.topAppBarColors(containerColor=colors.background)) }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal=16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                Spacer(Modifier.height(2.dp))
-                when(screen) {
-                    "Início" -> {
-                        Panel {
-                            Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                                Icon(Icons.Default.CheckCircle,null,tint=if(selected) Color(0xFF29934B) else colors.primary, modifier=Modifier.size(32.dp))
-                                Column(Modifier.weight(1f)) { Text(if(selected) "Teclado ativado" else "Configure seu teclado",fontWeight=FontWeight.SemiBold); Text(if(selected) "Definido como teclado padrão" else "Dois passos para começar",style=MaterialTheme.typography.bodySmall,color=colors.onSurfaceVariant) }
-                            }
-                            if(!enabled) Button(onClick={context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))}, modifier=Modifier.fillMaxWidth()) { Text("1. Ativar teclado") }
-                            if(!selected) OutlinedButton(onClick={imm.showInputMethodPicker()},enabled=enabled,modifier=Modifier.fillMaxWidth()) { Text(stringResource(R.string.select_keyboard, stringResource(R.string.app_name))) }
-                        }
-                        if(transferState.release != null && dismissed == transferState.release?.version) Panel {
-                            Text("Atualização ${transferState.release?.version}", fontWeight=FontWeight.Medium)
-                            transferState.release?.let { TransferDetails(it,transferState) }
-                            OutlinedButton(onClick={screen="Atualizações"},modifier=Modifier.fillMaxWidth()) { Text("Acompanhar atualização") }
-                        }
-                        val groups = listOf("◐" to "Aparência", "⌨" to "Digitação", "♪" to "Sons e vibração", "⌘" to "Privacidade")
-                        groups.chunked(2).forEach { pair -> Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) { pair.forEach { (symbol,name) -> Card(Modifier.weight(1f).clickable { screen=name },shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=colors.surface)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) { Text(symbol,color=colors.primary,fontSize=25.sp); Text(name,fontWeight=FontWeight.Medium,fontSize=14.sp) } } } } }
-                        Panel { Text("Experimente seu teclado",fontWeight=FontWeight.Medium); OutlinedTextField(sample,{sample=it},Modifier.fillMaxWidth().onFocusChanged { sampleFocused = it.isFocused },placeholder={Text("Digite alguma coisa...")},shape=RoundedCornerShape(13.dp),maxLines=3); Preview(prefs) }
-                        TextButton(onClick={screen="Sobre"},modifier=Modifier.align(Alignment.CenterHorizontally)) { Text("Sobre • ${BuildConfig.VERSION_NAME}") }
-                    }
-                    "Ajustes" -> { Panel {
-                        val items = listOf(
-                            Triple(R.drawable.ic_settings_appearance, "Aparência", "Tema, altura das teclas e barra de ferramentas"),
-                            Triple(R.drawable.ic_settings_keyboard, "Digitação", "Sugestões, autocorreção e capitalização"),
-                            Triple(R.drawable.ic_settings_sound, "Sons e vibração", "Toques e resposta tátil"),
-                            Triple(R.drawable.ic_settings_privacy, "Privacidade", "Resumo do armazenamento local e do Gemini"),
-                            Triple(R.drawable.ic_toolbar_ai, "Inteligência artificial", "Gemini, teste de API e revisão"),
-                            Triple(R.drawable.ic_settings_book, "Dicionário pessoal", "Termos, frequência e memória de expressões"),
-                            Triple(R.drawable.ic_gemini_refresh, "Atualizações", "Nova versão, download e instalação"),
-                            Triple(R.drawable.ic_settings_info, "Sobre", "Informações do app e AL Sistemas Core")
-                        )
-                        items.forEachIndexed { index, (symbol, name, subtitle) ->
-                            Row(Modifier.fillMaxWidth().clickable { screen=name }.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                SettingsLeadingIcon(symbol)
-                                Column(Modifier.weight(1f)) {
-                                    Text(name, fontWeight = FontWeight.Medium)
-                                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
+                val screenScroll = key(screen) { rememberScrollState() }
+                Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(screenScroll).padding(horizontal = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Spacer(Modifier.height(2.dp))
+                    when(screen) {
+                        "Início" -> {
+                            Panel {
+                                Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                                    Icon(Icons.Default.CheckCircle,null,tint=if(selected) Color(0xFF29934B) else colors.primary, modifier=Modifier.size(32.dp))
+                                    Column(Modifier.weight(1f)) { Text(if(selected) "Teclado ativado" else "Configure seu teclado",fontWeight=FontWeight.SemiBold); Text(if(selected) "Definido como teclado padrão" else "Dois passos para começar",style=MaterialTheme.typography.bodySmall,color=colors.onSurfaceVariant) }
                                 }
-                                Text("›",fontSize=22.sp,color=colors.primary)
+                                if(!enabled) Button(onClick={context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))}, modifier=Modifier.fillMaxWidth()) { Text("1. Ativar teclado") }
+                                if(!selected) OutlinedButton(onClick={imm.showInputMethodPicker()},enabled=enabled,modifier=Modifier.fillMaxWidth()) { Text(stringResource(R.string.select_keyboard, stringResource(R.string.app_name))) }
                             }
-                            if (index != items.lastIndex) HorizontalDivider(color=colors.surfaceVariant)
+                            if(transferState.release != null && dismissed == transferState.release?.version) Panel {
+                                Text("Atualização ${transferState.release?.version}", fontWeight=FontWeight.Medium)
+                                transferState.release?.let { TransferDetails(it,transferState) }
+                                OutlinedButton(onClick={screen="Atualizações"},modifier=Modifier.fillMaxWidth()) { Text("Acompanhar atualização") }
+                            }
+                            val groups = listOf("◐" to "Aparência", "⌨" to "Digitação", "♪" to "Sons e vibração", "⌘" to "Privacidade")
+                            groups.chunked(2).forEach { pair -> Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) { pair.forEach { (symbol,name) -> Card(Modifier.weight(1f).clickable { screen=name },shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=colors.surface)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) { Text(symbol,color=colors.primary,fontSize=25.sp); Text(name,fontWeight=FontWeight.Medium,fontSize=14.sp) } } } } }
+                            Panel { Text("Experimente seu teclado",fontWeight=FontWeight.Medium); OutlinedTextField(sample,{sample=it},Modifier.fillMaxWidth().onFocusChanged { sampleFocused = it.isFocused },placeholder={Text("Digite alguma coisa...")},shape=RoundedCornerShape(13.dp),maxLines=3); Preview(prefs) }
+                            TextButton(onClick={screen="Sobre"},modifier=Modifier.align(Alignment.CenterHorizontally)) { Text("Sobre • ${BuildConfig.VERSION_NAME}") }
                         }
-                    } }
-                    "Aparência" -> AppearanceSettings(prefs, theme) { theme=it; prefs.put("theme",it) }
-                    "Digitação" -> TypingSettings(prefs) { screen = "Dicionário pessoal" }
-                    "Dicionário pessoal" -> PersonalDictionarySettings(prefs)
-                    "Sons e vibração" -> SoundSettings(prefs)
-                    "Privacidade" -> PrivacySettings()
-                    "Inteligência artificial" -> GeminiSettings()
-                    "Sobre" -> CoreAbout(core) { screen="Atualizações" }
-                    "Atualizações" -> {
-                        Panel { Text("Versão ${BuildConfig.VERSION_NAME}",fontWeight=FontWeight.SemiBold); Text("Verificação automática a cada 15 minutos com o aplicativo aberto. Consultas manuais têm intervalo mínimo de 1 minuto e respeitam bloqueios do GitHub.",style=MaterialTheme.typography.bodySmall); Button(onClick={scope.launch{check(true)}},enabled=!checking) { Text(if(checking) "Verificando…" else "Verificar agora") }; if(updateMessage.isNotEmpty()) Text(updateMessage, style=MaterialTheme.typography.bodySmall); OutlinedButton(onClick={runCatching { Updates.openReleases(context) }.onFailure { updateMessage="Não foi possível abrir o navegador." }}, modifier=Modifier.fillMaxWidth()) { Text("Abrir releases no GitHub") } }
-                        Panel { Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Download automático",fontWeight=FontWeight.Medium); Text("Baixar novas versões ao detectar uma atualização. A instalação sempre pede confirmação.",style=MaterialTheme.typography.bodySmall) }; Switch(autoDownload,{autoDownload=it;prefs.put("auto_download_updates",it)}) } }
-                        val r = transferState.release ?: release
-                        if(r != null) Panel {
-                            Text("Atualização ${r.version}",fontWeight=FontWeight.SemiBold)
-                            TransferDetails(r, transferState)
-                            TransferButtons(r,transferState,transfer,context)
-                            OutlinedButton(onClick={dismissed=""},modifier=Modifier.fillMaxWidth()) { Text("Ver detalhes") }
-                            if(transferState.release != null && transferState.phase in listOf(UpdateTransfer.Phase.PAUSED,UpdateTransfer.Phase.ERROR,UpdateTransfer.Phase.READY)) TextButton(onClick={transfer.discard();autoDownload=false;prefs.put("auto_download_updates",false);dismissed=r.version;scope.launch { check(false) }}) { Text("Excluir download") }
+                        "Ajustes" -> { Panel {
+                            val items = listOf(
+                                Triple(R.drawable.ic_settings_appearance, "Aparência", "Tema, altura das teclas e barra de ferramentas"),
+                                Triple(R.drawable.ic_settings_keyboard, "Digitação", "Sugestões, autocorreção e capitalização"),
+                                Triple(R.drawable.ic_settings_sound, "Sons e vibração", "Toques e resposta tátil"),
+                                Triple(R.drawable.ic_settings_privacy, "Privacidade", "Resumo do armazenamento local e do Gemini"),
+                                Triple(R.drawable.ic_toolbar_ai, "Inteligência artificial", "Gemini, teste de API e revisão"),
+                                Triple(R.drawable.ic_settings_book, "Dicionário pessoal", "Termos, frequência e memória de expressões"),
+                                Triple(R.drawable.ic_gemini_refresh, "Atualizações", "Nova versão, download e instalação"),
+                                Triple(R.drawable.ic_settings_info, "Sobre", "Informações do app e AL Sistemas Core")
+                            )
+                            items.forEachIndexed { index, (symbol, name, subtitle) ->
+                                SettingsLinkRow(name, subtitle, symbol) { screen = name }
+                                if (index != items.lastIndex) HorizontalDivider(color=colors.surfaceVariant)
+                            }
+                        } }
+                        "Aparência" -> AppearanceSettings(prefs, theme) { theme=it; prefs.put("theme",it) }
+                        "Digitação" -> TypingSettings(prefs) { screen = "Dicionário pessoal" }
+                        "Dicionário pessoal" -> PersonalDictionarySettings(prefs)
+                        "Sons e vibração" -> SoundSettings(prefs)
+                        "Privacidade" -> PrivacySettings()
+                        "Inteligência artificial" -> GeminiSettings()
+                        "Sobre" -> CoreAbout(core) { screen="Atualizações" }
+                        "Atualizações" -> {
+                            Panel { Text("Versão ${BuildConfig.VERSION_NAME}",fontWeight=FontWeight.SemiBold); Text("Verificação automática a cada 15 minutos com o aplicativo aberto. Consultas manuais têm intervalo mínimo de 1 minuto e respeitam bloqueios do GitHub.",style=MaterialTheme.typography.bodySmall); Button(onClick={scope.launch{check(true)}},enabled=!checking) { Text(if(checking) "Verificando…" else "Verificar agora") }; if(updateMessage.isNotEmpty()) Text(updateMessage, style=MaterialTheme.typography.bodySmall); OutlinedButton(onClick={runCatching { Updates.openReleases(context) }.onFailure { updateMessage="Não foi possível abrir o navegador." }}, modifier=Modifier.fillMaxWidth()) { Text("Abrir releases no GitHub") } }
+                            Panel {
+                                SettingsSwitchRow("Download automático", "Baixar novas versões ao detectar uma atualização. A instalação sempre pede confirmação.", autoDownload) {
+                                    autoDownload = it; prefs.put("auto_download_updates", it)
+                                }
+                            }
+                            val r = transferState.release ?: release
+                            if(r != null) Panel {
+                                Text("Atualização ${r.version}",fontWeight=FontWeight.SemiBold)
+                                TransferDetails(r, transferState)
+                                TransferButtons(r,transferState,transfer,context)
+                                OutlinedButton(onClick={dismissed=""},modifier=Modifier.fillMaxWidth()) { Text("Ver detalhes") }
+                                if(transferState.release != null && transferState.phase in listOf(UpdateTransfer.Phase.PAUSED,UpdateTransfer.Phase.ERROR,UpdateTransfer.Phase.READY)) TextButton(onClick={transfer.discard();autoDownload=false;prefs.put("auto_download_updates",false);dismissed=r.version;scope.launch { check(false) }}) { Text("Excluir download") }
+                            }
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
                 }
-                Spacer(Modifier.height(12.dp))
             }
         }
         val available = transferState.release ?: release

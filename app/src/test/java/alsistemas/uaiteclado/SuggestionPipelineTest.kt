@@ -34,4 +34,17 @@ class SuggestionPipelineTest : LexiconTestBase() {
         assertEquals(listOf("tecldo", "tecldox"), result.words.take(2))
         assertFalse(result.linguistic.contains("tecldox"))
     }
+    @Test fun knownOpinionTyposDoNotOfferLearningOrWrongAccentVariant() {
+        val personal = PersonalDictionaryLogic().suggestionIndex()
+        for (raw in listOf("opniao", "opnião", "OPNIAO")) {
+            val result = SuggestionPipeline.compute(request(raw, personal).copy(allowAddWord = true))
+            assertEquals(raw, result.words.first())
+            assertTrue(result.words.any { it.equals("opinião", ignoreCase = true) })
+            assertFalse(result.words.drop(1).any { it.equals("opnião", ignoreCase = true) || it.equals("opniao", ignoreCase = true) })
+            assertNull(result.addWord)
+            assertTrue(PersonalDictionaryLogic.isEditorialError(raw))
+            assertTrue(AutoCorrection.decide(raw,"",AutoCorrection.Options())?.replacement.equals("opinião",ignoreCase=true))
+            assertNull(AutoCorrection.decide(raw,"",AutoCorrection.Options(protectedWord = { true })))
+        }
+    }
 }

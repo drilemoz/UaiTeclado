@@ -1,24 +1,32 @@
 package alsistemas.uaiteclado
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable internal fun AppearanceSettings(prefs: Prefs, theme: String, onTheme: (String) -> Unit) {
     val context = LocalContext.current
     Panel {
-        SettingsSectionHeader(R.drawable.ic_toolbar_settings, "Tema do aplicativo", "O teclado permanece branco; estas opções alteram apenas as telas internas do app.")
-        listOf("auto" to "Automático", "light" to "Claro", "dark" to "Escuro").forEach { (value, name) ->
-            Row(Modifier.fillMaxWidth().clickable { onTheme(value) }, verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(theme == value, { onTheme(value) })
-                Text(name)
+        SettingsSectionHeader(R.drawable.ic_toolbar_settings, "Tema do aplicativo", "Estas opções alteram apenas as telas internas do aplicativo.")
+        Column(Modifier.selectableGroup()) {
+            listOf("auto" to "Automático", "light" to "Claro", "dark" to "Escuro").forEach { (value, name) ->
+                SettingsRadioRow(name, theme == value) { onTheme(value) }
+            }
+        }
+        HorizontalDivider()
+        SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Tema do teclado", "Escolha a aparência das teclas, independente do tema do aplicativo.")
+        var keyboardTheme by remember(prefs) { mutableStateOf(prefs.keyboardTheme()) }
+        Column(Modifier.selectableGroup()) {
+            KeyboardPaletteDefaults.options.forEach { (value, name) ->
+                SettingsRadioRow(name, keyboardTheme == value) {
+                    keyboardTheme = value; prefs.put(KeyboardPaletteDefaults.PREF, value)
+                }
             }
         }
         var h by remember { mutableFloatStateOf(prefs.height().toFloat()) }
@@ -84,14 +92,13 @@ import androidx.compose.ui.unit.dp
             Toggle(prefs, "autocorrect_spelling", "Corrigir ortografia", "Erros comuns e abreviações conforme o nível")
             var level by remember { mutableStateOf(prefs.store.getString("autocorrect_level", "balanced") ?: "balanced") }
             Text("Nível de correção", fontWeight = FontWeight.Medium)
-            listOf(
-                "safe" to "Conservador — regras conhecidas",
-                "balanced" to "Equilibrado — acentos e erros de alta confiança",
-                "strong" to "Agressivo — inclui correções aproximadas confiáveis"
-            ).forEach { (value, name) ->
-                Row(Modifier.fillMaxWidth().clickable { level = value; prefs.put("autocorrect_level", value) }, verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(level == value, { level = value; prefs.put("autocorrect_level", value) })
-                    Text(name)
+            Column(Modifier.selectableGroup()) {
+                listOf(
+                    "safe" to "Conservador — regras conhecidas",
+                    "balanced" to "Equilibrado — acentos e erros de alta confiança",
+                    "strong" to "Agressivo — inclui correções aproximadas confiáveis"
+                ).forEach { (value, name) ->
+                    SettingsRadioRow(name, level == value) { level = value; prefs.put("autocorrect_level", value) }
                 }
             }
             Text("Apague imediatamente após uma autocorreção para recuperar a palavra original, quando o editor permitir.", style = MaterialTheme.typography.bodySmall)
@@ -132,29 +139,5 @@ import androidx.compose.ui.unit.dp
         PrivacyTopic("7. Controle do usuário", "Você pode desligar os aprendizados opcionais, excluir termos e expressões, limpar o histórico da área de transferência e remover a chave Gemini quando quiser.")
         Spacer(Modifier.height(8.dp))
         PrivacyTopic("8. Emojis", "Busca, categorias e sugestões de emojis são locais. Se Personalizar emojis estiver ligado, apenas emojis escolhidos, contagens e favoritos são salvos; a pesquisa e as palavras usadas para sugestões não são gravadas pelo painel. Limpe ou desative em Aparência. O painel não é oferecido em campos privados.")
-    }
-}
-
-@Composable internal fun SettingsLeadingIcon(symbol: Int) {
-    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) {
-        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-            Icon(painterResource(symbol), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        }
-    }
-}
-
-@Composable internal fun SettingsSectionHeader(icon: Int, title: String, subtitle: String? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
-            Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            }
-        }
-        Column {
-            Text(title, fontWeight = FontWeight.SemiBold)
-            if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
     }
 }

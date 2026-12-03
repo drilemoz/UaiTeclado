@@ -1,6 +1,20 @@
-# Uai Teclado — 0.1.0-beta.50
+# Uai Teclado — 0.1.0-beta.52
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## 0.1.0-beta.52 — Temas do teclado e revisão de sugestões
+
+- Base beta.51 (109), entrega beta.52 (110). Temas independentes das configurações: Claro moderno, Escuro grafite, AMOLED, Azul AL Sistemas e Automático (Android). Modo automático usa cores do sistema a partir do Android 12, com fallback claro/grafite. A escolha é persistida em `keyboard_theme` e a prévia acompanha a mudança.
+- Barra de ferramentas com fundo integrado e altura de 48 dp; raio das teclas de 6 dp; emojis rápidos sem fundos individuais; Enter com cor de destaque; segunda sugestão destacada. Altura das teclas, disposição e hit targets preservados. Sincronização visual da barra de navegação quando permitida pelo Android.
+- Correções explícitas `opniao`/`opnião` → `opinião`; erros ortográficos conhecidos deixam de aparecer como alternativas linguísticas não literais e erros editoriais não oferecem adição rápida ao dicionário. Cadastro manual e proteção de termos pessoais preservados.
+- SDK 36, identidade, assinatura, cinco APKs, workflow, Gemini e atualizador preservados. Consulte [VALIDACAO-BETA52](docs/VALIDACAO-BETA52.md). Homologação Android pendente. Próxima etapa: beta.53, refatoração do atualizador; concorrência/memória na beta.54, código morto na beta.55 e revisão final na beta.56.
+
+## 0.1.0-beta.51 — Componentes visuais e configurações
+
+- Base beta.50 (108), entrega beta.51 (109). `SettingsComponents.kt` reúne cartões, cabeçalhos, ícones, linhas de navegação, seleção exclusiva e interruptores. Linhas de configuração usam alvo mínimo de 48 dp, rótulos selecionáveis e apenas uma ação acessível por controle. Opções desabilitadas mantêm o bloqueio.
+- Aparência, digitação, ajustes, Gemini (incluindo seleção de modelo) e download automático usam os componentes compartilhados. A prévia do teclado foi transferida sem alterar sua implementação para `KeyboardSettingsPreview.kt`. As chaves, valores padrão, callbacks de limpeza, credenciais e regras de autorização foram preservados.
+- Área de conteúdo com margem externa horizontal de 12 dp, espaçamento vertical de 10 dp, largura máxima de 640 dp e rolagem reiniciada ao trocar de tela. Mantido o tratamento de insets e IME. Não houve alteração no teclado real, nos diálogos institucionais ou no motor de atualização.
+- 42 testes Python aprovados (37 anteriores + 5 verificações estáticas locais). Sem novas dependências, SDK 36, identidade, assinatura, cinco APKs e workflow preservados. Consulte [VALIDACAO-BETA51](docs/VALIDACAO-BETA51.md). Compilação Compose/Android, acessibilidade e layout real pendentes. Próxima etapa: beta.52, revisão do sistema de atualização.
 
 ## 0.1.0-beta.50 — Refatoração do assistente Gemini
 

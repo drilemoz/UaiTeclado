@@ -39,6 +39,9 @@ internal class SuggestionStrip(context: Context, views: KeyboardViews, val bar: 
                 view.textSize = if (expression) 12f else 15f
                 view.text = label
             }
+            val primary = index == 1 && word != null && !add
+            view.setTextColor(if (primary) views.accent else views.ink)
+            view.typeface = android.graphics.Typeface.create(if (primary) "sans-serif-medium" else "sans-serif", android.graphics.Typeface.NORMAL)
             val visible = if (word == null) View.GONE else View.VISIBLE
             if (view.visibility != visible) view.visibility = visible
         }

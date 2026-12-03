@@ -4,8 +4,8 @@ package alsistemas.uaiteclado
 internal object KeyboardGeometry {
     const val KEY_MARGIN_X = 2
     const val KEY_MARGIN_Y = 3
-    const val KEY_RADIUS = 8
-    const val TOOL_HEIGHT = 50
+    const val KEY_RADIUS = 6
+    const val TOOL_HEIGHT = 48
     const val TOOL_PADDING_Y = 1
     const val SUGGESTION_HEIGHT = 35
     const val DEFAULT_KEY_HEIGHT = 50

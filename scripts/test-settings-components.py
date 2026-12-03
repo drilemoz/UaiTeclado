@@ -1,0 +1,46 @@
+"""Static source checks; not a Compose compile or instrumented interaction test."""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1] / 'app/src/main/java/alsistemas/uaiteclado'
+
+class SettingsComponentsTest(unittest.TestCase):
+    def source(self, name):
+        return (ROOT / (name + '.kt')).read_text(encoding='utf-8')
+
+    def test_switch_single_action_and_enabled(self):
+        source = self.source('SettingsComponents')
+        self.assertIn('.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)', source)
+        self.assertIn('Switch(checked = checked, onCheckedChange = null, enabled = enabled)', source)
+        self.assertIn('prefs.put(key, next)\n        onChanged(next)', source)
+
+    def test_radio_single_action(self):
+        source = self.source('SettingsComponents')
+        self.assertIn('.selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)', source)
+        self.assertIn('RadioButton(selected = selected, onClick = null)', source)
+        self.assertEqual(self.source('SettingsScreens').count('Modifier.selectableGroup()'), 3)
+        self.assertEqual(self.source('GeminiSettings').count('.selectableGroup()'), 2)
+
+    def test_gemini_retains_setting_keys_and_guards(self):
+        source = self.source('GeminiSettings')
+        for key in ('QuickWritingRules.PREF', 'QuickWritingRules.FLUENCY_PREF', 'GeminiEconomy.REUSE_PREF'):
+            self.assertIn('prefs.put(' + key + ', next)', source)
+        self.assertIn('enabled = quickCorrection', source)
+        self.assertIn('enabled = idle && saved != null && !changed', source)
+        self.assertIn('prefs.put(WritingRules.TRANSLATION_SCOPE_PREF, option.name)', source)
+
+    def test_responsive_scroll_and_update_preference(self):
+        source = self.source('MainActivity')
+        self.assertIn('key(screen) { rememberScrollState() }', source)
+        self.assertIn('.consumeWindowInsets(padding).imePadding()', source)
+        self.assertIn('.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(screenScroll).padding(horizontal = 12.dp)', source)
+        self.assertIn('autoDownload = it; prefs.put("auto_download_updates", it)', source)
+
+    def test_preview_and_header_are_unique(self):
+        self.assertIn('fun Preview(prefs:Prefs)', self.source('KeyboardSettingsPreview'))
+        self.assertNotIn('fun Preview(prefs:Prefs)', self.source('SettingsComponents'))
+        self.assertNotIn('fun SettingsSectionHeader', self.source('SettingsScreens'))
+        self.assertIn('fun SettingsSectionHeader', self.source('SettingsComponents'))
+
+if __name__ == '__main__':
+    unittest.main()

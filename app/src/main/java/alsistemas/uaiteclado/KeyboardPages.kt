@@ -115,6 +115,8 @@ internal class KeyboardPages(
     }
     private fun enterKey(parent: LinearLayout, enterKey: KeyboardLayoutRules.Enter, weight: Float, heightPx: Int = dp(prefs.height())) {
         key(parent, enterKey.label, weight, true, if (enterKey.action == null) 22f else 13f, heightPx) { enter() }.apply {
+            background = views.enterBackground()
+            setTextColor(views.onAccent)
             contentDescription = enterKey.description
             maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(9, if (enterKey.action == null) 24 else 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)

@@ -194,7 +194,7 @@ object KeyboardLogic {
             }
         }
         val uppercase = allUppercase(prefix)
-        val result = listOf(prefix) + options.map { word ->
+        val result = listOf(prefix) + options.filterNot { CorrectionLexicon.typos.containsKey(it) && it != editorial }.map { word ->
             when {
                 uppercase -> word.uppercase(locale)
                 prefix.first().isUpperCase() -> word.replaceFirstChar(Char::uppercaseChar)

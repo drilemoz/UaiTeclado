@@ -45,7 +45,7 @@ internal object SuggestionPipeline {
         val addWord = context.prefix.takeIf { raw ->
             request.allowAddWord && !context.personalOnly && request.personal != null &&
                 withVocabulary.contains(raw) && PersonalDictionaryLogic.kind(raw) == PersonalDictionaryLogic.Kind.WORD &&
-                !request.personal.containsWord(raw) && !KeyboardLogic.isKnownWord(raw) &&
+                !request.personal.containsWord(raw) && !PersonalDictionaryLogic.isEditorialError(raw) && !KeyboardLogic.isKnownWord(raw) &&
                 !VocabularyLexicon.recognizes(raw) && !CityLexicon.contains(raw)
         }
         return SuggestionResult(withVocabulary,

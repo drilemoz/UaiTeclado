@@ -35,8 +35,8 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                 tooltipText = description
                 val margin = views.dp(g.TOOL_MARGIN)
                 background = InsetDrawable(StateListDrawable().apply {
-                    addState(intArrayOf(android.R.attr.state_pressed), views.rounded(0xFFB8DCE2.toInt(), g.TOOL_RADIUS))
-                    addState(intArrayOf(), views.rounded(if (selected) views.keyColor else views.specialColor, g.TOOL_RADIUS))
+                    addState(intArrayOf(android.R.attr.state_pressed), views.rounded(views.pressed, g.TOOL_RADIUS))
+                    addState(intArrayOf(), views.rounded(if (selected) views.specialColor else views.toolbarColor, g.TOOL_RADIUS))
                 }, margin, 0, margin, 0)
                 setPadding(margin + views.dp(1), views.dp(2), margin + views.dp(1), views.dp(2))
                 alpha = if (enabled) 1f else .55f

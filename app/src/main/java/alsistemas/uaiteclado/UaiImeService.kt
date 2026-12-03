@@ -144,7 +144,7 @@ class UaiImeService : InputMethodService() {
             cancelCapitalizationRefresh()
             if (activeInput && windowVisible && !clipboardOpen && !writing.panelVisible) updateCapitalization()
         }
-        if (ImePreferencePolicy.affectsGeometry(key)) {
+        if (ImePreferencePolicy.affectsGeometry(key) || key == KeyboardPaletteDefaults.PREF) {
             if (activeInput && isInputViewShown) render()
         }
         if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardTools.clearHistory()
@@ -228,6 +228,10 @@ class UaiImeService : InputMethodService() {
                 }
             )
         }, "uai-lexicon").apply { priority = Thread.MIN_PRIORITY; start() }
+    }
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!destroyed && views.refreshPalette()) render()
     }
     override fun onEvaluateFullscreenMode() = false
     override fun onCreateInputView(): View = LinearLayout(this).apply {
@@ -370,6 +374,13 @@ class UaiImeService : InputMethodService() {
     }
     private fun render() {
         val base = root ?: return
+        views.refreshPalette()
+        // The IME owns this window; Android may override the color in edge-to-edge mode.
+        window?.window?.let { w ->
+            @Suppress("DEPRECATION")
+            w.navigationBarColor = views.board
+            androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightNavigationBars = !views.dark
+        }
         if (clipboardOpen || writing.panelVisible || page != 0) cancelCapitalizationRefresh()
         suggestions.detach()
         pages.release()

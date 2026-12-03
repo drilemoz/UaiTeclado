@@ -39,6 +39,10 @@ internal class ImeEmojiController(private val context: Context, private val view
         quickGlyphs = glyphs; row.visibility = View.VISIBLE
         if (quickEmojiViews.isEmpty()) repeat(8) { index ->
             val slot = views.label("", 21f, views.panelColor).apply {
+                background = android.graphics.drawable.StateListDrawable().apply {
+                    addState(intArrayOf(android.R.attr.state_pressed), views.rounded(views.pressed, 6))
+                    addState(intArrayOf(), views.rounded(android.graphics.Color.TRANSPARENT, 6))
+                }
                 var pressedGlyph: String? = null
                 setOnTouchListener { _, event ->
                     when (event.actionMasked) {

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
@@ -109,44 +110,31 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
     }
     Panel {
         SettingsSectionHeader(R.drawable.ic_toolbar_ai, "Correção rápida", "Defina o comportamento do botão Corrigir no teclado.")
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text("Corrigir com um toque", fontWeight = FontWeight.Medium)
-                Text(if (quickCorrection) "Toque: corrige e substitui. Segure: abre o assistente completo." else "Toque: abre o assistente para revisão manual.", style = MaterialTheme.typography.bodySmall)
-            }
-            Switch(quickCorrection, { next -> prefs.put(QuickWritingRules.PREF, next); quickCorrection = next })
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Melhorar também a fluidez", fontWeight = FontWeight.Medium)
-                Text("Ajustes leves de escrita sem mudar o sentido. Apenas no modo rápido.", style = MaterialTheme.typography.bodySmall)
-            }
-            Switch(quickFluency, { next -> prefs.put(QuickWritingRules.FLUENCY_PREF, next); quickFluency = next }, enabled = quickCorrection)
-        }
+        SettingsSwitchRow("Corrigir com um toque",
+            if (quickCorrection) "Toque: corrige e substitui. Segure: abre o assistente completo." else "Toque: abre o assistente para revisão manual.",
+            quickCorrection) { next -> prefs.put(QuickWritingRules.PREF, next); quickCorrection = next }
+        SettingsSwitchRow("Melhorar também a fluidez",
+            "Ajustes leves de escrita sem mudar o sentido. Apenas no modo rápido.", quickFluency,
+            enabled = quickCorrection) { next -> prefs.put(QuickWritingRules.FLUENCY_PREF, next); quickFluency = next }
         Text("Quando ativada, a correção rápida substitui automaticamente a seleção ou frase atual após a autorização inicial. A opção Desfazer aparece após a edição.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Panel {
         SettingsSectionHeader(R.drawable.ic_toolbar_ai, "Tradução", "O atalho Traduzir usa o último idioma e inicia automaticamente.")
-        listOf(WritingScope.SENTENCE, WritingScope.PARAGRAPH).forEach { option ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(selected = translationScope == option, onClick = {
+        Column(Modifier.selectableGroup()) {
+            listOf(WritingScope.SENTENCE, WritingScope.PARAGRAPH).forEach { option ->
+                SettingsRadioRow(option.title, translationScope == option) {
                     translationScope = option
                     prefs.put(WritingRules.TRANSLATION_SCOPE_PREF, option.name)
-                })
-                Text(option.title)
+                }
             }
         }
         Text("Uma seleção explícita tem prioridade. Alterar o idioma no tradutor inicia outra tradução; resultados idênticos podem ser reutilizados.", style = MaterialTheme.typography.bodySmall)
     }
     Panel {
         SettingsSectionHeader(R.drawable.ic_toolbar_ai, "Economia de tokens", "Evite chamadas repetidas ao Gemini.")
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Reutilizar resultados", fontWeight = FontWeight.Medium)
-                Text("Até 16 resultados idênticos por 2 minutos, no mesmo campo, com limite de memória. Refazer consulta Gemini.", style = MaterialTheme.typography.bodySmall)
-            }
-            Switch(reuseResults, { next -> prefs.put(GeminiEconomy.REUSE_PREF, next); reuseResults = next })
-        }
+        SettingsSwitchRow("Reutilizar resultados",
+            "Até 16 resultados idênticos por 2 minutos, no mesmo campo, com limite de memória. Refazer consulta Gemini.",
+            reuseResults) { next -> prefs.put(GeminiEconomy.REUSE_PREF, next); reuseResults = next }
         Text("Somente memória temporária, sem gravação em disco. A troca de campo ou o fechamento do teclado limpa os resultados.", style = MaterialTheme.typography.bodySmall)
         HorizontalDivider()
         Text("${usageTotals.total} tokens informados • ${usageTotals.reused} chamadas economizadas", fontWeight = FontWeight.SemiBold)
@@ -223,17 +211,23 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
     }
     Panel {
         SettingsSectionHeader(R.drawable.ic_toolbar_settings, "Ajuda e administração", "Links rápidos para suporte, diagnóstico e privacidade.")
-        GeminiSettingsLink("Como conseguir uma chave?", "Tutorial rápido no Google AI Studio", { help = true })
+        SettingsLinkRow("Como conseguir uma chave?", "Tutorial rápido no Google AI Studio") { help = true }
         HorizontalDivider()
-        GeminiSettingsLink("Uso e diagnóstico", "Último teste, limites e consumo", { diagnostics = true })
+        SettingsLinkRow("Uso e diagnóstico", "Último teste, limites e consumo") { diagnostics = true }
         HorizontalDivider()
-        GeminiSettingsLink("Privacidade", "Veja o que é enviado ao Google", { privacy = true })
+        SettingsLinkRow("Privacidade", "Veja o que é enviado ao Google") { privacy = true }
         HorizontalDivider()
         TextButton(onClick = { remove = true }, enabled = idle && (saved != null || unreadable || key.isNotBlank()), modifier = Modifier.fillMaxWidth()) { Text("Remover chave", color = MaterialTheme.colorScheme.error) }
     }
     if (choose) AlertDialog(onDismissRequest = { choose = false }, title = { Text("Escolher modelo") }, text = {
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 340.dp)) {
-            items(models.size) { i -> val item = models[i]; Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(model == item.id, { if (model != item.id) { model = item.id; invalidate() }; choose = false }); Column { Text(item.name); Text(item.id, style = MaterialTheme.typography.labelSmall) } } }
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 340.dp).selectableGroup()) {
+            items(models.size) { i ->
+                val item = models[i]
+                SettingsRadioRow(item.name, model == item.id, subtitle = item.id) {
+                    if (model != item.id) { model = item.id; invalidate() }
+                    choose = false
+                }
+            }
         }
     }, confirmButton = { TextButton(onClick = { choose = false }) { Text("Fechar") } })
     if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text("Obter chave Gemini") }, text = { Text("1. Abra o Google AI Studio e entre na sua conta.\n2. Crie uma chave API em um projeto habilitado.\n3. Copie a chave e volte aqui.\n4. Cole, teste o modelo e salve.\n\nNão compartilhe a chave. O acesso gratuito, a cobrança e os limites dependem do projeto.") }, confirmButton = { TextButton(onClick = { help = false; open("https://aistudio.google.com/apikey") }) { Text("Abrir AI Studio") } }, dismissButton = { TextButton(onClick = { help = false }) { Text("Fechar") } })
@@ -258,10 +252,4 @@ private enum class GeminiNotice { INFO, SUCCESS, ERROR }
     if (remove) AlertDialog(onDismissRequest = { remove = false }, title = { Text("Remover chave Gemini?") }, text = { Text("Apaga a configuração protegida neste aparelho e desativa a preferência de IA. A chave continua válida no Google até ser revogada por você.") }, confirmButton = { TextButton(onClick = {
         remove = false; launchOperation("Removendo chave") { withContext(Dispatchers.IO) { store.remove() }; prefs.put(WritingRules.CUSTOM_PREF, ""); customInstruction = ""; saved = null; key = ""; model = GeminiRules.recommended; enabled = false; unreadable = false; models = emptyList(); visible = false; invalidate(); status(GeminiNotice.INFO, "Credencial local removida.") }
     }) { Text("Remover") } }, dismissButton = { TextButton(onClick = { remove = false }) { Text("Cancelar") } })
-}
-
-@Composable private fun GeminiSettingsLink(title: String, subtitle: String, action: () -> Unit) {
-    TextButton(onClick = action, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 6.dp)) {
-        Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.Medium); Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Text("›")
-    }
 }

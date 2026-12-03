@@ -13,16 +13,16 @@ class KeyboardGeometryTest {
     @Test fun compactSpacingLeavesRoomForKeys() {
         assertEquals(4, KeyboardGeometry.KEY_MARGIN_X * 2)
         assertEquals(6, KeyboardGeometry.KEY_MARGIN_Y * 2)
-        assertEquals(52, KeyboardGeometry.TOOL_HEIGHT + 2 * KeyboardGeometry.TOOL_PADDING_Y)
+        assertEquals(50, KeyboardGeometry.TOOL_HEIGHT + 2 * KeyboardGeometry.TOOL_PADDING_Y)
     }
-    @Test fun tallerToolbarAddsSixteenDpToPreviousKeyboard() {
+    @Test fun toolbarKeepsFortyEightDpTouchHeight() {
         val g = KeyboardGeometry
         assertEquals(50, g.DEFAULT_KEY_HEIGHT)
         assertEquals(24, g.DEFAULT_KEY_TEXT)
         val previous = 36 + g.panelHeight(g.DEFAULT_KEY_HEIGHT, 3, g.SUGGESTION_HEIGHT)
         val now = g.TOOL_HEIGHT + 2 * g.TOOL_PADDING_Y + g.panelHeight(g.DEFAULT_KEY_HEIGHT, 3, g.SUGGESTION_HEIGHT)
-        assertEquals(311, now)
-        assertEquals(previous + 16, now)
+        assertEquals(309, now)
+        assertEquals(previous + 14, now)
     }
     @Test fun hitCellIncludesFormerMarginsWithoutIncreasingRowHeight() {
         val g = KeyboardGeometry

@@ -62,7 +62,7 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
                 tabs.addView(items); body.addView(tabs, LinearLayout.LayoutParams(-1, views.dp(37)))
                 val categories = (if (personal()) listOf("Recentes" to "◷", "Favoritos" to "★", "Frequentes" to "↗") else emptyList()) + EmojiCatalog.groups.map { it.name to it.icon }
                 categories.forEach { (name, icon) ->
-                    items.addView(views.label(icon, 19f, if (tab == name) views.keyColor else views.panelColor).apply {
+                    items.addView(views.label(icon, 19f, if (tab == name) views.specialColor else views.panelColor).apply {
                         contentDescription = name; tooltipText = name; isSelected = tab == name
                         setOnClickListener { if (allowed()) { tab = name; redraw() } }
                     }, LinearLayout.LayoutParams(views.dp(42), -1))
