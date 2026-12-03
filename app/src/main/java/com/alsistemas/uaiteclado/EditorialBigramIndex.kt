@@ -35,13 +35,14 @@ internal class EditorialBigramIndex(private val rules: Map<String, List<String>>
 
     fun predict(previous: List<String>, prefix: String): List<String> {
         val last = previous.lastOrNull() ?: return emptyList()
-        val specific = if (previous.size >= 2) lookup(previous.takeLast(2).joinToString(" ")) else emptyList()
+        val specific = if (previous.size >= 3) lookup(previous.takeLast(3).joinToString(" ")) else emptyList()
+        val pair = if (previous.size >= 2) lookup(previous.takeLast(2).joinToString(" ")) else emptyList()
         val general = lookup(last)
         val fallback = inferred[last].orEmpty()
         // Preserve explicit editorial ordering. Inferred words fill only unserved cases.
-        if (prefix.isEmpty()) return specific.ifEmpty { general.ifEmpty { fallback } }.take(3)
+        if (prefix.isEmpty()) return specific.ifEmpty { pair.ifEmpty { general.ifEmpty { fallback } } }.take(3)
         val normalized = WordForms.fold(prefix)
-        val explicit = (specific + general).distinct().filter { WordForms.fold(it).startsWith(normalized) }
+        val explicit = (specific + pair + general).distinct().filter { WordForms.fold(it).startsWith(normalized) }
         return explicit.ifEmpty { fallback.filter { WordForms.fold(it).startsWith(normalized) } }
     }
 }

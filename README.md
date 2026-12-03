@@ -1,6 +1,12 @@
-# Uai Teclado — 0.1.0-beta.27
+# Uai Teclado — 0.1.0-beta.28
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## 0.1.0-beta.28 — Previsão contextual ampliada
+
+- Base beta.27 (85), beta.28 (86). O contexto editorial passa de duas para até três palavras anteriores, dentro da janela existente de 96 caracteres, com 100 novas combinações (344 → 444). Consulta prioritária ao contexto de três palavras, depois duas, uma e inferência editorial anterior. Ao digitar um prefixo, procura também contextos menos específicos. Conservadas as sugestões explícitas de correção, acentos digitados, a palavra original, limite de três opções e as proteções de campo. Palavras longas não podem mais unir contextos separados artificialmente.
+- Sugestões editoriais são estáticas, não estatísticas ou geradas por IA; não há nova coleta de texto, novos ajustes, dependência, acesso de rede ou mudanças no layout, toque, aprendizado pessoal ou workflow. O processamento continua no worker de sugestões. O índice mantém a inferência anterior baseada nas combinações de duas palavras. As novas previsões completam palavras, não constituem novas regras de autocorreção.
+- Validação: 183 métodos Kotlin/JVM recompilados e aprovados (incluindo cinco novos), 26 testes Python aprovados. Sem Gradle/SDK Android, lint, CI, APK, teste no aparelho ou medição de latência. Consulte docs/VALIDACAO-BETA28.md.
 
 ## 0.1.0-beta.27 — Avaliação experimental do Hunspell
 

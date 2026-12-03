@@ -7,7 +7,7 @@ import java.util.Locale
 object EditorTextRules {
     data class Clause(val punctuation: Char, val cue: String)
     private val whitespace = Regex("[ \t]+")
-    private val previousPattern = Regex("""(?<![\p{L}\p{M}\p{N}_/@#.:+&%=-])(?:[\p{L}\p{M}]+[ \t]+){1,2}\z""")
+    private val previousPattern = Regex("""(?<![\p{L}\p{M}\p{N}_/@#.:+&%=-])(?:[\p{L}\p{M}]+[ \t]+){1,3}\z""")
     private val cuePattern = Regex("""[\p{L}\p{M}]+\z""")
     private val marks = Regex("\\p{M}+")
     private fun canonical(text: String) = Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFC)
@@ -50,7 +50,7 @@ object EditorTextRules {
         val previous = if (match == null) emptyList() else {
             val tokens = match.value.trim().split(whitespace)
             val complete = if (before.length >= requestedLength && match.range.first == 0) tokens.drop(1) else tokens
-            complete.filter { it.length <= 32 }.map(::canonical)
+            complete.takeLastWhile { it.length <= 32 }.map(::canonical)
         }
         return KeyboardLogic.SuggestionContext(prefix, previous, clause)
     }

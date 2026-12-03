@@ -1,5 +1,6 @@
-0.1.0-beta.27
+0.1.0-beta.28
 
-- Preservados layout, sensibilidade e correção da beta.26.
-- Ferramenta experimental de avaliação Hunspell fora do APK.
+- Previsão editorial com até três palavras anteriores.
+- 100 novos contextos de português cotidiano e técnico.
+- Preservados toque, pontuação, autocorreção e dicionário pessoal.
 - Nenhuma dependência Android nova.

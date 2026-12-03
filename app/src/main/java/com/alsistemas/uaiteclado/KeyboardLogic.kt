@@ -221,7 +221,7 @@ object KeyboardLogic {
 
     internal fun suggestions(context: SuggestionContext, requestEpoch: Long): List<String> {
         val prefix = context.prefix
-        val previous = context.previous.takeLast(2)
+        val previous = context.previous.takeLast(3)
         val predictions = context.clause?.let { EditorTextRules.predictClause(it, prefix) }
             ?: ContextWords.predict(previous, prefix)
         if (prefix.isEmpty()) return if (predictions.isEmpty()) suggestions(prefix, requestEpoch) else predictions.take(3)
