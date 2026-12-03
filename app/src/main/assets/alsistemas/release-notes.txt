@@ -1,5 +1,5 @@
-0.1.0-beta.56
+0.1.0-beta.58
 
-• Encerramento da rodada de refatoração e início da manutenção orientada a testes reais.
-• Verificação de consistência da documentação antes da compilação.
-• Teclado, recursos, temas e preferências preservados.
+• Metadados explícitos para identificação da versão no ZIP.
+• Validação de consistência entre Gradle, version.properties e notas de lançamento.
+• Seletores visuais de tema da beta.57 preservados.

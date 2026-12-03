@@ -1,3 +1,11 @@
+## 0.1.0-beta.58 — Compatibilidade de identificação e correção de metadados
+
+- Base beta.57 (115), entrega beta.58 (116). Corrigida a divergência das notas de lançamento que ainda indicavam beta.56.
+- `versionName` e `versionCode` explícitos em `app/build.gradle.kts` para leitores estáticos de código-fonte; `version.properties` permanece referência obrigatória. Gradle e CI rejeitam divergências. Ao incrementar a versão, sincronize ambos e as notas/documentação.
+- Atualizados testes de versionamento e de seleção visual dos temas da beta.57. As opções de aparência permanecem inalteradas.
+- O aviso vermelho pertence ao gerenciador de envio, cujo código não está neste ZIP. A versão explícita melhora a possibilidade de leitura, mas não garante que o gerenciador reconheça a versão remota antiga ou deixe de mostrar o aviso. Nenhuma alteração remota efetuada.
+- Consulte [VALIDACAO-BETA58](docs/VALIDACAO-BETA58.md). Build Android e teste do envio pendentes.
+
 ## 0.1.0-beta.57 — Aparência mais visual nas escolhas de tema
 
 - Base beta.56 (114), entrega beta.57 (115).

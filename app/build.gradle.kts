@@ -14,9 +14,13 @@ android {
         applicationId = "alsistemas.uaiteclado"
         minSdk = 26
         targetSdk = 36
-        // Single source of truth for Gradle, release scripts and CI.
-        versionCode = releaseVersion.getProperty("versionCode").toInt()
-        versionName = releaseVersion.getProperty("versionName")
+        // Literal metadata for static ZIP/repository readers; version.properties is authoritative.
+        versionCode = 116
+        versionName = "0.1.0-beta.58"
+        require(versionCode == releaseVersion.getProperty("versionCode").toInt() &&
+            versionName == releaseVersion.getProperty("versionName")) {
+            "Versão divergente de version.properties; sincronize app/build.gradle.kts antes de compilar."
+        }
     }
     splits {
         abi {

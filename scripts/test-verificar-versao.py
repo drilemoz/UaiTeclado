@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import tempfile
+import re
 import unittest
 
 spec = importlib.util.spec_from_file_location('verificar', Path(__file__).with_name('verificar-versao.py'))
@@ -21,7 +22,14 @@ class ReleaseMetadataTest(unittest.TestCase):
         self.notes.write_text('0.1.0-beta.36\n')
         self.gradle = self.root / 'app/build.gradle.kts'
         self.gradle.write_text((ROOT / 'app/build.gradle.kts').read_text())
+        self.sync_gradle("0.1.0-beta.36", 94)
         self.write_docs('0.1.0-beta.36')
+
+    def sync_gradle(self, version, code):
+        gradle = self.gradle.read_text()
+        gradle = re.sub(r'(?m)^(\s*versionCode\s*=(?!=)\s*).+$', lambda m: m[1] + str(code), gradle)
+        gradle = re.sub(r'(?m)^(\s*versionName\s*=(?!=)\s*).+$', lambda m: m[1] + '"' + version + '"', gradle)
+        self.gradle.write_text(gradle)
 
     def write_docs(self, version):
         heading = f'## {version} — Entrega atual\n\n## 0.1.0-beta.35 — Histórico\n'
@@ -43,15 +51,28 @@ class ReleaseMetadataTest(unittest.TestCase):
             module.validate(self.root)
 
     def test_release_77_regression(self):
-        self.gradle.write_text(self.gradle.read_text().replace('releaseVersion.getProperty("versionCode").toInt()', '93').replace('releaseVersion.getProperty("versionName")', '"0.1.0-beta.35"'))
-        with self.assertRaisesRegex(ValueError, 'Gradle deve ler'):
+        self.sync_gradle('0.1.0-beta.35', 93)
+        with self.assertRaisesRegex(ValueError, 'Gradle divergente'):
             module.validate(self.root)
 
-    def test_next_version_needs_no_gradle_edit(self):
+    def test_next_version_requires_sync(self):
         self.props.write_text('versionName=0.1.0-beta.38\nversionCode=96\n')
         self.notes.write_text('0.1.0-beta.38\n')
         self.write_docs('0.1.0-beta.38')
+        with self.assertRaisesRegex(ValueError, 'Gradle divergente'):
+            module.validate(self.root)
+        self.sync_gradle('0.1.0-beta.38', 96)
         self.assertEqual('0.1.0-beta.38', module.validate(self.root))
+
+    def test_missing_gradle_guard(self):
+        self.gradle.write_text(self.gradle.read_text().replace('require(versionCode', 'check(versionCode'))
+        with self.assertRaisesRegex(ValueError, 'Gradle deve validar'):
+            module.validate(self.root)
+
+    def test_duplicate_gradle_version(self):
+        self.gradle.write_text(self.gradle.read_text() + '\nversionCode = 94\n')
+        with self.assertRaisesRegex(ValueError, 'Gradle divergente'):
+            module.validate(self.root)
 
     def test_stale_documentation(self):
         for name in ('README.md', 'CHANGELOG.md', 'CONTINUIDADE.md'):

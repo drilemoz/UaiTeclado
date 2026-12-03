@@ -18,8 +18,19 @@ class SettingsComponentsTest(unittest.TestCase):
         source = self.source('SettingsComponents')
         self.assertIn('.selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)', source)
         self.assertIn('RadioButton(selected = selected, onClick = null)', source)
-        self.assertEqual(self.source('SettingsScreens').count('Modifier.selectableGroup()'), 3)
+        self.assertEqual(self.source('SettingsScreens').count('Modifier.selectableGroup()'), 1)
         self.assertEqual(self.source('GeminiSettings').count('.selectableGroup()'), 2)
+
+    def test_visual_theme_choices(self):
+        screen = self.source('SettingsScreens')
+        appearance = screen.split('fun AppearanceSettings', 1)[1].split('fun TypingSettings', 1)[0]
+        self.assertIn('AppThemeChoiceRow(selected = theme, onSelect = onTheme)', appearance)
+        self.assertIn('KeyboardThemeCardGrid(selected = keyboardTheme)', appearance)
+        self.assertIn('prefs.put(KeyboardPaletteDefaults.PREF, value)', appearance)
+        self.assertNotIn('SettingsRadioRow', appearance)
+        components = self.source('SettingsComponents')
+        self.assertIn('FilterChip(', components)
+        self.assertIn('KeyboardThemeMiniPreview(palette)', components)
 
     def test_gemini_retains_setting_keys_and_guards(self):
         source = self.source('GeminiSettings')

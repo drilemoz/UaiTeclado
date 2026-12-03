@@ -25,16 +25,15 @@ def validate(root: Path) -> str:
     if len(notes.encode('utf-8')) > 120000:
         raise ValueError('Notas de versão muito longas')
     gradle = (root / 'app/build.gradle.kts').read_text(encoding='utf-8')
-    # Regression guard: the former literal values must never be reintroduced.
+    # Explicit literals allow static readers; reject mismatched metadata before compilation.
     loader = 'val releaseVersion = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }'
-    if loader not in gradle or any(
-        re.findall(r'^\s*' + key + r'\s*=\s*(.+?)\s*$', gradle, re.MULTILINE) != [expression]
-        for key, expression in (
-            ('versionCode', 'releaseVersion.getProperty("versionCode").toInt()'),
-            ('versionName', 'releaseVersion.getProperty("versionName")'),
-        )
-    ):
-        raise ValueError('Gradle deve ler versionCode e versionName diretamente de version.properties')
+    guard = 'require(versionCode == releaseVersion.getProperty("versionCode").toInt() &&'
+    guard_name = 'versionName == releaseVersion.getProperty("versionName"))'
+    if loader not in gradle or guard not in gradle or guard_name not in gradle:
+        raise ValueError('Gradle deve validar a versão contra version.properties')
+    for key, expected in (('versionCode', code), ('versionName', '"' + version + '"')):
+        if re.findall(r'^\s*' + key + r'\s*=(?!=)\s*(.+?)\s*$', gradle, re.MULTILINE) != [expected]:
+            raise ValueError('Gradle divergente de version.properties: ' + key)
     # Check the current release, never require rewriting historical sections.
     for name in ('README.md', 'CHANGELOG.md', 'CONTINUIDADE.md'):
         path = root / name
