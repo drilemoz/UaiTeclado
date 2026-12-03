@@ -1,3 +1,9 @@
+## 0.1.0-beta.26 — Precisão da autocorreção
+
+- Base beta.25 (83), beta.26 (84). Adicionadas 78 correções ortográficas editoriais em `assets/lexicon/correcoes.tsv`, sem alterar o conjunto anterior. As tabelas de ortografia, acentuação e abreviações também oferecem sugestões explícitas, priorizando-as sobre completações comuns; não ampliam automaticamente os tipos de regras permitidos por cada opção. Nomes protegidos continuam como sugestões manuais; formas com correspondência no índice sem acentos e termos complementares não são substituídos pela busca aproximada. Correção aprendida não substitui municípios reconhecidos.
+- Evidência aproximada separada da apresentação: somente quando as sugestões linguísticas já contêm candidato plausível no modo forte, o worker enumera alternativas de um único erro próximo, consulta contagens e guarda até dois candidatos. Competidor oculto com frequência próxima bloqueia a troca; candidato oculto mais forte também bloqueia, em vez de ser aplicado silenciosamente. Sem pesquisa fuzzy adicional na thread do IME ao finalizar palavra. Mantidos limites de frequência, proteção de campos, opções e desfazer. O worker pode fazer uma busca adicional; custo real não medido. Sem troca de motor ou dependência nova.
+- Validação local: 161 métodos Kotlin/JVM selecionados, incluindo seis novos, via adaptador JUnit mínimo; fixtures sintéticas de frequência. Testes de ranking existentes usam agora um erro não cadastrado para continuar verificando a busca aproximada, em vez de uma regra explícita. 21 testes Python aprovados. Sem build Android, lint, CI ou teste em aparelho. Workflow idêntico à beta.25. Consulte `docs/VALIDACAO-BETA26.md`.
+
 ## 0.1.0-beta.25 — Pontuação inteligente
 
 - Base beta.24 (82), beta.25 (83). Pontuação inteligente em campos de texto comum: remove até três espaços antes de vírgula, ponto, ponto e vírgula, dois-pontos, interrogação e exclamação, quando há palavra simples e cursor no fim; insere espaço antes da próxima letra quando uma vírgula foi digitada explicitamente após uma palavra simples. Dois espaços manuais consecutivos em até 700 ms após palavra simples viram ponto e espaço, com desfazer imediato por Apagar. Controles independentes em Digitação, ativos por padrão. Sem alteração em campos numéricos, pesquisa, endereço e campos protegidos; não acrescenta espaço automaticamente depois de ponto, para preservar domínios, abreviações e versões. Não altera texto à direita do cursor nem seleções; edição automática usa lote e tentativa de recuperação se a inserção falhar. As edições de pontuação reiniciam o contexto de aprendizado; o primeiro caractere após vírgula continua elegível para aprendizado. Nenhuma dependência nova ou mudança no layout, dicionários, assinatura ou workflow.
@@ -204,7 +210,7 @@ Continue a partir deste ZIP, sem recriar o projeto.
 
 # Uai Teclado — continuidade do desenvolvimento
 
-Base atual: **0.1.0-beta.25**, versionCode 83. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
+Base atual: **0.1.0-beta.26**, versionCode 84. Esta é uma versão de desenvolvimento, não uma versão estável. Continue o projeto anexado, não recrie o aplicativo. Incremente a versão em `version.properties` e `app/build.gradle.kts` a cada entrega. Forneça o ZIP completo de código-fonte.
 
 ## Alpha.57 — Concordância e acentuação contextual
 

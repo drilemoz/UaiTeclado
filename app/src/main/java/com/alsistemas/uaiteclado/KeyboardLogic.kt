@@ -63,6 +63,12 @@ object KeyboardLogic {
     // Editorial expansions are optional suggestions, including multi-word expressions.
     // Never use these to silently replace text, even if the spelling exists in the corpus.
     private val commonCorrections get() = CorrectionLexicon.commonCorrections
+    // Offer the same curated corrections that can run at a word boundary.
+    // Keep existing explicit suggestions first; never use these lookups as new auto rules.
+    private fun editorialSuggestion(p: String, normalized: String): String? =
+        commonCorrections[p] ?: commonCorrections[normalized] ?: CorrectionLexicon.typos[p]
+        ?: CorrectionLexicon.accents[p] ?: CorrectionLexicon.abbreviations[p]
+
     // Exact-token lookups only: these are safe to use at the space key, without a fuzzy scan.
     internal fun uniqueAutomaticAccent(raw: String): String? {
         if (raw != fold(raw) || raw.length !in 3..32) return null
@@ -92,7 +98,7 @@ object KeyboardLogic {
 
     // Balanced and strong modes use only already computed candidates, not a new fuzzy scan on the UI thread.
     internal fun confidentAutomaticTypo(raw: String, ready: List<String>, strong: Boolean): String? {
-        if (raw != fold(raw) || raw.length !in 5..20 || raw in editorialWords || CityLexicon.contains(raw)) return null
+        if (raw != fold(raw) || raw.length !in 5..20 || raw in editorialWords || CityLexicon.contains(raw) || VocabularyLexicon.recognizes(raw)) return null
         val index = synchronized(cacheLock) { dictionary }
         fun exact(word: String): Entry? {
             val key = fold(word); var i = lowerBound(index, key)
@@ -103,7 +109,9 @@ object KeyboardLogic {
         }
         // Corpus frequency alone cannot distinguish a rare valid word from a typo.
         // Preserve exact spellings in both modes; alternatives remain manual.
-        if (exact(raw) != null) return null
+        // An existing accent variant is evidence of a valid intended word, not a typo.
+        val position = lowerBound(index, raw)
+        if (index.getOrNull(position)?.folded == raw) return null
         val candidates = ready.map { canonical(it.lowercase(locale)) }.distinct().filter { word ->
             word != raw && !fold(word).startsWith(raw) && oneCloseEdit(raw, fold(word))
         }.mapNotNull { exact(it) }.sortedByDescending { it.frequency ?: 0L }
@@ -123,6 +131,32 @@ object KeyboardLogic {
         }
         return best.word
     }
+    /** Worker-only verification: visible slots are not a complete set of competitors.
+     * Reuse the one-edit enumerator only when a visible candidate is already eligible.
+     * Keep at most two distinct measured candidates; do not do fuzzy I/O at the space key.
+     */
+    internal fun verifiedAutomaticEvidence(prefix: String, visible: List<String>): List<String> {
+        if (prefix != canonical(prefix.lowercase(locale))) return emptyList()
+        val visibleBest = confidentAutomaticTypo(prefix, visible, true) ?: return emptyList()
+        val index = synchronized(cacheLock) { dictionary }
+        var first: Entry? = null
+        var second: Entry? = null
+        fun better(entry: Entry, other: Entry?): Boolean = other == null ||
+            (entry.frequency ?: 0L) > (other.frequency ?: 0L) ||
+            (entry.frequency == other.frequency && entry.rank < other.rank)
+        nearbyWords(index, prefix, 1) { entry, penalty ->
+            if (penalty <= 1 && entry.frequency != null && !entry.folded.startsWith(prefix) &&
+                oneCloseEdit(prefix, entry.folded) && entry.word != first?.word && entry.word != second?.word) {
+                if (better(entry, first)) { second = first; first = entry }
+                else if (better(entry, second)) second = entry
+            }
+            false // no display ranking/allocation in the enumerator
+        }
+        // A hidden stronger candidate should block the guess rather than silently
+        // substitute something the user has not seen.
+        if (first?.word != visibleBest) return emptyList()
+        return listOfNotNull(first?.word, second?.word)
+    }
     fun suggestions(prefix: String): List<String> = suggestions(prefix, suggestionCacheEpoch())
 
     private fun suggestions(prefix: String, requestEpoch: Long): List<String> {
@@ -138,7 +172,7 @@ object KeyboardLogic {
         if (normalized.isEmpty()) return listOf(prefix)
         val matches = SuggestionRanking.prefixes(dictionary, p, normalized)
         val options = LinkedHashSet<String>(2)
-        val editorial = commonCorrections[p] ?: commonCorrections[normalized]
+        val editorial = editorialSuggestion(p, normalized)
         if (editorial != null && editorial != p) options.add(editorial)
         // A noisy subtitle spelling or rare completion should not hide a much
         // more frequent close correction. Require measured evidence; never
@@ -195,7 +229,7 @@ object KeyboardLogic {
         if (predictions.isEmpty() || prefix.length > 32) return base
         val normalized = fold(prefix)
         val lower = canonical(prefix.lowercase(locale))
-        val editorial = commonCorrections[lower] ?: commonCorrections[normalized]
+        val editorial = editorialSuggestion(lower, normalized)
         val options = LinkedHashSet<String>()
         // Keep explicit spelling and accent corrections ahead of contextual completions.
         base.drop(1).filter { fold(it) == normalized || (editorial != null && it.equals(editorial, ignoreCase = true)) }.forEach { options.add(it) }

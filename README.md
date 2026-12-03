@@ -1,6 +1,12 @@
-# Uai Teclado — 0.1.0-beta.25
+# Uai Teclado — 0.1.0-beta.26
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## 0.1.0-beta.26 — Precisão da autocorreção
+
+- Base beta.25 (83), beta.26 (84). Adicionadas 78 correções ortográficas editoriais em `assets/lexicon/correcoes.tsv`, sem alterar o conjunto anterior. As tabelas de ortografia, acentuação e abreviações também oferecem sugestões explícitas, priorizando-as sobre completações comuns; não ampliam automaticamente os tipos de regras permitidos por cada opção. Nomes protegidos continuam como sugestões manuais; formas com correspondência no índice sem acentos e termos complementares não são substituídos pela busca aproximada. Correção aprendida não substitui municípios reconhecidos.
+- Evidência aproximada separada da apresentação: somente quando as sugestões linguísticas já contêm candidato plausível no modo forte, o worker enumera alternativas de um único erro próximo, consulta contagens e guarda até dois candidatos. Competidor oculto com frequência próxima bloqueia a troca; candidato oculto mais forte também bloqueia, em vez de ser aplicado silenciosamente. Sem pesquisa fuzzy adicional na thread do IME ao finalizar palavra. Mantidos limites de frequência, proteção de campos, opções e desfazer. O worker pode fazer uma busca adicional; custo real não medido. Sem troca de motor ou dependência nova.
+- Validação local: 161 métodos Kotlin/JVM selecionados, incluindo seis novos, via adaptador JUnit mínimo; fixtures sintéticas de frequência. Testes de ranking existentes usam agora um erro não cadastrado para continuar verificando a busca aproximada, em vez de uma regra explícita. 21 testes Python aprovados. Sem build Android, lint, CI ou teste em aparelho. Workflow idêntico à beta.25. Consulte `docs/VALIDACAO-BETA26.md`.
 
 ## 0.1.0-beta.25 — Pontuação inteligente
 

@@ -1,5 +1,6 @@
-0.1.0-beta.25
+0.1.0-beta.26
 
-- Pontuação inteligente com espaços antes dos sinais e após vírgulas em texto comum.
-- Dois espaços rápidos viram ponto e espaço, com desfazer por Apagar.
-- Novos controles em Digitação; preservados campos especiais, layout e workflow.
+- 78 novas correções editoriais para erros frequentes de digitação.
+- Correções conhecidas aparecem também nas sugestões.
+- Verificação de alternativas ocultas para evitar trocas aproximadas indevidas.
+- Preservados layout, pontuação inteligente, aprendizado e workflow.

@@ -520,7 +520,7 @@ class UaiImeService : InputMethodService() {
             suggestionWorker.submit(request) { result ->
                 if (activeInput && windowVisible && isInputViewShown && canSuggest() &&
                     suggestionStrip != null && request.cacheEpoch == KeyboardLogic.suggestionCacheEpoch()) {
-                    showSuggestions(context, result.words, result.linguistic, result.addWord)
+                    showSuggestions(context, result.words, result.automatic, result.addWord)
                 }
             }
         }

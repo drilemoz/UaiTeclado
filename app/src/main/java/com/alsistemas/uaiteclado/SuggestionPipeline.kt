@@ -4,7 +4,7 @@ package com.alsistemas.uaiteclado
 internal data class SuggestionRequest(val context: KeyboardLogic.SuggestionContext, val cacheEpoch: Long,
     val personal: PersonalDictionaryLogic.SuggestionIndex?, val frequency: PersonalFrequency.Index?,
     val learned: String?, val contextual: PersonalContext.Index?, val phrases: PhraseMemory.Index? = null, val allowAddWord: Boolean = false)
-internal data class SuggestionResult(val words: List<String>, val linguistic: List<String>, val addWord: String? = null)
+internal data class SuggestionResult(val words: List<String>, val linguistic: List<String>, val addWord: String? = null, val automatic: List<String> = emptyList())
 
 internal object SuggestionPipeline {
     fun compute(request: SuggestionRequest): SuggestionResult {
@@ -49,7 +49,8 @@ internal object SuggestionPipeline {
                 !VocabularyLexicon.recognizes(raw) && !CityLexicon.contains(raw)
         }
         return SuggestionResult(withVocabulary,
-            // Keep the exact non-frequency suggestion path for automatic correction.
-            words.filterNot { it in personal }, addWord)
+            // Keep unpersonalized linguistic results separate from verified automatic evidence.
+            words.filterNot { it in personal }, addWord,
+            if (context.personalOnly) emptyList() else KeyboardLogic.verifiedAutomaticEvidence(context.prefix, linguistic))
     }
 }

@@ -147,8 +147,8 @@ class KeyboardLogicTest : LexiconTestBase() {
         try {
             val fixture = "teclapo\t1000\nteclado\t900\n"
             assertTrue(KeyboardLogic.installFrequencyDictionary(fixture.reader(), 2) > 0)
-            assertEquals(listOf("teclaso", "teclado", "teclapo"), KeyboardLogic.suggestions("teclaso"))
-            assertEquals(listOf("TECLASO", "TECLADO", "TECLAPO"), KeyboardLogic.suggestions("TECLASO"))
+            assertEquals(listOf("teclaro", "teclado", "teclapo"), KeyboardLogic.suggestions("teclaro"))
+            assertEquals(listOf("TECLARO", "TECLADO", "TECLAPO"), KeyboardLogic.suggestions("TECLARO"))
             assertEquals("teclado", KeyboardLogic.suggestions("teclado").first())
         } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
     }
@@ -165,7 +165,7 @@ class KeyboardLogicTest : LexiconTestBase() {
         try {
             val fixture = "teclapo\t1000\naaa\t990\naab\t980\naac\t970\naad\t960\nteclado\t10\n"
             assertTrue(KeyboardLogic.installFrequencyDictionary(fixture.reader(), 6) > 0)
-            assertEquals(listOf("teclaso", "teclapo", "teclado"), KeyboardLogic.suggestions("teclaso"))
+            assertEquals(listOf("teclaro", "teclapo", "teclado"), KeyboardLogic.suggestions("teclaro"))
         } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
     }
     @Test fun explicitAccentsStayInCompletions() {
@@ -180,10 +180,10 @@ class KeyboardLogicTest : LexiconTestBase() {
     }
     @Test fun rareCorpusMatchDoesNotHideStrongCorrection() {
         try {
-            val fixture = "teclado\t50000\nteclaso\t100\nteclasox\t120\nteclasoy\t140\n"
+            val fixture = "teclado\t50000\nteclaro\t100\nteclarox\t120\nteclaroy\t140\n"
             assertTrue(KeyboardLogic.installFrequencyDictionary(fixture.reader(), 4) > 0)
-            assertEquals(listOf("teclaso", "teclado", "teclasoy"), KeyboardLogic.suggestions("teclaso"))
-            assertEquals(listOf("TECLASO", "TECLADO", "TECLASOY"), KeyboardLogic.suggestions("TECLASO"))
+            assertEquals(listOf("teclaro", "teclado", "teclaroy"), KeyboardLogic.suggestions("teclaro"))
+            assertEquals(listOf("TECLARO", "TECLADO", "TECLAROY"), KeyboardLogic.suggestions("TECLARO"))
             assertEquals("teclado", KeyboardLogic.suggestions("teclado").first())
         } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
     }
@@ -196,12 +196,12 @@ class KeyboardLogicTest : LexiconTestBase() {
     }
     @Test fun weakEvidenceDoesNotOverrideCompletions() {
         try {
-            val fixture = "teclado\t1200\nteclaso\t100\nteclasox\t120\nteclasoy\t140\n"
+            val fixture = "teclado\t1200\nteclaro\t100\nteclarox\t120\nteclaroy\t140\n"
             assertTrue(KeyboardLogic.installFrequencyDictionary(fixture.reader(), 4) > 0)
-            assertEquals(listOf("teclaso", "teclasoy", "teclasox"), KeyboardLogic.suggestions("teclaso"))
-            val common = "teclado\t100000\nteclaso\t5000\nteclasox\t110\nteclasoy\t140\n"
+            assertEquals(listOf("teclaro", "teclaroy", "teclarox"), KeyboardLogic.suggestions("teclaro"))
+            val common = "teclado\t100000\nteclaro\t5000\nteclarox\t110\nteclaroy\t140\n"
             assertTrue(KeyboardLogic.installFrequencyDictionary(common.reader(), 4) > 0)
-            assertEquals(listOf("teclaso", "teclasoy", "teclasox"), KeyboardLogic.suggestions("teclaso"))
+            assertEquals(listOf("teclaro", "teclaroy", "teclarox"), KeyboardLogic.suggestions("teclaro"))
         } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
     }
     @Test fun safeReplacement() {

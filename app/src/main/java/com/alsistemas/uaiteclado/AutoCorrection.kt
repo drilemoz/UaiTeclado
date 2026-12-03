@@ -71,7 +71,7 @@ object AutoCorrection {
             options.spelling && options.level != "safe" && abbreviations.containsKey(raw) -> abbreviations[raw]
             options.accents && options.level != "safe" && raw !in ambiguous -> KeyboardLogic.uniqueAutomaticAccent(raw)
             else -> null
-        } ?: if (options.spelling && options.level != "safe" && raw !in ambiguous && token == raw && !VocabularyLexicon.protects(token)) {
+        } ?: if (options.spelling && options.level != "safe" && raw !in ambiguous && token == raw && !VocabularyLexicon.protects(token) && !CityLexicon.contains(token)) {
             options.learnedWord(raw) ?: KeyboardLogic.confidentAutomaticTypo(raw, ready, options.level == "strong")
         } else null
         val output = replacement?.let { cased(it, token) } ?: return null
