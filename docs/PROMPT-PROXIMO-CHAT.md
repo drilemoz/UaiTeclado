@@ -1,6 +1,6 @@
 Regra de distribuição expressa do usuário: publicar TODAS as versões, inclusive alpha e beta, como Release normal, sem --prerelease. Não mudar workflow, assinatura, identificadores ou distribuição sem autorização, salvo correção indispensável explicada. Não converter releases antigas sem autorização. Leia docs/VALIDACAO-BETA20.md.
 
-Continue exclusivamente do ZIP `UaiTeclado-v0.1.0-beta.59-source.zip` (versionCode 117). Leia CONTINUIDADE.md, README.md e docs/VALIDACAO-BETA59.md. Última beta planejada; após confirmar compilação e testes no aparelho, próxima entrega 0.1.0 (118), sem sufixo beta. Use scripts/sincronizar-versao.py para preparar a versão e valide os metadados antes do envio. Somente ajustes pontuais. Preserve histórico, identidade alsistemas.uaiteclado, Core alsistemas.core, SDK 36/minSdk 26, cinco APKs, assinatura permanente, quatro Secrets, workflow e endereço institucional. Não afirmar homologação sem teste real.
+Continue exclusivamente do ZIP `UaiTeclado-v0.1.0-source.zip` (versionCode 118). Leia CONTINUIDADE.md, README.md e docs/VALIDACAO-0.1.0.md. Fase beta encerrada por decisão do usuário; próxima entrega 0.1.1 (119), se houver ajuste concreto. Use scripts/sincronizar-versao.py e valide os metadados antes do envio. Somente ajustes pontuais. Preserve histórico, identidade alsistemas.uaiteclado, Core alsistemas.core, SDK 36/minSdk 26, cinco APKs, assinatura permanente, quatro Secrets, workflow e endereço institucional. Não afirmar homologação sem teste real.
 
 Rodada beta.38: painel de emojis local e diálogos responsivos. Leia docs/VALIDACAO-BETA38.md; priorize homologação real antes de acrescentar GIFs ou mais funções.
 
@@ -34,4 +34,4 @@ Beta.27: ferramenta de avaliação Hunspell fora do APK; VERO real não obtido p
 
 Beta.28: previsão editorial com até três palavras anteriores, 100 novos contextos, sem novas dependências. Leia docs/VALIDACAO-BETA28.md. Próxima etapa: medir desempenho e precisão, preservar a melhora de toque confirmada e não adicionar Hunspell sem evidência real.
 
-Beta.37: migração definitiva para `alsistemas.uaiteclado` (Core `alsistemas.core`), sem migração de dados. Para incrementar a versão, altere `version.properties` e a primeira linha das notas, além da documentação; Gradle lê as propriedades diretamente. Instalação inicial manual da beta.37; o atualizador só aceita APKs da própria identidade.
+Beta.37: migração definitiva para `alsistemas.uaiteclado` (Core `alsistemas.core`), sem migração de dados. Para incrementar a versão, use `scripts/sincronizar-versao.py` para sincronizar `version.properties`, os valores explícitos do Gradle, as notas e a documentação. Instalação inicial manual da beta.37; o atualizador só aceita APKs da própria identidade.

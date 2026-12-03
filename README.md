@@ -1,4 +1,11 @@
-# Uai Teclado — 0.1.0-beta.59
+# Uai Teclado — 0.1.0
+
+## 0.1.0 — Primeira versão regular — saída da beta
+
+- Primeira versão regular do Uai Teclado, sem sufixo beta.
+- Encerrada a fase beta; manutenção focada em correções pontuais e qualidade da digitação.
+- Preservados os temas, autocorreção local, emojis, área de transferência, assistente Gemini e sistema de atualização da versão anterior.
+- Identidade e assinatura permanente mantidas; atualização sem reinstalação quando a assinatura instalada for a mesma.
 
 ## 0.1.0-beta.59 — Correção do build 86 e preparação da saída da beta
 
