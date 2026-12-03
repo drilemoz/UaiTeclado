@@ -7,7 +7,7 @@ internal data class WritingAlternative(val style: WritingStyle, val text: String
 
 /** Validate all fields before exposing any option. Duplicate text is shown only once. */
 internal object WritingAlternatives {
-    const val INSTRUCTION = "Produza três versões completas do trecho, preservando fatos, idioma, intenção e formatação pertinente. natural: linguagem fluida e próxima do original; direct: mais objetiva e concisa; elaborate: mais desenvolvida, sem inventar informações. Responda somente com o objeto JSON solicitado, sem comentários."
+    const val INSTRUCTION = "Três versões completas no idioma original: natural (fluida), direct (concisa), elaborate (desenvolvida, sem inventar fatos)."
     fun validate(values: Map<WritingStyle, String?>): List<WritingAlternative>? {
         val options = WritingStyle.entries.map { style ->
             val text = values[style] ?: return null

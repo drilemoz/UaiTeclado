@@ -156,6 +156,7 @@ class UaiImeService : InputMethodService() {
                 if (key == "personal_dictionary") render() else refreshSuggestions()
             }
         }
+        if (key == GeminiEconomy.REUSE_PREF) writing.clearReuse()
         if (key?.startsWith("autocorrect") == true) typing.clearCorrectionState()
         if (key == "capitalization") {
             cancelCapitalizationRefresh()
@@ -168,7 +169,7 @@ class UaiImeService : InputMethodService() {
         if (key == "suggestions" && !prefs.bool("suggestions")) { cancelSuggestionRefresh(); KeyboardLogic.clearSuggestionCache() }
         if (key in setOf("toolbar_ai", "toolbar_emoji", "toolbar_clipboard", "toolbar_settings", "clipboard_history", "suggestions")) {
             if (!prefs.bool("toolbar_clipboard")) clipboardOpen = false
-            if (!prefs.bool("toolbar_ai")) writing.close()
+            if (!prefs.bool("toolbar_ai")) { writing.close(); writing.clearReuse() }
             syncClipboardListener()
             if (activeInput && isInputViewShown) { captureClipboard(); render() }
         }
@@ -193,6 +194,7 @@ class UaiImeService : InputMethodService() {
     override fun onWindowShown() { super.onWindowShown(); windowVisible = true; syncClipboardListener(); captureClipboard(); refreshSuggestions() }
     override fun onWindowHidden() {
         windowVisible = false
+        writing.clearReuse()
         cancelCapitalizationRefresh()
         pages.cancelInteractions()
         typing.clearCorrectionState(); typing.resetLearning()
@@ -204,7 +206,7 @@ class UaiImeService : InputMethodService() {
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         cancelCapitalizationRefresh()
         // Evaluate editor privacy even if the IME window will remain hidden.
-        writing.close()
+        writing.close(); writing.clearReuse()
         typing.reset(attribute?.initialSelStart ?: -1, attribute?.initialSelEnd ?: -1)
         activeInput = false; pages.cancelInteractions(); cancelSuggestionRefresh(); showSuggestions(null, emptyList()); KeyboardLogic.clearSuggestionCache()
         clipboardPrivateEditor = isPrivateEditor(attribute); clipboardEditorReady = false; clipboardOpen = false
@@ -304,7 +306,7 @@ class UaiImeService : InputMethodService() {
     }
     private fun clearInputState() {
         cancelCapitalizationRefresh()
-        writing.close()
+        writing.close(); writing.clearReuse()
         typing.reset()
         activeInput = false
         clipboardEditorReady = false; clipboardOpen = false; clipboardPanel?.release(); clipboardPanel = null

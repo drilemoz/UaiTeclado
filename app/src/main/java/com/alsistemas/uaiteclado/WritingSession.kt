@@ -10,6 +10,8 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     private val store = GeminiStore(context)
     private val preferences = context.getSharedPreferences("writing_preferences", Context.MODE_PRIVATE)
     private val client = GeminiClient()
+    private val reuse = WritingReuseCache(android.os.SystemClock::elapsedRealtime)
+    fun clearReuse() = reuse.clear()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var job: Job? = null
     private var generation = 0L
@@ -112,7 +114,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         defaultCommand = value; preferences.edit().putString("default_command",value.name).apply(); changed()
     }
     val preferredCommand get() = defaultCommand
-    fun runCommand(value: WritingCommand) {
+    fun runCommand(value: WritingCommand, forceFresh: Boolean = false) {
         if (!open || busy || applied || !consent) return
         val enteringTranslator = command != value && value == WritingCommand.TRANSLATE
         if (command != value) clearResult()
@@ -121,9 +123,9 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         if (span == null) { changed(); return }
         if (enteringTranslator) { message = "Escolha o idioma de destino e toque em Traduzir."; changed(); return }
         if (instruction == null) { message = "Defina a instrução personalizada nos Ajustes."; changed(); return }
-        submit()
+        submit(forceFresh)
     }
-    fun retry() = runCommand(command)
+    fun retry() = runCommand(command, forceFresh = true)
     fun chooseLanguage(value: String) {
         if (!open || busy || applied || !consent || value !in WritingRules.languages) return
         choosingLanguage = false
@@ -162,7 +164,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
             else "O texto ou a seleção mudou. Toque em uma ação para revisar o novo trecho."
         changed()
     }
-    fun submit() {
+    fun submit(forceFresh: Boolean = false) {
         val captured = snapshot ?: return; val selected = span ?: return; val operation = instruction ?: return
         if (!open || !consent || !configured || busy || applied || !allowed() || !store.enabled() || !store.writingConsent()) return
         if (editor.capture() != captured) { invalidate(); return }
@@ -176,12 +178,20 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
                 val config = withContext(Dispatchers.IO) { if (store.enabled()) store.read() else null }
                     ?: throw GeminiFailure(null,"Configure e ative Gemini nos Ajustes.")
                 if (token != generation || !allowed() || !store.enabled() || !store.writingConsent() || editor.capture() != captured) { if (token == generation) invalidate(); return@launch }
-                val (output, options) = withTimeout(60_000) {
-                    if (requestedCommand == WritingCommand.IMPROVE) {
+                val multiple = requestedCommand == WritingCommand.IMPROVE
+                val cacheKey = GeminiEconomy.key(config.key, config.model, config.testedAt,
+                    if (multiple) WritingAlternatives.INSTRUCTION else requestInstruction, text, multiple)
+                if (forceFresh) reuse.remove(cacheKey)
+                val reuseEnabled = keyboardPrefs.bool(GeminiEconomy.REUSE_PREF, true)
+                if (!reuseEnabled) reuse.clear()
+                val cached = if (reuseEnabled) reuse.get(cacheKey) else null
+                val response = cached ?: withTimeout(60_000) {
+                    if (multiple) {
                         val choices = client.alternatives(config, text)
-                        choices.first().text to choices
-                    } else client.revise(config,requestInstruction,text) to emptyList<WritingAlternative>()
+                        CachedWriting(choices.first().text, choices)
+                    } else CachedWriting(client.revise(config, requestInstruction, text), emptyList())
                 }
+                val output = response.output; val options = response.alternatives
                 if (token != generation) return@launch
                 if (!authorized() || editor.capture() != captured) {
                     // A completed response is copy-only if the same authorized session still exists.
@@ -193,8 +203,10 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
                     message = "Resultado incompatível com o trecho. Copie se necessário; nada foi substituído."
                     changed(); return@launch
                 }
+                if (cached == null && reuseEnabled && keyboardPrefs.bool(GeminiEconomy.REUSE_PREF, true) && WritingRules.expected(captured, selected, output) != null &&
+                    options.all { WritingRules.expected(captured, selected, it.text) != null }) reuse.put(cacheKey, response)
                 alternatives = options; selectedStyle = options.firstOrNull()?.style
-                result = output; message = resultMessage(output)
+                result = output; message = resultMessage(output) + if (cached != null) " Reutilizado sem nova chamada." else ""
             } catch (_: TimeoutCancellationException) { if (token == generation) message = "Tempo limite atingido. Tente novamente." }
             catch (e: CancellationException) { throw e }
             catch (e: GeminiFailure) { if (token == generation) message = e.message.orEmpty() }
@@ -260,5 +272,5 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         cancelInternal(); open = false; quickActive = false; snapshot = null; span = null; clearResult(); undo = null; consent = false
         command = WritingCommand.GRAMMAR; entry = WritingEntry.FULL; choosingTool = false; language = "Inglês"; expanded = false; choosingLanguage = false; showOriginal = false; custom = ""; message = ""; configured = false
     }
-    fun destroy() { close(); scope.cancel() }
+    fun destroy() { close(); clearReuse(); scope.cancel() }
 }

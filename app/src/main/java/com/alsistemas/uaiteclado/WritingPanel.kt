@@ -92,7 +92,7 @@ internal class WritingPanel(private val context: Context, private val views: Key
         if (!s.configured) { label(body,s.message); buttons(panel,"Configurar Gemini" to settings); return }
         if (!s.consent) {
             label(body,"Primeiro uso • 18+",14f,true)
-            label(body,"Uso experimental profissional/de desenvolvimento, exclusivo para maiores de 18 anos. Ao solicitar uma revisão ou tradução, a seleção ou frase atual será enviada ao Google pela internet. O plano gratuito pode usar conteúdo para melhoria. Não envie dados pessoais ou sigilosos. Pode consumir cota ou gerar cobrança. No assistente, nada será substituído sem sua confirmação. Se ativar a Correção rápida nos Ajustes, o toque em Corrigir autoriza também a substituição automática.",12f)
+            label(body,"Uso experimental profissional/de desenvolvimento, exclusivo para maiores de 18 anos. Ao solicitar uma revisão ou tradução, a seleção ou frase atual poderá ser enviada ao Google pela internet. Resultados idênticos podem ser reutilizados em memória temporária (opcional nos Ajustes). O plano gratuito pode usar conteúdo para melhoria. Não envie dados pessoais ou sigilosos. Pode consumir cota ou gerar cobrança. No assistente, nada será substituído sem sua confirmação. Se ativar a Correção rápida nos Ajustes, o toque em Corrigir autoriza também a substituição automática.",12f)
             if (s.message != "Antes de começar") label(body,s.message,12f)
             buttons(panel,"Agora não" to close,"Tenho 18+ e aceito" to s::authorize); return
         }
