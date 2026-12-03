@@ -4,6 +4,18 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class ClipboardCaptureRulesTest {
+    @Test fun captureDecisionSeparatesMetadataFromPayload() {
+        val ignore = ClipboardCaptureRules.Decision.IGNORE
+        val skip = ClipboardCaptureRules.Decision.SKIP_METADATA
+        val capture = ClipboardCaptureRules.Decision.CAPTURE
+        for (enabled in listOf(false, true)) for (shortcut in listOf(false, true))
+            for (defaultIme in listOf(false, true)) for (destroyed in listOf(false, true))
+                for (privateEditor in listOf(null, false, true)) {
+                    val expected = if (!enabled || !shortcut || !defaultIme || destroyed) ignore
+                        else if (privateEditor != false) skip else capture
+                    assertEquals(expected, ClipboardCaptureRules.decision(enabled, shortcut, defaultIme, privateEditor, destroyed))
+                }
+    }
     @Test fun captureDoesNotRequireVisibleKeyboard() {
         assertTrue(ClipboardCaptureRules.allowed(true,true,true,false,false))
         assertFalse(ClipboardCaptureRules.allowed(false,true,true,false,false))

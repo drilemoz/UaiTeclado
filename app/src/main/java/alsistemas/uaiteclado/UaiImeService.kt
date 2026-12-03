@@ -2,9 +2,6 @@ package alsistemas.uaiteclado
 
 import android.app.ActivityManager
 import android.content.Intent
-import android.content.ClipboardManager
-import android.content.ComponentName
-import android.provider.Settings
 import android.content.SharedPreferences
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
@@ -25,11 +22,6 @@ class UaiImeService : InputMethodService() {
     private var root: LinearLayout? = null
     // InputMethodService has its own nested Insets class; use the AndroidX alias explicitly.
     private var safeInsets: AndroidXInsets = AndroidXInsets.of(0, 0, 0, 0)
-    private var suggestionStrip: SuggestionStrip? = null
-    private var shownContext: KeyboardLogic.SuggestionContext? = null
-    private var shownWords: List<String> = emptyList()
-    private var shownLinguisticWords: List<String> = emptyList()
-    private var shownAddWord: String? = null
     private val imeLifecycle = ImeLifecycle()
     private val activeInput get() = imeLifecycle.activeInput
     private val windowVisible get() = imeLifecycle.windowVisible
@@ -37,17 +29,20 @@ class UaiImeService : InputMethodService() {
     private val privateField get() = imeLifecycle.privateField
     private val clipboardEditorReady get() = imeLifecycle.clipboardEditorReady
     private val clipboardPrivateEditor get() = imeLifecycle.clipboardPrivateEditor
-    private var refreshPending = false
     private val suggestionExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { task ->
         Thread(task, "uai-suggestions").apply { priority = Thread.NORM_PRIORITY - 1 }
     }
-    private val suggestionWorker = LatestSuggestionWorker<SuggestionRequest, SuggestionResult>(
-        suggestionExecutor, { task -> handler.post { task() } }, SuggestionPipeline::compute
+    private val suggestions = ImeSuggestionController(
+        executor = suggestionExecutor, post = { task -> handler.post { task() } },
+        schedule = { task, delay -> handler.postDelayed(task, delay) },
+        unschedule = { handler.removeCallbacks(it) },
+        canSchedule = { activeInput && windowVisible && !destroyed },
+        canRead = { activeInput && windowVisible && !destroyed && isInputViewShown },
+        canSuggest = ::canSuggest, lexiconReady = { BundledLexicons.ready },
+        readContext = { readEditorSnapshot()?.context }, buildRequest = ::suggestionRequest,
+        cacheEpoch = KeyboardLogic::suggestionCacheEpoch, clearCache = KeyboardLogic::clearSuggestionCache,
+        onContext = ::updateEmojiQuick
     )
-    private val suggestionRefresh = Runnable {
-        refreshPending = false
-        if (activeInput) refreshSuggestionsNow()
-    }
     private val capitalizationRefresh = Runnable {
         if (activeInput && windowVisible && !destroyed && !clipboardOpen && !writing.panelVisible) updateCapitalization()
     }
@@ -114,50 +109,31 @@ class UaiImeService : InputMethodService() {
         protectedWord = { personalDictionary.protects(it) },
         learnedWord = { if (frequencyAllowed()) frequency.replacement(it) else null })
     private fun activeCorrectionOptions() = if (canAutoCorrect()) correctionOptions() else null
-    private fun readySuggestions(before: String): List<String> {
-        val context = if (shownWords.isNotEmpty()) KeyboardLogic.suggestionContext(before) else null
-        return if (context != null && context == shownContext?.copy(phrase = null, phraseOnly = false)) shownLinguisticWords else emptyList()
-    }
-    private var clipboardOpen = false
-    private val clipboard by lazy { getSystemService(CLIPBOARD_SERVICE) as ClipboardManager }
-    private val clipboardHistory by lazy { ClipboardHistory.get(this) }
-    private var clipboardListening = false
-    private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener { captureClipboard() }
-    private fun isDefaultIme(): Boolean = runCatching {
-        val id = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
-        id != null && ComponentName.unflattenFromString(id) == ComponentName(this, UaiImeService::class.java)
-    }.getOrDefault(false)
-    private fun captureClipboard() {
-        val enabled = prefs.bool("clipboard_history", false)
-        val shortcut = prefs.bool("toolbar_clipboard")
-        if (!enabled || !shortcut || destroyed || !isDefaultIme()) return
-        if (!ClipboardCaptureRules.allowed(enabled, shortcut, true, clipboardPrivateEditor, destroyed)) {
-            // Do not read text in an unknown or private editor. Consume metadata when Android permits it.
-            clipboardHistory.skipCurrent(clipboard)
-            return
-        }
-        if (clipboardHistory.captureCurrent(clipboard) && clipboardOpen) clipboardPanel?.refresh()
-    }
+    private val clipboardTools by lazy { ImeClipboardController(this, prefs, handler,
+        { destroyed }, { clipboardPrivateEditor }, ::canUseClipboard) }
+    private var clipboardOpen: Boolean
+        get() = clipboardTools.open
+        set(value) { clipboardTools.open = value }
     private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         // Automatic persistence is not an external edit: do not reset a word being typed.
         if (LearningPersistence.isAutomaticNotification(key)) return@OnSharedPreferenceChangeListener
         when (ImePreferencePolicy.learningChange(key)) {
             ImePreferencePolicy.LearningChange.PHRASE -> {
                 if (key == PhraseMemoryStore.ENABLED || prefs.store.getString(PhraseMemoryStore.DATA, "").isNullOrEmpty()) typing.resetLearning()
-                invalidateVisibleSuggestions(); refreshSuggestions()
+                suggestions.invalidateVisible(); suggestions.refresh()
             }
             ImePreferencePolicy.LearningChange.FREQUENCY_DATA -> {
-                typing.resetWordLearning(); invalidateVisibleSuggestions(); refreshSuggestions()
+                typing.resetWordLearning(); suggestions.invalidateVisible(); suggestions.refresh()
             }
             ImePreferencePolicy.LearningChange.FREQUENCY_OPTION -> {
-                typing.resetLearning(); invalidateVisibleSuggestions(); refreshSuggestions()
+                typing.resetLearning(); suggestions.invalidateVisible(); suggestions.refresh()
             }
             ImePreferencePolicy.LearningChange.DICTIONARY_DATA, ImePreferencePolicy.LearningChange.PERSONAL_OPTION -> {
                 if (key == PersonalDictionaryStore.KEY) typing.resetWordLearning()
                 else { typing.resetLearning(); personalDictionary.clearPending() }
-                invalidateVisibleSuggestions()
+                suggestions.invalidateVisible()
                 if (activeInput && isInputViewShown) {
-                    if (key == "personal_dictionary") render() else refreshSuggestions()
+                    if (key == "personal_dictionary") render() else suggestions.refresh()
                 }
             }
             ImePreferencePolicy.LearningChange.NONE -> Unit
@@ -171,13 +147,13 @@ class UaiImeService : InputMethodService() {
         if (ImePreferencePolicy.affectsGeometry(key)) {
             if (activeInput && isInputViewShown) render()
         }
-        if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardHistory.clear()
-        if (key == "suggestions" && !prefs.bool("suggestions")) { cancelSuggestionRefresh(); KeyboardLogic.clearSuggestionCache() }
+        if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardTools.clearHistory()
+        if (key == "suggestions" && !prefs.bool("suggestions")) suggestions.invalidateEditor()
         if (ImePreferencePolicy.affectsToolbar(key)) {
             if (!prefs.bool("toolbar_clipboard")) clipboardOpen = false
             if (!prefs.bool("toolbar_ai")) { writing.close(); writing.clearReuse() }
-            syncClipboardListener()
-            if (activeInput && isInputViewShown) { captureClipboard(); render() }
+            clipboardTools.syncListener()
+            if (activeInput && isInputViewShown) { clipboardTools.capture(); render() }
         }
     }
     private fun isPrivateEditor(info: EditorInfo?): Boolean {
@@ -188,24 +164,15 @@ class UaiImeService : InputMethodService() {
         return (klass == InputType.TYPE_CLASS_TEXT && variation in listOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) || (klass == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) || (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0)
     }
     private fun canUseClipboard() = activeInput && windowVisible && clipboardEditorReady && isInputViewShown && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard")
-    private fun syncClipboardListener() {
-        val wanted = !destroyed && prefs.bool("toolbar_clipboard") && prefs.bool("clipboard_history", false)
-        if (wanted && !clipboardListening) {
-            clipboardListening = runCatching { clipboard.addPrimaryClipChangedListener(clipboardListener); true }.getOrDefault(false)
-        } else if (!wanted) stopClipboardListener()
-    }
-    private fun stopClipboardListener() {
-        if (clipboardListening) { runCatching { clipboard.removePrimaryClipChangedListener(clipboardListener) }; clipboardListening = false }
-    }
-    override fun onWindowShown() { super.onWindowShown(); imeLifecycle.windowShown(); syncClipboardListener(); captureClipboard(); updateEmojiQuick(); refreshSuggestions() }
+    override fun onWindowShown() { super.onWindowShown(); imeLifecycle.windowShown(); clipboardTools.syncListener(); clipboardTools.capture(); updateEmojiQuick(); suggestions.refresh() }
     override fun onWindowHidden() {
         imeLifecycle.windowHidden()
         writing.clearReuse()
         cancelCapitalizationRefresh()
-        pages.cancelInteractions(); releaseEmojiPanel()
+        pages.cancelInteractions(); emojiTools.releasePanel()
         typing.clearCorrectionState(); typing.resetLearning()
         if (clipboardOpen || writing.open || writing.applied || page == KeyboardLayoutRules.EMOJI) { writing.close(); clipboardOpen = false; page = 0; render() }
-        invalidateEditorSuggestions()
+        suggestions.invalidateEditor()
         LearningPersistence.flushPending()
         super.onWindowHidden()
     }
@@ -215,12 +182,12 @@ class UaiImeService : InputMethodService() {
         writing.close(); writing.clearReuse()
         typing.reset(attribute?.initialSelStart ?: -1, attribute?.initialSelEnd ?: -1)
         imeLifecycle.beginEditor(isPrivateEditor(attribute))
-        pages.cancelInteractions(); releaseEmojiPanel(); invalidateEditorSuggestions()
+        pages.cancelInteractions(); emojiTools.releasePanel(); suggestions.invalidateEditor()
         clipboardOpen = false
-        releaseClipboardPanel()
+        clipboardTools.releasePanel()
         super.onStartInput(attribute, restarting)
-        syncClipboardListener()
-        if (clipboardPrivateEditor != false) captureClipboard()
+        clipboardTools.syncListener()
+        if (clipboardPrivateEditor != false) clipboardTools.capture()
     }
     private val views by lazy { KeyboardViews(this) }
     private val board get() = views.board
@@ -230,7 +197,7 @@ class UaiImeService : InputMethodService() {
         super.onCreate()
         keyFeedback.prepare()
         prefs.store.registerOnSharedPreferenceChangeListener(toolPrefsListener)
-        syncClipboardListener()
+        clipboardTools.syncListener()
         // Asset is bundled at build time. Load it off the UI thread, without editor data.
         val assetManager = applicationContext.assets
         val activityManager = getSystemService(ActivityManager::class.java)
@@ -240,8 +207,8 @@ class UaiImeService : InputMethodService() {
             fun notifyReady() = handler.post {
                 if (!destroyed) personalDictionary.removeAutomaticErrors()
                 if (!destroyed && activeInput) {
-                    showSuggestions(null, emptyList())
-                    refreshSuggestions()
+                    suggestions.clearVisible()
+                    suggestions.refresh()
                 }
             }
             ImeLexiconLoader.load(
@@ -294,37 +261,37 @@ class UaiImeService : InputMethodService() {
         writing.close()
         imeLifecycle.startInputView(isPrivateEditor(info))
         typing.ensureSelection(info?.initialSelStart ?: -1, info?.initialSelEnd ?: -1)
-        cancelSuggestionRefresh()
+        suggestions.cancel()
         KeyboardLogic.clearSuggestionCache()
         clipboardOpen = false
         page = KeyboardLayoutRules.pageFor(0, KeyboardEditorLayout.field(info), prefs.bool("toolbar_emoji"))
         caps = false; lastShift = 0; shift = shouldCapitalize(); render()
         root?.let { ViewCompat.requestApplyInsets(it) }
-        syncClipboardListener()
-        captureClipboard()
+        clipboardTools.syncListener()
+        clipboardTools.capture()
     }
     private fun clearInputState() {
         cancelCapitalizationRefresh()
         writing.close(); writing.clearReuse()
         typing.reset()
         imeLifecycle.finishInput()
-        clipboardOpen = false; releaseClipboardPanel()
-        pages.cancelInteractions(); releaseEmojiPanel()
-        invalidateEditorSuggestions()
+        clipboardOpen = false; clipboardTools.releasePanel()
+        pages.cancelInteractions(); emojiTools.releasePanel()
+        suggestions.invalidateEditor()
         LearningPersistence.flushPending()
     }
     override fun onFinishInputView(finishingInput: Boolean) { clearInputState(); super.onFinishInputView(finishingInput) }
     override fun onFinishInput() { clearInputState(); super.onFinishInput() }
     override fun onDestroy() {
         imeLifecycle.destroy()
-        stopClipboardListener()
+        clipboardTools.stopListener()
         prefs.store.unregisterOnSharedPreferenceChangeListener(toolPrefsListener)
         clearInputState()
         writing.destroy()
-        suggestionWorker.close(); suggestionExecutor.shutdownNow()
+        suggestions.close(); suggestionExecutor.shutdownNow()
         handler.removeCallbacksAndMessages(null)
         root?.let { ViewCompat.setOnApplyWindowInsetsListener(it, null); it.removeAllViews() }
-        root = null; suggestionStrip = null; resetQuickEmojiViews(); pages.release()
+        root = null; emojiTools.resetQuick(); pages.release()
         keyFeedback.release()
         super.onDestroy()
     }
@@ -337,7 +304,7 @@ class UaiImeService : InputMethodService() {
         writing.selectionChanged(newSelStart,newSelEnd)
         // Acknowledgements of our own edits do not trigger another capitalization query.
         if (changed) deferCapitalizationRefresh()
-        if (refresh) refreshSuggestions()
+        if (refresh) suggestions.refresh()
     }
     private fun capitalizationFlags(): Int {
         if (privateField || !prefs.bool("capitalization")) return 0
@@ -351,75 +318,18 @@ class UaiImeService : InputMethodService() {
     }
     private val keyFeedback by lazy { KeyboardFeedback(this, prefs) }
     private fun feedback(v: View) = keyFeedback.perform(v)
-    private var clipboardPanel: ClipboardPanel? = null
-    private val emojiStore by lazy { EmojiStore(this) }
-    private var emojiPanel: EmojiPanel? = null
-    private var emojiQuickRow: LinearLayout? = null
-    private var quickGlyphs = emptyList<String>()
-    private val quickEmojiViews = mutableListOf<android.widget.TextView>()
-    private var quickBase: List<String>? = null
-    private fun releaseEmojiPanel() {
-        emojiPanel?.release()
-        emojiPanel = null
-    }
-    private fun releaseClipboardPanel() {
-        clipboardPanel?.release()
-        clipboardPanel = null
-    }
-    private fun resetQuickEmojiViews() {
-        emojiQuickRow = null
-        quickEmojiViews.clear()
-        quickGlyphs = emptyList()
-        quickBase = null
-    }
+    private val emojiTools by lazy { ImeEmojiController(this, views, ::emojiAllowed, ::emojiPersonal,
+        { prefs.bool("emoji_context", false) && allowsLanguageTools(currentInputEditorInfo) }, { page == 0 },
+        ::insertEmoji, ::erase, { switchPage(0) }) }
+    private fun updateEmojiQuick(context: KeyboardLogic.SuggestionContext? = null) = emojiTools.update(context)
     private fun emojiPersonal() = !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("emoji_history", true)
     private fun emojiAllowed() = activeInput && windowVisible && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_emoji") && KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT
     private fun insertEmoji(glyph: String) {
         if (!emojiAllowed() || !EmojiCatalog.valid(glyph)) return
         if (writing.cancelQuick()) render()
         if (writing.dismissUndo()) render()
-        if (typing.paste(editorPort(), glyph) && emojiPersonal()) { emojiStore.record(glyph); quickBase = null }
-        updateEmojiQuick(); updateCapitalization(); refreshSuggestions()
-    }
-    private fun updateEmojiQuick(context: KeyboardLogic.SuggestionContext? = null) {
-        val row = emojiQuickRow ?: return
-        if (!emojiAllowed()) { row.visibility = View.GONE; quickGlyphs = emptyList(); return }
-        val suggested = if (prefs.bool("emoji_context", false) && allowsLanguageTools(currentInputEditorInfo))
-            EmojiCatalog.contextual(context?.let { it.prefix.ifBlank { it.previous.lastOrNull().orEmpty() } }.orEmpty()) else emptyList()
-        val base = quickBase ?: (if (emojiPersonal()) emojiStore.quick() else EmojiCatalog.defaults).also { quickBase = it }
-        val glyphs = (suggested + base).distinct().take(8)
-        if (glyphs == quickGlyphs) return
-        quickGlyphs = glyphs; row.visibility = View.VISIBLE
-        if (quickEmojiViews.isEmpty()) repeat(8) { index ->
-            val slot = views.label("", 21f, views.panelColor).apply {
-                var pressedGlyph: String? = null
-                setOnTouchListener { _, event ->
-                    when (event.actionMasked) {
-                        android.view.MotionEvent.ACTION_DOWN -> pressedGlyph = quickGlyphs.getOrNull(index)
-                        android.view.MotionEvent.ACTION_CANCEL -> pressedGlyph = null
-                    }
-                    false
-                }
-                setOnClickListener {
-                    val current = quickGlyphs.getOrNull(index)
-                    val expected = pressedGlyph; pressedGlyph = null
-                    if (isAttachedToWindow && page == 0 && current != null && (expected == null || expected == current)) insertEmoji(current)
-                }
-            }
-            quickEmojiViews.add(slot)
-            row.addView(slot, LinearLayout.LayoutParams(0, dp(34), 1f))
-        }
-        quickEmojiViews.forEachIndexed { index, slot ->
-            val glyph = glyphs.getOrNull(index)
-            val label = glyph.orEmpty()
-            if (slot.text.toString() != label) {
-                slot.cancelPendingInputEvents()
-                slot.text = label
-                slot.contentDescription = glyph?.let { "Inserir $it" }
-            }
-            val visibility = if (glyph == null) View.GONE else View.VISIBLE
-            if (slot.visibility != visibility) slot.visibility = visibility
-        }
+        if (typing.paste(editorPort(), glyph)) emojiTools.record(glyph)
+        updateEmojiQuick(); updateCapitalization(); suggestions.refresh()
     }
     private val pages by lazy { KeyboardPages(this, prefs, views, handler,
         { activeInput && windowVisible && !destroyed }, { !privateField && prefs.bool("preview") },
@@ -435,7 +345,7 @@ class UaiImeService : InputMethodService() {
     private fun pasteCurrent(): Boolean {
         if (!canUseClipboard() || destroyed) return false
         val connection = currentInputConnection ?: return false
-        invalidateVisibleSuggestions()
+        suggestions.invalidateVisible()
         return typing.pasteCurrent { connection.performContextMenuAction(android.R.id.paste) }
     }
     private fun quickPaste() {
@@ -444,12 +354,12 @@ class UaiImeService : InputMethodService() {
         writing.close(); clipboardOpen = false
         val requested = pasteCurrent()
         if (panelWasOpen) render()
-        updateCapitalization(); refreshSuggestions()
+        updateCapitalization(); suggestions.refresh()
         if (!requested) android.widget.Toast.makeText(this, "O campo não aceitou a solicitação de colagem.", android.widget.Toast.LENGTH_SHORT).show()
     }
     private fun closeClipboard(pasted: Boolean) {
         clipboardOpen = false; render()
-        if (pasted) { updateCapitalization(); refreshSuggestions() }
+        if (pasted) { updateCapitalization(); suggestions.refresh() }
     }
     private fun switchPage(next: Int) {
         cancelCapitalizationRefresh()
@@ -461,16 +371,14 @@ class UaiImeService : InputMethodService() {
     private fun render() {
         val base = root ?: return
         if (clipboardOpen || writing.panelVisible || page != 0) cancelCapitalizationRefresh()
-        cancelSuggestionRefresh()
+        suggestions.detach()
         pages.release()
-        releaseEmojiPanel()
-        resetQuickEmojiViews()
+        emojiTools.releasePanel()
+        emojiTools.resetQuick()
         base.removeAllViews()
         base.setBackgroundColor(board)
         applyBoardPadding(base)
-        suggestionStrip = null
-        resetShownSuggestions()
-        releaseClipboardPanel()
+        clipboardTools.releasePanel()
         page = KeyboardLayoutRules.pageFor(page, KeyboardEditorLayout.field(currentInputEditorInfo), prefs.bool("toolbar_emoji"))
         if ((writing.open || writing.applied) && !canUseWriting()) writing.close()
         if (clipboardOpen && !canUseClipboard()) clipboardOpen = false
@@ -481,26 +389,24 @@ class UaiImeService : InputMethodService() {
             return
         }
         if (clipboardOpen) {
-            clipboardPanel = ClipboardPanel(this, views, handler, clipboardHistory,
-                { clipboardOpen && canUseClipboard() }, { ClipboardHistory.readCurrent(clipboard) }, ::closeClipboard,
-                ::pasteCurrent,
-                { typing.paste(editorPort(), it) }).also { it.render(base, height) }
+            clipboardTools.render(base, height, views, ::closeClipboard, ::pasteCurrent,
+                { typing.paste(editorPort(), it) })
             return
         }
         if (page == KeyboardLayoutRules.EMOJI && (privateField || isPrivateEditor(currentInputEditorInfo))) page = 0
         renderTools(base)
         if (page == KeyboardLayoutRules.EMOJI) {
-            emojiPanel = EmojiPanel(this, views, emojiStore, ::emojiAllowed, ::emojiPersonal, ::insertEmoji, ::erase) { switchPage(0) }
-                .also { it.render(base, height) }
+            emojiTools.render(base, height)
             return
         }
         if (page == 0 && !privateField && prefs.bool("toolbar_emoji") && prefs.bool("emoji_quick", false) && KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT) {
-            emojiQuickRow = row(base); updateEmojiQuick()
+            emojiTools.attachQuick(row(base))
         }
         if(writing.applied) {
             WritingPanel(this,views).renderUndo(base,writing::undo, { writing.dismissUndo(); render() })
         } else if(canSuggest() && page == 0) {
-            suggestionStrip = SuggestionStrip(this, views, row(base).apply { minimumHeight = dp(KeyboardGeometry.SUGGESTION_HEIGHT) }, ::acceptSuggestion); refreshSuggestions()
+            val strip = SuggestionStrip(this, views, row(base).apply { minimumHeight = dp(KeyboardGeometry.SUGGESTION_HEIGHT) }, ::acceptSuggestion)
+            suggestions.attach(strip::show); suggestions.refresh()
         }
         pages.render(base, page, shift, caps, KeyboardEditorLayout.enter(currentInputEditorInfo), KeyboardEditorLayout.restrictedRows(currentInputEditorInfo))
     }
@@ -528,7 +434,7 @@ class UaiImeService : InputMethodService() {
             onPaste = ::quickPaste,
             onEmoji = { if (emojiAllowed()) { clipboardOpen = false; switchPage(if (page == KeyboardLayoutRules.EMOJI) 0 else KeyboardLayoutRules.EMOJI) } },
             onClipboard = { if (canUseClipboard()) {
-                writing.close(); typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) captureClipboard(); clipboardOpen = !clipboardOpen; render()
+                writing.close(); typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) clipboardTools.capture(); clipboardOpen = !clipboardOpen; render()
             } },
             onSettings = { closeWriting(); startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
     }
@@ -537,20 +443,20 @@ class UaiImeService : InputMethodService() {
         if (writing.dismissUndo()) render()
         typing.erase(editorPort(), privateField, canAutoCorrect(),
             rejected = if (frequencyAllowed()) frequency::reject else null)
-        updateCapitalization(); refreshSuggestions()
+        updateCapitalization(); suggestions.refresh()
     }
     private fun commit(text: String) {
         if (writing.cancelQuick()) render()
         if (writing.dismissUndo()) render()
         val previousStart = typing.cursorStart
         val previousEnd = typing.cursorEnd
-        typing.commit(editorPort(), text, if (AutoCorrection.isBoundary(text)) activeCorrectionOptions() else null, ::readySuggestions,
+        typing.commit(editorPort(), text, if (AutoCorrection.isBoundary(text)) activeCorrectionOptions() else null, suggestions::readySuggestions,
             learn = if (canLearnWord()) ::observeTypedWord else null,
             learnContext = if (frequencyAllowed() && frequency.contextEnabled()) frequency::observeContext else null,
             learnPhrase = if (phraseAllowed()) phrases::observe else null,
             smartPunctuation = activeInput && !privateField && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("smart_punctuation"),
             doubleSpace = prefs.bool("double_space_period"))
-        updateCapitalizationAfterCommit(text, previousStart, previousEnd); refreshSuggestions()
+        updateCapitalizationAfterCommit(text, previousStart, previousEnd); suggestions.refresh()
     }
     private fun setAutomaticShift(next: Boolean) {
         if (shift != next) { shift = next; pages.updateCase(shift, caps) }
@@ -576,78 +482,24 @@ class UaiImeService : InputMethodService() {
         if (!canSuggest()) return null
         return typing.snapshot(editorPort(), personalEnabled() && !searchField(), addressField(), searchField(), phraseAllowed())
     }
-    /** Clear the currently displayed result and invalidate any queued worker result. */
-    private fun invalidateVisibleSuggestions() {
-        cancelSuggestionRefresh()
-        showSuggestions(null, emptyList())
-    }
-    /** Used at editor boundaries, where the shared linguistic cache also expires. */
-    private fun invalidateEditorSuggestions() {
-        invalidateVisibleSuggestions()
-        KeyboardLogic.clearSuggestionCache()
-    }
-    /** Render replaces the strip; do not update a detached view. */
-    private fun resetShownSuggestions() {
-        shownContext = null
-        shownWords = emptyList()
-        shownLinguisticWords = emptyList()
-        shownAddWord = null
-    }
-    private fun cancelSuggestionRefresh() {
-        handler.removeCallbacks(suggestionRefresh)
-        refreshPending = false
-        suggestionWorker.invalidate()
-    }
-    // Fixed 40 ms window coalesces commit/selection callbacks without postponing indefinitely.
-    private fun refreshSuggestions() {
-        if (!activeInput || !windowVisible || suggestionStrip == null) return
-        suggestionWorker.invalidate()
-        if (refreshPending) return
-        refreshPending = true
-        handler.postDelayed(suggestionRefresh, 40L)
-    }
-    private fun showSuggestions(context: KeyboardLogic.SuggestionContext?, words: List<String>, linguistic: List<String> = words, addWord: String? = null) {
-        shownLinguisticWords = linguistic
-        if (shownContext == context && shownWords == words && shownAddWord == addWord) return
-        shownContext = context; shownWords = words; shownAddWord = addWord
-        suggestionStrip?.show(words, addWord)
-    }
-    private fun refreshSuggestionsNow() {
-        if (!activeInput || !windowVisible || !isInputViewShown || suggestionStrip == null) return
-        if (!canSuggest()) {
-            showSuggestions(null, emptyList()); return
-        }
-        if (!BundledLexicons.ready) { showSuggestions(null, emptyList()); return }
-        val context = readEditorSnapshot()?.context
-        updateEmojiQuick(context)
-        if (context == null) showSuggestions(null, emptyList())
-        else if (context != shownContext) {
-            // Do not leave a previous word tappable while the worker is busy.
-            showSuggestions(null, emptyList())
-            val request = SuggestionRequest(context, KeyboardLogic.suggestionCacheEpoch(),
-                if (personalEnabled() && !searchField()) personalDictionary.suggestionIndex() else null,
-                if (frequencyAllowed()) frequency.index() else null,
-                if (frequencyAllowed() && !context.personalOnly && !personalDictionary.protects(context.prefix))
-                    frequency.suggestion(context.prefix) else null,
-                if (frequencyAllowed()) frequency.contextIndex() else null,
-                if (phraseAllowed()) phrases.index() else null, allowAddWord = manualWordAllowed())
-            suggestionWorker.submit(request) { result ->
-                if (activeInput && windowVisible && isInputViewShown && canSuggest() &&
-                    suggestionStrip != null && request.cacheEpoch == KeyboardLogic.suggestionCacheEpoch()) {
-                    showSuggestions(context, result.words, result.automatic, result.addWord)
-                }
-            }
-        }
-    }
+    private fun suggestionRequest(context: KeyboardLogic.SuggestionContext) = SuggestionRequest(
+        context, KeyboardLogic.suggestionCacheEpoch(),
+        if (personalEnabled() && !searchField()) personalDictionary.suggestionIndex() else null,
+        if (frequencyAllowed()) frequency.index() else null,
+        if (frequencyAllowed() && !context.personalOnly && !personalDictionary.protects(context.prefix))
+            frequency.suggestion(context.prefix) else null,
+        if (frequencyAllowed()) frequency.contextIndex() else null,
+        if (phraseAllowed()) phrases.index() else null, allowAddWord = manualWordAllowed())
     private fun acceptSuggestion(index: Int) {
-        val context = shownContext ?: return
-        val word = shownWords.getOrNull(index) ?: return
+        val choice = suggestions.choice(index) ?: return
+        val context = choice.context
+        val word = choice.word
         val quickCancelled = writing.cancelQuick()
         if (canSuggest()) {
             val editor = editorPort()
             val typed = if (frequencyAllowed() && !context.personalOnly && !addressField())
                 runCatching { typing.learningCandidate(editor) }.getOrNull()?.takeIf { it == context.prefix } else null
-            val add = word == shownAddWord && word == context.prefix && manualWordAllowed()
+            val add = choice.addToDictionary && manualWordAllowed()
             if (typing.acceptSuggestion(editor, context, word, personalEnabled() && !searchField(), addressField(), searchField(), phraseAllowed())) {
                 if (add && manualWordAllowed()) {
                     val saved = personalDictionary.add(word)
@@ -656,8 +508,8 @@ class UaiImeService : InputMethodService() {
             }
         }
         if (quickCancelled) render()
-        showSuggestions(null, emptyList())
-        updateCapitalization(); refreshSuggestions()
+        suggestions.clearVisible()
+        updateCapitalization(); suggestions.refresh()
     }
     private fun enter() {
         if (writing.cancelQuick()) render()
@@ -665,7 +517,7 @@ class UaiImeService : InputMethodService() {
         if (writing.dismissUndo()) render()
         try { enterInternal() } catch (_: RuntimeException) {
             // The editor may already have consumed part of the operation. Do not retry.
-            typing.reset(); refreshSuggestions()
+            typing.reset(); suggestions.refresh()
         }
     }
     private fun enterInternal() {
@@ -675,7 +527,7 @@ class UaiImeService : InputMethodService() {
             val candidate = if (canLearnWord()) typing.learningCandidate(editorPort()) else null
             val phrase = if (phraseAllowed()) typing.phraseCandidate(editorPort()) else null
             var replacement = phrase?.lastOrNull()
-            val corrected = typing.correctBoundary(editorPort(), "", activeCorrectionOptions(), ::readySuggestions) { change ->
+            val corrected = typing.correctBoundary(editorPort(), "", activeCorrectionOptions(), suggestions::readySuggestions) { change ->
                 replacement = change.replacement.takeIf { change.original == phrase?.lastOrNull() }
             }
             val completedPhrase = if (phrase != null) typing.finishPhraseForAction(editorPort(), phrase, replacement) else null
@@ -684,7 +536,7 @@ class UaiImeService : InputMethodService() {
             typing.clearCorrectionState(); typing.resetLearning()
             if (handled && !corrected && candidate != null) observeTypedWord(candidate)
             if (handled && completedPhrase != null && phraseAllowed()) phrases.observe(completedPhrase)
-            if (!handled) refreshSuggestions()
+            if (!handled) suggestions.refresh()
             return // Do not insert a newline or retry an explicitly requested action.
         }
         if (KeyboardEditorLayout.field(currentInputEditorInfo) != KeyboardLayoutRules.Field.TEXT) {

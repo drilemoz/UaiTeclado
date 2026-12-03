@@ -11,8 +11,6 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     private val preferences = context.getSharedPreferences("writing_preferences", Context.MODE_PRIVATE)
     private val usage = GeminiUsageStore(appContext)
     private val client = GeminiClient(usage)
-    private val reuse = WritingReuseCache(android.os.SystemClock::elapsedRealtime)
-    fun clearReuse() = reuse.clear()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var job: Job? = null
     private var generation = 0L
@@ -20,6 +18,15 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     var quickActive = false; private set
     val panelVisible get() = open && !quickActive
     private val keyboardPrefs = Prefs(appContext)
+    private val requests = WritingRequestRunner(
+        cache = WritingReuseCache(android.os.SystemClock::elapsedRealtime),
+        readConfig = { withContext(Dispatchers.IO) { if (store.enabled()) store.read() else null } },
+        reuseEnabled = { keyboardPrefs.bool(GeminiEconomy.REUSE_PREF, true) },
+        recordReuse = usage::reuse,
+        revise = client::revise,
+        alternatives = client::alternatives
+    )
+    fun clearReuse() = requests.clear()
     private val quickEnabled get() = keyboardPrefs.bool(QuickWritingRules.PREF, QuickWritingRules.DEFAULT_ENABLED)
     private fun toast(text: String) = android.widget.Toast.makeText(appContext, text, android.widget.Toast.LENGTH_SHORT).show()
     fun cancelQuick(): Boolean {
@@ -175,29 +182,16 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         val requestedCommand = command
         val requestedQuick = quickActive
         val requestInstruction = if (requestedQuick) QuickWritingRules.instruction(operation, keyboardPrefs.bool(QuickWritingRules.FLUENCY_PREF, false)) else operation
-        val reuseRequested = keyboardPrefs.bool(GeminiEconomy.REUSE_PREF, true)
-        if (!reuseRequested) reuse.clear()
-        val reuseTicket = reuse.ticket()
-        val token = ++generation; busy = true; clearResult(); message = if (translating) "Traduzindo com Gemini…" else "Revisando com Gemini…"; changed()
-        job = scope.launch {
+        val reuseTicket = requests.prepare()
+        val token = ++generation; busy = true; clearResult(); message = if (translating) "Traduzindo com Gemini…" else "Revisando com Gemini…"
+        val pending = scope.launch(start = CoroutineStart.LAZY) {
             try {
-                val config = withContext(Dispatchers.IO) { if (store.enabled()) store.read() else null }
-                    ?: throw GeminiFailure(null,"Configure e ative Gemini nos Ajustes.")
-                if (token != generation || !allowed() || !store.enabled() || !store.writingConsent() || editor.capture() != captured) { if (token == generation) invalidate(); return@launch }
-                val multiple = requestedCommand == WritingCommand.IMPROVE
-                val reuseEnabled = reuseRequested && reuseTicket == reuse.ticket() && keyboardPrefs.bool(GeminiEconomy.REUSE_PREF, true)
-                val cacheKey = if (reuseEnabled) GeminiEconomy.key(config.key, config.model, config.testedAt,
-                    if (multiple) WritingAlternatives.INSTRUCTION else requestInstruction, text, multiple) else null
-                if (forceFresh && cacheKey != null) reuse.remove(cacheKey)
-                val cached = if (!forceFresh && cacheKey != null) reuse.getIfCurrent(reuseTicket, cacheKey) else null
-                if (cached != null) runCatching { usage.reuse() }
-                val response = cached ?: withTimeout(60_000) {
-                    if (multiple) {
-                        val choices = client.alternatives(config, text)
-                        CachedWriting(choices.first().text, choices)
-                    } else CachedWriting(client.revise(config, requestInstruction, text), emptyList())
+                val response = requests.execute(reuseTicket, requestInstruction, text,
+                    requestedCommand == WritingCommand.IMPROVE, forceFresh) {
+                    token == generation && allowed() && store.enabled() && store.writingConsent() && editor.capture() == captured
                 }
-                val output = response.output; val options = response.alternatives
+                if (response == null) { if (token == generation) invalidate(); return@launch }
+                val output = response.value.output; val options = response.value.alternatives
                 if (token != generation) return@launch
                 if (!authorized() || editor.capture() != captured) {
                     // A completed response is copy-only if the same authorized session still exists.
@@ -209,10 +203,10 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
                     message = "Resultado incompatível com o trecho. Copie se necessário; nada foi substituído."
                     changed(); return@launch
                 }
-                if (cached == null && cacheKey != null && keyboardPrefs.bool(GeminiEconomy.REUSE_PREF, true) && WritingRules.expected(captured, selected, output) != null &&
-                    options.all { WritingRules.expected(captured, selected, it.text) != null }) reuse.putIfCurrent(reuseTicket, cacheKey, response)
+                if (WritingRules.expected(captured, selected, output) != null &&
+                    options.all { WritingRules.expected(captured, selected, it.text) != null }) requests.remember(response)
                 alternatives = options; selectedStyle = options.firstOrNull()?.style
-                result = output; message = resultMessage(output) + if (cached != null) " Reutilizado sem nova chamada." else ""
+                result = output; message = resultMessage(output) + if (response.reused) " Reutilizado sem nova chamada." else ""
             } catch (_: TimeoutCancellationException) { if (token == generation) message = "Tempo limite atingido. Tente novamente." }
             catch (e: CancellationException) { throw e }
             catch (e: GeminiFailure) { if (token == generation) message = e.message.orEmpty() }
@@ -224,6 +218,10 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
                 }
             }
         }
+        // Register before notifying the panel: a synchronous close/cancel must cancel this exact job.
+        job = pending
+        changed()
+        pending.start()
     }
     private fun finishQuick() {
         // A changed editor or revoked permission never receives an automatic replacement.

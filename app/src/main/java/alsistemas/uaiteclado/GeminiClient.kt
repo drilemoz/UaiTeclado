@@ -12,7 +12,6 @@ import javax.net.ssl.HttpsURLConnection
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-internal class GeminiFailure(val status: Int?, message: String) : IOException(message)
 internal data class GeminiTest(val model: String, val elapsedMs: Long, val tokens: Int?)
 /** Explicit test and authorized revision; transport never reads the editor. */
 internal class GeminiClient(private val usage: GeminiUsageStore) {

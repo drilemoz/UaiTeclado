@@ -1,6 +1,38 @@
-# Uai Teclado — 0.1.0-beta.45
+# Uai Teclado — 0.1.0-beta.50
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## 0.1.0-beta.50 — Refatoração do assistente Gemini
+
+- Base beta.49 (107), entrega beta.50 (108). `WritingRequestRunner` concentra leitura de configuração, chave e época do cache, reaproveitamento, execução simples ou com alternativas e timeout de 60 segundos. Tipos de configuração e falha separados do armazenamento e transporte em `GeminiRequestTypes.kt`.
+- A sessão continua responsável por autorização, captura e validação do editor, substituição/desfazer e mensagens. O executor verifica novamente a autorização após leitura da configuração; respostas só entram no cache após validação da sessão. Registro do Job antes da notificação à interface, com início lazy para respeitar cancelamento síncrono.
+- Mantidos modelos, prompts, contagem de tokens, limite de 16 resultados/120 segundos/48.000 unidades UTF-16, criptografia, preferências, layout, SDK 36, identidade, assinatura, cinco APKs e workflow. Dez novos métodos de teste; 90 testes Kotlin/JVM isolados aprovados com adaptador mínimo JUnit e coroutines locais. Consulte [VALIDACAO-BETA50](docs/VALIDACAO-BETA50.md). Próxima etapa: beta.51, componentes visuais e configurações. Homologação Android pendente.
+
+## 0.1.0-beta.49 — Dados linguísticos externos
+
+- Base beta.48 (106), entrega beta.49 (107). Extraídos os 444 contextos e 1.330 candidatos editoriais de `ContextWords.kt` para `app/src/main/assets/lexicon/contextos.tsv`, com igualdade exata de conteúdo, grafia e ordem em relação à beta.48.
+- O trabalhador de dicionários valida a tabela e prepara o índice de contexto antes da publicação da base inicial. Snapshot volátil substituído de uma vez; nenhuma leitura de arquivo por tecla. Rejeição de linhas inválidas, chaves duplicadas, contextos de mais de três palavras e tabelas incompletas (mínimo de 444 entradas na carga do APK).
+- Mantidos `EditorialBigramIndex`, regras de correção, proteção de ambiguidades, preferências, SDK 36, identidade, assinatura, cinco APKs e workflow. Quatro novos métodos de teste; 167 testes Kotlin/JVM isolados aprovados com adaptador mínimo de JUnit. Consulte [VALIDACAO-BETA49](docs/VALIDACAO-BETA49.md). Próxima etapa: beta.50, reorganização do assistente Gemini. Homologação Android pendente.
+
+## 0.1.0-beta.48 — Refatoração do motor de digitação
+
+- Base beta.47 (105), entrega beta.48 (106). `TypingEditTransaction` centraliza cinco caminhos de edição: pontuação, autocorreção, desfazer correção, desfazer pontuação e seleção de sugestão. Distingue recusa de remoção, aplicação, recuperação aceita e recuperação não concluída.
+- Mantidos os limites de leitura, as regras linguísticas, o aprendizado, a proteção de campos privados e os procedimentos específicos de recuperação. Lotes encerrados em `finally`; exceções propagadas sem repetir edições incertas. Não é uma garantia de atomicidade do editor Android.
+- Seis novos testes de transação e regressões linguísticas: 147 métodos Kotlin/JVM isolados aprovados com adaptador mínimo JUnit. 37 testes Python aprovados. Sem novas dependências. Consulte [VALIDACAO-BETA48](docs/VALIDACAO-BETA48.md). Homologação Android pendente. Próxima etapa: beta.49, separar dados linguísticos do código.
+
+## 0.1.0-beta.47 — Controladores de área de transferência e emojis
+
+- Base beta.46 (104), entrega beta.47 (105). `ImeClipboardController` concentra captura, monitoramento, histórico e referências ao painel; `ImeEmojiController` mantém painel, registro de uso, linha rápida e seu descarte. O serviço mantém permissões do editor, edição e navegação; 634 → 547 linhas.
+- Política de captura separa ignorar, consumir apenas metadados e capturar texto. Mantidos os bloqueios de editor privado/desconhecido, IME não padrão, histórico desativado e serviço destruído. A colagem de registros passa também pela verificação de acesso do controlador. Não contorna restrições do Android.
+- `QuickEmojiState` mantém cache condicionado à personalização e combina até oito posições únicas priorizando contexto. Invalidação ao registrar uso, descartar a linha ou bloquear acesso. Callbacks do painel descartado e cliques de linha substituída são bloqueados. Catálogo de 416 entradas, preferências e armazenamento preservados.
+- Sem novas dependências; SDK 36, identidade, assinatura, cinco APKs e workflow preservados. 59 testes Kotlin/JVM isolados aprovados. Consulte [VALIDACAO-BETA47](docs/VALIDACAO-BETA47.md). Próxima etapa: beta.48, motor de digitação e autocorreção.
+
+## 0.1.0-beta.46 — Controlador de sugestões
+
+- Base beta.45 (103), entrega beta.46 (104). `ImeSuggestionController` concentra o estado da barra, a janela fixa de 40 ms, a fila assíncrona existente, a validação da época do cache e o descarte de resultados. `UaiImeService` mantém integração Android, leitura do editor e montagem da solicitação; 695 → 634 linhas.
+- A barra substituída perde suas referências e invalida resultados pendentes. Campos privados, janela oculta e função desativada impedem entrega e escolha. Desativar sugestões agora também limpa imediatamente a barra e as evidências de autocorreção; a escolha continua validada contra o editor pelo `TypingController`.
+- A evidência ortográfica automática permanece separada de sugestões personalizadas e ações de adicionar palavras. Mantidos motor linguístico, layout, preferências, dependências, SDK 36, identidade, assinatura e cinco APKs. Consulte [VALIDACAO-BETA46](docs/VALIDACAO-BETA46.md).
+- Próxima etapa: beta.47, separação dos painéis de área de transferência e emojis. Homologação Android pendente; RC adiada.
 
 ## 0.1.0-beta.45 — Refatoração do ciclo de vida do IME
 

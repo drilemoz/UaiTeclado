@@ -11,9 +11,6 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-internal data class GeminiConfig(val key: String, val model: String, val testedAt: Long) {
-    override fun toString() = "GeminiConfig(key=[redacted], model=$model, testedAt=$testedAt)"
-}
 /** Only ciphertext/IV and an opt-in flag are persisted. No plaintext fallback. */
 internal class GeminiStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("gemini_secure", Context.MODE_PRIVATE)

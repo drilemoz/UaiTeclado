@@ -7,3 +7,5 @@ The generated pt_br.tsv is adapted from this data: UTF-8 NFC lowercase, limited 
 Municípios: nomes públicos da API de Localidades do IBGE (https://servicodados.ibge.gov.br/api/v1/localidades/municipios), incorporados na compilação. Lista inicial editorial independente.
 
 Listas editoriais e tabelas de correção: extraídas do código-fonte da beta.21, sem alteração de conteúdo ou prioridade; ver docs/DICIONARIOS.md.
+
+Contextos editoriais: contextos.tsv extraído integralmente de ContextWords.kt da beta.48, preservando conteúdo e ordem.

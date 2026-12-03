@@ -12,9 +12,16 @@ internal class ClipboardCaptureRules {
     fun skip(timestamp: Long, now: Long) {
         if (timestamp > 0 && timestamp <= now) lastTimestamp = timestamp
     }
+    enum class Decision { IGNORE, SKIP_METADATA, CAPTURE }
     companion object {
+        fun decision(historyEnabled: Boolean, shortcutEnabled: Boolean, defaultIme: Boolean,
+                     privateEditor: Boolean?, destroyed: Boolean): Decision = when {
+            !historyEnabled || !shortcutEnabled || !defaultIme || destroyed -> Decision.IGNORE
+            privateEditor != false -> Decision.SKIP_METADATA
+            else -> Decision.CAPTURE
+        }
         fun allowed(historyEnabled: Boolean, shortcutEnabled: Boolean, defaultIme: Boolean,
                     privateEditor: Boolean?, destroyed: Boolean): Boolean =
-            historyEnabled && shortcutEnabled && defaultIme && privateEditor == false && !destroyed
+            decision(historyEnabled, shortcutEnabled, defaultIme, privateEditor, destroyed) == Decision.CAPTURE
     }
 }

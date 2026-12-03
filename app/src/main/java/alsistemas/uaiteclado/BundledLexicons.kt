@@ -34,6 +34,8 @@ internal object BundledLexicons {
         requireData(cities.size >= 200 && cities.all { it.length in 2..80 && it.all { c -> c.isLetter() || c in " -'’" } }, "municipios-iniciais.txt")
         val cityIndex = CityLexicon.Index(cities)
         val corrections = CorrectionLexicon.parse(readLines("correcoes.tsv", open))
+        val contexts = ContextWords.prepare(readLines("contextos.tsv", open))
+        requireData(contexts.count >= 444, "contextos.tsv")
         val baseIndex = LexiconIndex.prepareBase(base)
         // All mandatory files parsed and indexes built before publishing anything.
         LexiconIndex.installBase(base, baseIndex)
@@ -41,6 +43,7 @@ internal object BundledLexicons {
         VocabularyLexicon.install(vocabulary)
         CityLexicon.installSeed(cities, cityIndex)
         CorrectionLexicon.install(corrections)
+        ContextWords.install(contexts)
         ready = true
         KeyboardLogic.clearSuggestionCache()
         base.size + vocabulary.size + cities.size

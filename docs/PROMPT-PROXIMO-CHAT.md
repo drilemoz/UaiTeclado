@@ -1,6 +1,6 @@
 Regra de distribuição expressa do usuário: publicar TODAS as versões, inclusive alpha e beta, como Release normal, sem --prerelease. Não mudar workflow, assinatura, identificadores ou distribuição sem autorização, salvo correção indispensável explicada. Não converter releases antigas sem autorização. Leia docs/VALIDACAO-BETA20.md.
 
-Continue exclusivamente do ZIP `UaiTeclado-v0.1.0-beta.45-source.zip` (versionCode 103). Leia CONTINUIDADE.md, README.md e docs/VALIDACAO-BETA45.md. Próxima etapa beta.46 (104): isolar controlador de sugestões, sem acrescentar funções. Rodada ampliada até beta.55; RC adiada. Preserve histórico, identidade alsistemas.uaiteclado, Core alsistemas.core, SDK 36/minSdk 26, cinco APKs, assinatura permanente, quatro Secrets, workflow e endereço institucional. Não afirmar homologação Android sem build e teste real.
+Continue exclusivamente do ZIP `UaiTeclado-v0.1.0-beta.50-source.zip` (versionCode 108). Leia CONTINUIDADE.md, README.md e docs/VALIDACAO-BETA50.md. Próxima etapa beta.51 (109): padronizar componentes visuais e configurações, sem acrescentar funções ou alterar regras. Rodada ampliada até beta.55; RC adiada. Preserve histórico, identidade alsistemas.uaiteclado, Core alsistemas.core, SDK 36/minSdk 26, cinco APKs, assinatura permanente, quatro Secrets, workflow e endereço institucional. Não afirmar homologação Android sem build e teste real.
 
 Rodada beta.38: painel de emojis local e diálogos responsivos. Leia docs/VALIDACAO-BETA38.md; priorize homologação real antes de acrescentar GIFs ou mais funções.
 

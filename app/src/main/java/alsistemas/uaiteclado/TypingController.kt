@@ -79,14 +79,13 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         val after = editor.after(24) ?: return false
         val edit = SmartPunctuation.decide(before, after, input, previous?.text,
             previous?.let { nowMs() - it.time } ?: Long.MAX_VALUE, doubleSpace) ?: return false
-        editor.beginBatch()
-        try {
-            if (edit.remove > 0 && !editor.deleteBefore(edit.remove)) return false
-            clearCorrectionState(); resetLearning()
-            if (!editor.commit(edit.insert)) {
-                if (edit.remove > 0) editor.commit(before.takeLast(edit.remove))
-                reset(); return true
+        editor.typingBatch {
+            val outcome = editor.replaceTypingText(edit.remove, edit.insert,
+                before.takeLast(edit.remove).takeIf { edit.remove > 0 }) {
+                clearCorrectionState(); resetLearning()
             }
+            if (outcome == TypingEditOutcome.DELETE_REFUSED) return false
+            if (outcome != TypingEditOutcome.APPLIED) { reset(); return true }
             trackCommit(edit.remove, edit.insert.length)
             if (edit.undo && cursorStart >= 0) {
                 punctuationUndo = cursorStart to AutoCorrection.Undo(before.takeLast(edit.remove),
@@ -98,7 +97,7 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
                 if (learnPhrase) phraseLearning.append(input)
             }
             return true
-        } finally { editor.endBatch() }
+        }
     }
     private fun commitInternal(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
         learn: ((String) -> Unit)?, learnContext: ((String, String) -> Unit)?, learnPhrase: ((List<String>) -> Unit)?) {
@@ -169,21 +168,21 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         }
         clearRestoredWord()
         val change = AutoCorrection.decide(before, after, options, ready(before), separator = separator) ?: return false
-        editor.beginBatch()
-        try {
-            if (!editor.deleteBefore(change.original.length)) return false
-            if (editor.commit(change.replacement + separator)) {
+        editor.typingBatch {
+            val outcome = editor.replaceTypingText(change.original.length, change.replacement + separator, change.original + separator)
+            if (outcome == TypingEditOutcome.DELETE_REFUSED) return false
+            if (outcome == TypingEditOutcome.APPLIED) {
                 trackCommit(change.original.length, change.replacement.length + separator.length)
                 onCorrected?.invoke(change)
                 if (separator.isNotEmpty() && cursorStart >= 0) {
                     correctionUndo = change.undo(separator); undoSelection = cursorStart
                 }
             } else {
-                if (editor.commit(change.original + separator)) trackCommit(change.original.length, change.original.length + separator.length)
+                if (outcome == TypingEditOutcome.RECOVERED) trackCommit(change.original.length, change.original.length + separator.length)
                 else reset()
             }
             return true
-        } finally { editor.endBatch() }
+        }
     }
     private fun undoCorrection(editor: EditorPort, allowed: Boolean, rejected: ((String) -> Unit)?): Boolean {
         val undo = correctionUndo ?: return false
@@ -191,17 +190,17 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         clearCorrectionUndo()
         if (!allowed || expected < 0 || cursorStart != expected || cursorEnd != expected) return false
         if (!undo.matches(editor.before(96), editor.after(24), !editor.selectedText().isNullOrEmpty())) return false
-        editor.beginBatch()
-        try {
-            if (!editor.deleteBefore(undo.deleteLength)) return false
-            if (editor.commit(undo.original)) {
+        editor.typingBatch {
+            val outcome = editor.replaceTypingText(undo.deleteLength, undo.original, undo.expectedBefore.takeLast(undo.deleteLength))
+            if (outcome == TypingEditOutcome.DELETE_REFUSED) return false
+            if (outcome == TypingEditOutcome.APPLIED) {
                 trackCommit(undo.deleteLength, undo.original.length)
                 restoredWord = AutoCorrection.Undo(undo.original, undo.expectedBefore.dropLast(undo.deleteLength) + undo.original, undo.expectedAfter, undo.original.length)
                 restoredSelection = cursorStart
                 rejected?.invoke(undo.original)
-            } else { editor.commit(undo.expectedBefore.takeLast(undo.deleteLength)); reset() }
+            } else reset()
             return true
-        } finally { editor.endBatch() }
+        }
     }
     fun erase(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean, rejected: ((String) -> Unit)? = null) {
         editorOperation(Unit) { eraseInternal(editor, privateField, correctionAllowed, rejected) }
@@ -213,14 +212,14 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         if (!privateField && punct != null && cursorStart == punct.first && cursorEnd == punct.first &&
             punct.second.matches(editor.before(96), editor.after(24), !editor.selectedText().isNullOrEmpty())) {
             val undo = punct.second
-            editor.beginBatch()
-            try {
-                if (editor.deleteBefore(undo.deleteLength)) {
-                    if (editor.commit(undo.original)) trackCommit(undo.deleteLength, undo.original.length)
-                    else { editor.commit(undo.expectedBefore.takeLast(undo.deleteLength)); reset() }
+            editor.typingBatch {
+                val outcome = editor.replaceTypingText(undo.deleteLength, undo.original, undo.expectedBefore.takeLast(undo.deleteLength))
+                if (outcome != TypingEditOutcome.DELETE_REFUSED) {
+                    if (outcome == TypingEditOutcome.APPLIED) trackCommit(undo.deleteLength, undo.original.length)
+                    else reset()
                     return
                 }
-            } finally { editor.endBatch() }
+            }
         }
         if (undoCorrection(editor, correctionAllowed && !privateField, rejected)) return
         clearRestoredWord()
@@ -272,14 +271,13 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         val prefix = context.prefix
         resetLearning()
         val text = if (addressField) word else EditorTextRules.suggestionText(word, snapshot.after)
-        editor.beginBatch()
-        try {
-            if (prefix.isNotEmpty() && !editor.deleteBefore(prefix.length)) return false
-            if (editor.commit(text)) { trackCommit(prefix.length, text.length); return true }
-            // Recover deleted prefix if the editor rejects the replacement.
-            if (prefix.isNotEmpty() && !editor.commit(prefix)) reset()
+        editor.typingBatch {
+            val outcome = editor.replaceTypingText(prefix.length, text, prefix.takeIf { it.isNotEmpty() })
+            if (outcome == TypingEditOutcome.APPLIED) { trackCommit(prefix.length, text.length); return true }
+            // A rejected insertion without deletion needs no recovery.
+            if (prefix.isNotEmpty() && outcome == TypingEditOutcome.UNRECOVERED) reset()
             return false
-        } finally { editor.endBatch() }
+        }
     }
     /** A native paste is a single opaque request; acceptance is not proof of an edit. */
     fun pasteCurrent(action: () -> Boolean): Boolean {

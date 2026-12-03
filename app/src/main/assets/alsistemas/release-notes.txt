@@ -1,6 +1,5 @@
-0.1.0-beta.45
+0.1.0-beta.50
 
-- Estado do ciclo de vida do teclado separado do serviço Android.
-- Privacidade do editor e disponibilidade da área de transferência centralizadas.
-- Carregamento dos dicionários dividido em etapas testáveis.
-- Mantidos layout, configurações, Gemini, emojis e distribuição dos APKs.
+- Assistente Gemini com executor de solicitações independente.
+- Reutilização, autorização e cancelamento revisados.
+- Modelos, interface e preferências preservados.

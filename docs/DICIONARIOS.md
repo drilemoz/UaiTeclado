@@ -1,6 +1,6 @@
 # Dicionários do Uai Teclado
 
-Local: `app/src/main/assets/lexicon/`. Todos os arquivos editoriais estão versionados no código-fonte e são incorporados ao APK. Use UTF-8, um termo por linha e preserve a grafia. Linhas vazias e comentários iniciados por `#` são ignorados. A ordem de cada arquivo afeta prioridade; acrescente palavras ao fim se não desejar mudar as prioridades existentes. O motor não lê esses arquivos a cada tecla.
+Local: `app/src/main/assets/lexicon/`. Todos os arquivos editoriais estão versionados no código-fonte e são incorporados ao APK. Use UTF-8, um termo por linha nas listas simples e preserve a grafia. As tabelas TSV seguem os formatos indicados abaixo. Linhas vazias e comentários iniciados por `#` são ignorados. A ordem de cada arquivo afeta prioridade; acrescente palavras ao fim se não desejar mudar as prioridades existentes. O motor não lê esses arquivos a cada tecla.
 
 ## Bases editáveis
 
@@ -8,7 +8,8 @@ Local: `app/src/main/assets/lexicon/`. Todos os arquivos editoriais estão versi
 - `municipios-iniciais.txt`: 290 municípios, preservados como na beta.21.
 - `tecnologia.txt`, `futebol.txt`, `nomes.txt`, `siglas.txt`: nomes, marcas e siglas; proteção de nomes simples contra correção aproximada/aprendida, na ordem indicada.
 - `complementar.txt`, `energia-ciclismo.txt`, `cotidiano.txt`, `regionalismos.txt`, `uso-geral.txt`: palavras comuns, na ordem indicada.
-- `correcoes.tsv`: categoria, entrada e saída, separadas por TAB. Categorias `sugestao`, `acento`, `ortografia`, `abreviacao`. As regras contextuais continuam no Kotlin; não misturar sugestão manual com correção automática.
+- `correcoes.tsv`: categoria, entrada e saída, separadas por TAB. Categorias `sugestao`, `acento`, `ortografia`, `abreviacao`. As regras gramaticais de autocorreção continuam no Kotlin; não misturar sugestão manual com correção automática.
+- `contextos.tsv`: contexto de uma a três palavras em minúsculas, seguido de um a oito candidatos individuais separados por TAB, em ordem de prioridade. 444 contextos e 1.330 candidatos preservados da beta.48. Chaves únicas; candidatos mantêm caixa e acentuação. A carga inicial exige pelo menos 444 contextos válidos. Alterações passam a valer no próximo APK; os índices de previsão continuam no Kotlin.
 
 O total de entradas complementares distintas por grafia, sem distinguir maiúsculas, é 915. A migração preserva todas as 920 linhas anteriores, incluindo duplicatas. Termos compostos mantêm o suporte anterior; números, URLs e pontuação especial não foram introduzidos nesta rodada.
 
