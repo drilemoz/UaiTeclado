@@ -1,6 +1,11 @@
-# Uai Teclado — 0.1.0-beta.26
+# Uai Teclado — 0.1.0-beta.27
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## 0.1.0-beta.27 — Avaliação experimental do Hunspell
+
+- Base beta.26 (84), beta.27 (85). Usuário confirmou melhora perceptível da área de toque; preservado o motor e o layout. Criados `scripts/avaliar-hunspell.py`, `scripts/test-avaliar-hunspell.py` e corpus editorial de 67 casos em `benchmarks/hunspell-ptbr.tsv` para avaliar aceitação, top-1/top-3, latência e pico de memória em computador de desenvolvimento, com biblioteca real opcional. Nenhuma dependência Android nova, nenhum asset de produção alterado e workflow idêntico.
+- VERO oficial indisponível por DNS. Biblioteca nativa local 1.7 executada com fixture sintética, não comparável à base oficial. Cinco novos testes Python, 21 anteriores e 161 testes Kotlin reexecutados com JAR local existente passaram. Sem build Android, lint, CI ou medição no aparelho. Não incorporar Hunspell ou VERO até avaliar corpus real e custo. Detalhes e comando em `docs/VALIDACAO-BETA27.md`.
 
 ## 0.1.0-beta.26 — Precisão da autocorreção
 

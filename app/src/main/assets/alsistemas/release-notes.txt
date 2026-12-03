@@ -1,6 +1,5 @@
-0.1.0-beta.26
+0.1.0-beta.27
 
-- 78 novas correções editoriais para erros frequentes de digitação.
-- Correções conhecidas aparecem também nas sugestões.
-- Verificação de alternativas ocultas para evitar trocas aproximadas indevidas.
-- Preservados layout, pontuação inteligente, aprendizado e workflow.
+- Preservados layout, sensibilidade e correção da beta.26.
+- Ferramenta experimental de avaliação Hunspell fora do APK.
+- Nenhuma dependência Android nova.

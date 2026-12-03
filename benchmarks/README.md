@@ -12,3 +12,7 @@ Ambiente local: Kotlin 1.9.0, target JVM 17, OpenJDK 21.0.12.1, x86_64 AMD EPYC 
 | Solicitações de persistência em 100 observações saturadas | 100 | 0 |
 
 Não foram medidos heap, tempo de abertura, InputConnection, renderização, I/O físico, bateria ou latência do teclado Android. A estrutura adicional pode aumentar o heap por snapshot. Não extrapole os números para o teclado completo.
+
+## Avaliação Hunspell (opcional)
+
+Corpus editorial `hunspell-ptbr.tsv`: 67 casos. Execute `python3 scripts/avaliar-hunspell.py --vero /caminho/pt_BR --repeats 5` a partir do projeto. Requer biblioteca nativa e dicionário UTF-8 local; não integra dados ao APK. Consulte `docs/VALIDACAO-BETA27.md` para interpretação e limitações.

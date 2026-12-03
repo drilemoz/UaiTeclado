@@ -1,3 +1,8 @@
+## 0.1.0-beta.27 — Avaliação experimental do Hunspell
+
+- Base beta.26 (84), beta.27 (85). Usuário confirmou melhora perceptível da área de toque; preservado o motor e o layout. Criados `scripts/avaliar-hunspell.py`, `scripts/test-avaliar-hunspell.py` e corpus editorial de 67 casos em `benchmarks/hunspell-ptbr.tsv` para avaliar aceitação, top-1/top-3, latência e pico de memória em computador de desenvolvimento, com biblioteca real opcional. Nenhuma dependência Android nova, nenhum asset de produção alterado e workflow idêntico.
+- VERO oficial indisponível por DNS. Biblioteca nativa local 1.7 executada com fixture sintética, não comparável à base oficial. Cinco novos testes Python, 21 anteriores e 161 testes Kotlin reexecutados com JAR local existente passaram. Sem build Android, lint, CI ou medição no aparelho. Não incorporar Hunspell ou VERO até avaliar corpus real e custo. Detalhes e comando em `docs/VALIDACAO-BETA27.md`.
+
 ## 0.1.0-beta.26 — Precisão da autocorreção
 
 - Base beta.25 (83), beta.26 (84). Adicionadas 78 correções ortográficas editoriais em `assets/lexicon/correcoes.tsv`, sem alterar o conjunto anterior. As tabelas de ortografia, acentuação e abreviações também oferecem sugestões explícitas, priorizando-as sobre completações comuns; não ampliam automaticamente os tipos de regras permitidos por cada opção. Nomes protegidos continuam como sugestões manuais; formas com correspondência no índice sem acentos e termos complementares não são substituídos pela busca aproximada. Correção aprendida não substitui municípios reconhecidos.
