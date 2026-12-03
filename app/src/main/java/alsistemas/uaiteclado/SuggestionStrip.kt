@@ -7,7 +7,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /** Three reusable native slots. Rendering is independent of editor and worker state. */
-internal class SuggestionStrip(context: Context, views: KeyboardViews, val bar: LinearLayout, onAccept: (Int) -> Unit) {
+internal class SuggestionStrip(context: Context, private val views: KeyboardViews, val bar: LinearLayout, onAccept: (Int) -> Unit) {
+    private val normalTypeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
+    private val primaryTypeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     private val suggestionViews = mutableListOf<TextView>()
     private val suggestionDividers = mutableListOf<View>()
     init {
@@ -41,7 +43,8 @@ internal class SuggestionStrip(context: Context, views: KeyboardViews, val bar: 
             }
             val primary = index == 1 && word != null && !add
             view.setTextColor(if (primary) views.accent else views.ink)
-            view.typeface = android.graphics.Typeface.create(if (primary) "sans-serif-medium" else "sans-serif", android.graphics.Typeface.NORMAL)
+            val face = if (primary) primaryTypeface else normalTypeface
+            if (view.typeface !== face) view.typeface = face
             val visible = if (word == null) View.GONE else View.VISIBLE
             if (view.visibility != visible) view.visibility = visible
         }

@@ -12,6 +12,12 @@ internal object TransferRules {
         else -> Completion.INCOMPLETE
     }
 
+    fun validateHeaders(length: String?, encoding: String?, expected: Long) {
+        require(expected > 0)
+        require(length == null || length.trim().toLongOrNull() == expected) { "Tamanho do arquivo não corresponde ao release." }
+        require(encoding.isNullOrBlank() || encoding.trim().equals("identity", true)) { "Codificação de download incompatível." }
+    }
+
     enum class Mode { RESTART, APPEND }
     fun responseMode(code: Int, offset: Long, size: Long, contentRange: String?): Mode {
         require(offset in 0 until size)

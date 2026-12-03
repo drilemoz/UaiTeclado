@@ -1,3 +1,17 @@
+## 0.1.0-beta.54 — Concorrência, memória e correção do build 83
+
+- Base beta.53 (111), entrega beta.54 (112). Log Android APK Release 83: `compileDebugKotlin` falhou em `SuggestionStrip.kt:43` com duas referências não resolvidas a `views`. O parâmetro agora é propriedade privada da classe; as fontes normal e de destaque são reutilizadas por instância.
+- `ImeCallbackGate` bloqueia novos callbacks de sugestões e carregamento de dicionários após destruição do serviço; callbacks já enfileirados são ignorados e a fila do Handler é limpa no encerramento existente. O carregamento de dicionários em andamento não é interrompido.
+- `LatestSuggestionWorker` recupera os indicadores de execução/entrega quando o executor ou a fila da interface rejeita uma tarefa, descartando resultados não entregáveis. Mantida a janela de 40 ms e a política de última solicitação.
+- Sem novas dependências, alterações de preferências, assinatura ou workflow. Consulte [VALIDACAO-BETA54](docs/VALIDACAO-BETA54.md). Próxima etapa: beta.55, código morto e duplicações; beta.56, revisão final. Build Android completo e homologação pendentes.
+
+## 0.1.0-beta.53 — Refatoração do atualizador
+
+- Base beta.52 (110), entrega beta.53 (111). `UpdateArtifactStore.kt` concentra arquivos privados, escrita em fluxo, sincronização em disco, remoção, tamanhos e SHA-256; `UpdateTransfer` mantém estado, coroutines, validação de pacote/assinatura e instalador Android.
+- Retomada exige intervalo HTTP exato, tamanho e codificação compatíveis. O arquivo de saída só é aberto após receber bytes e verificar a pausa; falha na primeira leitura preserva o parcial anterior mesmo quando o servidor responde HTTP 200 à retomada. Arquivos maiores que o esperado são rejeitados. Exclusão incompleta ou falha ao limpar metadados não é anunciada como sucesso.
+- Falha ao abrir o instalador conserva o estado READY e permite nova tentativa, sem exigir outro download. Mantidos SHA-256, identidade, versão crescente, assinatura, permissões de instalação e seleção por ABI. A pausa continua cooperativa e pode aguardar I/O de rede.
+- 15 testes Kotlin/JVM isolados (5 anteriores e 10 novos); 42 testes Python. Nenhuma nova dependência. SDK 36, assinatura, cinco APKs, workflow e preferências preservados. Consulte [VALIDACAO-BETA53](docs/VALIDACAO-BETA53.md). Próxima etapa: beta.54, concorrência e memória; beta.55, código morto; beta.56, revisão final. Homologação Android e teste de rede real pendentes.
+
 ## 0.1.0-beta.52 — Temas do teclado e revisão de sugestões
 
 - Base beta.51 (109), entrega beta.52 (110). Temas independentes das configurações: Claro moderno, Escuro grafite, AMOLED, Azul AL Sistemas e Automático (Android). Modo automático usa cores do sistema a partir do Android 12, com fallback claro/grafite. A escolha é persistida em `keyboard_theme` e a prévia acompanha a mudança.

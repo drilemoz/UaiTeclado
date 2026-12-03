@@ -34,7 +34,8 @@ import androidx.compose.ui.unit.dp
             }
         }
     } else Text("Tamanho: ${mb(r.size)}",style=MaterialTheme.typography.bodySmall)
-    if(s.message.isNotBlank()) Text(s.message,style=MaterialTheme.typography.bodySmall)
+    val message = if (state.release == null && state.phase == UpdateTransfer.Phase.ERROR) state.message else s.message
+    if(message.isNotBlank()) Text(message,style=MaterialTheme.typography.bodySmall)
 }
 private fun mb(bytes: Long): String = String.format(java.util.Locale("pt","BR"),"%.1f MB",bytes/1048576.0)
 @Composable internal fun TransferButtons(r: Updates.Release, state: UpdateTransfer.State, transfer: UpdateTransfer, context: android.content.Context) {

@@ -155,6 +155,10 @@ private val blue = Color(0xFF3578E5)
                                 }
                             }
                             val r = transferState.release ?: release
+                            if (r == null && transferState.phase == UpdateTransfer.Phase.ERROR) Panel {
+                                Text(transferState.message, color = colors.error)
+                                OutlinedButton(onClick = { autoDownload=false; prefs.put("auto_download_updates",false); transfer.discard() }) { Text("Tentar limpar novamente") }
+                            }
                             if(r != null) Panel {
                                 Text("Atualização ${r.version}",fontWeight=FontWeight.SemiBold)
                                 TransferDetails(r, transferState)

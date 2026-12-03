@@ -1,6 +1,6 @@
-0.1.0-beta.52
+0.1.0-beta.54
 
-• Quatro temas do teclado e modo automático do Android.
-• Barra de ferramentas mais limpa, emojis rápidos sem fundos e Enter destacado.
-• Prévia acompanha o tema escolhido.
-• Correção de opniao/opnião e bloqueio de aprendizado de erros conhecidos.
+• Corrigida a compilação das sugestões no sistema de temas.
+• Recuperação da fila de sugestões após rejeição de tarefas.
+• Bloqueio de callbacks após encerramento do teclado.
+• Reutilização das fontes da barra de sugestões.

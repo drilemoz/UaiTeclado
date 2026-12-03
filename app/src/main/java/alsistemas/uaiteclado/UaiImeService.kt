@@ -19,6 +19,7 @@ import androidx.core.view.doOnAttach
 class UaiImeService : InputMethodService() {
     private val prefs by lazy { Prefs(this) }
     private val handler = Handler(Looper.getMainLooper())
+    private val callbackGate = ImeCallbackGate { handler.post(it) }
     private var root: LinearLayout? = null
     // InputMethodService has its own nested Insets class; use the AndroidX alias explicitly.
     private var safeInsets: AndroidXInsets = AndroidXInsets.of(0, 0, 0, 0)
@@ -33,7 +34,9 @@ class UaiImeService : InputMethodService() {
         Thread(task, "uai-suggestions").apply { priority = Thread.NORM_PRIORITY - 1 }
     }
     private val suggestions = ImeSuggestionController(
-        executor = suggestionExecutor, post = { task -> handler.post { task() } },
+        executor = suggestionExecutor, post = { task ->
+            if (!callbackGate.post(task)) throw java.util.concurrent.RejectedExecutionException("IME closed")
+        },
         schedule = { task, delay -> handler.postDelayed(task, delay) },
         unschedule = { handler.removeCallbacks(it) },
         canSchedule = { activeInput && windowVisible && !destroyed },
@@ -204,7 +207,7 @@ class UaiImeService : InputMethodService() {
         val auxiliaryLimit = AuxiliaryIndexPolicy.termLimit(activityManager?.isLowRamDevice ?: true,
             activityManager?.memoryClass ?: 0)
         Thread({
-            fun notifyReady() = handler.post {
+            fun notifyReady() = callbackGate.post {
                 if (!destroyed) personalDictionary.removeAutomaticErrors()
                 if (!destroyed && activeInput) {
                     suggestions.clearVisible()
@@ -288,6 +291,7 @@ class UaiImeService : InputMethodService() {
     override fun onFinishInput() { clearInputState(); super.onFinishInput() }
     override fun onDestroy() {
         imeLifecycle.destroy()
+        callbackGate.close()
         clipboardTools.stopListener()
         prefs.store.unregisterOnSharedPreferenceChangeListener(toolPrefsListener)
         clearInputState()

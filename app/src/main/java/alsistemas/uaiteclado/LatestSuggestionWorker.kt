@@ -1,6 +1,7 @@
 package alsistemas.uaiteclado
 
 import java.util.concurrent.Executor
+import java.util.concurrent.RejectedExecutionException
 
 /** Bounded mailbox: at most one running and one pending request. No editor access here. */
 internal class LatestSuggestionWorker<Q, R>(
@@ -25,7 +26,13 @@ internal class LatestSuggestionWorker<Q, R>(
             delivery = null
             if (running) false else { running = true; true }
         }
-        if (launch) executor.execute { drain() }
+        if (launch) try {
+            executor.execute { drain() }
+        } catch (_: RejectedExecutionException) {
+            // The executor can be shutting down. Release the mailbox rather than
+            // leaving it marked as running forever or retaining an editor context.
+            synchronized(lock) { running = false; pending = null }
+        }
     }
 
     fun invalidate() { synchronized(lock) { generation++; pending = null; delivery = null } }
@@ -57,7 +64,11 @@ internal class LatestSuggestionWorker<Q, R>(
                     if (deliveryPosted) false else { deliveryPosted = true; true }
                 }
             }
-            if (notify) post { deliverLatest() }
+            if (notify) try {
+                post { deliverLatest() }
+            } catch (_: RejectedExecutionException) {
+                synchronized(lock) { deliveryPosted = false; delivery = null }
+            }
         }
     }
 }
