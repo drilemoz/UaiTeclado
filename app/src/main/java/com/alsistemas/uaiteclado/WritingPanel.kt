@@ -119,10 +119,26 @@ internal class WritingPanel(private val context: Context, private val views: Key
         }
         val output = s.result
         if (output != null) {
+            if (s.alternatives.isNotEmpty()) {
+                label(body, if (s.alternatives.size == 3) "Escolha uma alternativa" else "${s.alternatives.size} alternativa(s) distinta(s)",12f,true)
+                val row = views.row(body)
+                s.alternatives.forEach { option ->
+                    val active = s.selectedStyle == option.style
+                    row.addView(views.label(option.style.title,13f,if(active) views.specialColor else views.keyColor).apply {
+                        if (active) {
+                            background = views.rounded(views.specialColor,8,true,views.accent)
+                            setTypeface(null,Typeface.BOLD)
+                        }
+                        isSelected = active
+                        contentDescription = if (active) "${option.style.title}, selecionada" else option.style.title
+                        setOnClickListener { if (isAttachedToWindow) s.selectAlternative(option.style) }
+                    }, LinearLayout.LayoutParams(0,dp(44),1f).apply { setMargins(dp(2),dp(1),dp(2),dp(1)) })
+                }
+            }
             if (s.message !in listOf("Revise o resultado antes de substituir.", "Nenhuma alteração sugerida.")) label(body,s.message,12f)
             card(body,WritingPanelRules.resultTitle(s.command, s.span != null, output == s.original),output)
             if(s.showOriginal && s.span != null) card(body,"Original",s.original)
-            if (!WritingPanelRules.canOfferReplacement(s.span != null, output == s.original)) buttons(panel,"Copiar" to { copy(s, output) },"Refazer" to s::retry)
+            if (!s.canReplaceResult) buttons(panel,"Copiar" to { copy(s, output) },"Refazer" to s::retry)
             else buttons(panel,"Copiar" to { copy(s, output) },"Substituir" to s::apply,"Refazer" to s::retry)
         } else {
             label(body,s.message,13f)

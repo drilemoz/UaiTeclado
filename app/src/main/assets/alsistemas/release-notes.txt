@@ -1,6 +1,6 @@
-0.1.0-beta.29
+0.1.0-beta.30
 
-- Assistente Gemini com três ferramentas no topo.
-- Destaque da operação atual e ações de resultado mais legíveis.
-- Títulos específicos para melhoria e tradução.
-- Preservadas as proteções de edição e a integração existente.
+- Melhorar: versões Natural, Direta e Elaborada em uma chamada Gemini.
+- Seleção local da alternativa antes de copiar ou substituir.
+- Validação de resposta e eliminação de duplicatas.
+- Mantidas correção, tradução e substituição protegida.

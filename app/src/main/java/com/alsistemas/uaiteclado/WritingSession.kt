@@ -26,6 +26,22 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     var consent = false; private set
     var busy = false; private set
     var result: String? = null; private set
+    var alternatives: List<WritingAlternative> = emptyList(); private set
+    var selectedStyle: WritingStyle? = null; private set
+    val canReplaceResult get() = WritingAlternatives.canReplace(snapshot, span, result)
+    private fun clearResult() { result = null; alternatives = emptyList(); selectedStyle = null }
+    fun selectAlternative(style: WritingStyle) {
+        if (busy || applied || !authorized()) return
+        val option = WritingAlternatives.select(alternatives, style) ?: return
+        selectedStyle = style; result = option.text
+        message = resultMessage(option.text)
+        changed()
+    }
+    private fun resultMessage(output: String) = when {
+        output == original -> "Nenhuma alteração sugerida."
+        !canReplaceResult -> "Resultado incompatível com o trecho. Copie se necessário; nada foi substituído."
+        else -> "Revise o resultado antes de substituir."
+    }
     var message = ""; private set
     var configured = false; private set
     private var undo: WritingSnapshot? = null
@@ -51,13 +67,13 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     }
     fun refreshSource() {
         if (!open || !consent || busy || !allowed() || !store.enabled()) return
-        snapshot = editor.capture(); undo = null; result = null
+        snapshot = editor.capture(); undo = null; clearResult()
         sourceScope = WritingRules.defaultScope(snapshot)
         chooseScope(sourceScope)
     }
     fun chooseScope(value: WritingScope) {
         if (busy || applied || !consent) return
-        sourceScope = value; span = snapshot?.let { WritingRules.span(it,value) }; result = null
+        sourceScope = value; span = snapshot?.let { WritingRules.span(it,value) }; clearResult()
         message = if (span == null) "Trecho indisponível. Selecione até 4.000 caracteres em um editor compatível." else "Toque em uma ação para revisar o trecho."
         changed()
     }
@@ -68,6 +84,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     val preferredCommand get() = defaultCommand
     fun runCommand(value: WritingCommand) {
         if (!open || busy || applied || !consent) return
+        if (command != value) clearResult()
         command = value; expanded = false
         if (snapshot == null) refreshSource()
         if (span == null) { changed(); return }
@@ -78,7 +95,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     fun chooseLanguage(value: String) {
         if (!open || busy || applied || !consent || value !in WritingRules.languages) return
         language = value; preferences.edit().putString("language",value).apply()
-        if (command == WritingCommand.TRANSLATE) { result = null; message = "Idioma alterado. Toque em Traduzir." }
+        if (command == WritingCommand.TRANSLATE) { clearResult(); message = "Idioma alterado. Toque em Traduzir." }
         changed()
     }
     fun toggleMore() { if (open && !busy && consent) { expanded = !expanded; changed() } }
@@ -103,7 +120,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     private fun authorized() = open && consent && allowed() && store.enabled() && store.writingConsent()
     private fun invalidate(keepCompletedResult: Boolean = false) {
         val previous = WritingRules.copyOnlyResult(result, keepCompletedResult, authorized())
-        cancelInternal(); snapshot = null; span = null; result = previous; undo = null
+        cancelInternal(); snapshot = null; span = null; clearResult(); result = previous; undo = null
         message = if (previous != null) "O trecho mudou. Copie o resultado anterior ou revise o trecho atual."
             else "O texto ou a seleção mudou. Toque em uma ação para revisar o novo trecho."
         changed()
@@ -113,24 +130,31 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         if (!open || !consent || !configured || busy || applied || !allowed() || !store.enabled() || !store.writingConsent()) return
         if (editor.capture() != captured) { invalidate(); return }
         val text = captured.text.substring(selected.start,selected.end)
-        val token = ++generation; busy = true; result = null; message = "Revisando com Gemini…"; changed()
+        val requestedCommand = command
+        val token = ++generation; busy = true; clearResult(); message = "Revisando com Gemini…"; changed()
         job = scope.launch {
             try {
                 val config = withContext(Dispatchers.IO) { if (store.enabled()) store.read() else null }
                     ?: throw GeminiFailure(null,"Configure e ative Gemini nos Ajustes.")
                 if (token != generation || !allowed() || !store.enabled() || !store.writingConsent() || editor.capture() != captured) { if (token == generation) invalidate(); return@launch }
-                val output = withTimeout(60_000) { client.revise(config,operation,text) }
+                val (output, options) = withTimeout(60_000) {
+                    if (requestedCommand == WritingCommand.IMPROVE) {
+                        val choices = client.alternatives(config, text)
+                        choices.first().text to choices
+                    } else client.revise(config,operation,text) to emptyList<WritingAlternative>()
+                }
                 if (token != generation) return@launch
                 if (!authorized() || editor.capture() != captured) {
                     // A completed response is copy-only if the same authorized session still exists.
                     result = output; invalidate(keepCompletedResult = true); return@launch
                 }
-                if (WritingRules.expected(captured, selected, output) == null) {
+                if (options.isEmpty() && WritingRules.expected(captured, selected, output) == null) {
                     result = output; invalidate(keepCompletedResult = true)
                     message = "Resultado incompatível com o trecho. Copie se necessário; nada foi substituído."
                     changed(); return@launch
                 }
-                result = output; message = if (output == text) "Nenhuma alteração sugerida." else "Revise o resultado antes de substituir."
+                alternatives = options; selectedStyle = options.firstOrNull()?.style
+                result = output; message = resultMessage(output)
             } catch (_: TimeoutCancellationException) { if (token == generation) message = "Tempo limite atingido. Tente novamente." }
             catch (e: CancellationException) { throw e }
             catch (e: GeminiFailure) { if (token == generation) message = e.message.orEmpty() }
@@ -142,7 +166,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     private fun cancelInternal() { generation++; job?.cancel(); job = null; busy = false }
     fun apply() {
         val current = snapshot ?: return; val target = span ?: return; val output = result ?: return
-        if (!open || busy || applied || !allowed() || !store.enabled() || !store.writingConsent() || output == original) return
+        if (busy || applied || !authorized() || !canReplaceResult) return
         if (editor.capture() != current) {
             invalidate(keepCompletedResult = true)
             message = "O texto mudou. Copie o resultado anterior ou revise o trecho atual."; changed(); return
@@ -178,7 +202,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         changed()
     }
     fun close() {
-        cancelInternal(); open = false; snapshot = null; span = null; result = null; undo = null; consent = false
+        cancelInternal(); open = false; snapshot = null; span = null; clearResult(); undo = null; consent = false
         command = WritingCommand.GRAMMAR; language = "Inglês"; expanded = false; showOriginal = false; custom = ""; message = ""; configured = false
     }
     fun destroy() { close(); scope.cancel() }
