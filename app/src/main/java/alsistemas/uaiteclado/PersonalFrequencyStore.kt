@@ -43,12 +43,12 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
         prefs.store.edit().remove(KEY).remove(CORRECTIONS).remove(CONTEXT_COUNTS).apply()
     }
     companion object {
-        const val LEARN_CONTEXT = "personal_frequency_learn_context"
-        const val CONTEXT_COUNTS = "personal_frequency_context_counts"
-        const val ENABLED = "personal_frequency_enabled"
-        const val KEY = "personal_frequency_counts"
-        const val LEARN_CORRECTIONS = "personal_frequency_learn_corrections"
-        const val CORRECTIONS = "personal_frequency_corrections"
+        const val LEARN_CONTEXT = ImePreferencePolicy.FREQUENCY_LEARN_CONTEXT
+        const val CONTEXT_COUNTS = ImePreferencePolicy.FREQUENCY_CONTEXT_COUNTS
+        const val ENABLED = ImePreferencePolicy.FREQUENCY_ENABLED
+        const val KEY = ImePreferencePolicy.FREQUENCY_KEY
+        const val LEARN_CORRECTIONS = ImePreferencePolicy.FREQUENCY_LEARN_CORRECTIONS
+        const val CORRECTIONS = ImePreferencePolicy.FREQUENCY_CORRECTIONS
         private var instance: PersonalFrequencyStore? = null
         @Synchronized fun get(context: Context): PersonalFrequencyStore = instance ?: PersonalFrequencyStore(context).also { instance = it }
     }

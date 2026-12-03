@@ -27,14 +27,51 @@ internal object EmojiCatalog {
     fun variants(glyph: String): List<String> = (if (glyph in toneBases) tones.map { tone ->
         val first = Character.charCount(glyph.codePointAt(0)); glyph.take(first) + tone + glyph.drop(first).removePrefix("\uFE0F")
     } else emptyList()) + alternatives[glyph].orEmpty()
-    private val known by lazy { all.flatMap { listOf(it.glyph) + variants(it.glyph) }.toHashSet() }
-    fun valid(glyph: String) = glyph in known
-    private fun normalize(text: String) = Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
-    private val searchable by lazy { all.map { it to normalize(it.words) } }
+    private val entriesByGlyph by lazy { all.associateBy { it.glyph } }
+    private val baseByVariant by lazy {
+        all.flatMap { entry -> variants(entry.glyph).map { it to entry.glyph } }.toMap()
+    }
+    fun base(glyph: String): String = baseByVariant[glyph] ?: glyph
+    fun valid(glyph: String) = glyph in entriesByGlyph || glyph in baseByVariant
+    fun description(glyph: String): String = entriesByGlyph[base(glyph)]?.words ?: glyph
+    private val textGlyphs by lazy { groups.last().entries.map { it.glyph }.toSet() }
+    fun isText(glyph: String) = glyph in textGlyphs
+    /** Include the unmodified glyph so recent/favorite variants can be changed or reset. */
+    fun choices(glyph: String): List<String> {
+        val original = base(glyph)
+        val options = variants(original)
+        return if (options.isEmpty()) emptyList() else (listOf(original) + options).distinct()
+    }
+    private val marks = Regex("\\p{M}+")
+    private val spaces = Regex("\\s+")
+    private fun normalize(text: String) = Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(marks, "")
+    private val aliases = mapOf("celular" to "telefone android", "cachorro" to "dog", "bicicleta" to "bike", "coração" to "heart", "robô" to "robot ia", "teclado" to "keyboard", "fogo" to "fire")
+    private data class SearchEntry(val entry: Entry, val words: List<String>, val aliases: List<String>)
+    private val searchable by lazy { all.map { entry ->
+        val words = normalize(entry.words).split(spaces)
+        val extra = aliases.entries.filter { normalize(it.key) in words }.flatMap { normalize(it.value).split(spaces) }
+        SearchEntry(entry, words, extra)
+    } }
     fun search(query: String): List<Entry> {
-        val terms = normalize(query.trim()).split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val raw = query.trim()
+        if (raw.isEmpty()) return emptyList()
+        if (valid(raw)) return listOf(Entry(raw, description(raw)))
+        val terms = normalize(raw).split(spaces).filter { it.isNotEmpty() }.distinct()
         if (terms.isEmpty()) return emptyList()
-        return searchable.filter { (_, words) -> terms.all { it in words } }.map { it.first }
+        return searchable.mapNotNull { item ->
+            var score = 0
+            for (term in terms) {
+                score += when {
+                    term in item.words -> 0
+                    item.words.any { it.startsWith(term) } -> 1
+                    term in item.aliases -> 2
+                    item.aliases.any { it.startsWith(term) } -> 3
+                    term.length >= 3 && item.words.any { term in it } -> 4
+                    else -> return@mapNotNull null
+                }
+            }
+            item.entry to score
+        }.sortedBy { it.second }.map { it.first }
     }
     fun contextual(word: String): List<String> = when(normalize(word.trim())) {
         "parabens", "aniversario", "festa" -> listOf("🎉","🥳","👏","🎂")

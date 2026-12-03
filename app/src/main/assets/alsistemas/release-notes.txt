@@ -1,6 +1,6 @@
-0.1.0-beta.42
+0.1.0-beta.45
 
-- Prompts mais compactos para revisão, correção rápida e tradução.
-- Reutilização local protegida contra respostas atrasadas após limpeza.
-- Cache limitado por quantidade e tamanho agregado; menos alocações ao identificar solicitações.
-- Mantidos modelos, privacidade, confirmação de edição e estatísticas reais de tokens.
+- Estado do ciclo de vida do teclado separado do serviço Android.
+- Privacidade do editor e disponibilidade da área de transferência centralizadas.
+- Carregamento dos dicionários dividido em etapas testáveis.
+- Mantidos layout, configurações, Gemini, emojis e distribuição dos APKs.

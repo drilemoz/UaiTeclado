@@ -37,7 +37,7 @@ internal class PersonalDictionaryStore private constructor(context: Context) {
         return json.toString()
     }
     companion object {
-        const val KEY = "personal_dictionary_entries"
+        const val KEY = ImePreferencePolicy.DICTIONARY_KEY
         private var instance: PersonalDictionaryStore? = null
         @Synchronized fun get(context: Context): PersonalDictionaryStore = instance ?: PersonalDictionaryStore(context).also { instance = it }
     }

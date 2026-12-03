@@ -14,8 +14,8 @@ internal class PhraseMemoryStore private constructor(context: Context) {
     fun clear() { persistence.discard(DATA); memory.clear(); prefs.store.edit().remove(DATA).apply() }
     private fun save() { persistence.discard(DATA); prefs.put(DATA, memory.encode()) }
     companion object {
-        const val ENABLED = "phrase_learning_enabled"
-        const val DATA = "phrase_learning_data"
+        const val ENABLED = ImePreferencePolicy.PHRASE_ENABLED
+        const val DATA = ImePreferencePolicy.PHRASE_DATA
         private var instance: PhraseMemoryStore? = null
         @Synchronized fun get(context: Context) = instance ?: PhraseMemoryStore(context).also { instance = it }
     }

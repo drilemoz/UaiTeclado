@@ -1,3 +1,25 @@
+## 0.1.0-beta.45 — Refatoração do ciclo de vida do IME
+
+- Base beta.44 (102), entrega beta.45 (103). `ImeLifecycle` centraliza seis indicadores de sessão: janela visível, entrada ativa, serviço destruído, privacidade do editor, disponibilidade da área de transferência e última classificação de privacidade. Transições encapsuladas; a janela oculta não equivale ao encerramento do editor. A destruição impede reativação do estado.
+- Privacidade e disponibilidade da área de transferência são atualizadas em conjunto na troca de editor e no início da View, antes das invalidações seguintes. A última classificação permanece disponível para captura em segundo plano conforme as regras existentes. Não altera as restrições de acesso à área de transferência impostas pelo Android.
+- `ImeLexiconLoader` extrai a sequência de pré-carregamento das bases editoriais, municípios e frequência; falhas de I/O mantêm os comportamentos anteriores. A execução continua na thread de baixa prioridade e as notificações são encaminhadas pelo Handler principal.
+- Sem novas dependências; SDK 36, minSdk 26, identificadores, cinco APKs, assinatura, workflow, layout e dados preservados. 20 testes Kotlin/JVM isolados (13 novos e 7 anteriores) e 37 testes Python aprovados. Consulte [VALIDACAO-BETA45](docs/VALIDACAO-BETA45.md). Homologação Android pendente.
+- Rodada de refatoração ampliada por solicitação do usuário; RC adiada. Próxima etapa: beta.46, isolamento do controlador de sugestões.
+
+## 0.1.0-beta.44 — Refatoração e revisão de manutenção
+
+- Base beta.43 (101), entrega beta.44 (102). Extraída a política `ImePreferencePolicy` para classificar notificações de aprendizado, barra de ferramentas e geometria, sem dependência de Android. Nove chaves de persistência centralizadas; aliases dos stores e valores armazenados preservados.
+- Rotinas de invalidação de sugestões e descarte de painéis/linha rápida centralizadas no serviço IME. Mantida a distinção entre invalidar o resultado visível, invalidar também o cache linguístico e limpar referências de uma View substituída. Ordem de execução e proteção contra notificações automáticas preservadas.
+- Sem alterações nos algoritmos ortográficos, interface, Gemini, emojis, assinatura, SDK 36, identificadores, workflow ou cinco APKs. Sem novas dependências. Refatoração localizada, não reescrita integral do serviço.
+- Validação: 7 métodos Kotlin/JVM isolados e 37 testes Python aprovados. Consulte [VALIDACAO-BETA44](docs/VALIDACAO-BETA44.md). Próxima etapa: beta.45, preparação e checklist de candidata a estável; não declarar estabilidade sem homologação.
+
+## 0.1.0-beta.43 — Refinamento do painel de emojis
+
+- Base beta.42 (100), entrega beta.43 (101). Busca local com índice pré-normalizado de palavras, prioridade para termos inteiros, prefixos e sinônimos, seguida de fragmentos de pelo menos três letras. Sete grupos de aliases editoriais, incluindo Android, IA e keyboard. Catálogo de 416 entradas mantido.
+- A busca conserva os controles do QWERTY local e atualiza somente os resultados a cada letra; botão limpar, contador e identificação da categoria. Emojis e emoticons de texto ganham linhas separadas, com oito e três colunas respectivamente. Ao fixar/remover favorito, preserva a posição de rolagem quando possível.
+- Variantes já presentes em recentes ou favoritos passam a oferecer o emoji original e as opções conhecidas. Descrição acessível herdada da entrada-base. Mantidas inserção explícita, privacidade, armazenamento local, SDK 36, identidade, assinatura, cinco APKs e workflow; sem novas dependências.
+- Consulte [VALIDACAO-BETA43](docs/VALIDACAO-BETA43.md). Próxima etapa: beta.44, refatoração e revisão geral.
+
 ## 0.1.0-beta.42 — Eficiência do Gemini
 
 - Base beta.41 (99), entrega beta.42 (100). Prompts de revisão, correção rápida e tradução mais concisos, mantendo separação entre texto e instrução, proteção de fatos, nomes e sentido. Modelos, limites de geração e ausência de tentativas automáticas preservados. Menos caracteres de instrução não prova redução proporcional de tokens.

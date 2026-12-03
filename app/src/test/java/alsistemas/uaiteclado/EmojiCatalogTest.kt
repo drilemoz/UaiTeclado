@@ -33,4 +33,32 @@ class EmojiCatalogTest {
         assertTrue(EmojiCatalog.contextual("PARABÉNS").contains("🎉"))
         assertTrue(EmojiCatalog.contextual("unknown").isEmpty())
     }
+    @Test fun exactWordsRankAheadOfPrefixesAndSubstrings() {
+        assertEquals("🐶", EmojiCatalog.search("cão").first().glyph)
+        assertTrue(EmojiCatalog.search("cora").any { it.glyph == "❤️" })
+        assertTrue(EmojiCatalog.search("açã").any { it.glyph == "❤️" })
+        assertEquals(EmojiCatalog.search("coração azul"), EmojiCatalog.search(" azul  CORAÇÃO coração "))
+    }
+    @Test fun aliasesAndDirectGlyphQueries() {
+        assertTrue(EmojiCatalog.search("android").any { it.glyph == "📱" })
+        assertTrue(EmojiCatalog.search("keyboard").any { it.glyph == "⌨️" })
+        assertTrue(EmojiCatalog.search("ia").any { it.glyph == "🤖" })
+        assertEquals(listOf("👍🏾"), EmojiCatalog.search("👍🏾").map { it.glyph })
+        assertTrue(EmojiCatalog.search("a").none { it.glyph == "🐶" })
+    }
+    @Test fun variantsCanReturnToBaseAndChangeTone() {
+        assertEquals("👍", EmojiCatalog.base("👍🏽"))
+        assertEquals("🧑‍💻", EmojiCatalog.base("👩‍💻"))
+        assertEquals("👍", EmojiCatalog.choices("👍🏽").first())
+        assertTrue("👍🏻" in EmojiCatalog.choices("👍🏽"))
+        assertTrue(EmojiCatalog.choices("👍🏽").all(EmojiCatalog::valid))
+        assertTrue(EmojiCatalog.choices("😂").isEmpty())
+        assertEquals(EmojiCatalog.description("👍"), EmojiCatalog.description("👍🏽"))
+    }
+    @Test fun textEmoticonsAreIdentifiedWithoutConfusingUnicodeEmoji() {
+        assertTrue(EmojiCatalog.isText(":)"))
+        assertTrue(EmojiCatalog.isText("<3"))
+        assertFalse(EmojiCatalog.isText("❤️"))
+        assertFalse(EmojiCatalog.isText("👍🏽"))
+    }
 }
