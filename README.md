@@ -1,6 +1,12 @@
-# Uai Teclado — 0.1.0-beta.28
+# Uai Teclado — 0.1.0-beta.29
 
 Teclado Android em Kotlin (InputMethodService), configurações Jetpack Compose/Material 3, SDK 36, min SDK 26. O teclado usa Views nativas para reduzir dependências e evitar problemas de ciclo de vida do Compose no serviço IME.
+
+## 0.1.0-beta.29 — Assistente Gemini reorganizado
+
+- Base beta.28 (86), beta.29 (87). Corrigir, Melhorar e Traduzir ficam em uma fileira fixa abaixo do cabeçalho; a operação atual tem destaque e descrição de acessibilidade. Durante a solicitação, os seletores ficam desativados. Copiar, Substituir e Refazer permanecem abaixo do resultado rolável, com fonte de 13 sp e destaque para substituição. O título do resultado identifica tradução ou melhoria, e preserva as indicações de resultado anterior e ausência de alterações.
+- Mantidos consentimento, escopo, configuração, idioma salvo, operações avançadas, cancelamento, edição segura e desfazer. A tradução ainda usa o idioma configurado; múltiplas alternativas e seletor independente serão tratados nas próximas etapas. Nenhuma mudança na API, sessão, motor de digitação, dependências, assinatura ou workflow.
+- Validação local: 32 métodos Kotlin/JVM (3 novos) de WritingRulesTest, WritingTransactionTest e WritingPanelRulesTest, via adaptador mínimo JUnit; 26 testes Python aprovados. Sem build Android, lint, CI, APK, chamada real ao Gemini ou teste no aparelho. Consulte docs/VALIDACAO-BETA29.md.
 
 ## 0.1.0-beta.28 — Previsão contextual ampliada
 

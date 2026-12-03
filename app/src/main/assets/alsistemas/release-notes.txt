@@ -1,6 +1,6 @@
-0.1.0-beta.28
+0.1.0-beta.29
 
-- Previsão editorial com até três palavras anteriores.
-- 100 novos contextos de português cotidiano e técnico.
-- Preservados toque, pontuação, autocorreção e dicionário pessoal.
-- Nenhuma dependência Android nova.
+- Assistente Gemini com três ferramentas no topo.
+- Destaque da operação atual e ações de resultado mais legíveis.
+- Títulos específicos para melhoria e tradução.
+- Preservadas as proteções de edição e a integração existente.

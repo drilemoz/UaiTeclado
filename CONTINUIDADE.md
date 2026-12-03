@@ -1,3 +1,9 @@
+## 0.1.0-beta.29 — Assistente Gemini reorganizado
+
+- Base beta.28 (86), beta.29 (87). Corrigir, Melhorar e Traduzir ficam em uma fileira fixa abaixo do cabeçalho; a operação atual tem destaque e descrição de acessibilidade. Durante a solicitação, os seletores ficam desativados. Copiar, Substituir e Refazer permanecem abaixo do resultado rolável, com fonte de 13 sp e destaque para substituição. O título do resultado identifica tradução ou melhoria, e preserva as indicações de resultado anterior e ausência de alterações.
+- Mantidos consentimento, escopo, configuração, idioma salvo, operações avançadas, cancelamento, edição segura e desfazer. A tradução ainda usa o idioma configurado; múltiplas alternativas e seletor independente serão tratados nas próximas etapas. Nenhuma mudança na API, sessão, motor de digitação, dependências, assinatura ou workflow.
+- Validação local: 32 métodos Kotlin/JVM (3 novos) de WritingRulesTest, WritingTransactionTest e WritingPanelRulesTest, via adaptador mínimo JUnit; 26 testes Python aprovados. Sem build Android, lint, CI, APK, chamada real ao Gemini ou teste no aparelho. Consulte docs/VALIDACAO-BETA29.md.
+
 ## 0.1.0-beta.28 — Previsão contextual ampliada
 
 - Base beta.27 (85), beta.28 (86). O contexto editorial passa de duas para até três palavras anteriores, dentro da janela existente de 96 caracteres, com 100 novas combinações (344 → 444). Consulta prioritária ao contexto de três palavras, depois duas, uma e inferência editorial anterior. Ao digitar um prefixo, procura também contextos menos específicos. Conservadas as sugestões explícitas de correção, acentos digitados, a palavra original, limite de três opções e as proteções de campo. Palavras longas não podem mais unir contextos separados artificialmente.

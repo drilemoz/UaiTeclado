@@ -24,10 +24,31 @@ internal class WritingPanel(private val context: Context, private val views: Key
     private fun buttons(parent: LinearLayout, vararg items: Pair<String, () -> Unit>) {
         val row = views.row(parent)
         items.forEach { (name, action) ->
-            row.addView(views.label(name,12f,if(name == "Substituir") 0xFF285CA8.toInt() else views.keyColor).apply {
+            row.addView(views.label(name,13f,if(name == "Substituir") 0xFF285CA8.toInt() else views.keyColor).apply {
                 setPadding(dp(3),0,dp(3),0); maxLines = 2
-                if(name == "Substituir") setTextColor(0xFFFFFFFF.toInt())
+                if(name == "Substituir") {
+                    setTextColor(0xFFFFFFFF.toInt()); setTypeface(null,Typeface.BOLD)
+                }
                 setOnClickListener { if (isAttachedToWindow) action() }
+            }, LinearLayout.LayoutParams(0,dp(44),1f).apply { setMargins(dp(2),dp(1),dp(2),dp(1)) })
+        }
+    }
+    /** Operation selectors stay above the scroll area; result actions stay below it. */
+    private fun operationButtons(parent: LinearLayout, s: WritingSession) {
+        val row = views.row(parent)
+        WritingPanelRules.operations.forEach { (command, title) ->
+            val active = s.command == command
+            row.addView(views.label(title,13f,if(active) views.specialColor else views.keyColor).apply {
+                maxLines = 2; setPadding(dp(3),0,dp(3),0)
+                if(active) {
+                    background = views.rounded(views.specialColor,8,true,views.accent)
+                    setTypeface(null,Typeface.BOLD)
+                }
+                isSelected = active
+                contentDescription = if(active) "$title, operação atual" else title
+                isEnabled = !s.busy
+                alpha = if(s.busy && !active) 0.5f else 1f
+                setOnClickListener { if (isAttachedToWindow && isEnabled) s.runCommand(command) }
             }, LinearLayout.LayoutParams(0,dp(44),1f).apply { setMargins(dp(2),dp(1),dp(2),dp(1)) })
         }
     }
@@ -64,6 +85,7 @@ internal class WritingPanel(private val context: Context, private val views: Key
         }, LinearLayout.LayoutParams(0,dp(44),1f))
         if (s.configured && s.consent && !s.busy) icon(header,R.drawable.ic_toolbar_settings,if(s.expanded) "Voltar ao resultado" else "Preferências do assistente",s::toggleMore)
         header.addView(views.label("×",23f,views.toolbarColor).apply { elevation = 0f; contentDescription = "Fechar assistente"; setOnClickListener { if(isAttachedToWindow) close() } },LinearLayout.LayoutParams(dp(48),dp(44)))
+        if (s.configured && s.consent && !s.expanded) operationButtons(panel,s)
         val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2),0,dp(2),dp(2)) }
         panel.addView(ScrollView(context).apply { isFillViewport = true; clipToPadding = true; addView(body) }, LinearLayout.LayoutParams(-1,0,1f))
         if (!s.configured) { label(body,s.message); buttons(panel,"Configurar Gemini" to settings); return }
@@ -98,16 +120,15 @@ internal class WritingPanel(private val context: Context, private val views: Key
         val output = s.result
         if (output != null) {
             if (s.message !in listOf("Revise o resultado antes de substituir.", "Nenhuma alteração sugerida.")) label(body,s.message,12f)
-            card(body,if(s.span == null) "Resultado anterior" else if(output == s.original) "Sem alterações" else "Texto revisado",output)
+            card(body,WritingPanelRules.resultTitle(s.command, s.span != null, output == s.original),output)
             if(s.showOriginal && s.span != null) card(body,"Original",s.original)
-            if (s.span == null || output == s.original) buttons(panel,"Copiar" to { copy(s, output) },"Refazer" to s::retry)
+            if (!WritingPanelRules.canOfferReplacement(s.span != null, output == s.original)) buttons(panel,"Copiar" to { copy(s, output) },"Refazer" to s::retry)
             else buttons(panel,"Copiar" to { copy(s, output) },"Substituir" to s::apply,"Refazer" to s::retry)
         } else {
             label(body,s.message,13f)
             if(s.showOriginal && s.span != null) card(body,"Original",s.original)
             if(s.span != null) buttons(panel,"Refazer" to s::retry)
         }
-        buttons(panel,"Corrigir" to { s.runCommand(WritingCommand.GRAMMAR) },"Melhorar" to { s.runCommand(WritingCommand.IMPROVE) },"Traduzir\n${s.language}" to { s.runCommand(WritingCommand.TRANSLATE) })
     }
     fun renderUndo(parent: LinearLayout, undo: () -> Unit, dismiss: () -> Unit) {
         buttons(parent,"Texto revisado • Desfazer" to undo,"× Fechar" to dismiss)
