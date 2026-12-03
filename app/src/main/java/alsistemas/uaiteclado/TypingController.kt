@@ -256,8 +256,10 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         // Numeric prefixes in ordinary prose are eligible only for the phrase memory.
         if (phrase != null && phrase.prefix.isNotEmpty() && phrase.prefix.all(Char::isDigit))
             return EditorSnapshot(KeyboardLogic.SuggestionContext(phrase.prefix, emptyList(), phrase = phrase, phraseOnly = true), after)
-        if (personal && !search) PersonalDictionaryLogic.context(before, after, addressField)?.let { return EditorSnapshot(it, after) }
-        if (addressField || !EditorTextRules.safeSuggestionRight(after)) return null
+        // The browser omnibox is both an address and a search field: prefer saved
+        // structured addresses, otherwise offer local word suggestions for search.
+        if (personal && (!search || addressField)) PersonalDictionaryLogic.context(before, after, addressField && !search)?.let { return EditorSnapshot(it, after) }
+        if ((addressField && !search) || !EditorTextRules.safeSuggestionRight(after)) return null
         val context = KeyboardLogic.suggestionContext(before)?.copy(phrase = phrase) ?: return null
         return EditorSnapshot(if (search) EditorLanguagePolicy.searchContext(context) ?: return null else context, after)
     }

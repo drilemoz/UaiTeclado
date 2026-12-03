@@ -5,7 +5,7 @@ import android.view.inputmethod.EditorInfo
 
 /** Converts Android editor flags to the testable keyboard layout policy. */
 internal object KeyboardEditorLayout {
-    fun languageMode(info: EditorInfo?, privateEditor: Boolean): EditorLanguagePolicy.Mode {
+    fun languageMode(info: EditorInfo?): EditorLanguagePolicy.Mode {
         val type = info?.inputType ?: 0
         val variation = when (type and InputType.TYPE_MASK_VARIATION) {
             InputType.TYPE_TEXT_VARIATION_NORMAL, InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE,
@@ -16,11 +16,29 @@ internal object KeyboardEditorLayout {
             InputType.TYPE_TEXT_VARIATION_URI -> EditorLanguagePolicy.Variation.ADDRESS
             else -> EditorLanguagePolicy.Variation.OTHER
         }
-        return EditorLanguagePolicy.mode(privateEditor || info == null,
+        return EditorLanguagePolicy.mode(isSensitive(info),
             type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT,
             type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0,
             type and InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE != 0, variation,
-            (info?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION == EditorInfo.IME_ACTION_SEARCH)
+            (info?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION == EditorInfo.IME_ACTION_SEARCH,
+            compatible = EditorLanguagePolicy.supportsCompatibility(info?.packageName),
+            browserUri = EditorLanguagePolicy.isBrowser(info?.packageName) &&
+                type and InputType.TYPE_MASK_VARIATION == InputType.TYPE_TEXT_VARIATION_URI,
+            noPersonalizedLearning = noPersonalizedLearning(info))
+    }
+    fun noPersonalizedLearning(info: EditorInfo?) =
+        (info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
+
+    fun isSensitive(info: EditorInfo?): Boolean {
+        if (info == null) return true
+        val type = info.inputType
+        val variation = type and InputType.TYPE_MASK_VARIATION
+        return when (type and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+            InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            else -> false
+        }
     }
     fun field(info: EditorInfo?): KeyboardLayoutRules.Field {
         val type = info?.inputType ?: 0

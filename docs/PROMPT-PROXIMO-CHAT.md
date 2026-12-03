@@ -1,6 +1,6 @@
 Regra de distribuição expressa do usuário: publicar TODAS as versões, inclusive alpha e beta, como Release normal, sem --prerelease. Não mudar workflow, assinatura, identificadores ou distribuição sem autorização, salvo correção indispensável explicada. Não converter releases antigas sem autorização. Leia docs/VALIDACAO-BETA20.md.
 
-Continue exclusivamente do ZIP `UaiTeclado-v0.1.0-source.zip` (versionCode 118). Leia CONTINUIDADE.md, README.md e docs/VALIDACAO-0.1.0.md. Fase beta encerrada por decisão do usuário; próxima entrega 0.1.1 (119), se houver ajuste concreto. Use scripts/sincronizar-versao.py e valide os metadados antes do envio. Somente ajustes pontuais. Preserve histórico, identidade alsistemas.uaiteclado, Core alsistemas.core, SDK 36/minSdk 26, cinco APKs, assinatura permanente, quatro Secrets, workflow e endereço institucional. Não afirmar homologação sem teste real.
+Continue exclusivamente do ZIP `UaiTeclado-v0.1.1-source.zip` (versionCode 119). Leia CONTINUIDADE.md, README.md e docs/VALIDACAO-0.1.1.md. Próxima entrega 0.1.2 (120), somente com ajuste concreto. Use scripts/sincronizar-versao.py e valide metadados. Preserve histórico, identidade alsistemas.uaiteclado, Core alsistemas.core, SDK 36/minSdk 26, cinco APKs, assinatura permanente, quatro Secrets, workflow e endereço institucional. Homologue Chrome e Gemini no aparelho antes de expandir compatibilidade.
 
 Rodada beta.38: painel de emojis local e diálogos responsivos. Leia docs/VALIDACAO-BETA38.md; priorize homologação real antes de acrescentar GIFs ou mais funções.
 

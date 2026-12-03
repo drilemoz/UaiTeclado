@@ -85,6 +85,22 @@ class TypingControllerTest : LexiconTestBase() {
         assertEquals("remax", e.text)
         val url = FakeEditor("a.caf"); assertNull(controller(url).snapshot(url, search = true))
     }
+    @Test fun browserOmniboxSuggestsWordsWithoutAppendingSpace() {
+        val e = FakeEditor("caf"); val c = controller(e)
+        val ctx = c.snapshot(e, personal = false, addressField = true, search = true)!!.context
+        assertEquals("caf", ctx.prefix)
+        assertFalse(ctx.personalOnly)
+        assertTrue(c.acceptSuggestion(e, ctx, "café", addressField = true, search = true))
+        assertEquals("café", e.text)
+    }
+    @Test fun browserOmniboxPreservesStructuredAddresses() {
+        val e = FakeEditor("exemplo.co"); val c = controller(e)
+        assertNull(c.snapshot(e, addressField = true, search = true))
+        val ctx = c.snapshot(e, personal = true, addressField = true, search = true)!!.context
+        assertTrue(ctx.personalOnly)
+        assertTrue(c.acceptSuggestion(e, ctx, "exemplo.com", personal = true, addressField = true, search = true))
+        assertEquals("exemplo.com", e.text)
+    }
     @Test fun correctionUndoAndOriginalSurvivesNextDelimiter() {
         val e = FakeEditor("Eu nao"); val c = controller(e)
         c.commit(e," ",options,noSuggestions)

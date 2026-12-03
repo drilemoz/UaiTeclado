@@ -1,3 +1,10 @@
+## 0.1.1 — Compatibilidade de sugestões com Chrome e Gemini
+
+- Compatibilidade com Chrome (estável, beta, dev e Canary) e Gemini (aplicativo e host Google): sugestões, autocorreção e ferramentas manuais de IA em campos de texto comuns mesmo quando o editor declara NO_SUGGESTIONS ou AUTO_COMPLETE.
+- Barra de endereços do Chrome: sugestões manuais de palavras e endereços pessoais, sem autocorreção, pontuação inteligente, IA ou espaço automático ao selecionar uma sugestão.
+- Campos sem aprendizado personalizado: apenas sugestões públicas locais quando elegíveis; sem vocabulário pessoal, aprendizado, IA ou captura de área de transferência. Senhas, PINs, campos não textuais e variações desconhecidas continuam protegidos.
+- Sem mudanças de layout, dependências, identificadores, assinatura ou workflow. Homologação em Chrome/Gemini reais pendente.
+
 ## 0.1.0 — Primeira versão regular — saída da beta
 
 - Primeira versão regular do Uai Teclado, sem sufixo beta.

@@ -80,12 +80,13 @@ class UaiImeService : InputMethodService() {
     }
     private fun editorPort() = currentInputConnection?.let(::AndroidEditorPort)
     private fun languageMode(info: EditorInfo? = currentInputEditorInfo) =
-        KeyboardEditorLayout.languageMode(info, isPrivateEditor(info))
+        KeyboardEditorLayout.languageMode(info)
     private fun allowsLanguageTools(info: EditorInfo?) = languageMode(info) == EditorLanguagePolicy.Mode.LANGUAGE
     private val personalDictionary by lazy { PersonalDictionaryStore.get(this) }
-    private fun addressField() = languageMode() == EditorLanguagePolicy.Mode.ADDRESS
-    private fun searchField() = languageMode() == EditorLanguagePolicy.Mode.SEARCH
+    private fun addressField() = EditorLanguagePolicy.addressField(languageMode())
+    private fun searchField() = EditorLanguagePolicy.searchField(languageMode())
     private fun personalEnabled() = prefs.bool("personal_dictionary")
+    private fun personalSuggestionsAllowed() = !privateField && personalEnabled() && EditorLanguagePolicy.allowsPersonalSuggestions(languageMode())
     private fun manualWordAllowed() = BundledLexicons.ready && activeInput && windowVisible && !destroyed && !privateField &&
         !isPrivateEditor(currentInputEditorInfo) && personalEnabled() && currentInputEditorInfo?.packageName != packageName &&
         allowsLanguageTools(currentInputEditorInfo)
@@ -104,8 +105,11 @@ class UaiImeService : InputMethodService() {
     }
     private fun canLearnWord() = learningAllowed() || frequencyAllowed()
     private fun canAutoCorrect() = BundledLexicons.ready && activeInput && !privateField && prefs.bool("autocorrect") && allowsLanguageTools(currentInputEditorInfo)
-    private fun canSuggest() = activeInput && !privateField && prefs.bool("suggestions") &&
-        (allowsLanguageTools(currentInputEditorInfo) || searchField() || (personalEnabled() && addressField()))
+    private fun canSuggest(): Boolean {
+        val mode = languageMode()
+        return activeInput && prefs.bool("suggestions") && (!privateField || EditorLanguagePolicy.localOnly(mode)) &&
+            EditorLanguagePolicy.allowsSuggestions(mode, personalEnabled())
+    }
     private fun correctionOptions() = AutoCorrection.Options(prefs.bool("autocorrect"),
         prefs.bool("autocorrect_accents"), prefs.bool("autocorrect_spelling"),
         prefs.store.getString("autocorrect_level", "balanced") ?: "balanced",
@@ -159,13 +163,8 @@ class UaiImeService : InputMethodService() {
             if (activeInput && isInputViewShown) { clipboardTools.capture(); render() }
         }
     }
-    private fun isPrivateEditor(info: EditorInfo?): Boolean {
-        if (info == null) return true
-        val type = info.inputType
-        val variation = type and InputType.TYPE_MASK_VARIATION
-        val klass = type and InputType.TYPE_MASK_CLASS
-        return (klass == InputType.TYPE_CLASS_TEXT && variation in listOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) || (klass == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) || (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0)
-    }
+    private fun isPrivateEditor(info: EditorInfo?) =
+        KeyboardEditorLayout.isSensitive(info) || KeyboardEditorLayout.noPersonalizedLearning(info)
     private fun canUseClipboard() = activeInput && windowVisible && clipboardEditorReady && isInputViewShown && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard")
     override fun onWindowShown() { super.onWindowShown(); imeLifecycle.windowShown(); clipboardTools.syncListener(); clipboardTools.capture(); updateEmojiQuick(); suggestions.refresh() }
     override fun onWindowHidden() {
@@ -429,7 +428,7 @@ class UaiImeService : InputMethodService() {
     private fun renderTools(base: LinearLayout) {
         val textField = KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT
         val state = KeyboardToolbarState(
-            ai = textField && currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai"),
+            ai = textField && !privateField && !isPrivateEditor(currentInputEditorInfo) && currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai"),
             paste = !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard"),
             emoji = textField && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_emoji"),
             clipboard = prefs.bool("toolbar_clipboard"),
@@ -495,11 +494,11 @@ class UaiImeService : InputMethodService() {
     }
     private fun readEditorSnapshot(): TypingController.EditorSnapshot? {
         if (!canSuggest()) return null
-        return typing.snapshot(editorPort(), personalEnabled() && !searchField(), addressField(), searchField(), phraseAllowed())
+        return typing.snapshot(editorPort(), personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed())
     }
     private fun suggestionRequest(context: KeyboardLogic.SuggestionContext) = SuggestionRequest(
         context, KeyboardLogic.suggestionCacheEpoch(),
-        if (personalEnabled() && !searchField()) personalDictionary.suggestionIndex() else null,
+        if (personalSuggestionsAllowed()) personalDictionary.suggestionIndex() else null,
         if (frequencyAllowed()) frequency.index() else null,
         if (frequencyAllowed() && !context.personalOnly && !personalDictionary.protects(context.prefix))
             frequency.suggestion(context.prefix) else null,
@@ -515,7 +514,7 @@ class UaiImeService : InputMethodService() {
             val typed = if (frequencyAllowed() && !context.personalOnly && !addressField())
                 runCatching { typing.learningCandidate(editor) }.getOrNull()?.takeIf { it == context.prefix } else null
             val add = choice.addToDictionary && manualWordAllowed()
-            if (typing.acceptSuggestion(editor, context, word, personalEnabled() && !searchField(), addressField(), searchField(), phraseAllowed())) {
+            if (typing.acceptSuggestion(editor, context, word, personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed())) {
                 if (add && manualWordAllowed()) {
                     val saved = personalDictionary.add(word)
                     android.widget.Toast.makeText(this, if (saved) "Palavra adicionada ao dicionário" else "Palavra já salva ou limite do dicionário atingido", android.widget.Toast.LENGTH_SHORT).show()
