@@ -23,7 +23,7 @@ internal object KeyboardGeometry {
     fun keyHeight(value: Int) = value.coerceIn(MIN_KEY_HEIGHT, MAX_KEY_HEIGHT)
     fun keyText(value: Int) = value.coerceIn(MIN_KEY_TEXT, MAX_KEY_TEXT)
     fun toolWeight(label: String) = when (label) {
-        "IA" -> .72f
+        "IA", "IA…" -> .72f
         "TRAD." -> .65f
         "AJUSTES" -> 1.25f
         "COLAR", "EMOJI" -> 1.08f

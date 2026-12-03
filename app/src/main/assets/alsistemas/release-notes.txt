@@ -1,6 +1,6 @@
-0.1.0-beta.31
+0.1.0-beta.32
 
-- Tradutor Gemini com atalho próprio ao lado de IA.
-- Origem automática e destino selecionável no painel.
-- Último idioma salvo; envio somente ao confirmar Traduzir.
-- Original e tradução com copiar, substituir, refazer e desfazer.
+- Correção gramatical Gemini com um toque (ativação nos Ajustes).
+- IA à direita de Colar; toque longo abre o assistente.
+- Indicador de processamento e cancelamento ao editar.
+- Substituição verificada e opção Desfazer.

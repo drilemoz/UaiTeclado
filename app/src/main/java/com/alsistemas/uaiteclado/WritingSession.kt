@@ -14,6 +14,15 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     private var job: Job? = null
     private var generation = 0L
     var open = false; private set
+    var quickActive = false; private set
+    val panelVisible get() = open && !quickActive
+    private val keyboardPrefs = Prefs(appContext)
+    private val quickEnabled get() = keyboardPrefs.bool(QuickWritingRules.PREF, false)
+    private fun toast(text: String) = android.widget.Toast.makeText(appContext, text, android.widget.Toast.LENGTH_SHORT).show()
+    fun cancelQuick(): Boolean {
+        if (!quickActive) return false
+        close(); return true
+    }
     var snapshot: WritingSnapshot? = null; private set
     var span: WritingSpan? = null; private set
     var sourceScope = WritingScope.SENTENCE; private set
@@ -57,16 +66,19 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     val translating get() = command == WritingCommand.TRANSLATE
     private fun beginAuthorized() {
         refreshSource()
+        if (quickActive && span == null) { quickActive = false; changed(); return }
         if (!translating) submit()
         else if (span != null) { message = "Escolha o idioma de destino e toque em Traduzir."; changed() }
     }
-    fun start(customInstruction: String, translate: Boolean = false) {
+    fun start(customInstruction: String, translate: Boolean = false, quick: Boolean = false) {
         close(); open = true; custom = customInstruction.take(500)
         configured = allowed() && store.enabled()
         defaultCommand = WritingRules.savedCommand(preferences.getString("default_command", null))
         command = if (translate) WritingCommand.TRANSLATE else defaultCommand
         language = WritingRules.savedLanguage(preferences.getString("language", null))
         consent = configured && store.writingConsent()
+        quickActive = QuickWritingRules.start(quick && quickEnabled, configured, consent, translate)
+        if (quick && !translate) command = WritingCommand.GRAMMAR
         if (consent) beginAuthorized()
         else { message = if (configured) "Antes de começar" else "Ative e configure Gemini nos Ajustes."; changed() }
     }
@@ -85,7 +97,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         if (busy || applied || !consent) return
         sourceScope = value; span = snapshot?.let { WritingRules.span(it,value) }; clearResult()
         message = if (span == null) "Trecho indisponível. Selecione até 4.000 caracteres em um editor compatível." else if (translating) "Toque em Traduzir para enviar o trecho." else "Toque em uma ação para revisar o trecho."
-        changed()
+        if (!quickActive) changed()
     }
     fun chooseDefault(value: WritingCommand) {
         if (!open || busy || applied || !consent || value in listOf(WritingCommand.CUSTOM, WritingCommand.TRANSLATE)) return
@@ -133,6 +145,9 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     fun canCopyResult(output: String): Boolean = result == output && authorized()
     private fun authorized() = open && consent && allowed() && store.enabled() && store.writingConsent()
     private fun invalidate(keepCompletedResult: Boolean = false) {
+        if (quickActive) {
+            close(); toast("O texto mudou. Correção rápida cancelada."); changed(); return
+        }
         val previous = WritingRules.copyOnlyResult(result, keepCompletedResult, authorized())
         cancelInternal(); snapshot = null; span = null; clearResult(); result = previous; undo = null
         message = if (previous != null) "O trecho mudou. Copie o resultado anterior ou revise o trecho atual."
@@ -145,6 +160,8 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         if (editor.capture() != captured) { invalidate(); return }
         val text = captured.text.substring(selected.start,selected.end)
         val requestedCommand = command
+        val requestedQuick = quickActive
+        val requestInstruction = if (requestedQuick) "$operation Preserve rigorosamente o sentido, os fatos, os nomes e a formatação. Não acrescente nem omita informações." else operation
         val token = ++generation; busy = true; clearResult(); message = if (translating) "Traduzindo com Gemini…" else "Revisando com Gemini…"; changed()
         job = scope.launch {
             try {
@@ -155,7 +172,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
                     if (requestedCommand == WritingCommand.IMPROVE) {
                         val choices = client.alternatives(config, text)
                         choices.first().text to choices
-                    } else client.revise(config,operation,text) to emptyList<WritingAlternative>()
+                    } else client.revise(config,requestInstruction,text) to emptyList<WritingAlternative>()
                 }
                 if (token != generation) return@launch
                 if (!authorized() || editor.capture() != captured) {
@@ -163,6 +180,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
                     result = output; invalidate(keepCompletedResult = true); return@launch
                 }
                 if (options.isEmpty() && WritingRules.expected(captured, selected, output) == null) {
+                    quickActive = false
                     result = output; invalidate(keepCompletedResult = true)
                     message = "Resultado incompatível com o trecho. Copie se necessário; nada foi substituído."
                     changed(); return@launch
@@ -173,7 +191,22 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
             catch (e: CancellationException) { throw e }
             catch (e: GeminiFailure) { if (token == generation) message = e.message.orEmpty() }
             catch (_: Exception) { if (token == generation) message = "Não foi possível concluir a revisão. Confira a configuração." }
-            finally { if (token == generation) { busy = false; job = null; changed() } }
+            finally {
+                if (token == generation) {
+                    busy = false; job = null
+                    if (requestedQuick && quickActive) finishQuick() else changed()
+                }
+            }
+        }
+    }
+    private fun finishQuick() {
+        // A changed editor or revoked permission never receives an automatic replacement.
+        if (!authorized() || editor.capture() != snapshot) { invalidate(); return }
+        quickActive = false
+        when (QuickWritingRules.completion(quickEnabled, authorized(), command, snapshot, span, result)) {
+            QuickWritingRules.Completion.APPLY -> apply()
+            QuickWritingRules.Completion.UNCHANGED -> { close(); toast("Nenhuma correção necessária."); changed() }
+            QuickWritingRules.Completion.REVIEW -> changed() // Show the normal panel with error/result, never retry automatically.
         }
     }
     fun cancel() { cancelInternal(); message = "Revisão cancelada. Nenhum texto foi substituído. A solicitação já recebida pelo Google pode consumir cota."; changed() }
@@ -216,7 +249,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         changed()
     }
     fun close() {
-        cancelInternal(); open = false; snapshot = null; span = null; clearResult(); undo = null; consent = false
+        cancelInternal(); open = false; quickActive = false; snapshot = null; span = null; clearResult(); undo = null; consent = false
         command = WritingCommand.GRAMMAR; language = "Inglês"; expanded = false; choosingLanguage = false; showOriginal = false; custom = ""; message = ""; configured = false
     }
     fun destroy() { close(); scope.cancel() }

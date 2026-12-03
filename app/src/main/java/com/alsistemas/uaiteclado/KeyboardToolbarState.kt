@@ -9,12 +9,14 @@ internal data class KeyboardToolbarState(
     val settings: Boolean,
     val clipboardOpen: Boolean,
     val emojiOpen: Boolean,
-    val aiOpen: Boolean
+    val aiOpen: Boolean,
+    val aiBusy: Boolean = false,
+    val quickCorrection: Boolean = false
 ) {
     enum class Tool { AI, TRANSLATE, SETTINGS, EMOJI, CLIPBOARD, PASTE }
     fun visibleTools() = listOfNotNull(
-        Tool.AI.takeIf { ai }, Tool.TRANSLATE.takeIf { ai }, Tool.SETTINGS.takeIf { settings }, Tool.EMOJI.takeIf { emoji },
-        Tool.CLIPBOARD.takeIf { clipboard }, Tool.PASTE.takeIf { paste }
+        Tool.TRANSLATE.takeIf { ai }, Tool.SETTINGS.takeIf { settings }, Tool.EMOJI.takeIf { emoji },
+        Tool.CLIPBOARD.takeIf { clipboard }, Tool.PASTE.takeIf { paste }, Tool.AI.takeIf { ai }
     )
     fun hasVisibleTools() = visibleTools().isNotEmpty()
 }

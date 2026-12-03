@@ -45,12 +45,12 @@ class UaiImeService : InputMethodService() {
         if (activeInput) refreshSuggestionsNow()
     }
     private val capitalizationRefresh = Runnable {
-        if (activeInput && windowVisible && !destroyed && !clipboardOpen && !writing.open) updateCapitalization()
+        if (activeInput && windowVisible && !destroyed && !clipboardOpen && !writing.panelVisible) updateCapitalization()
     }
     private fun cancelCapitalizationRefresh() { handler.removeCallbacks(capitalizationRefresh) }
     private fun deferCapitalizationRefresh() {
         cancelCapitalizationRefresh()
-        if (activeInput && windowVisible && !destroyed && page == 0 && !caps && !clipboardOpen && !writing.open && capitalizationFlags() != 0)
+        if (activeInput && windowVisible && !destroyed && page == 0 && !caps && !clipboardOpen && !writing.panelVisible && capitalizationFlags() != 0)
             handler.postDelayed(capitalizationRefresh, CapitalizationRules.RECONCILE_MS)
     }
     private var shift = false
@@ -68,12 +68,14 @@ class UaiImeService : InputMethodService() {
         startActivity(Intent(this, MainActivity::class.java).putExtra("open_gemini", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
     }
     private fun closeWriting() { writing.close(); render() }
-    private fun toggleWriting() = openWriting(false)
-    private fun openWriting(translate: Boolean) {
+    private fun toggleWriting() = openWriting(false, prefs.bool(QuickWritingRules.PREF, false))
+    private fun openFullWriting() = openWriting(false, false)
+    private fun openWriting(translate: Boolean, quick: Boolean = false) {
         if (!canUseWriting()) return
+        if (writing.quickActive) { closeWriting(); return }
         if (writing.open) { closeWriting(); return }
         clipboardOpen = false; typing.clearCorrectionState(); typing.resetLearning()
-        writing.start(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty(), translate)
+        writing.start(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty(), translate, quick)
     }
     private fun editorPort() = currentInputConnection?.let(::AndroidEditorPort)
     private fun languageMode(info: EditorInfo? = currentInputEditorInfo) =
@@ -157,7 +159,7 @@ class UaiImeService : InputMethodService() {
         if (key?.startsWith("autocorrect") == true) typing.clearCorrectionState()
         if (key == "capitalization") {
             cancelCapitalizationRefresh()
-            if (activeInput && windowVisible && !clipboardOpen && !writing.open) updateCapitalization()
+            if (activeInput && windowVisible && !clipboardOpen && !writing.panelVisible) updateCapitalization()
         }
         if (key == "height" || key == "key_text_size") {
             if (activeInput && isInputViewShown) render()
@@ -388,7 +390,7 @@ class UaiImeService : InputMethodService() {
     }
     private fun render() {
         val base = root ?: return
-        if (clipboardOpen || writing.open || page != 0) cancelCapitalizationRefresh()
+        if (clipboardOpen || writing.panelVisible || page != 0) cancelCapitalizationRefresh()
         cancelSuggestionRefresh()
         pages.release(); base.removeAllViews(); base.setBackgroundColor(board); applyBoardPadding(base); suggestionStrip = null
         shownContext = null; shownWords = emptyList(); shownLinguisticWords = emptyList()
@@ -398,7 +400,7 @@ class UaiImeService : InputMethodService() {
         if (clipboardOpen && !canUseClipboard()) clipboardOpen = false
         val height = KeyboardGeometry.panelHeight(dp(prefs.height()), dp(KeyboardGeometry.KEY_MARGIN_Y),
             if (page == 0 && canSuggest()) dp(KeyboardGeometry.SUGGESTION_HEIGHT) else 0)
-        if (writing.open) {
+        if (writing.panelVisible) {
             WritingPanel(this,views).render(base,height,writing,::closeWriting,::openGeminiSettings)
             return
         }
@@ -427,11 +429,14 @@ class UaiImeService : InputMethodService() {
             clipboard = prefs.bool("toolbar_clipboard"),
             settings = prefs.bool("toolbar_settings"),
             clipboardOpen = clipboardOpen,
-            emojiOpen = page == KeyboardLayoutRules.EMOJI && !clipboardOpen && !writing.open,
-            aiOpen = writing.open
+            emojiOpen = page == KeyboardLayoutRules.EMOJI && !clipboardOpen && !writing.panelVisible,
+            aiOpen = writing.panelVisible,
+            aiBusy = writing.quickActive && writing.busy,
+            quickCorrection = prefs.bool(QuickWritingRules.PREF, false)
         )
         toolbar.render(base, state,
             onAi = ::toggleWriting,
+            onAiLong = ::openFullWriting,
             onTranslate = { openWriting(true) },
             onPaste = ::quickPaste,
             onEmoji = { if (activeInput && windowVisible) { clipboardOpen = false; switchPage(KeyboardLayoutRules.EMOJI) } },
@@ -441,12 +446,14 @@ class UaiImeService : InputMethodService() {
             onSettings = { closeWriting(); startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
     }
     private fun erase() {
+        if (writing.cancelQuick()) render()
         if (writing.dismissUndo()) render()
         typing.erase(editorPort(), privateField, canAutoCorrect(),
             rejected = if (frequencyAllowed()) frequency::reject else null)
         updateCapitalization(); refreshSuggestions()
     }
     private fun commit(text: String) {
+        if (writing.cancelQuick()) render()
         if (writing.dismissUndo()) render()
         val previousStart = typing.cursorStart
         val previousEnd = typing.cursorEnd
@@ -530,6 +537,7 @@ class UaiImeService : InputMethodService() {
     private fun acceptSuggestion(index: Int) {
         val context = shownContext ?: return
         val word = shownWords.getOrNull(index) ?: return
+        val quickCancelled = writing.cancelQuick()
         if (canSuggest()) {
             val editor = editorPort()
             val typed = if (frequencyAllowed() && !context.personalOnly && !addressField())
@@ -542,10 +550,12 @@ class UaiImeService : InputMethodService() {
                 } else if (typed != null && frequencyAllowed() && !context.phraseOnly && !word.contains(' ')) frequency.observeChoice(typed, word)
             }
         }
+        if (quickCancelled) render()
         showSuggestions(null, emptyList())
         updateCapitalization(); refreshSuggestions()
     }
     private fun enter() {
+        if (writing.cancelQuick()) render()
         cancelCapitalizationRefresh()
         if (writing.dismissUndo()) render()
         try { enterInternal() } catch (_: RuntimeException) {

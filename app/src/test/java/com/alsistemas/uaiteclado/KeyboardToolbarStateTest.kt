@@ -18,12 +18,19 @@ class KeyboardToolbarStateTest {
     }
     @Test fun shortcutsFollowRequestedOrder() {
         val state = KeyboardToolbarState(true, true, true, true, true, false, false, false)
-        assertEquals(listOf(KeyboardToolbarState.Tool.AI, KeyboardToolbarState.Tool.TRANSLATE, KeyboardToolbarState.Tool.SETTINGS, KeyboardToolbarState.Tool.EMOJI, KeyboardToolbarState.Tool.CLIPBOARD, KeyboardToolbarState.Tool.PASTE), state.visibleTools())
+        assertEquals(listOf(KeyboardToolbarState.Tool.TRANSLATE, KeyboardToolbarState.Tool.SETTINGS, KeyboardToolbarState.Tool.EMOJI, KeyboardToolbarState.Tool.CLIPBOARD, KeyboardToolbarState.Tool.PASTE, KeyboardToolbarState.Tool.AI), state.visibleTools())
     }
     @Test fun translationShortcutFollowsAiPermission() {
         val state = KeyboardToolbarState(true, false, false, false, false, false, false, false)
-        assertEquals(listOf(KeyboardToolbarState.Tool.AI, KeyboardToolbarState.Tool.TRANSLATE),state.visibleTools())
+        assertEquals(listOf(KeyboardToolbarState.Tool.TRANSLATE, KeyboardToolbarState.Tool.AI),state.visibleTools())
         assertFalse(state.copy(ai = false).hasVisibleTools())
+    }
+    @Test fun busyAndQuickModesKeepIaAtRightEdge() {
+        val state = KeyboardToolbarState(true, true, true, true, true, false, false, false)
+        assertEquals(state.visibleTools(), state.copy(aiBusy = true, quickCorrection = true).visibleTools())
+        assertEquals(KeyboardToolbarState.Tool.AI, state.visibleTools().last())
+        assertEquals(KeyboardToolbarState.Tool.PASTE, state.visibleTools()[state.visibleTools().lastIndex - 1])
+        assertEquals(KeyboardGeometry.toolWeight("IA"), KeyboardGeometry.toolWeight("IA…"))
     }
     @Test fun numericShortcutsKeepPasteLast() {
         val state = KeyboardToolbarState(false, true, false, true, true, false, false, false)

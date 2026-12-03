@@ -14,7 +14,7 @@ import android.widget.TextView
 
 /** Compact horizontal shortcuts, above the suggestions. */
 internal class KeyboardToolbar(private val context: Context, private val views: KeyboardViews) {
-    fun render(base: LinearLayout, state: KeyboardToolbarState, onAi: () -> Unit, onTranslate: () -> Unit, onPaste: () -> Unit,
+    fun render(base: LinearLayout, state: KeyboardToolbarState, onAi: () -> Unit, onAiLong: () -> Unit, onTranslate: () -> Unit, onPaste: () -> Unit,
         onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit) {
         if (!state.hasVisibleTools()) return
         val g = KeyboardGeometry
@@ -23,7 +23,7 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
             setPadding(views.dp(g.TOOL_PADDING_X), views.dp(g.TOOL_PADDING_Y), views.dp(g.TOOL_PADDING_X), views.dp(g.TOOL_PADDING_Y))
         }
         fun tool(resource: Int, label: String, description: String, selected: Boolean = false,
-                 enabled: Boolean = true, iconOnly: Boolean = false, action: () -> Unit) {
+                 enabled: Boolean = true, iconOnly: Boolean = false, longAction: (() -> Unit)? = null, action: () -> Unit) {
             val color = if (selected) views.accent else views.ink
             val item = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -39,7 +39,10 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                     addState(intArrayOf(), views.rounded(if (selected) views.keyColor else views.specialColor, g.TOOL_RADIUS))
                 }, margin, 0, margin, 0)
                 setPadding(margin + views.dp(2), 0, margin + views.dp(2), 0)
-                if (enabled) setOnClickListener { action() }
+                if (enabled) {
+                    setOnClickListener { action() }
+                    if (longAction != null) setOnLongClickListener { longAction(); true }
+                }
             }
             val icon = ImageView(context).apply {
                 setImageResource(resource); setColorFilter(color)
@@ -63,7 +66,12 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
             tools.addView(item, LinearLayout.LayoutParams(2 * views.dp(g.TOOL_MARGIN), views.dp(g.TOOL_HEIGHT), g.toolWeight(label)))
         }
         for (shortcut in state.visibleTools()) when (shortcut) {
-            KeyboardToolbarState.Tool.AI -> tool(R.drawable.ic_toolbar_ai, "IA", if (state.aiOpen) "Fechar assistente de escrita" else "Assistente de escrita: revisar seleção ou frase atual com Gemini", state.aiOpen, action = onAi)
+            KeyboardToolbarState.Tool.AI -> tool(R.drawable.ic_toolbar_ai, if (state.aiBusy) "IA…" else "IA", when {
+                state.aiBusy -> "Corrigindo com Gemini. Toque para cancelar."
+                state.aiOpen -> "Fechar assistente de escrita"
+                state.quickCorrection -> "Correção rápida. Toque prolongado para abrir assistente."
+                else -> "Assistente de escrita: revisar seleção ou frase atual com Gemini"
+            }, state.aiOpen || state.aiBusy, longAction = onAiLong, action = onAi)
             KeyboardToolbarState.Tool.TRANSLATE -> tool(R.drawable.ic_toolbar_translate, "TRAD.", "Tradutor Gemini", iconOnly = true, action = onTranslate)
             KeyboardToolbarState.Tool.SETTINGS -> tool(R.drawable.ic_toolbar_settings, "AJUSTES", "Ajustes", action = onSettings)
             KeyboardToolbarState.Tool.EMOJI -> tool(R.drawable.ic_toolbar_emoji, "EMOJI", if (state.emojiOpen) "Emojis abertos" else "Emojis", state.emojiOpen, !state.emojiOpen, action = onEmoji)
