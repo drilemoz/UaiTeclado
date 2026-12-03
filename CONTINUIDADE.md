@@ -1,3 +1,9 @@
+## 0.1.0-beta.59 — Correção do build 86 e preparação da saída da beta
+
+- Corrigida a divergência de notas registrada no build 86 da beta.57; metadados da beta.59 sincronizados.
+- Novo script local de preparação de versão, com validação prévia e preservação do histórico.
+- Última beta planejada; próxima entrega 0.1.0 (118), após confirmação da compilação e testes no aparelho.
+
 ## 0.1.0-beta.58 — Compatibilidade de identificação e correção de metadados
 
 - Base beta.57 (115), entrega beta.58 (116). Corrigida a divergência das notas de lançamento que ainda indicavam beta.56.

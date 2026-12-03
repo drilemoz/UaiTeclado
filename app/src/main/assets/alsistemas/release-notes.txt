@@ -1,5 +1,5 @@
-0.1.0-beta.58
+0.1.0-beta.59
 
-• Metadados explícitos para identificação da versão no ZIP.
-• Validação de consistência entre Gradle, version.properties e notas de lançamento.
-• Seletores visuais de tema da beta.57 preservados.
+- Corrigida a divergência de notas registrada no build 86 da beta.57; metadados da beta.59 sincronizados.
+- Novo script local de preparação de versão, com validação prévia e preservação do histórico.
+- Última beta planejada; próxima entrega 0.1.0 (118), após confirmação da compilação e testes no aparelho.
