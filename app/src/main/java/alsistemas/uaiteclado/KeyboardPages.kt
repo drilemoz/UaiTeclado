@@ -51,7 +51,7 @@ internal class KeyboardPages(
             return
         }
         when(page) {
-            0 -> {
+            KeyboardLayoutRules.LETTERS -> {
                 KeyboardLogic.letters.forEachIndexed { index, letters ->
                     val r = row(base, if(index == 1) KeyboardGeometry.SECOND_ROW_INSET else 0)
                     if(index == 2) shiftKey = key(r, if(caps || shift) "⬆" else "⇧", 1.35f, true, 24f) { onShift() }
@@ -59,11 +59,11 @@ internal class KeyboardPages(
                     if(index == 2) deleteKey(r)
                 }
             }
-            1, 2 -> {
-                val rows = if(page == 1) KeyboardLayoutRules.numberRows else KeyboardLayoutRules.symbolRows
+            KeyboardLayoutRules.NUMBERS, KeyboardLayoutRules.SYMBOLS -> {
+                val rows = if(page == KeyboardLayoutRules.NUMBERS) KeyboardLayoutRules.numberRows else KeyboardLayoutRules.symbolRows
                 rows.forEachIndexed { i, line ->
                     val r = row(base)
-                    if(i == 2) key(r, if(page == 1) "#+=" else "123", 1.5f, true) { onPage(if(page == 1) 2 else 1) }
+                    if(i == 2) key(r, if(page == KeyboardLayoutRules.NUMBERS) "#+=" else "123", 1.5f, true) { onPage(KeyboardLayoutRules.symbolPageToggle(page)) }
                     line.forEach { c -> letterKey(r, c.toString(), null) }
                     if(i == 2) deleteKey(r)
                 }
@@ -73,7 +73,7 @@ internal class KeyboardPages(
         val bottom = row(base)
         val weights = KeyboardLayoutRules.bottomWeights
         val labels = KeyboardLayoutRules.bottomLabels(page, returnKey.label)
-        key(bottom, labels[0], weights[0], true) { onPage(if(page == 0) 1 else 0) }
+        key(bottom, labels[0], weights[0], true) { onPage(KeyboardLayoutRules.textPageToggle(page)) }
         key(bottom, labels[1], weights[1]) { commit(",") }
         key(bottom, labels[2], weights[2], size = 15f) { commit(" ") }
         key(bottom, labels[3], weights[3], true, prefs.keyTextSize().toFloat()) { commit(".") }

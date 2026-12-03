@@ -8,6 +8,8 @@ internal object KeyboardLayoutRules {
     const val EMOJI = 3
     val numberRows = listOf("1234567890", "@#$%&-+()\"", "/:;!?'")
     val symbolRows = listOf("[]{}^*=<>\\", "_|~€£¥•", "!?'")
+    fun textPageToggle(page: Int): Int = if (page == LETTERS) NUMBERS else LETTERS
+    fun symbolPageToggle(page: Int): Int = if (page == NUMBERS) SYMBOLS else NUMBERS
     // Comma and period are always in the same bottom-row positions on text pages.
     val bottomWeights = listOf(1.35f, 1f, 5f, 1f, 1.65f)
     fun bottomLabels(page: Int, enter: String) = listOf(if (page == LETTERS) "123" else "ABC", ",", "espaço", ".", enter)

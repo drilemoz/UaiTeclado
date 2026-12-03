@@ -35,6 +35,17 @@ def validate(root: Path) -> str:
         )
     ):
         raise ValueError('Gradle deve ler versionCode e versionName diretamente de version.properties')
+    # Check the current release, never require rewriting historical sections.
+    for name in ('README.md', 'CHANGELOG.md', 'CONTINUIDADE.md'):
+        path = root / name
+        if not path.is_file():
+            raise ValueError(f'Documentação ausente: {name}')
+        lines = path.read_text(encoding='utf-8').splitlines()
+        if name == 'README.md' and (not lines or lines[0].strip() != f'# Uai Teclado — {version}'):
+            raise ValueError(f'Documentação divergente: {name} (título esperado: {version})')
+        first_release = next((line for line in lines if re.match(r'^## [0-9]+\.[0-9]+\.[0-9]+', line)), '')
+        if not re.match(r'^## ' + re.escape(version) + r'(?:\s|$)', first_release):
+            raise ValueError(f'Documentação divergente: {name} (primeira versão esperada: {version})')
     return version
 
 

@@ -1,11 +1,7 @@
 package alsistemas.uaiteclado
 
-import java.text.Normalizer
-import java.util.Locale
-
 /** Small, explicit Portuguese rules. Only the word at the cursor is changed. */
 internal object ContextualCorrection {
-    private val mark = Regex("\\p{M}+")
     private val initialWord = Regex("^[ \\t]+([\\p{L}\\p{M}]+)(?=[ \\t.,;:!?\\r\\n)]|$)")
     private val subjects = setOf("eu", "voce", "ele", "ela", "isso", "isto", "aquilo")
     private val thirdPerson = subjects - "eu"
@@ -20,13 +16,12 @@ internal object ContextualCorrection {
     // Closed lists of editorial cues, not statistical estimates.
     private val movementCues = setOf("vou", "vamos", "fui", "foi", "foram", "irei", "iremos", "cheguei", "chegamos", "chegou", "caminhei", "caminhamos")
     private val waterCues = setOf("beber", "bebendo", "bebi", "bebeu", "beba", "tomar", "tomando", "tomei", "tomou")
-    private fun fold(value: String) = mark.replace(Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD), "")
 
     fun accent(raw: String, left: String, right: String, separator: String, truncated: Boolean): String? {
-        val words = CorrectionContext.words(left, truncated).map(::fold)
+        val words = CorrectionContext.words(left, truncated).map(WordForms::fold)
         val previous = words.lastOrNull() ?: return null
         val earlier = words.getOrNull(words.lastIndex - 1)
-        val next = initialWord.find(right)?.groupValues?.get(1)?.let(::fold)
+        val next = initialWord.find(right)?.groupValues?.get(1)?.let(WordForms::fold)
         val subjectWords = CorrectionContext.verbSubjectWords(words)
         val subject = subjectWords.lastOrNull()
         val subjectEarlier = subjectWords.getOrNull(subjectWords.lastIndex - 1)

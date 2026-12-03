@@ -52,13 +52,13 @@ class UaiImeService : InputMethodService() {
     private fun cancelCapitalizationRefresh() { handler.removeCallbacks(capitalizationRefresh) }
     private fun deferCapitalizationRefresh() {
         cancelCapitalizationRefresh()
-        if (activeInput && windowVisible && !destroyed && page == 0 && !caps && !clipboardOpen && !writing.panelVisible && capitalizationFlags() != 0)
+        if (activeInput && windowVisible && !destroyed && page == KeyboardLayoutRules.LETTERS && !caps && !clipboardOpen && !writing.panelVisible && capitalizationFlags() != 0)
             handler.postDelayed(capitalizationRefresh, CapitalizationRules.RECONCILE_MS)
     }
     private var shift = false
     private var caps = false
     private var lastShift = 0L
-    private var page = 0
+    private var page = KeyboardLayoutRules.LETTERS
     private val typing = TypingController()
     private fun canUseWriting() = activeInput && windowVisible && !destroyed && !privateField &&
         currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai")
@@ -174,7 +174,7 @@ class UaiImeService : InputMethodService() {
         cancelCapitalizationRefresh()
         pages.cancelInteractions(); emojiTools.releasePanel()
         typing.clearCorrectionState(); typing.resetLearning()
-        if (clipboardOpen || writing.open || writing.applied || page == KeyboardLayoutRules.EMOJI) { writing.close(); clipboardOpen = false; page = 0; render() }
+        if (clipboardOpen || writing.open || writing.applied || page == KeyboardLayoutRules.EMOJI) { writing.close(); clipboardOpen = false; page = KeyboardLayoutRules.LETTERS; render() }
         suggestions.invalidateEditor()
         LearningPersistence.flushPending()
         super.onWindowHidden()
@@ -271,7 +271,7 @@ class UaiImeService : InputMethodService() {
         suggestions.cancel()
         KeyboardLogic.clearSuggestionCache()
         clipboardOpen = false
-        page = KeyboardLayoutRules.pageFor(0, KeyboardEditorLayout.field(info), prefs.bool("toolbar_emoji"))
+        page = KeyboardLayoutRules.pageFor(KeyboardLayoutRules.LETTERS, KeyboardEditorLayout.field(info), prefs.bool("toolbar_emoji"))
         caps = false; lastShift = 0; shift = shouldCapitalize(); render()
         root?.let { ViewCompat.requestApplyInsets(it) }
         clipboardTools.syncListener()
@@ -327,8 +327,8 @@ class UaiImeService : InputMethodService() {
     private val keyFeedback by lazy { KeyboardFeedback(this, prefs) }
     private fun feedback(v: View) = keyFeedback.perform(v)
     private val emojiTools by lazy { ImeEmojiController(this, views, ::emojiAllowed, ::emojiPersonal,
-        { prefs.bool("emoji_context", false) && allowsLanguageTools(currentInputEditorInfo) }, { page == 0 },
-        ::insertEmoji, ::erase, { switchPage(0) }) }
+        { prefs.bool("emoji_context", false) && allowsLanguageTools(currentInputEditorInfo) }, { page == KeyboardLayoutRules.LETTERS },
+        ::insertEmoji, ::erase, { switchPage(KeyboardLayoutRules.LETTERS) }) }
     private fun updateEmojiQuick(context: KeyboardLogic.SuggestionContext? = null) = emojiTools.update(context)
     private fun emojiPersonal() = !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("emoji_history", true)
     private fun emojiAllowed() = activeInput && windowVisible && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_emoji") && KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT
@@ -373,7 +373,7 @@ class UaiImeService : InputMethodService() {
         cancelCapitalizationRefresh()
         writing.close()
         page = KeyboardLayoutRules.pageFor(next, KeyboardEditorLayout.field(currentInputEditorInfo), prefs.bool("toolbar_emoji"))
-        if (page == 0 && !caps) shift = shouldCapitalize()
+        if (page == KeyboardLayoutRules.LETTERS && !caps) shift = shouldCapitalize()
         render()
     }
     private fun render() {
@@ -385,7 +385,7 @@ class UaiImeService : InputMethodService() {
             w.navigationBarColor = views.board
             androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightNavigationBars = !views.dark
         }
-        if (clipboardOpen || writing.panelVisible || page != 0) cancelCapitalizationRefresh()
+        if (clipboardOpen || writing.panelVisible || page != KeyboardLayoutRules.LETTERS) cancelCapitalizationRefresh()
         suggestions.detach()
         pages.release()
         emojiTools.releasePanel()
@@ -398,7 +398,7 @@ class UaiImeService : InputMethodService() {
         if ((writing.open || writing.applied) && !canUseWriting()) writing.close()
         if (clipboardOpen && !canUseClipboard()) clipboardOpen = false
         val height = KeyboardGeometry.panelHeight(dp(prefs.height()), dp(KeyboardGeometry.KEY_MARGIN_Y),
-            if (page == 0 && canSuggest()) dp(KeyboardGeometry.SUGGESTION_HEIGHT) else 0)
+            if (page == KeyboardLayoutRules.LETTERS && canSuggest()) dp(KeyboardGeometry.SUGGESTION_HEIGHT) else 0)
         if (writing.panelVisible) {
             WritingPanel(this,views).render(base,height,writing,::closeWriting,::openGeminiSettings)
             return
@@ -408,18 +408,18 @@ class UaiImeService : InputMethodService() {
                 { typing.paste(editorPort(), it) })
             return
         }
-        if (page == KeyboardLayoutRules.EMOJI && (privateField || isPrivateEditor(currentInputEditorInfo))) page = 0
+        if (page == KeyboardLayoutRules.EMOJI && (privateField || isPrivateEditor(currentInputEditorInfo))) page = KeyboardLayoutRules.LETTERS
         renderTools(base)
         if (page == KeyboardLayoutRules.EMOJI) {
             emojiTools.render(base, height)
             return
         }
-        if (page == 0 && !privateField && prefs.bool("toolbar_emoji") && prefs.bool("emoji_quick", false) && KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT) {
+        if (page == KeyboardLayoutRules.LETTERS && !privateField && prefs.bool("toolbar_emoji") && prefs.bool("emoji_quick", false) && KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT) {
             emojiTools.attachQuick(row(base))
         }
         if(writing.applied) {
             WritingPanel(this,views).renderUndo(base,writing::undo, { writing.dismissUndo(); render() })
-        } else if(canSuggest() && page == 0) {
+        } else if(canSuggest() && page == KeyboardLayoutRules.LETTERS) {
             val strip = SuggestionStrip(this, views, row(base).apply { minimumHeight = dp(KeyboardGeometry.SUGGESTION_HEIGHT) }, ::acceptSuggestion)
             suggestions.attach(strip::show); suggestions.refresh()
         }
@@ -447,7 +447,7 @@ class UaiImeService : InputMethodService() {
             onTranslate = { openWriting(WritingEntry.TRANSLATE) },
             onImprove = { openWriting(WritingEntry.IMPROVE_MENU) },
             onPaste = ::quickPaste,
-            onEmoji = { if (emojiAllowed()) { clipboardOpen = false; switchPage(if (page == KeyboardLayoutRules.EMOJI) 0 else KeyboardLayoutRules.EMOJI) } },
+            onEmoji = { if (emojiAllowed()) { clipboardOpen = false; switchPage(if (page == KeyboardLayoutRules.EMOJI) KeyboardLayoutRules.LETTERS else KeyboardLayoutRules.EMOJI) } },
             onClipboard = { if (canUseClipboard()) {
                 writing.close(); typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) clipboardTools.capture(); clipboardOpen = !clipboardOpen; render()
             } },
@@ -478,7 +478,7 @@ class UaiImeService : InputMethodService() {
     }
     private fun updateCapitalizationAfterCommit(text: String, previousStart: Int, previousEnd: Int) {
         cancelCapitalizationRefresh()
-        if (page != 0 || caps) return
+        if (page != KeyboardLayoutRules.LETTERS || caps) return
         val flags = capitalizationFlags()
         if (CapitalizationRules.canInferLowercase(text, previousStart, previousEnd, typing.cursorStart, typing.cursorEnd,
                 flags and (InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_CAP_WORDS) != 0,
@@ -490,7 +490,7 @@ class UaiImeService : InputMethodService() {
     }
     private fun updateCapitalization() {
         cancelCapitalizationRefresh()
-        if (page != 0 || caps) return
+        if (page != KeyboardLayoutRules.LETTERS || caps) return
         setAutomaticShift(shouldCapitalize())
     }
     private fun readEditorSnapshot(): TypingController.EditorSnapshot? {

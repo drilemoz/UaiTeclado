@@ -117,10 +117,4 @@ object Updates {
     fun openReleases(context: Context) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/$repo/releases")))
     }
-
-    fun openRelease(context: Context, release: Release) {
-        require(ReleaseVersion.valid(release.version))
-        val uri = Uri.parse("https://github.com/$repo/releases/tag/v${release.version}")
-        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-    }
 }

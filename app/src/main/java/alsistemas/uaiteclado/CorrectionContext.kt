@@ -7,11 +7,10 @@ import java.util.Locale
 internal object CorrectionContext {
     private val trailing = Regex("(?<![\\p{L}\\p{M}\\p{N}_/@#.:+&%=-])(?:[\\p{L}\\p{M}]+[ \t]+){1,4}\\z")
     private val spaces = Regex("[ \t]+")
-    private val marks = Regex("\\p{M}+")
     private val prepositions = setOf("a", "ao", "aos", "de", "do", "da", "dos", "das", "para", "pra", "por", "com", "sem", "entre", "contra", "sobre", "ate", "perante", "segundo", "apos")
     private val pronouns = setOf("eu", "ele", "ela", "voce", "eles", "elas", "voces", "nos", "tu", "vos", "isso", "isto", "aquilo", "ambos", "ambas")
     private val modifiers = setOf("nao", "ja", "ainda", "sempre", "nunca", "tambem", "so", "talvez", "apenas", "realmente")
-    fun fold(word: String): String = marks.replace(Normalizer.normalize(word.lowercase(Locale.ROOT), Normalizer.Form.NFD), "")
+    fun fold(word: String): String = WordForms.fold(word)
     fun words(left: String, truncated: Boolean): List<String> {
         val span = trailing.find(left) ?: return emptyList()
         val words = spaces.split(Normalizer.normalize(span.value.lowercase(Locale.ROOT), Normalizer.Form.NFC).trim())

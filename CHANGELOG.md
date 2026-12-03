@@ -1,3 +1,17 @@
+## 0.1.0-beta.56 — Encerramento da refatoração e manutenção
+
+- Base beta.55 (113), entrega beta.56 (114). Encerrada a rodada ampliada de 12 etapas. O usuário confirmou que o teclado está muito bom; a partir desta versão, priorizar pequenos ajustes identificados em testes reais, sem refatorações extensas ou funções novas por iniciativa própria.
+- `scripts/verificar-versao.py` verifica também o título do README e a primeira seção de versão de README, CHANGELOG e CONTINUIDADE; documentação ausente ou divergente falha antes da compilação. Histórico preservado. Três novos métodos de teste cobrem divergências, ausência e versão apenas no histórico.
+- Código Kotlin, recursos do teclado, dependências, manifesto, identidade, assinatura, cinco variantes release e workflow permanecem idênticos à beta.55. Não há alteração nas preferências. Consulte [VALIDACAO-BETA56](docs/VALIDACAO-BETA56.md) para a revisão e lista de homologação.
+- Não promover a estável/RC automaticamente: confirmar compilação, instalação e uso diário. Próxima entrega somente para ajustes pontuais reportados durante testes; incrementar versionName e versionCode a cada entrega.
+
+## 0.1.0-beta.55 — Limpeza de código e duplicações
+
+- Base beta.54 (112), entrega beta.55 (113). Removido `Updates.openRelease`, sem chamadas no código ou testes; preservada a ação `Updates.openReleases` usada pela interface.
+- `WordForms.fold` passa a ser a implementação comum da normalização para `ContextualCorrection`, `CorrectionContext` e `EmojiCatalog`, preservando minúsculas com Locale.ROOT, NFD e remoção de marcas. Mantida a comparação de sequências Unicode completas no catálogo.
+- `KeyboardLayoutRules` concentra a alternância entre páginas de letras, números e símbolos. `KeyboardPages` e `UaiImeService` passam a usar constantes existentes; IDs e navegação preservados.
+- Quatro novos testes Kotlin, 23 métodos isolados aprovados incluindo regressões de emojis e layout. Sem novas dependências ou alterações de preferências, identidade, SDK, assinatura ou workflow. Consulte [VALIDACAO-BETA55](docs/VALIDACAO-BETA55.md). Próxima etapa: beta.56, revisão arquitetural final. Build Android completo e homologação pendentes.
+
 ## 0.1.0-beta.54 — Concorrência, memória e correção do build 83
 
 - Base beta.53 (111), entrega beta.54 (112). Log Android APK Release 83: `compileDebugKotlin` falhou em `SuggestionStrip.kt:43` com duas referências não resolvidas a `views`. O parâmetro agora é propriedade privada da classe; as fontes normal e de destaque são reutilizadas por instância.

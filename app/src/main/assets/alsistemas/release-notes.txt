@@ -1,6 +1,5 @@
-0.1.0-beta.54
+0.1.0-beta.56
 
-• Corrigida a compilação das sugestões no sistema de temas.
-• Recuperação da fila de sugestões após rejeição de tarefas.
-• Bloqueio de callbacks após encerramento do teclado.
-• Reutilização das fontes da barra de sugestões.
+• Encerramento da rodada de refatoração e início da manutenção orientada a testes reais.
+• Verificação de consistência da documentação antes da compilação.
+• Teclado, recursos, temas e preferências preservados.

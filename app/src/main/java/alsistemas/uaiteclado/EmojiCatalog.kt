@@ -1,8 +1,5 @@
 package alsistemas.uaiteclado
 
-import java.text.Normalizer
-import java.util.Locale
-
 /** Curated offline catalog. Strings are complete Unicode sequences, never individual UTF-16 units. */
 internal object EmojiCatalog {
     data class Entry(val glyph: String, val words: String)
@@ -42,21 +39,19 @@ internal object EmojiCatalog {
         val options = variants(original)
         return if (options.isEmpty()) emptyList() else (listOf(original) + options).distinct()
     }
-    private val marks = Regex("\\p{M}+")
     private val spaces = Regex("\\s+")
-    private fun normalize(text: String) = Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(marks, "")
     private val aliases = mapOf("celular" to "telefone android", "cachorro" to "dog", "bicicleta" to "bike", "coração" to "heart", "robô" to "robot ia", "teclado" to "keyboard", "fogo" to "fire")
     private data class SearchEntry(val entry: Entry, val words: List<String>, val aliases: List<String>)
     private val searchable by lazy { all.map { entry ->
-        val words = normalize(entry.words).split(spaces)
-        val extra = aliases.entries.filter { normalize(it.key) in words }.flatMap { normalize(it.value).split(spaces) }
+        val words = WordForms.fold(entry.words).split(spaces)
+        val extra = aliases.entries.filter { WordForms.fold(it.key) in words }.flatMap { WordForms.fold(it.value).split(spaces) }
         SearchEntry(entry, words, extra)
     } }
     fun search(query: String): List<Entry> {
         val raw = query.trim()
         if (raw.isEmpty()) return emptyList()
         if (valid(raw)) return listOf(Entry(raw, description(raw)))
-        val terms = normalize(raw).split(spaces).filter { it.isNotEmpty() }.distinct()
+        val terms = WordForms.fold(raw).split(spaces).filter { it.isNotEmpty() }.distinct()
         if (terms.isEmpty()) return emptyList()
         return searchable.mapNotNull { item ->
             var score = 0
@@ -73,7 +68,7 @@ internal object EmojiCatalog {
             item.entry to score
         }.sortedBy { it.second }.map { it.first }
     }
-    fun contextual(word: String): List<String> = when(normalize(word.trim())) {
+    fun contextual(word: String): List<String> = when(WordForms.fold(word.trim())) {
         "parabens", "aniversario", "festa" -> listOf("🎉","🥳","👏","🎂")
         "amor", "amo", "beijo" -> listOf("❤️","🥰","😘","😍")
         "triste", "chorar", "saudade" -> listOf("😢","😞","💔")
