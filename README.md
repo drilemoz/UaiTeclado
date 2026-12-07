@@ -1,4 +1,10 @@
-# Uai Teclado — 0.3.5
+# Uai Teclado — 0.3.6
+
+## 0.3.6 — Otimização da inicialização
+
+- Inicialização: adia a abertura das preferências Gemini e de escrita, estatísticas, cliente, cache e escopo de revisão até o uso efetivo. Limpeza de cache e encerramento não instanciam recursos ainda não usados; sessões de escrita encerradas não podem ser reabertas após destruição.
+- Ditado: adia o escopo de processamento até o primeiro resultado que o requer e a criação do painel até sua exibição. Áudio: adia a consulta ao AudioManager e os atributos de som até a necessidade. Mantém carregamento dos dicionários em segundo plano, vibração, captura PNG e ordem da barra.
+- SDK 36, minSdk 26, identidade, assinatura, dependências e workflow preservados. Ganhos de tempo e memória não medidos; compilação e homologação Android pendentes; sem novo log de CI.
 
 ## 0.3.5 — Captura do teclado e evolução do ditado
 

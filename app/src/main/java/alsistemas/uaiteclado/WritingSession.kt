@@ -7,26 +7,30 @@ import kotlinx.coroutines.*
 internal class WritingSession(context: Context, private val editor: WritingEditor,
     private val allowed: () -> Boolean, private val changed: () -> Unit, private val edited: () -> Unit) {
     private val appContext = context.applicationContext
-    private val store = GeminiStore(context)
-    private val preferences = context.getSharedPreferences("writing_preferences", Context.MODE_PRIVATE)
-    private val usage = GeminiUsageStore(appContext)
-    private val client = GeminiClient(usage)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val store by lazy { GeminiStore(appContext) }
+    private val preferences by lazy { appContext.getSharedPreferences("writing_preferences", Context.MODE_PRIVATE) }
+    private val usage by lazy { GeminiUsageStore(appContext) }
+    private val client by lazy { GeminiClient(usage) }
+    private val scopeDelegate = lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    private val scope by scopeDelegate
     private var job: Job? = null
     private var generation = 0L
+    private var destroyed = false
     var open = false; private set
     var quickActive = false; private set
     val panelVisible get() = open && !quickActive
-    private val keyboardPrefs = Prefs(appContext)
-    private val requests = WritingRequestRunner(
+    private val keyboardPrefs by lazy { Prefs(appContext) }
+    // Cleanup must never initialize the network machinery in an unused session.
+    private val requestsDelegate = lazy { WritingRequestRunner(
         cache = WritingReuseCache(android.os.SystemClock::elapsedRealtime),
         readConfig = { withContext(Dispatchers.IO) { if (store.enabled()) store.read() else null } },
         reuseEnabled = { keyboardPrefs.bool(GeminiEconomy.REUSE_PREF, true) },
         recordReuse = usage::reuse,
         revise = client::revise,
         alternatives = client::alternatives
-    )
-    fun clearReuse() = requests.clear()
+    ) }
+    private val requests by requestsDelegate
+    fun clearReuse() { if (requestsDelegate.isInitialized()) requests.clear() }
     private val quickEnabled get() = keyboardPrefs.bool(QuickWritingRules.PREF, QuickWritingRules.DEFAULT_ENABLED)
     private fun toast(text: String) = android.widget.Toast.makeText(appContext, text, android.widget.Toast.LENGTH_SHORT).show()
     fun cancelQuick(): Boolean {
@@ -90,6 +94,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         }
     }
     fun start(customInstruction: String, launchEntry: WritingEntry, quick: Boolean = false) {
+        if (destroyed) return
         close(); open = true; custom = customInstruction.take(500)
         configured = allowed() && store.enabled()
         defaultCommand = WritingRules.savedCommand(preferences.getString("default_command", null))
@@ -276,5 +281,5 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         cancelInternal(); open = false; quickActive = false; snapshot = null; span = null; clearResult(); undo = null; consent = false
         command = WritingCommand.GRAMMAR; entry = WritingEntry.FULL; choosingTool = false; language = "Inglês"; expanded = false; choosingLanguage = false; showOriginal = false; custom = ""; message = ""; configured = false
     }
-    fun destroy() { close(); clearReuse(); scope.cancel() }
+    fun destroy() { destroyed = true; close(); clearReuse(); if (scopeDelegate.isInitialized()) scope.cancel() }
 }

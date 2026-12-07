@@ -53,5 +53,29 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertNotIn('fun SettingsSectionHeader', self.source('SettingsScreens'))
         self.assertIn('fun SettingsSectionHeader', self.source('SettingsComponents'))
 
+    def test_optional_writing_resources_are_lazy(self):
+        source = self.source('WritingSession')
+        for resource in ('store', 'preferences', 'usage', 'client', 'keyboardPrefs'):
+            self.assertIn('private val ' + resource + ' by lazy', source)
+        self.assertIn('requestsDelegate = lazy', source)
+        self.assertIn('if (requestsDelegate.isInitialized()) requests.clear()', source)
+        self.assertIn('if (scopeDelegate.isInitialized()) scope.cancel()', source)
+        self.assertIn('if (destroyed) return\n        close(); open = true', source)
+
+    def test_optional_voice_resources_are_lazy(self):
+        source = self.source('VoiceInputController')
+        self.assertIn('scopeDelegate = lazy', source)
+        self.assertIn('if (scopeDelegate.isInitialized()) scope.cancel()', source)
+        service = self.source('UaiImeService')
+        self.assertIn('if (voicePanelDelegate.isInitialized()) voicePanel.detach()', service)
+        self.assertEqual(service.count('voicePanel.detach()'), 1)
+        self.assertEqual(service.count('detachVoicePanel()'), 3)
+
+    def test_audio_resources_are_lazy(self):
+        source = self.source('KeyboardFeedback')
+        self.assertIn('private val audio by lazy', source)
+        self.assertIn('private val attributes by lazy', source)
+        self.assertIn('if (!prefs.bool("sound", false) || attempted) return', source)
+
 if __name__ == '__main__':
     unittest.main()

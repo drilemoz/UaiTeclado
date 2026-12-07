@@ -106,7 +106,12 @@ class UaiImeService : InputMethodService() {
         clipboardOpen = false; typing.clearCorrectionState(); typing.resetLearning()
         writing.start(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty(), entry, quick)
     }
-    private val voicePanel by lazy { VoiceInputPanel(this, views) }
+    private val voicePanelDelegate = lazy { VoiceInputPanel(this, views) }
+    private val voicePanel by voicePanelDelegate
+    private fun detachVoicePanel() {
+        if (voicePanelDelegate.isInitialized()) voicePanel.detach()
+        voicePanelAttached = false
+    }
     private val voice by lazy { VoiceInputController(this, ::voiceChanged, ::commitVoice) }
     private val voiceGeminiStore by lazy { GeminiStore(this) }
     private val voiceGeminiClient by lazy { GeminiClient(GeminiUsageStore(this)) }
@@ -463,7 +468,7 @@ class UaiImeService : InputMethodService() {
         suggestions.close(); suggestionExecutor.shutdownNow()
         handler.removeCallbacksAndMessages(null)
         root?.let { ViewCompat.setOnApplyWindowInsetsListener(it, null); it.removeAllViews() }
-        root = null; voicePanel.detach(); voicePanelAttached = false; emojiTools.resetQuick(); pages.release()
+        root = null; detachVoicePanel(); emojiTools.resetQuick(); pages.release()
         keyFeedback.release()
         super.onDestroy()
     }
@@ -589,7 +594,7 @@ class UaiImeService : InputMethodService() {
         pages.release()
         emojiTools.releasePanel()
         emojiTools.resetQuick()
-        voicePanel.detach(); voicePanelAttached = false
+        detachVoicePanel()
         outer.removeAllViews()
         outer.setBackgroundColor(board)
         applyBoardPadding(outer)

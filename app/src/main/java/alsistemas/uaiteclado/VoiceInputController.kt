@@ -14,7 +14,8 @@ import kotlinx.coroutines.*
 /** Continuous user session made of bounded recognizer requests. Main thread only. */
 internal class VoiceInputController(private val context: Context, private val changed: () -> Unit,
     private val completed: suspend (String) -> Boolean) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scopeDelegate = lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    private val scope by scopeDelegate
     private var processing: Job? = null
     private var recognizer: SpeechRecognizer? = null
     private var generation = 0L
@@ -43,7 +44,7 @@ internal class VoiceInputController(private val context: Context, private val ch
     }
     fun cancel() { open = false; release(); val job = processing; processing = null; job?.cancel(); handler.removeCallbacks(sessionTimeout); text = ""; status = ""; stopping = false; failed = false; level = 0f }
     private fun fail(message: String) { release(); val job = processing; processing = null; job?.cancel(); handler.removeCallbacks(sessionTimeout); text = ""; stopping = true; failed = true; status = message; level = 0f; changed() }
-    fun destroy() { destroyed = true; cancel(); scope.cancel() }
+    fun destroy() { destroyed = true; cancel(); if (scopeDelegate.isInitialized()) scope.cancel() }
     fun start() {
         if (destroyed) return
         cancel(); open = true; ending = false; forceDefault = false; idleRetries = 0; transientRetries = 0

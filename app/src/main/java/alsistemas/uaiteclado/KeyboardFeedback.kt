@@ -16,7 +16,7 @@ import android.view.View
 
 /** One short sample per owner, loaded asynchronously; no audio loading on each key. */
 internal class KeyboardFeedback(private val context: Context, private val prefs: Prefs) {
-    private val audio = context.getSystemService(AudioManager::class.java)
+    private val audio by lazy { context.getSystemService(AudioManager::class.java) }
     private var pool: SoundPool? = null
     private var sample = 0
     @Volatile private var ready = false
@@ -26,9 +26,9 @@ internal class KeyboardFeedback(private val context: Context, private val prefs:
         if (Build.VERSION.SDK_INT >= 31) context.getSystemService(VibratorManager::class.java)?.defaultVibrator
         else context.getSystemService(Vibrator::class.java)
     }
-    private val attributes = AudioAttributes.Builder()
+    private val attributes by lazy { AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build() }
 
     fun prepare() {
         if (!prefs.bool("sound", false) || attempted) return
