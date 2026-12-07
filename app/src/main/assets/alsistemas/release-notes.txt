@@ -1,5 +1,5 @@
-0.2.6
+0.2.8
 
-- Barra padrão: Menu, Área, Traduzir, Colar, Voz e Corrigir. Melhorar permanece no menu e pode ser fixado novamente. Migração única da ordem anterior exata; outras personalizações preservadas.
-- Autocorreção: 15 novas grafias incorretas explícitas no catálogo local e proteção de concordância com sujeito coordenado por “nem”. Testes de regressão acrescentados.
-- SDK 36, minSdk 26, identidade, assinatura, dependências e workflow preservados. Compilação Android e homologação pendentes; nenhum log novo recebido.
+- Corrige os oito erros Kotlin do log GitHub Actions Release 97 em FloatingKeyboardBoard.kt: coordenadas percentuais renomeadas para positionX/positionY, evitando colisão com View.x/View.y (Float).
+- Desfazer e Refazer no menu de ferramentas, fixáveis opcionalmente. Delegam ao histórico nativo do aplicativo via InputConnection.performContextMenuAction; sem armazenar textos, sem garantia de suporte ou de profundidade do histórico. Bloqueados em campos sensíveis e sem alterar a ordem padrão da barra.
+- SDK 36, minSdk 26, identidade, assinatura e workflow preservados. Compilação Android e homologação pendentes.

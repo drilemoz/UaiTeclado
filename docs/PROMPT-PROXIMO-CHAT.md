@@ -1,6 +1,6 @@
 Regra de distribuição expressa do usuário: publicar TODAS as versões, inclusive alpha e beta, como Release normal, sem --prerelease. Não mudar workflow, assinatura, identificadores ou distribuição sem autorização, salvo correção indispensável explicada. Não converter releases antigas sem autorização. Leia docs/VALIDACAO-BETA20.md.
 
-Continue exclusivamente do ZIP UaiTeclado-v0.2.6-source.zip (135). Leia CONTINUIDADE.md, README.md e docs/VALIDACAO-0.2.6.md. Próxima entrega 0.2.7 (136): evoluir deslizamento, priorizando correções de compilação. Preserve SDK 36, minSdk 26, identidade, assinatura, cinco APKs e workflow.
+Continue exclusivamente do ZIP UaiTeclado-v0.2.8-source.zip (137). Leia CONTINUIDADE.md, README.md e docs/VALIDACAO-0.2.8.md. Próxima entrega 0.2.9 (138): aprimorar área de transferência, priorizando correções de compilação. Preserve SDK 36, minSdk 26, identidade, assinatura, cinco APKs e workflow.
 
 Rodada beta.38: painel de emojis local e diálogos responsivos. Leia docs/VALIDACAO-BETA38.md; priorize homologação real antes de acrescentar GIFs ou mais funções.
 

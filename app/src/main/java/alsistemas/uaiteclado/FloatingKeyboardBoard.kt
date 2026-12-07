@@ -13,8 +13,8 @@ internal class FloatingKeyboardBoard(
     private val dp: (Int) -> Int, private val restore: () -> Unit
 ) {
     private var width = FloatingBoardRules.width(prefs.store.getInt(FloatingBoardRules.WIDTH, FloatingBoardRules.DEFAULT_WIDTH))
-    private var x = FloatingBoardRules.position(prefs.store.getInt(FloatingBoardRules.X, 50))
-    private var y = FloatingBoardRules.position(prefs.store.getInt(FloatingBoardRules.Y, 100))
+    private var positionX = FloatingBoardRules.position(prefs.store.getInt(FloatingBoardRules.X, 50))
+    private var positionY = FloatingBoardRules.position(prefs.store.getInt(FloatingBoardRules.Y, 100))
     private var dragX = 0f
     private var dragY = 0f
     private var startX = 50
@@ -34,28 +34,28 @@ internal class FloatingKeyboardBoard(
         fun place() {
             if (frame.width <= 0) return
             val w = FloatingBoardRules.pixels(frame.width, width)
-            val left = FloatingBoardRules.offset(frame.width - w, x)
-            val top = FloatingBoardRules.offset(travel, y)
+            val left = FloatingBoardRules.offset(frame.width - w, positionX)
+            val top = FloatingBoardRules.offset(travel, positionY)
             val lp = card.layoutParams as FrameLayout.LayoutParams
             if (lp.width != w || lp.leftMargin != left || lp.topMargin != top || lp.bottomMargin != travel - top) {
                 lp.width = w; lp.leftMargin = left; lp.topMargin = top; lp.bottomMargin = travel - top
                 card.layoutParams = lp
             }
         }
-        fun save() { prefs.store.edit().putInt(FloatingBoardRules.WIDTH, width).putInt(FloatingBoardRules.X, x).putInt(FloatingBoardRules.Y, y).apply() }
+        fun save() { prefs.store.edit().putInt(FloatingBoardRules.WIDTH, width).putInt(FloatingBoardRules.X, positionX).putInt(FloatingBoardRules.Y, positionY).apply() }
         frame.addOnLayoutChangeListener { _, l, _, r, _, oldL, _, oldR, _ -> if (r - l != oldR - oldL) place() }
         val bar = views.row(card)
         val handle = views.label("⠿  Mover", 14f, views.specialColor).apply {
             contentDescription = "Arrastar teclado; toque para centralizar"
-            setOnClickListener { x = 50; y = 50; place(); save() }
+            setOnClickListener { positionX = 50; positionY = 50; place(); save() }
             setOnTouchListener { v, event ->
                 when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { pointer = event.getPointerId(0); dragX = event.rawX; dragY = event.rawY; startX = x; startY = y; true }
+                    MotionEvent.ACTION_DOWN -> { pointer = event.getPointerId(0); dragX = event.rawX; dragY = event.rawY; startX = positionX; startY = positionY; true }
                     MotionEvent.ACTION_MOVE -> {
                         if (pointer != -1 && event.pointerCount == 1) {
                             val horizontal = frame.width - FloatingBoardRules.pixels(frame.width, width)
-                            x = FloatingBoardRules.percent(FloatingBoardRules.offset(horizontal, startX) + event.rawX - dragX, horizontal, startX)
-                            y = FloatingBoardRules.percent(FloatingBoardRules.offset(travel, startY) + event.rawY - dragY, travel, startY)
+                            positionX = FloatingBoardRules.percent(FloatingBoardRules.offset(horizontal, startX) + event.rawX - dragX, horizontal, startX)
+                            positionY = FloatingBoardRules.percent(FloatingBoardRules.offset(travel, startY) + event.rawY - dragY, travel, startY)
                             place()
                         }; true
                     }
@@ -64,7 +64,7 @@ internal class FloatingKeyboardBoard(
                             if (kotlin.math.abs(event.rawX - dragX) < dp(4) && kotlin.math.abs(event.rawY - dragY) < dp(4)) v.performClick() else save()
                         }; pointer = -1; true
                     }
-                    MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> { pointer = -1; x = startX; y = startY; place(); true }
+                    MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> { pointer = -1; positionX = startX; positionY = startY; place(); true }
                     else -> true
                 }
             }

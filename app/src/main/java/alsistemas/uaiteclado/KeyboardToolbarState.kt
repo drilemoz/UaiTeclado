@@ -13,12 +13,14 @@ internal data class KeyboardToolbarState(
     val aiBusy: Boolean = false,
     val quickCorrection: Boolean = true,
     val showLabels: Boolean = true,
-    val voice: Boolean = false
+    val voice: Boolean = false,
+    val history: Boolean = false
 ) {
-    enum class Tool(val title: String) { CORRECT("Corrigir"), TRANSLATE("Traduzir"), IMPROVE("Melhorar"), SETTINGS("Ajustes"), EMOJI("Emoji"), CLIPBOARD("Área"), PASTE("Colar"), VOICE("Voz") }
+    enum class Tool(val title: String) { CORRECT("Corrigir"), TRANSLATE("Traduzir"), IMPROVE("Melhorar"), SETTINGS("Ajustes"), EMOJI("Emoji"), CLIPBOARD("Área"), PASTE("Colar"), VOICE("Voz"), UNDO("Desfazer"), REDO("Refazer") }
     fun visibleTools() = listOfNotNull(
         Tool.SETTINGS.takeIf { settings }, Tool.EMOJI.takeIf { emoji }, Tool.CLIPBOARD.takeIf { clipboard },
-        Tool.PASTE.takeIf { paste }, Tool.TRANSLATE.takeIf { ai }, Tool.IMPROVE.takeIf { ai }, Tool.CORRECT.takeIf { ai }, Tool.VOICE.takeIf { voice }
+        Tool.PASTE.takeIf { paste }, Tool.TRANSLATE.takeIf { ai }, Tool.IMPROVE.takeIf { ai }, Tool.CORRECT.takeIf { ai }, Tool.VOICE.takeIf { voice },
+        Tool.UNDO.takeIf { history }, Tool.REDO.takeIf { history }
     )
     fun pinnedTools(order: List<Tool>) = order.distinct().filter { it in visibleTools() }.take(ToolPins.MAX)
     fun hasVisibleTools() = visibleTools().isNotEmpty()

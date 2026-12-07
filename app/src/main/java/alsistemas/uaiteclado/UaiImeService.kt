@@ -662,7 +662,8 @@ class UaiImeService : InputMethodService() {
             aiBusy = writing.quickActive && writing.busy,
             quickCorrection = prefs.bool(QuickWritingRules.PREF, QuickWritingRules.DEFAULT_ENABLED),
             showLabels = prefs.bool(KeyboardGeometry.TOOL_LABELS_PREF),
-            voice = voiceAllowed()
+            voice = voiceAllowed(),
+            history = historyAllowed()
         )
         toolbar.render(base, state,
             onAi = ::toggleWriting,
@@ -675,7 +676,29 @@ class UaiImeService : InputMethodService() {
                 writing.close(); typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) clipboardTools.capture(); clipboardOpen = !clipboardOpen; render()
             } },
             onVoice = ::startVoice,
-            onSettings = { openAppearance() }, pins = ToolPins.decode(prefs.store.getString(ToolPins.PREF, null)), onCustomize = { openAppearance() }, onVoiceSettings = { openAppearance() })
+            onSettings = { openAppearance() }, pins = ToolPins.decode(prefs.store.getString(ToolPins.PREF, null)), onCustomize = { openAppearance() }, onVoiceSettings = { openAppearance() },
+            onUndo = { requestHistory(false) }, onRedo = { requestHistory(true) })
+    }
+    private fun historyAllowed() = activeInput && windowVisible && !destroyed && !privateField &&
+        !isPrivateEditor(currentInputEditorInfo) &&
+        KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT &&
+        currentInputConnection != null
+
+    // Delegate to the host's undo stack; never retain field contents or replay edits ourselves.
+    private fun requestHistory(redo: Boolean) {
+        if (!historyAllowed() || !isInputViewShown) return
+        val connection = currentInputConnection ?: return
+        if (voice.open) endVoice()
+        writing.close(); clipboardOpen = false
+        if (!historyAllowed() || currentInputConnection !== connection) return
+        typing.clearCorrectionState(); typing.resetLearning()
+        suggestions.invalidateVisible()
+        val accepted = runCatching {
+            connection.performContextMenuAction(if (redo) android.R.id.redo else android.R.id.undo)
+        }.getOrDefault(false)
+        render(); updateCapitalization(); suggestions.refresh()
+        if (!accepted) android.widget.Toast.makeText(this,
+            "O campo não aceitou a solicitação de edição.", android.widget.Toast.LENGTH_SHORT).show()
     }
     private fun erase() {
         if (voice.open) cancelVoice()

@@ -6,6 +6,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KeyboardToolbarStateTest {
+    @Test fun historyToolsAreOptionalAndPinnable() {
+        val state = KeyboardToolbarState(false, false, false, false, false, false, false, false)
+        val tools = listOf(KeyboardToolbarState.Tool.UNDO, KeyboardToolbarState.Tool.REDO)
+        assertTrue(state.visibleTools().isEmpty())
+        assertEquals(tools, state.copy(history = true).visibleTools())
+        assertEquals(tools, state.copy(history = true).pinnedTools(tools))
+        assertEquals(tools, ToolPins.decode(ToolPins.encode(tools)))
+        assertTrue(state.pinnedTools(tools).isEmpty())
+    }
+
     @Test fun voiceIsOptionalAndLast() {
         val state = KeyboardToolbarState(false, false, false, false, false, false, false, false)
         assertEquals(listOf(KeyboardToolbarState.Tool.VOICE), state.copy(voice = true).visibleTools())
