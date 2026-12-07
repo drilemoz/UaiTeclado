@@ -1,4 +1,22 @@
-# Uai Teclado — 0.2.3
+# Uai Teclado — 0.2.6
+
+## 0.2.6 — Autocorreção e barra de ferramentas
+
+- Barra padrão: Menu, Área, Traduzir, Colar, Voz e Corrigir. Melhorar permanece no menu e pode ser fixado novamente. Migração única da ordem anterior exata; outras personalizações preservadas.
+- Autocorreção: 15 novas grafias incorretas explícitas no catálogo local e proteção de concordância com sujeito coordenado por “nem”. Testes de regressão acrescentados.
+- SDK 36, minSdk 26, identidade, assinatura, dependências e workflow preservados. Compilação Android e homologação pendentes; nenhum log novo recebido.
+
+## 0.2.5 — Atalhos de textos personalizados
+
+- Atalhos de textos em Digitação e sugestões: até 100 abreviações de 2–20 letras ASCII/números (início com letra), frases de até 500 unidades UTF-16, edição e exclusão locais. Expansão opcional ao tocar espaço, sem API ou aprendizado automático.
+- Expansão tem prioridade sobre autocorreção, apenas em campos comuns com cursor conhecido e sem seleção; ignora campos privados, pesquisa/endereço e o próprio aplicativo. Recuperação conservadora em caso de falha do editor. Desativada por padrão; não expande ditado ou colagem automaticamente.
+- SDK 36, assinatura, identidade, dependências e workflow preservados. Compilação Android e homologação pendentes; nenhum log novo recebido.
+
+## 0.2.4 — Teclado flutuante experimental
+
+- Modo Flutuante experimental em Aparência > Posição do teclado: arraste pela alça dentro da área normal da IME, ajuste a largura de 75% a 95% com os botões e restaure o teclado completo. Toque na alça para centralizar. Posição e largura persistem localmente.
+- Movimento vertical limitado a 64 dp; não é uma sobreposição livre sobre aplicativos. Telas com menos de 350 dp úteis ou 580 dp de altura, ditado, emojis e painéis de edição usam largura completa. Sem permissão de sobreposição. Modo completo permanece padrão.
+- SDK 36, minSdk 26, assinatura, identidade, dependências e workflow preservados. Sem logs recebidos; compilação e homologação Android pendentes.
 
 ## 0.2.3 — Modo de uma mão
 

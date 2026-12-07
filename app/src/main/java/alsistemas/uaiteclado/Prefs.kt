@@ -4,6 +4,16 @@ import android.content.Context
 
 class Prefs(private val context: Context) {
     val store = context.getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
+    init {
+        if (!store.getBoolean(ToolPins.MIGRATED, false)) {
+            val old = store.getString(ToolPins.PREF, null)
+            val next = ToolPins.migrateLegacy(old)
+            store.edit().apply {
+                if (next != old && next != null) putString(ToolPins.PREF, next)
+                putBoolean(ToolPins.MIGRATED, true)
+            }.apply()
+        }
+    }
     fun bool(key: String, default: Boolean = true) = store.getBoolean(key, default)
     internal fun vibrationStrength() = FeedbackRules.percent(store.getInt("vibration_strength", FeedbackRules.legacyStrength(store.getString("vibration_mode", null))))
     internal fun hapticMode() = FeedbackRules.hapticMode(store.getString("haptic_mode", null), vibrationStrength())

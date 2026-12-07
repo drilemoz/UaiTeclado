@@ -1,5 +1,5 @@
-0.2.3
+0.2.6
 
-- Modo de uma mão em Aparência: completo (padrão), esquerda ou direita, com teclado a 80% da largura útil e controles laterais de retorno ao tamanho normal e troca de lado. Preferência local persistente.
-- Mantém altura, ordem das teclas, barra de ferramentas e motor de digitação. Ditado, emojis, área de transferência e painel de escrita usam largura completa; janelas com menos de 350 dp úteis também. Prévia de aparência continua em largura completa, identificada como tal.
-- SDK 36, minSdk 26, identidade, assinatura, dependências e workflow preservados. Sem logs de compilação recebidos; build Android e homologação pendentes.
+- Barra padrão: Menu, Área, Traduzir, Colar, Voz e Corrigir. Melhorar permanece no menu e pode ser fixado novamente. Migração única da ordem anterior exata; outras personalizações preservadas.
+- Autocorreção: 15 novas grafias incorretas explícitas no catálogo local e proteção de concordância com sujeito coordenado por “nem”. Testes de regressão acrescentados.
+- SDK 36, minSdk 26, identidade, assinatura, dependências e workflow preservados. Compilação Android e homologação pendentes; nenhum log novo recebido.

@@ -2,10 +2,10 @@ package alsistemas.uaiteclado
 
 /** Local layout preference. Narrow windows keep the full keyboard usable. */
 internal enum class OneHandMode(val label: String) {
-    FULL("Completo"), LEFT("Esquerda"), RIGHT("Direita");
+    FULL("Completo"), LEFT("Esquerda"), RIGHT("Direita"), FLOATING("Flutuante");
 
-    fun opposite() = when (this) { LEFT -> RIGHT; RIGHT -> LEFT; FULL -> FULL }
-    fun compact(availableDp: Int) = this != FULL && availableDp >= 350
+    fun opposite() = when (this) { LEFT -> RIGHT; RIGHT -> LEFT; FULL -> FULL; FLOATING -> FLOATING }
+    fun compact(availableDp: Int) = (this == LEFT || this == RIGHT) && availableDp >= 350
 
     companion object {
         const val PREF = "one_hand_mode"

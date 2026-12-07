@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
             h = prefs.height().toFloat(); fontSize = prefs.keyTextSize().toFloat()
         }, modifier = Modifier.align(Alignment.End)) { Text("Restaurar tamanhos padrão") }
         HorizontalDivider()
-        Text("Modo de utilização com uma mão", fontWeight = FontWeight.Medium)
+        Text("Posição do teclado", fontWeight = FontWeight.Medium)
         OneHandSettings(prefs)
         Text("Prévia do teclado (largura completa)", fontWeight = FontWeight.Medium)
         Preview(prefs)
@@ -120,6 +120,7 @@ import androidx.compose.ui.unit.dp
         Toggle(prefs, "preview", "Ampliação das teclas", "Exibir a letra ao tocar")
         Text("Toque em uma sugestão para completar a palavra. Segure uma letra para escolher acentos; toque duas vezes em Shift para ativar Caps Lock.", style = MaterialTheme.typography.bodySmall)
     }
+    TextShortcutSettings(prefs)
 }
 
 @Composable private fun PrivacyTopic(title: String, body: String) {

@@ -22,5 +22,5 @@ import androidx.compose.ui.unit.dp
             }, label = { Text(option.label) })
         }
     }
-    Text("Reduz a largura do teclado e mantém atalhos laterais para trocar de lado ou voltar ao tamanho normal. Painéis de edição e telas estreitas usam a largura completa.", style = MaterialTheme.typography.bodySmall)
+    Text("Esquerda e direita reduzem a largura. Flutuante permite arrastar dentro da área reservada ao teclado e ajustar a largura pelos botões. Painéis de edição e telas estreitas usam a largura completa.", style = MaterialTheme.typography.bodySmall)
 }

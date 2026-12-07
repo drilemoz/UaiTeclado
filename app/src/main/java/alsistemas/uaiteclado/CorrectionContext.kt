@@ -21,7 +21,7 @@ internal object CorrectionContext {
     fun verbSubjectWords(words: List<String>): List<String> = words.dropLastWhile { fold(it) in verbModifiers }
     fun unsafeSubject(words: List<String>): Boolean {
         val previous = words.getOrNull(words.lastIndex - 1)?.let(::fold) ?: return false
-        return previous in prepositions || previous in setOf("e", "ou")
+        return previous in prepositions || previous in setOf("e", "ou", "nem")
     }
     fun objectPronoun(words: List<String>): Boolean {
         if (words.lastOrNull() !in setOf("a", "o", "as", "os")) return false

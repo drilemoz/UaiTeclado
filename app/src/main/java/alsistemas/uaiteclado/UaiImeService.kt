@@ -570,8 +570,13 @@ class UaiImeService : InputMethodService() {
         val mode = prefs.oneHandMode()
         val availableDp = resources.configuration.screenWidthDp - 6 -
             ((safeInsets.left + safeInsets.right) / resources.displayMetrics.density).toInt()
-        val base = if (mode.compact(availableDp) && !voice.open && !writing.panelVisible &&
-            !clipboardOpen && page != KeyboardLayoutRules.EMOJI) oneHandBoard(outer, mode) else outer
+        val compactAllowed = !voice.open && !writing.panelVisible && !clipboardOpen && page != KeyboardLayoutRules.EMOJI
+        val base = when {
+            compactAllowed && mode == OneHandMode.FLOATING && FloatingBoardRules.available(availableDp, resources.configuration.screenHeightDp) ->
+                FloatingKeyboardBoard(this, prefs, views, ::dp) { prefs.put(OneHandMode.PREF, OneHandMode.FULL.name) }.attach(outer)
+            compactAllowed && mode.compact(availableDp) -> oneHandBoard(outer, mode)
+            else -> outer
+        }
         if (voice.open) {
             voicePanel.render(base, voice, ::cancelVoice, ::startVoice, prefs.bool("voice_punctuation", false), voiceMode.label) { enabled ->
                 prefs.store.edit().putBoolean("voice_punctuation", enabled).apply(); voiceChanged(); render()
@@ -686,6 +691,12 @@ class UaiImeService : InputMethodService() {
         if (writing.dismissUndo()) render()
         val previousStart = typing.cursorStart
         val previousEnd = typing.cursorEnd
+        if (text == " " && activeInput && windowVisible && !destroyed && !privateField &&
+            !isPrivateEditor(currentInputEditorInfo) && currentInputEditorInfo?.packageName != packageName &&
+            allowsLanguageTools(currentInputEditorInfo) && prefs.bool(TextShortcuts.ENABLED, false) &&
+            typing.expandShortcut(editorPort(), prefs.textShortcuts())) {
+            updateCapitalization(); suggestions.refresh(); return
+        }
         typing.commit(editorPort(), text, if (AutoCorrection.isBoundary(text)) activeCorrectionOptions() else null, suggestions::readySuggestions,
             learn = if (canLearnWord()) ::observeTypedWord else null,
             learnContext = if (frequencyAllowed() && frequency.contextEnabled()) frequency::observeContext else null,

@@ -70,6 +70,16 @@ class CorrectionPrecisionTest : LexiconTestBase() {
         assertNull(fix("Eles ainda tem", options = AutoCorrection.Options(accents = false)))
         assertNull(fix("Ela ainda esta", " semana"))
     }
+    @Test fun newExplicitTyposAndCoordinatedSubjects() {
+        for ((raw, expected) in mapOf("nescesidade" to "necessidade", "microfoen" to "microfone", "reconhecimetno" to "reconhecimento", "deslizmaento" to "deslizamento")) {
+            assertEquals(expected, fix(raw))
+            assertNull(fix("#" + raw))
+            assertNull(fix(raw, options = AutoCorrection.Options(enabled = false)))
+        }
+        assertNull(fix("eu nem ele vamos"))
+        assertNull(fix("eu nem eles tem"))
+        assertEquals("vamos", fix("nós vai"))
+    }
     @Test fun structuredTokensAreNotPredictionCues() {
         for (text in listOf("@bom ", "#bom ", "site.bom ", "id_bom ", "x/bom "))
             assertTrue(text, KeyboardLogic.suggestionContext(text)!!.previous.isEmpty())

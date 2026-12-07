@@ -6,7 +6,11 @@ import org.junit.Test
 class ToolPinsTest {
     @Test fun defaultsAndSavedOrder() {
         val t = KeyboardToolbarState.Tool.values()
-        assertEquals(5, ToolPins.decode(null).size)
+        assertEquals("CLIPBOARD,TRANSLATE,PASTE,VOICE,CORRECT", ToolPins.encode(ToolPins.decode(null)))
+        assertEquals(ToolPins.encode(ToolPins.decode(null)), ToolPins.migrateLegacy("CLIPBOARD,TRANSLATE,IMPROVE,CORRECT,VOICE"))
+        assertEquals("IMPROVE,VOICE", ToolPins.migrateLegacy("IMPROVE,VOICE"))
+        assertEquals("", ToolPins.migrateLegacy(""))
+        assertNull(ToolPins.migrateLegacy(null))
         assertEquals(listOf(t[4], t[3]), ToolPins.decode("EMOJI,SETTINGS,EMOJI,INVALID"))
         assertEquals(emptyList<KeyboardToolbarState.Tool>(), ToolPins.decode(""))
         assertEquals(t.take(5), ToolPins.decode(ToolPins.encode(t.toList())))

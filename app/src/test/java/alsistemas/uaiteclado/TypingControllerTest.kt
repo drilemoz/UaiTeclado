@@ -44,6 +44,19 @@ class TypingControllerTest : LexiconTestBase() {
     private val noSuggestions: (String) -> List<String> = { emptyList() }
     private fun controller(e: FakeEditor) = TypingController().apply { reset(e.start,e.end) }
 
+    @Test fun shortcutExpansionPreservesSurroundingText() {
+        val e = FakeEditor("Olá bdia"); val c = controller(e)
+        assertTrue(c.expandShortcut(e, mapOf("bdia" to "Bom dia!")))
+        assertEquals("Olá Bom dia! ", e.text); assertEquals(e.start, c.cursorStart)
+        assertEquals(0, e.batches)
+    }
+    @Test fun shortcutRejectsMiddleOfWordAndRecoversRejectedCommit() {
+        val e = FakeEditor("bdiax", 4); val c = controller(e)
+        assertFalse(c.expandShortcut(e, mapOf("bdia" to "Bom dia!")))
+        val other = FakeEditor("bdia"); val second = controller(other); other.rejectedCommits = 1
+        assertTrue(second.expandShortcut(other, mapOf("bdia" to "Bom dia!")))
+        assertEquals("bdia ", other.text); assertEquals(other.start, second.cursorStart)
+    }
     @Test fun nativePasteDispatchesOnceAndClearsPendingLearning() {
         val e = FakeEditor(""); val c = controller(e)
         for (ch in "tecldo") c.commit(e, ch.toString(), null, noSuggestions, learn = {})

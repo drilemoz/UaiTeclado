@@ -72,6 +72,29 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
                 lastPunctuationInput = PunctuationInput(text, cursorStart, nowMs())
         }
     }
+    /** Consume only a manual space at an intact shortcut boundary. */
+    fun expandShortcut(editor: EditorPort?, entries: Map<String, String>): Boolean {
+        if (editor == null || entries.isEmpty() || cursorStart < 0 || cursorStart != cursorEnd) return false
+        return editorOperation(true) {
+            if (!editor.selectedText().isNullOrEmpty()) return@editorOperation false
+            val before = editor.before(22) ?: return@editorOperation false
+            val after = editor.after(1) ?: return@editorOperation false
+            val (original, expansion) = TextShortcuts.match(before, after, entries) ?: return@editorOperation false
+            if (before.length == original.length && cursorStart != original.length) return@editorOperation false
+            editor.typingBatch {
+                val insert = expansion + " "
+                val outcome = editor.replaceTypingText(original.length, insert, original + " ") {
+                    clearCorrectionState(); resetLearning()
+                }
+                when (outcome) {
+                    TypingEditOutcome.DELETE_REFUSED -> false
+                    TypingEditOutcome.APPLIED -> { trackCommit(original.length, insert.length); true }
+                    TypingEditOutcome.RECOVERED -> { trackCommit(original.length, original.length + 1); true }
+                    TypingEditOutcome.UNRECOVERED -> { reset(); true }
+                }
+            }
+        }
+    }
     private fun smartEdit(editor: EditorPort, input: String, previous: PunctuationInput?, doubleSpace: Boolean,
                           learnWord: Boolean, learnPhrase: Boolean): Boolean {
         if (cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return false
