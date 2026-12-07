@@ -1,3 +1,15 @@
+## 0.4.3 — Personalização avançada da barra
+
+- Barra: personalização independente da ordem das ferramentas do menu expandido, com setas para mover, resumo da sequência configurada e restauração do padrão sem alterar os atalhos fixados. Opção de priorizar ferramentas não fixadas, desligada por padrão; as fixadas continuam acessíveis no menu.
+- Fechar e Captura permanecem fixos antes da faixa rolável; Organizar continua acessível quando Ajustes está ativado. Respeita as restrições do editor e as ferramentas desativadas. A ordem antiga e os cinco atalhos padrão são preservados; preferências incompletas recebem as ferramentas faltantes.
+- SDK 36, minSdk 26, identidade, assinatura, dependências, emoticons, captura e workflow preservados. Compilação e homologação Android pendentes; sem novo log de CI.
+
+## 0.4.2 — Acabamento visual e menus responsivos
+
+- Visual: ajuste automático de fonte em todas as teclas, inclusive ABC, 123, espaço e símbolos; prévia compartilha a mesma regra de tamanho. Altura, pesos, margens, área de toque e preferência de arredondamento preservados.
+- Menus de toque prolongado (emoticons rápidos, pontuação, cursor e acentos) com largura limitada à janela visível, rolagem horizontal quando necessário e centralização relativa à tecla. Mantém catálogo de emojis, acesso fixo à captura no menu e proteções de privacidade da 0.4.1.
+- SDK 36, minSdk 26, identidade, assinatura, dependências e workflow preservados. Sem novo log de CI; compilação e homologação visual pendentes.
+
 ## 0.4.1 — Emoticons e acesso à captura
 
 - Emojis e emoticons: grade responsiva com 3 a 8 colunas conforme a largura; células mais altas, espaçamento, ajuste automático de fonte e margens de fonte. Emoticons curtos em até duas colunas, longos em linha inteira. Variantes com até quatro colunas. A faixa rápida exclui emoticons de texto largos, que permanecem no catálogo, recentes e favoritos.

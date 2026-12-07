@@ -53,6 +53,19 @@ class KeyboardGeometryTest {
         assertEquals(16, g.keyRadius(16))
         assertEquals(16, g.keyRadius(99))
     }
+    @Test fun labelFitAlwaysHasValidRange() {
+        val g = KeyboardGeometry
+        assertEquals(10, g.keyFitMax(0))
+        assertEquals(15, g.keyFitMax(15))
+        assertEquals(28, g.keyFitMax(28))
+    }
+    @Test fun popupWidthIsBoundedByAvailableWindow() {
+        val g = KeyboardGeometry
+        assertEquals(252, g.popupWidth(252, 360))
+        assertEquals(160, g.popupWidth(252, 160))
+        assertEquals(1, g.popupWidth(252, 0))
+        assertEquals(1, g.popupWidth(0, 360))
+    }
     @Test fun verticalIconsUseEqualCells() {
         val g = KeyboardGeometry
         assertEquals(1f, g.TOOL_WEIGHT)

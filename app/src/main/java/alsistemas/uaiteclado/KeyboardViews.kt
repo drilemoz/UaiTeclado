@@ -52,6 +52,11 @@ internal class KeyboardViews(private val context: Context) {
         addState(intArrayOf(), rounded(accent, radius))
     }, dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y),
         dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y))
+    fun fitKeyLabel(view: TextView, size: Int) {
+        view.maxLines = 1
+        view.setAutoSizeTextTypeUniformWithConfiguration(KeyboardGeometry.KEY_MIN_FIT_TEXT,
+            KeyboardGeometry.keyFitMax(size), 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+    }
     fun surfaceBackground(color: Int = panelColor, radius: Int = 12) = rounded(color, radius, stroked = false)
     fun row(parent: LinearLayout, horizontalPadding: Int = 0) = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL

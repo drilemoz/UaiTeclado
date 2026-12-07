@@ -16,7 +16,7 @@ import android.widget.TextView
 /** Equal-width vertical icon/label shortcuts, above the suggestions. */
 internal class KeyboardToolbar(private val context: Context, private val views: KeyboardViews) {
     fun render(base: LinearLayout, state: KeyboardToolbarState, onAi: () -> Unit, onAiLong: () -> Unit, onTranslate: () -> Unit, onImprove: () -> Unit, onPaste: () -> Unit,
-        onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit, onVoice: () -> Unit, pins: List<KeyboardToolbarState.Tool>, onCustomize: () -> Unit, onVoiceSettings: () -> Unit, onUndo: () -> Unit, onRedo: () -> Unit, onCapture: (() -> Unit)? = null) {
+        onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit, onVoice: () -> Unit, pins: List<KeyboardToolbarState.Tool>, onCustomize: () -> Unit, onVoiceSettings: () -> Unit, onUndo: () -> Unit, onRedo: () -> Unit, menuOrder: List<KeyboardToolbarState.Tool>, unpinnedFirst: Boolean, onCapture: (() -> Unit)? = null) {
         if (!state.hasVisibleTools() && onCapture == null) return
         val g = KeyboardGeometry
         val container = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -119,7 +119,7 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                 strip.addView(tools, android.widget.FrameLayout.LayoutParams(-2, -1))
                 fixedToolWidth = 66
                 if (state.settings) tool(R.drawable.ic_toolbar_settings, "Organizar", "Personalizar atalhos", action = onCustomize)
-                state.visibleTools().forEach(::shortcutItem)
+                state.menuTools(menuOrder, pins, unpinnedFirst).forEach(::shortcutItem)
             }
         }
         redraw()

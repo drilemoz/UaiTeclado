@@ -23,5 +23,13 @@ internal data class KeyboardToolbarState(
         Tool.UNDO.takeIf { history }, Tool.REDO.takeIf { history }
     )
     fun pinnedTools(order: List<Tool>) = order.distinct().filter { it in visibleTools() }.take(ToolPins.MAX)
+    fun menuTools(order: List<Tool>, pins: List<Tool>, unpinnedFirst: Boolean): List<Tool> {
+        val visible = visibleTools().toSet()
+        val ordered = ToolPins.normalizeMenu(order).filter { it in visible }
+        if (!unpinnedFirst) return ordered
+        val fixed = pinnedTools(pins).toSet()
+        val (extra, pinned) = ordered.partition { it !in fixed }
+        return extra + pinned
+    }
     fun hasVisibleTools() = visibleTools().isNotEmpty()
 }

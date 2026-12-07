@@ -717,6 +717,8 @@ class UaiImeService : InputMethodService() {
             onVoice = ::startVoice,
             onSettings = { openAppearance() }, pins = ToolPins.decode(prefs.store.getString(ToolPins.PREF, null)), onCustomize = { openAppearance() }, onVoiceSettings = { openAppearance() },
             onUndo = { requestHistory(false) }, onRedo = { requestHistory(true) },
+            menuOrder = ToolPins.decodeMenu(prefs.store.getString(ToolPins.MENU_PREF, null)),
+            unpinnedFirst = prefs.bool(ToolPins.MENU_UNPINNED_FIRST_PREF, false),
             onCapture = ::captureKeyboard)
     }
     private var captureBusy = false

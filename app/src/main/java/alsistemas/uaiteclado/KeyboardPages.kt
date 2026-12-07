@@ -6,6 +6,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.widget.LinearLayout
+import android.widget.HorizontalScrollView
+import android.graphics.Rect
 import android.widget.PopupWindow
 import android.widget.TextView
 
@@ -112,14 +114,11 @@ internal class KeyboardPages(
         popup?.dismiss()
         val panel = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         values.forEach { value ->
-            val item = label(value, 18f, views.specialColor)
+            val item = label(value, 18f, views.specialColor).apply { views.fitKeyLabel(this, 18) }
             panel.addView(item, LinearLayout.LayoutParams(dp(42), dp(44)))
             item.setOnClickListener { popup?.dismiss(); popup = null; if (interactive() && anchor.isAttachedToWindow) select(value) }
         }
-        popup = PopupWindow(panel, -2, -2, true).apply {
-            setBackgroundDrawable(views.surfaceBackground(views.panelColor, 12)); isOutsideTouchable = true
-            elevation = dp(8).toFloat(); showAsDropDown(anchor, 0, -anchor.height-dp(48))
-        }
+        showChoicesPopup(anchor, panel, values.size * dp(42), dp(48), 12)
     }
 
     private fun renderNumeric(base: LinearLayout, grid: KeyboardLayoutRules.NumericGrid, returnKey: KeyboardLayoutRules.Enter) {
@@ -161,8 +160,7 @@ internal class KeyboardPages(
             background = views.enterBackground()
             setTextColor(views.onAccent)
             contentDescription = enterKey.description
-            maxLines = 1
-            setAutoSizeTextTypeUniformWithConfiguration(9, if (enterKey.action == null) 24 else 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            views.fitKeyLabel(this, if (enterKey.action == null) 24 else 13)
         }
     }
     private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else prefs.keyTextSize().toFloat(), heightPx: Int = dp(prefs.height()), action: () -> Unit): TextView {
@@ -170,11 +168,8 @@ internal class KeyboardPages(
         if (text.length == 1 && text[0].let { it.isLetterOrDigit() || it in ",." }) {
             v.typeface = mediumTypeface
         }
-        // Fit single-glyph keys when the window is unusually narrow or font scaling is large.
-        if (text.length == 1 && text[0].code < 0xD800 && text[0] != '↵') {
-            v.maxLines = 1
-            v.setAutoSizeTextTypeUniformWithConfiguration(10, size.toInt().coerceAtLeast(10), 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-        }
+        // Fit all key labels, including ABC, 123, #+= and espaço, without changing hit targets.
+        views.fitKeyLabel(v, size.toInt())
         v.contentDescription = when(text) { "⌫" -> "Apagar"; "⇧", "⬆" -> "Maiúsculas"; "↵" -> "Enter: nova linha"; "☺" -> "Emojis"; "⚙" -> "Ajustes"; else -> text }
         // Keep the same visible face and weighted geometry, but include the old margins in the hit area.
         // Android dispatches directly to the clickable TextView, including its inset background.
@@ -331,11 +326,27 @@ internal class KeyboardPages(
         previewLabel?.text = anchor.text
         preview?.showAsDropDown(anchor, (anchor.width-dp(52))/2, -anchor.height-dp(68))
     }
+    private fun showChoicesPopup(anchor: View, panel: LinearLayout, desiredWidth: Int, offset: Int, radius: Int) {
+        val frame = Rect()
+        anchor.getWindowVisibleDisplayFrame(frame)
+        val available = (if (frame.width() > 0) frame.width() else context.resources.displayMetrics.widthPixels) - dp(8)
+        val width = KeyboardGeometry.popupWidth(desiredWidth, available)
+        val scroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = desiredWidth > width
+            addView(panel, android.widget.FrameLayout.LayoutParams(-2, -2))
+        }
+        popup = PopupWindow(scroll, width, -2, true).apply {
+            setBackgroundDrawable(views.surfaceBackground(views.panelColor, radius))
+            isOutsideTouchable = true
+            elevation = dp(8).toFloat()
+            showAsDropDown(anchor, (anchor.width - width) / 2, -anchor.height - offset)
+        }
+    }
     private fun showAccents(anchor: View, accents: String) {
         popup?.dismiss()
         val panel = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(6),dp(6),dp(6),dp(6)); background = views.surfaceBackground(views.panelColor, 16) }
-        accents.forEach { c -> val v = label(c.toString(),24f,keyColor).apply { isSoundEffectsEnabled = false; isHapticFeedbackEnabled = prefs.bool("vibration") }; panel.addView(v,LinearLayout.LayoutParams(dp(42),dp(50)).apply { setMargins(dp(3),0,dp(3),0) }); v.setOnClickListener { if (interactive() && anchor.isAttachedToWindow && popup?.contentView === panel) { feedback(v); popup?.dismiss(); commit(c.toString()) } } }
-        popup = PopupWindow(panel, -2, -2, true).apply { setBackgroundDrawable(views.surfaceBackground(views.panelColor,16)); isOutsideTouchable = true; elevation = dp(8).toFloat(); showAsDropDown(anchor, 0, -anchor.height-dp(64)) }
+        accents.forEach { c -> val v = label(c.toString(),24f,keyColor).apply { isSoundEffectsEnabled = false; isHapticFeedbackEnabled = prefs.bool("vibration") }; panel.addView(v,LinearLayout.LayoutParams(dp(42),dp(50)).apply { setMargins(dp(3),0,dp(3),0) }); v.setOnClickListener { if (interactive() && anchor.isAttachedToWindow && panel.parent === popup?.contentView) { feedback(v); popup?.dismiss(); commit(c.toString()) } } }
+        showChoicesPopup(anchor, panel, accents.length * (dp(42) + 2 * dp(3)) + 2 * dp(6), dp(64), 16)
     }
     private var deleteRepeat: Runnable? = null
     private var pressedDelete: TextView? = null

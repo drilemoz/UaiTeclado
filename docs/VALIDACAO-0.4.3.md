@@ -1,0 +1,9 @@
+# Validação 0.4.3 (150)
+
+Base: UaiTeclado-v0.4.2-source.zip (149). O menu expandido possui ordem própria persistida, separada dos cinco atalhos fixados. A prioridade dos não fixados é opcional e inicialmente desligada; não elimina os fixados do menu. A ordem base pode ser restaurada independentemente da barra. Preferências vazias, duplicadas, desconhecidas ou parciais são normalizadas sem omitir ferramentas. O filtro de disponibilidade do editor continua obrigatório. Fechar e Captura ficam fora da rolagem; Organizar precede as ferramentas quando Ajustes está ativado.
+
+Configuração: Aparência > Barra de ferramentas > Menu expandido. Abrir Ordenar ferramentas do menu e usar as setas. O resumo apresenta a ordem configurada, não uma garantia de disponibilidade no campo atual. A priorização agrupa os não fixados antes dos fixados, mantendo a ordem base dentro de cada grupo. Não há arraste nesta versão.
+
+Validação local: 61 testes Python em sete scripts, incluindo a verificação estática nova de integração das preferências. 1.170 verificações Kotlin isoladas com as classes reais de ordenação, estado, geometria e política de preferências; 128 combinações de disponibilidade e três configurações de atalhos, mais casos de persistência e movimentação. Seis novos testes JUnit adicionados; Gradle não executado. Sem novo log de CI, SDK Android ou Gradle local. Não foram executados testes de interface no aparelho.
+
+Homologar: preservar a barra de instalações anteriores; reordenar menu, fechar e reabrir teclado e aplicativo; ativar e desativar prioridade; restaurar menu sem alterar fixados; testar campos numéricos, privados e comuns; confirmar Captura fixa e rolagem em modo estreito; repetir testes de emoticons e captura da 0.4.1. Compilar, executar testes JVM e lint e gerar cinco APKs no workflow existente. Próxima etapa: 0.4.4 — pontuação inteligente, condicionada a eventuais correções de CI.

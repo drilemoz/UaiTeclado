@@ -142,7 +142,7 @@ import androidx.compose.ui.unit.sp
             val signature = Triple(bg.toArgb(), styling.dp(radius), size)
             if (view.tag != signature) {
                 view.background = styling.rounded(bg.toArgb(), radius)
-                view.setAutoSizeTextTypeUniformWithConfiguration(9, size.coerceAtLeast(10), 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                styling.fitKeyLabel(view, size)
                 view.tag = signature
             }
             if (view.currentTextColor != ink.toArgb()) view.setTextColor(ink.toArgb())

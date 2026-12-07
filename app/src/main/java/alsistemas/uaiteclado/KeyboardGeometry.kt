@@ -32,6 +32,10 @@ internal object KeyboardGeometry {
     fun cellHeight(faceHeightPx: Int, marginYPx: Int) = faceHeightPx + 2 * marginYPx
     fun spannedFaceHeight(rows: Int, faceHeightPx: Int, marginYPx: Int) =
         rows * cellHeight(faceHeightPx, marginYPx) - 2 * marginYPx
+    const val KEY_MIN_FIT_TEXT = 9
+    fun keyFitMax(size: Int) = size.coerceAtLeast(KEY_MIN_FIT_TEXT + 1)
+    // Width in pixels: retain all choices in a scrollable popup, even on compact windows.
+    fun popupWidth(desired: Int, available: Int) = desired.coerceAtLeast(1).coerceAtMost(available.coerceAtLeast(1))
     const val SECOND_ROW_INSET = 16
     fun panelHeight(keyHeightPx: Int, marginYPx: Int, suggestionHeightPx: Int) =
         4 * cellHeight(keyHeightPx, marginYPx) + suggestionHeightPx

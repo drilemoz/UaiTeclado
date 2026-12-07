@@ -99,8 +99,30 @@ class SettingsComponentsTest(unittest.TestCase):
         toolbar = self.source('KeyboardToolbar')
         expanded = toolbar.split('// Keep close and capture outside the scroller', 1)[1]
         self.assertLess(expanded.index('ic_toolbar_capture'), expanded.index('val strip = HorizontalScrollView'))
-        self.assertIn('state.visibleTools().forEach(::shortcutItem)', expanded)
+        self.assertIn('state.menuTools(menuOrder, pins, unpinnedFirst).forEach(::shortcutItem)', expanded)
         self.assertIn('if (state.showLabels || expanded)', toolbar)
+
+    def test_menu_preferences_are_wired_to_render_and_settings(self):
+        service = self.source('UaiImeService')
+        self.assertIn('menuOrder = ToolPins.decodeMenu(prefs.store.getString(ToolPins.MENU_PREF, null))', service)
+        self.assertIn('unpinnedFirst = prefs.bool(ToolPins.MENU_UNPINNED_FIRST_PREF, false)', service)
+        settings = self.source('ToolbarPinSettings')
+        self.assertIn('prefs.put(ToolPins.MENU_PREF, ToolPins.encodeMenu(next))', settings)
+        self.assertIn('prefs.put(ToolPins.MENU_UNPINNED_FIRST_PREF, it)', settings)
+        self.assertIn('.remove(ToolPins.MENU_PREF).remove(ToolPins.MENU_UNPINNED_FIRST_PREF)', settings)
+        policy = self.source('ImePreferencePolicy')
+        self.assertIn('ToolPins.MENU_PREF, ToolPins.MENU_UNPINNED_FIRST_PREF', policy)
+
+    def test_key_labels_share_fit_with_preview(self):
+        self.assertIn('views.fitKeyLabel(v, size.toInt())', self.source('KeyboardPages'))
+        self.assertIn('styling.fitKeyLabel(view, size)', self.source('KeyboardSettingsPreview'))
+        self.assertIn('view.maxLines = 1', self.source('KeyboardViews'))
+
+    def test_choice_popups_use_bounded_scroll(self):
+        pages = self.source('KeyboardPages')
+        self.assertIn('KeyboardGeometry.popupWidth(desiredWidth, available)', pages)
+        self.assertIn('PopupWindow(scroll, width, -2, true)', pages)
+        self.assertIn('panel.parent === popup?.contentView', pages)
 
     def test_emoji_grid_uses_responsive_rows_and_font_padding(self):
         panel = self.source('EmojiPanel')
