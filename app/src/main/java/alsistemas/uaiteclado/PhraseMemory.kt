@@ -22,6 +22,23 @@ class PhraseMemory {
         if (changed) cached = null
         return changed
     }
+    /** Feedback only adjusts existing entries matching the displayed context. */
+    fun feedback(query: Query, selected: String, offered: List<String>): Boolean {
+        val prior = query.previous.map(::key)
+        val chosen = key(selected)
+        val visible = offered.map(::key).toSet().intersect(index().suggest(query).map(::key).toSet())
+        var changed = false
+        for ((id, entry) in entries.toMap()) {
+            val tokens = id.split(' ')
+            val match = (minOf(MAX_CONTEXT, prior.size, tokens.size - 1) downTo maxOf(2, tokens.size - MAX_COMPLETION)).firstOrNull { n -> tokens.take(n) == prior.takeLast(n) && tokens.drop(n).joinToString(" ") in visible } ?: continue
+            val tail = tokens.drop(match).joinToString(" ")
+            if (entry.count < MIN_COUNT) continue
+            val count = (entry.count + if (tail == chosen) 1 else -1).coerceIn(1, MAX_COUNT)
+            if (count != entry.count) { entries[id] = entry.copy(count = count); changed = true }
+        }
+        if (changed) cached = null
+        return changed
+    }
     fun remove(text: String): Boolean {
         // Remove overlapping subphrases too, so deleting a displayed expression does not leave its continuations.
         val target = key(text).split(' ')
@@ -66,7 +83,7 @@ class PhraseMemory {
             result.values.forEach { it.sortWith(compareByDescending<Completion> { it.count }.thenByDescending { it.words }) }
             result
         }
-        fun suggest(query: Query): List<String> {
+        fun suggest(query: Query, known: (String) -> Boolean = { true }): List<String> {
             val prefix = query.prefix.lowercase(WordForms.locale)
             val prior = query.previous.map(::key)
             val folded = WordForms.fold(prefix)
@@ -74,6 +91,7 @@ class PhraseMemory {
             for (n in minOf(MAX_CONTEXT, prior.size) downTo 2) {
                 val matches = byContext[prior.takeLast(n)].orEmpty().asSequence()
                     .filter { it.key != prefixKey && it.folded.startsWith(folded) && WordForms.preservesTypedAccents(it.first, prefix, folded) }
+                    .filter { it.text.split(' ').all(known) }
                     .distinctBy { it.key }.take(3).map { it.text }.toList()
                 if (matches.isNotEmpty()) return matches
             }

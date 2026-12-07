@@ -32,7 +32,7 @@ class ContextAndAbiTest : LexiconTestBase() {
         assertEquals(listOf("você"), KeyboardLogic.suggestionContext("você ")!!.previous)
     }
     @Test fun expandedContext() {
-        assertEquals(2850, ContextWords.count)
+        assertEquals(5135, ContextWords.count)
         assertEquals(listOf("ajuda", "tempo", "dinheiro"), predict("preciso de "))
         assertEquals(listOf("semana", "ano", "mês"), predict("fim de "))
         assertEquals(listOf("manhã", "tarde", "padaria"), predict("café da "))

@@ -1,6 +1,11 @@
 package alsistemas.uaiteclado
 
 import android.content.SharedPreferences
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,6 +21,32 @@ import androidx.compose.ui.unit.dp
     var expanded by remember { mutableStateOf(false) }
     var visibleCount by remember { mutableIntStateOf(20) }
     var confirm by remember { mutableStateOf(false) }
+    var exportConfirm by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) {
+            val data = memory.exportArchive()
+            busy = true
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(data.toByteArray(Charsets.UTF_8)); true } ?: false }.getOrDefault(false) }
+                busy = false
+                message = if (ok) "Expressões exportadas." else "Falha ao exportar."
+            }
+        }
+    }
+    val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            busy = true
+            scope.launch {
+                pending = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openInputStream(uri)?.use(PhraseArchive::read) }.getOrNull() }
+                busy = false
+                message = if (pending == null) "Arquivo inválido. Nada foi alterado." else ""
+            }
+        }
+    }
     DisposableEffect(memory, prefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == PhraseMemoryStore.DATA) entries = memory.entries()
@@ -49,7 +80,21 @@ import androidx.compose.ui.unit.dp
             }
             if (entries.size > visibleCount) TextButton(onClick = { visibleCount += 20 }) { Text("Ver mais") }
         }
+        OutlinedButton(onClick = { exportConfirm = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Exportar expressões") }
+        OutlinedButton(onClick = { importFile.launch(arrayOf("text/plain", "application/octet-stream")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Importar expressões") }
+        if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        if (message.isNotEmpty()) Text(message)
         OutlinedButton(onClick = { confirm = true }, enabled = entries.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Limpar memória de expressões") }
+    }
+    if (exportConfirm) AlertDialog(onDismissRequest = { exportConfirm = false }, title = { Text("Exportar expressões?") },
+        text = { Text("Inclui trechos pessoais sem criptografia. Números e marcadores de credenciais são excluídos, mas outros dados sensíveis podem permanecer. Escolha um destino confiável.") },
+        confirmButton = { TextButton(onClick = { exportConfirm = false; exportFile.launch("uai-expressoes.txt") }) { Text("Escolher destino") } },
+        dismissButton = { TextButton(onClick = { exportConfirm = false }) { Text("Cancelar") } })
+    pending?.let { data ->
+        AlertDialog(onDismissRequest = { pending = null }, title = { Text("Substituir expressões?") },
+            text = { Text("Substitui apenas a memória de expressões. Palavras desconhecidas ou erros editoriais não são oferecidos pelo motor. Não ativa o aprendizado nem altera outras configurações.") },
+            confirmButton = { TextButton(onClick = { val ok = memory.importArchive(data); entries = memory.entries(); pending = null; message = if (ok) "Expressões importadas." else "Importação rejeitada." }) { Text("Substituir") } },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancelar") } })
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Limpar expressões?") },
         text = { Text("Exclui todas as sequências e contagens, inclusive as que ainda não atingiram três ocorrências. As outras formas de aprendizado permanecem.") },

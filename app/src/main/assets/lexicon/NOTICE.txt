@@ -19,3 +19,5 @@ Base principal 0.7.1: expansão editorial independente (6.120 entradas adicionai
 Correções 0.7.4: 2.571 novos registros independentes, incluindo variantes geradas da base editorial e 27 erros selecionados. Nenhum corpus externo ou frequência atribuída.
 
 Contextos 0.7.6: expansão editorial independente de 1.964 chaves e continuações compostas; combinações de estruturas gramaticais e complementos selecionados, sem corpus externo nem frequências atribuídas.
+
+Contextos 0.8.1: expansão editorial independente de 2.285 chaves de três palavras; complementos selecionados e recombinados, sem novo corpus externo ou frequências atribuídas.

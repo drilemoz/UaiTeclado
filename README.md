@@ -1,4 +1,21 @@
-# Uai Teclado — 0.8.0
+# Uai Teclado — 0.8.3
+
+## 0.8.3 — Aprendizado contextual e portabilidade
+
+- Portabilidade opcional da memória de expressões em arquivo separado, UTF-8 versionado, com confirmação, validação estrita e limite de 700.000 bytes. Backups anteriores de frequência/contexto/correções continuam compatíveis. Exportação/importação de expressões exclui números e marcadores de credenciais; palavras desconhecidas e erros editoriais são filtrados na previsão, sem depender do carregamento do dicionário nas configurações. Não altera opções de aprendizado. Arquivo sem criptografia; filtros não garantem anonimização.
+- Feedback de escolhas explícitas ajusta contagens de expressões já sugeridas; alternativas exibidas podem perder prioridade. Novas observações alfabéticas exigem palavras conhecidas sem erro editorial. SDK 36, workflow e assinatura preservados. Próxima etapa: 0.8.4 (187), persistência adaptativa dos toques.
+
+## 0.8.2 — Ampliação da cobertura gramatical
+
+- Gramática contextual offline: 214 construções exatas (68 anteriores + 146 novas), 42 famílias de pessoa/tempo verbal (10 + 32), 49 pares de substantivos no singular/plural (98 formas) e 36 famílias de adjetivos. Ampliação de subjuntivo, crase, regência, pronomes, homófonos, impessoalidade e concordância com sujeito explícito, inclusive com `não`. Concordância nominal exige determinante compatível com o substantivo; não infere gênero de nomes ambíguos. Protege formas verbais que podem pertencer a mais de um tempo, crase facultativa nos novos casos, a construção coloquial `o que que` e repetições triplas.
+- Sugestões novas exclusivamente manuais e reversíveis, pela opção existente Pontuação inteligente, com os mesmos limites de contexto, proteção de palavras pessoais e campos especiais. Nenhuma mudança na autocorreção automática, nas bases de 11.223 palavras, 5.135 contextos, 3.000 registros de correção ou 126 padrões de espaçamento. SDK 36, assinatura, cinco APKs, workflow e dependências preservados. Consulte docs/VALIDACAO-0.8.2.md e docs/PLANEJAMENTO-COMPLEMENTAR.md. Revisão linguística independente, compilação Android e homologação ainda pendentes.
+- Próxima etapa: 0.8.3 (186), completar aprendizado contextual, incluindo análise e portabilidade da memória de expressões com consentimento e privacidade.
+
+## 0.8.1 — Expansão complementar da previsão contextual
+
+- Previsão contextual offline: 5.135 chaves distintas (2.850 preservadas integralmente + 2.285 novas), ultrapassando a meta de 5 mil. Novas chaves de três palavras: 1.566 em 12 estruturas adicionais para 131 infinitivos existentes, 680 com 71 verbos em até 10 estruturas, 39 contextos variados. 497 continuações compostas textualmente distintas, 12.799 associações e 4.290 chaves com continuações. Sem novas colisões de chaves sem acento; não são frequências medidas. Os candidatos compostos permanecem manuais no menu expandido; três sugestões principais, até 13 totais, sem mudar a evidência automática ou a inferência de bigramas.
+- Mantidas 11.223 palavras, 3.000 registros de correção e 126 padrões de espaçamento. Código Kotlin de produção, SDK 36, workflow, dependências, assinatura e cinco variantes de APK preservados. Consulte docs/VALIDACAO-0.8.1.md e docs/DICIONARIOS.md. Compilação Android, homologação, precisão linguística e impacto de memória/latência no aparelho pendentes.
+- Plano complementar 0.8.1–0.8.7: 0.8.1 completar a meta de contextos; 0.8.2 ampliar cobertura gramatical; 0.8.3 completar aprendizado contextual; 0.8.4 persistência adaptativa dos toques; 0.8.5 qualidade e classificação de sugestões; 0.8.6 memória, CPU e carregamento; 0.8.7 consolidar e preparar homologação. Próxima etapa: 0.8.2 (185), gramática ampliada.
 
 ## 0.8.0 — Consolidação geral do motor de escrita
 

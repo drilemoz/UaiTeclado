@@ -5,7 +5,7 @@ import org.junit.Test
 class EditorialPhrases076Test : LexiconTestBase() {
     private fun request(text: String) = SuggestionRequest(KeyboardLogic.suggestionContext(text)!!, KeyboardLogic.suggestionCacheEpoch(), null, null, null, null)
     @Test fun newFramesAndManualCompletions() {
-        assertEquals(2850, ContextWords.count)
+        assertEquals(5135, ContextWords.count)
         assertEquals(listOf("uma", "um", "pão"), ContextWords.predict(listOf("eu", "pretendo", "comprar"), ""))
         assertEquals(listOf("uma bicicleta", "um celular", "pão fresco"), ContextWords.predictPhrases(listOf("eu", "pretendo", "comprar"), ""))
         assertEquals(listOf("de bicicleta", "de ônibus", "com calma"), ContextWords.predictPhrases(listOf("nós", "podemos", "viajar"), ""))

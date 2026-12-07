@@ -20,3 +20,6 @@ Preservar voz, emoticons, clipboard, temas, tradução, IA, deslize, modo flutua
 ## Fechamento da fase
 
 As dez etapas receberam implementação; não significa conclusão de todos os objetivos. Permanecem 2.150 contextos para a meta de 5 mil, ampliação e revisão independente de gramática, cobertura integral de aprendizado, corpus real de frequência, validação Android, medições no aparelho e revisão de precisão. A terceira fase ainda não foi definida. Prioridade recomendada: validar APK e estabilidade no dispositivo antes de ampliar as bases novamente. Consulte VALIDACAO-0.8.0.md e HOMOLOGACAO-0.8.0.md.
+
+
+**Atualização posterior:** a etapa complementar 0.8.1 atingiu 5.135 contextos; 0.8.2 ampliou a gramática. Os números e pendências do fechamento acima são históricos. Acompanhe o ciclo complementar em `PLANEJAMENTO-COMPLEMENTAR.md`.

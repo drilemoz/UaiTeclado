@@ -258,7 +258,7 @@ class UaiImeService : InputMethodService() {
     private fun frequencyAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && prefs.bool(PersonalFrequencyStore.ENABLED, false) &&
         currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo)
     private val phrases by lazy { PhraseMemoryStore.get(this) }
-    private fun phraseAllowed() = activeInput && windowVisible && !privateField && prefs.bool(PhraseMemoryStore.ENABLED, false) &&
+    private fun phraseAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && prefs.bool(PhraseMemoryStore.ENABLED, false) &&
         currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo)
     private fun observeTypedWord(word: String) {
         if (learningAllowed()) personalDictionary.observe(word)
@@ -288,7 +288,7 @@ class UaiImeService : InputMethodService() {
         if (ImePreferencePolicy.learningChange(key) in setOf(ImePreferencePolicy.LearningChange.FREQUENCY_DATA, ImePreferencePolicy.LearningChange.FREQUENCY_OPTION) || key == "suggestions") adaptiveTouch.reset()
         when (ImePreferencePolicy.learningChange(key)) {
             ImePreferencePolicy.LearningChange.PHRASE -> {
-                if (key == PhraseMemoryStore.ENABLED || prefs.store.getString(PhraseMemoryStore.DATA, "").isNullOrEmpty()) typing.resetLearning()
+                typing.resetLearning()
                 suggestions.invalidateVisible(); suggestions.refresh()
             }
             ImePreferencePolicy.LearningChange.FREQUENCY_DATA -> {
@@ -964,6 +964,12 @@ class UaiImeService : InputMethodService() {
                 !KeyboardLogic.hasKnownFoldedWord(context.prefix) && typing.cursorStart == typing.cursorEnd)
                 adaptiveTouch.evidence(context.prefix, typing.cursorStart, true) else null
             if (recordEdit { typing.acceptSuggestion(editor, context, word, personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed(), choice.spacing, choice.punctuation, smartPunctuationAllowed()) }) {
+                if (phraseAllowed() && !choice.spacing && !choice.punctuation && !add && !context.personalOnly) {
+                    context.phrase?.let { query ->
+                        if (word != context.prefix && word.split(' ').all { PhraseArchive.eligible(it) && KeyboardLogic.isKnownWord(it) && !PersonalDictionaryLogic.isEditorialError(it) })
+                            phrases.feedback(query, word, choice.offered)
+                    }
+                }
                 if (touchEvidence != null && (word == context.prefix || KeyboardLogic.isKnownWord(word))) adaptiveTouch.observe(touchEvidence, word)
                 if (add && manualWordAllowed()) {
                     val saved = personalDictionary.add(word)

@@ -38,18 +38,19 @@ internal object LearningArchive {
     }
     /** Never activate automatic correction from an external file; require new local confirmations. */
     fun manualCorrections(data: String): String = if (data.isEmpty()) "" else data.lineSequence().joinToString("\n") { it.substringBeforeLast('\t') + "\t1" }
-    fun read(input: InputStream): Data? {
+    fun read(input: InputStream): Data? = readText(input, MAX_BYTES)?.let(::decode)
+    internal fun readText(input: InputStream, limit: Int): String? {
         val out = ByteArrayOutputStream(); val buffer = ByteArray(4096)
         while (true) {
             val n = input.read(buffer)
             if (n < 0) break
-            if (n == 0 || out.size() + n > MAX_BYTES) return null
+            if (n == 0 || out.size() + n > limit) return null
             out.write(buffer, 0, n)
         }
         val text = try {
             Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(out.toByteArray())).toString()
         } catch (_: java.nio.charset.CharacterCodingException) { return null }
-        return decode(text)
+        return text
     }
 }

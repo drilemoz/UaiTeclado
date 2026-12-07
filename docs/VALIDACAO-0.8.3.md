@@ -1,0 +1,7 @@
+# Validação 0.8.3 (186)
+Base exclusiva 0.8.2. SDK 36 preservado.
+
+- Arquivo separado de expressões, versão 1, UTF-8 estrito, limite 700.000 bytes, validação por round-trip, confirmação antes de substituir, descarte de gravações pendentes. Backups antigos não mudam. Números e marcadores de credenciais excluídos da portabilidade; não há criptografia nem garantia de anonimização. Palavras desconhecidas são filtradas no motor de sugestões, não no arquivo, evitando perda de dados quando o dicionário ainda não carregou. Aprendizado novo de palavras alfabéticas exige grafia conhecida e não editorialmente incorreta; números curtos locais continuam suportados.
+- Feedback ajusta contagens de expressões existentes que correspondem à consulta e foram oferecidas, após escolha explícita bem-sucedida; não cria novas frases a partir do texto do editor. Não seleção é sinal heurístico, não rejeição explícita. Importação não altera opções.
+- Kotlin/JVM: 84 fontes puras compiladas com kotlinc, 17 verificações focadas aprovadas (benchmarks/PhraseArchive083Check.kt). Suíte Kotlin completa anterior não reexecutada. Python: 71 testes aprovados; metadados validados. Gradle/SDK indisponíveis: integração Android, seletor de arquivos, desempenho e homologação pendentes.
+- Testar no aparelho exportação, cancelamento, importação vazia, inválida e válida, memória desativada, campos privados, troca de editor e feedback de escolhas. Próxima etapa 0.8.4 (187).

@@ -12,7 +12,7 @@ internal object SuggestionPipeline {
         !PersonalDictionaryLogic.isEditorialError(word) && !PhraseMemory.sensitive(word)
     fun compute(request: SuggestionRequest): SuggestionResult {
         val context = request.context
-        val phrases = context.phrase?.let { request.phrases?.suggest(it) }.orEmpty()
+        val phrases = context.phrase?.let { request.phrases?.suggest(it) { word -> word.all(Char::isDigit) || (KeyboardLogic.isKnownWord(word) && !PersonalDictionaryLogic.isEditorialError(word)) } }.orEmpty()
         if (context.phraseOnly) return SuggestionResult((listOf(context.prefix) + phrases).distinct().take(3), emptyList())
         val personal = request.personal?.suggest(context.prefix, context.personalOnly).orEmpty()
         val shortlist = if (context.personalOnly) emptyList() else KeyboardLogic.expandedSuggestions(context, request.cacheEpoch)
