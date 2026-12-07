@@ -83,7 +83,9 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('imeLifecycle.captureSession() ?: run', capture)
         self.assertIn('imeLifecycle.isCaptureSessionCurrent(session)', capture)
         self.assertIn('currentInputConnection === connection', capture)
-        self.assertIn('if (captureBusy || !sameSession()) return@doOnPreDraw', capture)
+        self.assertIn('if (captureBusy || !sameSession()) {', capture)
+        self.assertIn('diagnostics.captureDiscarded(generation)', capture)
+        self.assertIn('return@doOnPreDraw', capture)
         self.assertIn('callbackGate.post {', capture)
         self.assertIn('else if (sameSession()) {', capture)
 
@@ -92,8 +94,18 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('onCapture = ::captureKeyboard)', service)
         capture = service.split('private fun captureKeyboard()', 1)[1].split('private fun historyAllowed()', 1)[0]
         self.assertIn('if (!keyboardCaptureAllowed() || !isInputViewShown)', capture)
-        self.assertIn('notifyCapture("Captura indisponível neste campo.', capture)
+        self.assertIn('denyCapture("Captura indisponível neste campo.', capture)
         self.assertIn('FLAG_SECURE == 0', service)
+
+    def test_diagnostic_generation_is_bound_to_async_operations(self):
+        service = self.source('UaiImeService')
+        self.assertIn('val lexiconDiagnosticGeneration = KeyboardDiagnostics.counters.generation()', service)
+        self.assertIn('lexiconFailed(lexiconDiagnosticGeneration)', service)
+        capture = service.split('private fun captureKeyboard()', 1)[1].split('private fun historyAllowed()', 1)[0]
+        self.assertIn('val generation = diagnostics.generation()', capture)
+        self.assertIn('diagnostics.captureDenied(generation)', capture)
+        self.assertIn('diagnostics.captureFinished(generation, saved != null)', capture)
+        self.assertIn('diagnostics.captureFinished(generation, false)', capture)
 
     def test_capture_precedes_scrollable_tools(self):
         toolbar = self.source('KeyboardToolbar')

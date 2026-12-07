@@ -371,6 +371,7 @@ class UaiImeService : InputMethodService() {
         val activityManager = getSystemService(ActivityManager::class.java)
         val auxiliaryLimit = AuxiliaryIndexPolicy.termLimit(activityManager?.isLowRamDevice ?: true,
             activityManager?.memoryClass ?: 0)
+        val lexiconDiagnosticGeneration = KeyboardDiagnostics.counters.generation()
         Thread({
             fun notifyReady() = callbackGate.post {
                 if (!destroyed) personalDictionary.removeAutomaticErrors()
@@ -388,7 +389,7 @@ class UaiImeService : InputMethodService() {
                 clearCache = KeyboardLogic::clearSuggestionCache,
                 ready = { notifyReady() },
                 failure = { stage, error ->
-                    KeyboardDiagnostics.counters.lexiconFailed()
+                    KeyboardDiagnostics.counters.lexiconFailed(lexiconDiagnosticGeneration)
                     val message = when (stage) {
                         ImeLexiconLoader.Stage.BUNDLED -> "Bases locais indisponíveis; digitação sem correção"
                         ImeLexiconLoader.Stage.FREQUENCY -> "Dicionário ampliado indisponível; usando base local"
@@ -733,21 +734,27 @@ class UaiImeService : InputMethodService() {
     }
     private fun captureKeyboard() {
         fun notifyCapture(message: String) = android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
-        if (captureBusy) { notifyCapture("Uma captura já está sendo salva."); return }
+        val diagnostics = KeyboardDiagnostics.counters
+        val generation = diagnostics.generation()
+        fun denyCapture(message: String) { diagnostics.captureDenied(generation); notifyCapture(message) }
+        if (captureBusy) { denyCapture("Uma captura já está sendo salva."); return }
         if (!keyboardCaptureAllowed() || !isInputViewShown) {
-            notifyCapture("Captura indisponível neste campo. Abra um campo de texto comum."); return
+            denyCapture("Captura indisponível neste campo. Abra um campo de texto comum."); return
         }
-        val outer = root ?: run { notifyCapture("Teclado ainda não está pronto."); return }
-        val connection = currentInputConnection ?: run { notifyCapture("Campo de texto indisponível."); return }
-        val session = imeLifecycle.captureSession() ?: run { notifyCapture("Abra o teclado novamente para capturar."); return }
+        val outer = root ?: run { denyCapture("Teclado ainda não está pronto."); return }
+        val connection = currentInputConnection ?: run { denyCapture("Campo de texto indisponível."); return }
+        val session = imeLifecycle.captureSession() ?: run { denyCapture("Abra o teclado novamente para capturar."); return }
         fun sameSession() = imeLifecycle.isCaptureSessionCurrent(session) && root === outer &&
             currentInputConnection === connection && isInputViewShown && keyboardCaptureAllowed()
         // The expanded menu collapses before this action. Wait for its new layout.
         outer.doOnPreDraw {
-            if (captureBusy || !sameSession()) return@doOnPreDraw
+            if (captureBusy || !sameSession()) {
+                diagnostics.captureDiscarded(generation)
+                return@doOnPreDraw
+            }
             val bitmap = KeyboardCapture.render(outer)
             if (bitmap == null) {
-                KeyboardDiagnostics.counters.captureFinished(false)
+                diagnostics.captureFinished(generation, false)
                 android.widget.Toast.makeText(this, "Não foi possível capturar o teclado.", android.widget.Toast.LENGTH_SHORT).show()
                 return@doOnPreDraw
             }
@@ -756,7 +763,7 @@ class UaiImeService : InputMethodService() {
             Thread({
                 val saved = try { KeyboardCapture.save(app, bitmap) } catch (_: Exception) { null }
                 finally { bitmap.recycle() }
-                KeyboardDiagnostics.counters.captureFinished(saved != null)
+                diagnostics.captureFinished(generation, saved != null)
                 callbackGate.post {
                     captureBusy = false
                     if (!destroyed) {

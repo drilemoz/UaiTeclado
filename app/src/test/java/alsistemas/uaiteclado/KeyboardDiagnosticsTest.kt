@@ -11,7 +11,7 @@ class KeyboardDiagnosticsTest {
         assertEquals("result", c.measureSuggestion { now += 5; "result" })
         c.measureSuggestion { now += 15 }
         assertTrue(runCatching { c.measureSuggestion { now += 50; error("synthetic") } }.isFailure)
-        c.lexiconFailed(); c.captureFinished(true); c.captureFinished(false)
+        c.lexiconFailed(c.generation()); c.captureFinished(c.generation(), true); c.captureFinished(c.generation(), false)
         val s = c.snapshot()
         assertEquals(2L, s.samples); assertEquals(1L, s.failures)
         assertEquals(20L, s.totalMs); assertEquals(15L, s.maxMs)
@@ -21,15 +21,28 @@ class KeyboardDiagnosticsTest {
     @Test fun resetDiscardsInFlightSuggestionAndResetsAllCounters() {
         var now = 0L
         val c = KeyboardDiagnosticCounters { now }
-        c.lexiconFailed(); c.captureFinished(true); c.captureFinished(false)
+        c.lexiconFailed(c.generation()); c.captureFinished(c.generation(), true); c.captureFinished(c.generation(), false)
         c.measureSuggestion { now += 10; c.reset(); now += 10 }
-        assertEquals(KeyboardDiagnosticCounters.Snapshot(0,0,0,0,0,0,0), c.snapshot())
+        assertEquals(KeyboardDiagnosticCounters.Snapshot(0,0,0,0,0,0,0,0,0), c.snapshot())
         c.measureSuggestion { now += 3 }
         assertEquals(3L, c.snapshot().totalMs)
     }
+    @Test fun oldCaptureAndLexiconEventsAreIgnoredAfterReset() {
+        val c = KeyboardDiagnosticCounters { 0L }
+        val old = c.generation()
+        c.captureDenied(old); c.captureDiscarded(old)
+        c.reset()
+        c.lexiconFailed(old); c.captureFinished(old, true); c.captureFinished(old, false)
+        c.captureDenied(old); c.captureDiscarded(old)
+        assertEquals(KeyboardDiagnosticCounters.Snapshot(0,0,0,0,0,0,0,0,0), c.snapshot())
+        val current = c.generation()
+        c.lexiconFailed(current); c.captureFinished(current, true); c.captureFinished(current, false)
+        c.captureDenied(current); c.captureDiscarded(current)
+        assertEquals(KeyboardDiagnosticCounters.Snapshot(0,0,0,0,1,1,1,1,1), c.snapshot())
+    }
     @Test fun concurrentCountsRemainConsistent() {
         val c = KeyboardDiagnosticCounters { 0L }
-        val workers = List(4) { Thread { repeat(500) { c.measureSuggestion { Unit }; c.captureFinished(true) } } }
+        val workers = List(4) { Thread { repeat(500) { c.measureSuggestion { Unit }; c.captureFinished(c.generation(), true) } } }
         workers.forEach { it.start() }; workers.forEach { it.join() }
         assertEquals(2000L, c.snapshot().samples); assertEquals(2000L, c.snapshot().captureSuccess)
     }

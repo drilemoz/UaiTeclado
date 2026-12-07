@@ -1,0 +1,7 @@
+# Validação 0.5.0 (155)
+
+Base: UaiTeclado-v0.4.7-source.zip (154). Revisão focada no diagnóstico e na rastreabilidade das capturas, sem novos acessos ao editor nem registro de conteúdo. O reset agora exclui resultados de operações de sugestões, dicionários e capturas iniciadas antes dele. A operação em si continua normalmente. Novos contadores distinguem recusas imediatas e descartes detectados no pré-desenho de falhas de geração ou salvamento. Um pedido cujo callback de desenho nunca é executado não é contabilizado. As falhas do compartilhamento legado não são medidas. O diagnóstico continua temporário e agregado.
+
+Validação local: 62 testes Python dos sete scripts, 14 verificações Kotlin/JVM isoladas do código real dos contadores (incluindo 2.000 operações concorrentes por categoria), 37 XML analisados. Um método JUnit novo e os métodos existentes adaptados; a suíte JUnit completa não foi executada. Metadados sincronizados. SDK/Gradle Android não disponíveis neste ambiente; nenhum novo log de CI recebido. Não houve medição de RAM, bateria ou latência real. Revisão pontual, não auditoria completa.
+
+Homologação prioritária: compilar no GitHub Actions, confirmar as cinco variantes, instalar e testar captura normal e de emoticons, confirmar imagem em Pictures/UaiTeclado, testar campo privado (recusa), verificar atualização/reset do diagnóstico, testar troca de campo durante ditado, testar correção e sugestões. Revisar a captura antes de compartilhar, pois pode conter sugestões pessoais. Próxima etapa sugerida: 0.5.1, correções de homologação.

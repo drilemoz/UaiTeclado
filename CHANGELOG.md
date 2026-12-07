@@ -1,3 +1,9 @@
+## 0.5.0 — Consolidação geral e diagnóstico consistente
+
+- Consolidação do diagnóstico: operações de captura e carregamento de dicionários passam a usar a geração dos contadores vigente no início da operação, assim como o cálculo de sugestões. Zerar o relatório descarta resultados posteriores de operações antigas sem cancelar a operação em si.
+- Captura: novos contadores agregados de pedidos recusados (ocupado, campo indisponível, sessão ou interface indisponível) e descartados no pré-desenho (sessão inválida ou captura concorrente). Mantém os contadores de sucesso e falha de geração/salvamento. Pedidos cujo callback de desenho não é executado ainda podem não ser contabilizados. Não altera permissões, regras de privacidade ou conteúdo da imagem.
+- SDK 36, minSdk 26, identidade, assinatura, dependências, cinco variantes de APK, ordem da barra, emoticons, ditado, autocorreção e workflow preservados. Sem novo log de CI; compilação Android e homologação no aparelho pendentes. Revisão pontual, sem alegar ganhos de desempenho medidos.
+
 ## 0.4.7 — Diagnóstico e desempenho
 
 - Diagnóstico em Ajustes: relatório local com heap Java/Kotlin usado e limite, contagem de cálculos de sugestões, tempo médio e máximo de cálculos bem-sucedidos, falhas de cálculo, falhas notificadas de dicionários e resultados de geração/salvamento de capturas. Atualização manual, reset e compartilhamento explícito pelo Android. Não copia automaticamente para a área de transferência.
