@@ -20,6 +20,7 @@ internal class KeyboardPages(
 ) {
     private val letterViews = mutableListOf<Pair<Char, TextView>>()
     private var shiftKey: TextView? = null
+    private var glideTrail: GlideTrail? = null
     private var shift = false
     private var caps = false
     private var popup: PopupWindow? = null
@@ -39,11 +40,12 @@ internal class KeyboardPages(
     private fun label(text: String, size: Float, color: Int) = views.label(text, size, color)
     fun cancelInteractions() {
         activePresses.toList().forEach { it() }; activePresses.clear()
+        glideTrail?.clear()
         stopDeleteRepeat()
         popup?.dismiss(); popup = null
         cancelPreview(); preview = null; previewLabel = null
     }
-    fun release() { cancelInteractions(); letterViews.clear(); shiftKey = null }
+    fun release() { cancelInteractions(); glideTrail = null; letterViews.clear(); shiftKey = null }
     fun render(base: LinearLayout, page: Int, shift: Boolean, caps: Boolean, returnKey: KeyboardLayoutRules.Enter, restrictedRows: List<String>) {
         release()
         this.shift = shift; this.caps = caps
@@ -53,8 +55,16 @@ internal class KeyboardPages(
         }
         when(page) {
             KeyboardLayoutRules.LETTERS -> {
+                val letterGroup = if (prefs.bool(GlideWords.PREF, false)) {
+                    LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        isMotionEventSplittingEnabled = true
+                        base.addView(this, LinearLayout.LayoutParams(-1, -2))
+                        glideTrail = GlideTrail(this, views.accent, dp(4).toFloat(), dp(2).toFloat())
+                    }
+                } else base
                 KeyboardLogic.letters.forEachIndexed { index, letters ->
-                    val r = row(base, if(index == 1) KeyboardGeometry.SECOND_ROW_INSET else 0)
+                    val r = row(letterGroup, if(index == 1) KeyboardGeometry.SECOND_ROW_INSET else 0)
                     if(index == 2) shiftKey = key(r, if(caps || shift) "⬆" else "⇧", 1.35f, true, 24f) { onShift() }
                     letters.forEach { c -> letterKey(r, if(shift || caps) c.uppercaseChar().toString() else c.toString(), c) }
                     if(index == 2) deleteKey(r)
@@ -218,20 +228,26 @@ internal class KeyboardPages(
         var cells = emptyList<GlideCell>()
         fun sample(event: MotionEvent) {
             val active = trace ?: return
-            if (!glideAllowed() || press.longConsumed) return
-            for (i in 0 until event.historySize) active.visit(glideHit(event.getHistoricalX(i), event.getHistoricalY(i), cells))
-            active.visit(glideHit(event.x, event.y, cells))
+            if (!glideAllowed() || press.longConsumed) { glideTrail?.clear(v); return }
+            for (i in 0 until event.historySize) {
+                val x = event.getHistoricalX(i); val y = event.getHistoricalY(i)
+                active.visit(glideHit(x, y, cells)); glideTrail?.sample(v, x, y)
+            }
+            active.visit(glideHit(event.x, event.y, cells)); glideTrail?.sample(v, event.x, event.y)
+            if (active.moved) glideTrail?.show(v)
         }
 
         val longTask = Runnable {
             if (press.active && v.isAttachedToWindow && interactive() && accents != null) {
                 if (press.consumeLong()) {
+                    glideTrail?.clear(v)
                     v.isPressed = false
                     v.performLongClick()
                 }
             }
         }
         val cancel: () -> Unit = {
+            glideTrail?.clear(v)
             trace = null; cells = emptyList(); press.cancel(); handler.removeCallbacks(longTask); v.isPressed = false
             if (previewAnchor === v) cancelPreview()
         }
@@ -245,6 +261,7 @@ internal class KeyboardPages(
                         activePresses.toList().forEach { it() }; activePresses.clear()
                         cells = glideCells(v)
                         trace = GlideTrace().apply { visit(letter) }
+                        glideTrail?.begin(v, event.x, event.y)
                     }
                     press.start(); activePresses.add(cancel); v.isPressed = true
                     if (previewAllowed()) schedulePreview(v)
@@ -257,8 +274,11 @@ internal class KeyboardPages(
                         if (trace?.moved == true || !KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)) {
                             handler.removeCallbacks(longTask); v.isPressed = false; cancelPreview()
                         }
-                    } else if (!KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)) {
-                        cancel(); activePresses.remove(cancel)
+                    } else {
+                        glideTrail?.clear(v)
+                        if (!KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)) {
+                            cancel(); activePresses.remove(cancel)
+                        }
                     }
                     true
                 }

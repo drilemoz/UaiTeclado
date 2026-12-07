@@ -1,4 +1,10 @@
-# Uai Teclado — 0.3.1
+# Uai Teclado — 0.3.2
+
+## 0.3.2 — Trilha visual do deslizamento
+
+- Deslizamento experimental: trilha visual na cor do tema, desenhada sobre as três filas de letras sem interceptar toques. Aparece após visitar outra letra e desaparece ao soltar, cancelar, abrir acentos ou trocar de campo/página. Mantém o reconhecimento local e as regras de ambiguidade anteriores.
+- Amostras visuais limitadas a 96 pontos, com distância mínima de 2 dp e descarte de coordenadas inválidas. Desativado por padrão junto ao deslizamento; não armazena trajetos nem usa internet. Layout original preservado quando desativado.
+- SDK 36, minSdk 26, identidade, assinatura, ordem da barra, dependências e workflow preservados. Compilação Android e homologação visual pendentes; nenhum novo log de CI recebido.
 
 ## 0.3.1 — Estabilidade e privacidade
 

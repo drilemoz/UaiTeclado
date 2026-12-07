@@ -1,0 +1,7 @@
+# Validação 0.3.2 (142)
+
+Base: UaiTeclado-v0.3.1-source.zip (141). Trilha visual experimental do deslizamento, sem modificar o decodificador ou as preferências padrão. Drawable no overlay das filas de letras (sem interceptar eventos), cor de destaque do tema, traço arredondado de 4 dp e ponto final. A trilha só aparece ao visitar outra letra e é removida ao finalizar, cancelar, abrir acentos ou liberar a página. Amostras históricas e atuais são convertidas das coordenadas da tecla inicial para o grupo de letras; buffer circular de 96 pontos, separação mínima de 2 dp, coordenadas inválidas rejeitadas. Sem persistência ou transmissão de trajetos. Quando desativado, mantém hierarquia original das teclas.
+
+Validação local: 51 testes Python executados individualmente, 15 verificações Kotlin isoladas do buffer aprovadas, quatro novos testes JUnit incluídos (suíte Gradle pendente), metadados sincronizados e XML analisados. Workflow e dependências inalterados. Nenhum novo log de CI recebido; SDK/Gradle indisponíveis neste ambiente.
+
+Homologar no dispositivo: ativar deslizamento, verificar trilha sobre as letras em temas claro/escuro, toque simples, acentos, cancelar, segundo dedo, mudança de campo/página e ocultação do teclado; testar modos completo, uma mão e flutuante, inclusive em rotação. Confirmar que a palavra reconhecida permanece igual e que nenhuma trilha persiste após encerramento. Não há animação de dissipação, ajuste de espessura ou medição de latência/consumo real nesta versão.
