@@ -63,6 +63,12 @@ internal object SpellingSearch {
         return best.map { it.entry.word }
     }
 
+    // Shared costs for the two-edit trie and the accelerator verifier.
+    private fun deletionPenalty(typed: String, index: Int): Int =
+        if (repeatedAt(typed, index)) 0 else 1
+    private fun insertionPenalty(typed: String, consumed: Int, c: Char, previous: Char): Int =
+        if (previous == c || typed.getOrNull(consumed) == c) 0 else 1
+
     // Two edits: traverse the implicit trie. Encode distance and geometry in
     // one integer, so the primary edit-distance limit remains unchanged.
     private const val MAX_TWO_EDIT_LENGTH = 16
@@ -75,7 +81,7 @@ internal object SpellingSearch {
         val length = normalized.length
         val maxDepth = length + 2
         val rows = Array(maxDepth + 1) { IntArray(length + 1) }
-        for (j in 0..length) rows[0][j] = j * (EDIT_UNIT + 1)
+        for (j in 1..length) rows[0][j] = rows[0][j - 1] + EDIT_UNIT + deletionPenalty(normalized, j - 1)
         val best = ArrayList<Correction>(limit)
         val excludedForms = excluded.mapTo(HashSet()) { fold(it) }
         for (seed in seeds) if (seed.entry.folded !in excludedForms) {
@@ -104,12 +110,13 @@ internal object SpellingSearch {
                 visited++
                 val row = rows[depth + 1]
                 val prev = rows[depth]
-                row[0] = (depth + 1) * (EDIT_UNIT + 1)
+                row[0] = prev[0] + EDIT_UNIT + insertionPenalty(normalized, 0, c, previousChar)
                 var minimum = row[0]
                 for (j in 1..length) {
                     val typed = normalized[j - 1]
                     val substitution = if (c == typed) 0 else EDIT_UNIT + substitutionPenalty(typed, c)
-                    var cost = minOf(prev[j] + EDIT_UNIT + 1, row[j - 1] + EDIT_UNIT + 1, prev[j - 1] + substitution)
+                    var cost = minOf(prev[j] + EDIT_UNIT + insertionPenalty(normalized, j, c, previousChar),
+                        row[j - 1] + EDIT_UNIT + deletionPenalty(normalized, j - 1), prev[j - 1] + substitution)
                     if (depth > 0 && j > 1 && c == normalized[j - 2] && previousChar == typed) {
                         cost = minOf(cost, rows[depth - 1][j - 2] + EDIT_UNIT)
                     }
@@ -129,16 +136,19 @@ internal object SpellingSearch {
         private val rows = Array(3) { IntArray(typed.length + 1) }
         fun penalty(candidate: String): Int? {
             if (kotlin.math.abs(candidate.length - typed.length) > 2) return null
-            for (j in 0..typed.length) rows[0][j] = j * (EDIT_UNIT + 1)
+            rows[0][0] = 0
+            for (j in 1..typed.length) rows[0][j] = rows[0][j - 1] + EDIT_UNIT + deletionPenalty(typed, j - 1)
             for (i in 1..candidate.length) {
                 val row = rows[i % 3]
                 val prev = rows[(i - 1) % 3]
-                row[0] = i * (EDIT_UNIT + 1)
                 val c = candidate[i - 1]
+                val previous = candidate.getOrNull(i - 2) ?: '\u0000'
+                row[0] = prev[0] + EDIT_UNIT + insertionPenalty(typed, 0, c, previous)
                 for (j in 1..typed.length) {
                     val t = typed[j - 1]
                     val sub = if (c == t) 0 else EDIT_UNIT + substitutionPenalty(t, c)
-                    var cost = minOf(prev[j] + EDIT_UNIT + 1, row[j - 1] + EDIT_UNIT + 1, prev[j - 1] + sub)
+                    var cost = minOf(prev[j] + EDIT_UNIT + insertionPenalty(typed, j, c, previous),
+                        row[j - 1] + EDIT_UNIT + deletionPenalty(typed, j - 1), prev[j - 1] + sub)
                     if (i > 1 && j > 1 && c == typed[j - 2] && candidate[i - 2] == t) {
                         cost = minOf(cost, rows[(i - 2) % 3][j - 2] + EDIT_UNIT)
                     }

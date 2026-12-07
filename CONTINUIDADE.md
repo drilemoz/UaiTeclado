@@ -1,3 +1,8 @@
+## 0.6.5 — Precisão da digitação e espaços ausentes
+
+- Precisão da digitação: a busca de dois erros e o verificador do acelerador passam a compartilhar penalidades de repetição de letras, preservando o limite de distância, o orçamento de busca e a prioridade por frequência. A geometria QWERTY aproximada e as inversões já existentes continuam disponíveis. Não são coletadas coordenadas de toque.
+- 65 sugestões editoriais adicionais (49 formas sem espaço e 16 erros de digitação); 429 regras ao todo. As novas regras são sugestões manuais, sem introduzir substituições automáticas de frases. Base de 5.103 palavras e 886 contextos preservada. Sem alterações de layout, SDK 36, assinatura, dependências ou workflow. Correção de palavras separadas por espaço acidental e adaptação a coordenadas reais permanecem pendentes. Compilação Android e medição no aparelho pendentes. Ver docs/VALIDACAO-0.6.5.md. Próxima etapa: gramática e concordância.
+
 ## 0.6.4 — Expansão da previsão contextual
 
 - Previsão contextual: 886 contextos editoriais (487 preservados + 399 novos; +81,9%), com 1.187 associações contexto–palavra adicionais. Amplia conversas, rotina, serviços, tecnologia, alimentação e lazer. 374 novos contextos de três palavras e 25 de duas. O mecanismo existente continua offline, com até três sugestões visíveis, sem frequências inventadas nem alteração de código Kotlin de produção.

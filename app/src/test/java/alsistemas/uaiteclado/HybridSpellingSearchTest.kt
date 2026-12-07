@@ -61,7 +61,7 @@ class HybridSpellingSearchTest : LexiconTestBase() {
             }
         }
         assertEquals(0, verifier.penalty("telcdao"))
-        assertEquals(2, verifier.penalty("tecladdoo"))
+        assertEquals(0, verifier.penalty("tecladdoo"))
         assertNull(verifier.penalty("tecldao"))
     }
 }
