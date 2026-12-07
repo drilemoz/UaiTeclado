@@ -1,0 +1,7 @@
+# Validação 0.4.5 (152)
+
+Base: UaiTeclado-v0.4.4-source.zip (151). Alterações pontuais em VoiceInputController e VoiceRetryPolicy. Falhas de rede e timeout de rede usam até duas tentativas com espera de 1.200/2.400 ms, compartilhando o orçamento das falhas ocupado/desconectado. O botão Parar, inclusive após onEndOfSpeech, limita a espera por retorno do reconhecedor a 5 segundos e ignora toques repetidos. A liberação remove todos os temporizadores da solicitação. Não modifica a preferência de pontuação ou os modos de voz.
+
+Validação local: 61 testes Python aprovados (sete scripts), 11 verificações Kotlin/JVM da política de recuperação aprovadas, 37 arquivos XML analisados, metadados sincronizados pelo script oficial. Dois métodos JUnit adicionados, não executados no Gradle. Sem SDK/Gradle local nem novo log de CI; controlador Android e callbacks não foram executados. Workflow e dependências preservados.
+
+Homologar: ditar em PT-BR com internet instável, desligar e religar conexão durante o ditado, verificar limite de tentativas, tocar Parar repetidamente e durante Conversão, mudar de campo durante a espera, verificar descarte de callbacks atrasados e ausência de duplicação. Texto parcial já inserido no modo Natural é preservado; modos sem inserção parcial podem perder frase sem resultado final. Revisão Gemini mantém timeout próprio. Conferir captura e emoticons em aparelho. Próxima etapa 0.4.6: otimização da autocorreção, condicionada a correções de CI.

@@ -18,7 +18,7 @@ internal object ContextualCorrection {
     private val waterCues = setOf("beber", "bebendo", "bebi", "bebeu", "beba", "tomar", "tomando", "tomei", "tomou")
 
     fun accent(raw: String, left: String, right: String, separator: String, truncated: Boolean): String? {
-        val words = CorrectionContext.words(left, truncated).map(WordForms::fold)
+        val words = CorrectionContext.grammarWords(left, truncated).map(WordForms::fold)
         val previous = words.lastOrNull() ?: return null
         val earlier = words.getOrNull(words.lastIndex - 1)
         val next = initialWord.find(right)?.groupValues?.get(1)?.let(WordForms::fold)

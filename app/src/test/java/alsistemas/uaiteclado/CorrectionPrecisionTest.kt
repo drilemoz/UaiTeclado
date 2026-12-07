@@ -80,6 +80,21 @@ class CorrectionPrecisionTest : LexiconTestBase() {
         assertNull(fix("eu nem eles tem"))
         assertEquals("vamos", fix("nós vai"))
     }
+    @Test fun longGrammarContextPreservesCoordinatedSubjectsAndObjectPronouns() {
+        for (text in listOf("eu e ele ainda sempre não vamos", "para eles ainda sempre não tem",
+            "eu ainda sempre não a fabrica", "ela ainda sempre não o publico")) assertNull(text, fix(text))
+        assertEquals("têm", fix("Eles ainda sempre não tem"))
+        assertEquals("vamos", fix("Nós ainda sempre não vai"))
+        assertNull(fix("e ele vamos", limit = 11))
+        assertNull(fix("eu não a fabrica", limit = 16))
+    }
+    @Test fun additionalTypingErrors() {
+        for ((raw, expected) in mapOf("nescsssidade" to "necessidade", "necsssidade" to "necessidade", "emotcions" to "emoticons", "configuracoa" to "configuração", "apliacativo" to "aplicativo", "reconheciemnto" to "reconhecimento", "correçõse" to "correções", "melhoira" to "melhoria", "captuarr" to "capturar", "digtiacao" to "digitação")) {
+            assertEquals(raw, expected, fix(raw))
+            assertNull(raw, fix("#" + raw))
+            assertNull(raw, fix(raw, options = AutoCorrection.Options(enabled = false)))
+        }
+    }
     @Test fun structuredTokensAreNotPredictionCues() {
         for (text in listOf("@bom ", "#bom ", "site.bom ", "id_bom ", "x/bom "))
             assertTrue(text, KeyboardLogic.suggestionContext(text)!!.previous.isEmpty())

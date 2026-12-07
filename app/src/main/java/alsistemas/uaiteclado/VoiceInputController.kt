@@ -21,6 +21,8 @@ internal class VoiceInputController(private val context: Context, private val ch
     private var generation = 0L
     private val handler = Handler(Looper.getMainLooper())
     private val timeout = Runnable { if (open) fail("Tempo de reconhecimento esgotado.") }
+    // Some engines never deliver a terminal callback after stopListening().
+    private val stopTimeout = Runnable { if (open && ending) { cancel(); changed() } }
     private val sessionTimeout = Runnable { if (open) { cancel(); changed() } }
     private val restart = Runnable { if (open && !ending) listen() }
     private var destroyed = false
@@ -37,7 +39,7 @@ internal class VoiceInputController(private val context: Context, private val ch
     var level = 0f; private set
     private fun release() {
         generation++
-        handler.removeCallbacks(timeout); handler.removeCallbacks(restart)
+        handler.removeCallbacks(timeout); handler.removeCallbacks(restart); handler.removeCallbacks(stopTimeout)
         val old = recognizer; recognizer = null
         try { old?.cancel() } catch (_: RuntimeException) { }
         try { old?.destroy() } catch (_: RuntimeException) { }
@@ -83,9 +85,14 @@ internal class VoiceInputController(private val context: Context, private val ch
                     if (local && !forceDefault && error in setOf(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)) {
                         forceDefault = true; next(); return
                     }
-                    if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_SERVER_DISCONNECTED) {
-                        val delay = VoiceRetryPolicy.transientDelay(transientRetries)
-                        if (delay != null) { transientRetries++; next(delay, "Reconectando voz…"); return }
+                    val network = error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT
+                    if (network || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_SERVER_DISCONNECTED) {
+                        val delay = VoiceRetryPolicy.transientDelay(transientRetries, network)
+                        if (delay != null) {
+                            transientRetries++
+                            next(delay, if (network) "Restabelecendo conexão…" else "Reconectando voz…")
+                            return
+                        }
                     }
                     if (error in setOf(SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT) && idleRetries++ < 2) { next(); return }
                     fail(when (error) {
@@ -139,11 +146,17 @@ internal class VoiceInputController(private val context: Context, private val ch
     private fun best(bundle: Bundle?) = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
     fun stop() {
         if (!open) return
+        if (failed) { cancel(); changed(); return }
+        if (ending) return
         if (processing?.isActive == true) { ending = true; status = "Finalizando texto…"; changed(); return }
-        if (failed || recognizer == null) { cancel(); changed(); return }
+        if (recognizer == null) { cancel(); changed(); return }
         ending = true
-        if (stopping) return
+        handler.removeCallbacks(timeout)
+        handler.postDelayed(stopTimeout, VoiceRetryPolicy.STOP_TIMEOUT_MS)
+        val alreadyStopping = stopping
         stopping = true; status = "Concluindo…"; changed()
+        // onEndOfSpeech already requests a final result; do not stop twice.
+        if (alreadyStopping || !open) return
         try { recognizer?.stopListening() } catch (_: RuntimeException) { fail("Não foi possível concluir o ditado.") }
     }
 }

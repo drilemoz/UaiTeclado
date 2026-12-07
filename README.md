@@ -1,4 +1,16 @@
-# Uai Teclado — 0.4.4
+# Uai Teclado — 0.4.6
+
+## 0.4.6 — Precisão da autocorreção e proteção contextual
+
+- Autocorreção: concordância e acentos contextuais passam a considerar a sequência contínua de palavras disponível no contexto já limitado do editor, em vez de apenas quatro palavras anteriores. Preserva sujeitos coordenados, preposições e pronomes de objeto após múltiplos advérbios; quando o início do contexto está truncado, marca a informação desconhecida para evitar inferências indevidas. Mantém as regras de frases, preferências e níveis de autocorreção existentes.
+- Catálogo local: 10 novas grafias de erros de digitação, totalizando 364 registros. Mantém as proteções de campos estruturados e a opção de desativar correções. Dois métodos de regressão JUnit adicionados.
+- SDK 36, minSdk 26, identidade, assinatura, dependências, barra, captura, emoticons, ditado e workflow preservados. Sem novo log de CI; compilação e homologação Android pendentes. Não foram medidos ganhos de precisão ou desempenho no aparelho.
+
+## 0.4.5 — Reconhecimento de voz e recuperação de falhas
+
+- Ditado: falhas de rede e de tempo limite da rede agora recebem até duas tentativas automáticas, com espera de 1.200 e 2.400 ms. Compartilham o orçamento existente de reconexão por serviço ocupado ou desconectado, renovado somente após frase final reconhecida. Mantém mensagens de falha após esgotar tentativas.
+- Parar: limita a espera pelo resultado do reconhecedor a cinco segundos, inclusive se já estiver convertendo a fala; toques repetidos não prolongam a espera. Remove o temporizador ao liberar o reconhecedor e mantém a proteção por geração. Se não houver resposta, encerra a sessão preservando texto parcial já inserido no modo Natural; os modos sem inserção parcial podem perder a frase ainda não finalizada. Revisão Gemini em andamento mantém o limite próprio.
+- SDK 36, minSdk 26, identidade, assinatura, dependências, barra, captura, emoticons, pontuação e workflow preservados. Compilação e homologação Android pendentes; sem novo log de CI.
 
 ## 0.4.4 — Pontuação inteligente no ditado
 

@@ -1,5 +1,5 @@
-0.4.4
+0.4.6
 
-- Ditado: elimina sinais automáticos duplicados antes e depois dos comandos explícitos, inclusive quando separados por espaços. Comandos aceitam grafias sem acento, acentos Unicode decompostos, maiúsculas e espaços múltiplos. Mantém o prefixo obrigatório “comando” e a exclusão restrita à frase isolada.
-- Pontuação desligada: preserva separadores internos de números, datas e horários, intervalos numéricos, porcentagem adjacente e sinal negativo em contextos simples, além de hífens e apóstrofos internos de palavras. A pontuação automática ligada permanece sob controle do reconhecedor. Sem alteração na digitação manual ou no padrão das preferências.
-- SDK 36, minSdk 26, identidade, assinatura, dependências, barra, emoticons, captura e workflow preservados. Compilação e homologação Android pendentes; sem novo log de CI.
+- Autocorreção: concordância e acentos contextuais passam a considerar a sequência contínua de palavras disponível no contexto já limitado do editor, em vez de apenas quatro palavras anteriores. Preserva sujeitos coordenados, preposições e pronomes de objeto após múltiplos advérbios; quando o início do contexto está truncado, marca a informação desconhecida para evitar inferências indevidas. Mantém as regras de frases, preferências e níveis de autocorreção existentes.
+- Catálogo local: 10 novas grafias de erros de digitação, totalizando 364 registros. Mantém as proteções de campos estruturados e a opção de desativar correções. Dois métodos de regressão JUnit adicionados.
+- SDK 36, minSdk 26, identidade, assinatura, dependências, barra, captura, emoticons, ditado e workflow preservados. Sem novo log de CI; compilação e homologação Android pendentes. Não foram medidos ganhos de precisão ou desempenho no aparelho.

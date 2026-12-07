@@ -60,7 +60,7 @@ object AutoCorrection {
             options.spelling && raw == "corrigi" && hasInfinitiveContext(left, before.length >= requestedLength) -> "corrigir"
             options.spelling && options.level != "safe" && raw == "vo" && token == raw &&
                 separator == " " && after.isBlank() &&
-                CorrectionContext.words(left, before.length >= requestedLength).let {
+                CorrectionContext.grammarWords(left, before.length >= requestedLength).let {
                     it.lastOrNull() == "eu" && !CorrectionContext.unsafeSubject(it)
                 } -> "vou"
             agreement != null -> agreement

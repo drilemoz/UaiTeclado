@@ -25,7 +25,7 @@ internal object AgreementCorrection {
     private val femCues = setOf("as", "umas", "muitas", "poucas", "várias", "varias", "todas", "minhas", "suas", "nossas")
     private val subjects = setOf("eu", "ele", "ela", "você", "voce", "eles", "elas", "vocês", "voces", "nós")
     fun correct(raw: String, left: String, truncated: Boolean): String? {
-        val words = CorrectionContext.words(left, truncated)
+        val words = CorrectionContext.grammarWords(left, truncated)
         val cue = words.lastOrNull() ?: return null
         val subjectWords = CorrectionContext.verbSubjectWords(words)
         val subject = subjectWords.lastOrNull()
