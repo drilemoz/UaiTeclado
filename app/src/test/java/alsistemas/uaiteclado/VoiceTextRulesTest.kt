@@ -20,6 +20,12 @@ class VoiceTextRulesTest {
         assertEquals("3,5 litros de água e guarda-chuva", VoiceTextRules.normalize("3,5 litros de água e guarda-chuva.", false))
         assertEquals("Tudo bem?", VoiceTextRules.normalize("Tudo bem?", true))
     }
+    @Test fun explicitPunctuationOverridesAdjacentAutomaticPunctuation() {
+        assertEquals("Olá, tudo bem?", VoiceTextRules.convert("Olá, comando vírgula tudo bem. comando ponto de interrogação.", true, true))
+        assertEquals("Preço 3,5; amanhã", VoiceTextRules.convert("Preço 3,5, comando ponto e vírgula amanhã", true, true))
+        assertEquals("Olá!\nMundo", VoiceTextRules.convert("Olá! comando nova linha Mundo", true, true))
+        assertEquals("Olá, comando vírgula", VoiceTextRules.convert("Olá, comando vírgula", true, false))
+    }
     @Test fun explicitCommands() {
         assertEquals("Olá, tudo bem?", VoiceTextRules.convert("Olá comando vírgula tudo bem comando ponto de interrogação", false, true))
         assertEquals("\n", VoiceTextRules.convert("comando nova linha", false, true))

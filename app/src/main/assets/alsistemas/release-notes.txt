@@ -1,5 +1,5 @@
-0.1.7
+0.2.3
 
-- Barra compacta com menu expansível e até cinco atalhos fixados, ordenáveis em Aparência. Padrão: Área, Traduzir, Melhorar, Corrigir e Voz. Colar, ajustes e emojis continuam acessíveis no menu.
-- Tecla de emoji nas páginas de texto; engrenagem nas páginas de números e símbolos; vírgula e ponto mantidos junto ao espaço. Toque prolongado: vírgula abre ajustes, emoji oferece emoticons, ponto oferece sinais, espaço oferece setas de cursor, 123 abre símbolos e microfone abre Aparência.
-- Prévia sincronizada; preferências anteriores, campos numéricos restritos, ditado e Gemini preservados. SDK 36, assinatura e workflow mantidos. Compilação Android e teste em aparelho pendentes.
+- Modo de uma mão em Aparência: completo (padrão), esquerda ou direita, com teclado a 80% da largura útil e controles laterais de retorno ao tamanho normal e troca de lado. Preferência local persistente.
+- Mantém altura, ordem das teclas, barra de ferramentas e motor de digitação. Ditado, emojis, área de transferência e painel de escrita usam largura completa; janelas com menos de 350 dp úteis também. Prévia de aparência continua em largura completa, identificada como tal.
+- SDK 36, minSdk 26, identidade, assinatura, dependências e workflow preservados. Sem logs de compilação recebidos; build Android e homologação pendentes.

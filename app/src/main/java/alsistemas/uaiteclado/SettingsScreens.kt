@@ -39,11 +39,21 @@ import androidx.compose.ui.unit.dp
             val old = fontSize.toInt(); fontSize = value
             if (old != value.toInt()) prefs.put("key_text_size", value.toInt())
         }, valueRange = KeyboardGeometry.MIN_KEY_TEXT.toFloat()..KeyboardGeometry.MAX_KEY_TEXT.toFloat())
+        var radius by remember(prefs) { mutableFloatStateOf(prefs.keyRadius().toFloat()) }
+        Text("Arredondamento das teclas: ${radius.toInt()} dp")
+        Slider(value = radius, onValueChange = { value ->
+            val old = radius.toInt(); radius = value
+            if (old != value.toInt()) prefs.put(KeyboardGeometry.KEY_RADIUS_PREF, value.toInt())
+        }, valueRange = 0f..16f, steps = 15)
         TextButton(onClick = {
             prefs.resetKeyDimensions()
+            radius = prefs.keyRadius().toFloat()
             h = prefs.height().toFloat(); fontSize = prefs.keyTextSize().toFloat()
         }, modifier = Modifier.align(Alignment.End)) { Text("Restaurar tamanhos padrão") }
-        Text("Prévia do teclado", fontWeight = FontWeight.Medium)
+        HorizontalDivider()
+        Text("Modo de utilização com uma mão", fontWeight = FontWeight.Medium)
+        OneHandSettings(prefs)
+        Text("Prévia do teclado (largura completa)", fontWeight = FontWeight.Medium)
         Preview(prefs)
     }
     Panel {
@@ -83,6 +93,7 @@ import androidx.compose.ui.unit.dp
     Panel {
         SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Digitação e sugestões", "O teclado tenta sugerir e corrigir sem exagerar; alguns campos do Android bloqueiam sugestões por segurança.")
         Toggle(prefs, "suggestions", "Sugestões de palavras", "Dicionário local em português; buscas compatíveis têm sugestões manuais. Alguns formulários, campos de senha ou apps podem suprimir sugestões.")
+        Toggle(prefs, GlideWords.PREF, "Digitação por deslizamento (experimental)", "Deslize entre letras para escrever uma palavra do vocabulário local. Trajetos desconhecidos não inserem texto.", default = false)
         var auto by remember { mutableStateOf(prefs.bool("autocorrect")) }
         Toggle(prefs, "autocorrect", "Correção automática", "Corrigir ao finalizar a palavra com espaço, pontuação ou Enter", onChanged = { auto = it })
         if (auto) {

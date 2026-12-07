@@ -34,15 +34,17 @@ internal class SuggestionStrip(context: Context, private val views: KeyboardView
             val word = words.getOrNull(index)
             val add = word != null && word == addWord
             val label = if (add) "+ $word" else word.orEmpty()
-            view.contentDescription = if (add) "Adicionar $word ao dicionário pessoal" else word
-            if (view.text.toString() != label) {
+            val description = if (add) "Adicionar $word ao dicionário pessoal" else word
+            if (!android.text.TextUtils.equals(view.contentDescription, description)) view.contentDescription = description
+            if (!android.text.TextUtils.equals(view.text, label)) {
                 val expression = word?.contains(' ') == true
                 view.maxLines = if (expression) 2 else 1
                 view.textSize = if (expression) 12f else 15f
                 view.text = label
             }
             val primary = index == 1 && word != null && !add
-            view.setTextColor(if (primary) views.accent else views.ink)
+            val color = if (primary) views.accent else views.ink
+            if (view.currentTextColor != color) view.setTextColor(color)
             val face = if (primary) primaryTypeface else normalTypeface
             if (view.typeface !== face) view.typeface = face
             val visible = if (word == null) View.GONE else View.VISIBLE

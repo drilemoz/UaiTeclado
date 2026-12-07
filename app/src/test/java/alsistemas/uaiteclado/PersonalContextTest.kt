@@ -24,6 +24,15 @@ class PersonalContextTest : LexiconTestBase() {
         val base = listOf("So", "Só", "Sou")
         assertEquals(base, index.rank(ctx, base, listOf("Sou"), known))
     }
+    @Test fun strongEvidencePromotesCompletionWithoutDisplacingSpelling() {
+        val model = trained()
+        val ctx = KeyboardLogic.SuggestionContext("so", listOf("energia"))
+        val base = listOf("so", "sonho", "som")
+        assertEquals(listOf("so", "sonho", "solar"), model.index().rank(ctx, base, emptyList(), known))
+        repeat(2) { model.observe("energia", "solar", known) }
+        assertEquals(listOf("so", "solar", "sonho"), model.index().rank(ctx, base, emptyList(), known))
+        assertEquals(listOf("so", "só", "solar"), model.index().rank(ctx, listOf("so", "só", "sonho"), emptyList(), known))
+    }
     @Test fun refusesStructuredUnknownAndClause() {
         val model = trained(); val index = model.index()
         val ctx = KeyboardLogic.SuggestionContext("", listOf("energia"))

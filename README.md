@@ -1,4 +1,47 @@
-# Uai Teclado — 0.1.7
+# Uai Teclado — 0.2.3
+
+## 0.2.3 — Modo de uma mão
+
+- Modo de uma mão em Aparência: completo (padrão), esquerda ou direita, com teclado a 80% da largura útil e controles laterais de retorno ao tamanho normal e troca de lado. Preferência local persistente.
+- Mantém altura, ordem das teclas, barra de ferramentas e motor de digitação. Ditado, emojis, área de transferência e painel de escrita usam largura completa; janelas com menos de 350 dp úteis também. Prévia de aparência continua em largura completa, identificada como tal.
+- SDK 36, minSdk 26, identidade, assinatura, dependências e workflow preservados. Sem logs de compilação recebidos; build Android e homologação pendentes.
+
+## 0.2.2 — Deslizamento experimental
+
+- Digitação por deslizamento experimental, opcional e desligada por padrão, em Digitação e sugestões. Reconhece sequências exatas de teclas usando vocabulário editorial local, sem internet; insere a palavra com espaçamento e capitalização.
+- Captura limitada às letras e aos campos comuns de texto, sem ditado ou painel de edição ativos. Preserva toque simples e acentos; cancela trajetos em mudança de campo/cursor. Trajetos desconhecidos não inserem palavras; colisões usam a primeira palavra editorial. Sem trilha visual, aproximação geométrica ou aprendizado de gestos nesta etapa.
+- SDK 36, identidade, assinatura, workflow e dependências preservados. Sem logs de compilação recebidos; build Android e homologação pendentes.
+
+## 0.2.1 — Correções de ditado e regressão
+
+- Ditado: sinais explícitos prevalecem sobre pontuação automática imediatamente anterior ao comando, evitando duplicações como duas vírgulas. Preserva decimais e pontuação antes de quebras de linha.
+- Encerramento: resultado final vazio após solicitação de parada encerra a sessão sem nova tentativa ou erro de ausência de fala.
+- Novos testes de regressão de pontuação. SDK 36, identidade, assinatura, workflow e dependências preservados. Sem logs de compilação fornecidos; build e homologação Android pendentes.
+
+## 0.2.0 — Consolidação e estabilidade
+
+- Estabilidade do ditado: ignora hipóteses parciais vazias ou repetidas, evitando finalizar prematuramente a composição; valida a conexão do editor antes de atualizar ou executar comandos.
+- Ciclo de vida: invalida callbacks antes de cancelar a revisão, registra o Job antes de iniciar sua execução, impede reinício após destruição e libera referências do painel. Mudança do modo de comandos encerra a sessão atual.
+- Desempenho: ignora variações mínimas e valores inválidos do medidor do microfone; evita reconstrução após destruição. Sem ganho quantitativo medido.
+- SDK 36, minSdk 26, assinatura, identidade, dependências e workflow preservados. Compilação Android e homologação em aparelho pendentes.
+
+## 0.1.10 — Personalização e desempenho
+
+- Aparência: ajuste de arredondamento das teclas de 0 a 16 dp, padrão anterior de 6 dp; prévia sincronizada e restauração dos tamanhos também restaura o raio. Preserva dimensões e áreas de toque.
+- Otimização: prévia reutiliza estilização e fontes, evita recriar fundos e configurar autosize sem mudança de estilo; faixa de sugestões evita conversões de texto e atualizações redundantes de cor e acessibilidade. Ganho de memória e latência ainda não medido.
+- SDK 36, identidade, assinatura, workflow e dependências preservados. Compilação Android e homologação em aparelho pendentes.
+
+## 0.1.9 — Previsão contextual aprimorada
+
+- Previsão local: novos contextos editoriais de três palavras para conversas, tecnologia, compras e viagens. Regras existentes mantidas.
+- Com aprendizado contextual autorizado, uma continuação observada pelo menos cinco vezes pode ultrapassar completações comuns; correções ortográficas, acentos e termos pessoais continuam protegidos. Com três ou quatro observações, mantém a prioridade anterior. Nenhuma mudança na autocorreção automática ou no formato de armazenamento.
+- SDK 36, assinatura e workflow preservados; sem novas dependências. Build Android e teste em aparelho pendentes.
+
+## 0.1.8 — Aprendizado pessoal configurável
+
+- Dicionário pessoal: ritmo rápido (2), equilibrado (3, padrão) ou cauteloso (5) para palavras desconhecidas digitadas integralmente. Evidências temporárias são descartadas ao mudar o ritmo; endereços continuam com consentimento separado e duas observações.
+- Renovação opcional, desligada por padrão: ao atingir o limite, substitui a palavra automática cadastrada há mais tempo por uma nova confirmada. Preserva termos manuais, fixados e endereços. Limites de 500 termos e 300 automáticos mantidos.
+- Aprendizado continua local e desativado por padrão; não inclui ditado, colagem ou campos protegidos. Sem dependências novas. SDK 36, assinatura e workflow preservados. Compilação Android e teste real pendentes.
 
 ## 0.1.7 — Barra compacta e atalhos personalizáveis
 

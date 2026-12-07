@@ -46,7 +46,7 @@ class ImePreferencePolicyTest {
         }
     }
     @Test fun geometryRoutingIsIndependent() {
-        listOf("height", "key_text_size").forEach {
+        listOf("height", "key_text_size", OneHandMode.PREF).forEach {
             assertTrue(ImePreferencePolicy.affectsGeometry(it))
             assertFalse(ImePreferencePolicy.affectsToolbar(it))
             assertEquals(LearningChange.NONE, ImePreferencePolicy.learningChange(it))

@@ -116,7 +116,7 @@ class UaiImeService : InputMethodService() {
     }
     private fun voiceChanged() {
         if (!voice.open) { endVoice(); render(); return }
-        if (!voiceAllowed() || !windowVisible || !isInputViewShown) { endVoice(); render(); return }
+        if (!voiceAllowed() || !windowVisible || !isInputViewShown || voiceConnection !== currentInputConnection) { endVoice(); render(); return }
         if (voice.failed || voice.text.isBlank()) {
             // Preserve already visible text if the engine aborts or restarts.
             if (voiceComposing) { finishVoiceComposition(); voiceHasSegment = true }
@@ -169,6 +169,7 @@ class UaiImeService : InputMethodService() {
     private suspend fun commitVoice(raw: String): Boolean {
         if (!voiceAllowed() || !windowVisible || !isInputViewShown) { cancelVoice(); return false }
         val connection = voiceConnection ?: return false
+        if (connection !== currentInputConnection) return false
         if (VoiceTextRules.deleteCommand(raw, prefs.bool("voice_commands", false))) {
             if (voiceComposing || typing.cursorStart < 0 || typing.cursorStart != typing.cursorEnd) return false
             val before = runCatching { connection.getTextBeforeCursor(512, 0)?.toString() }.getOrNull() ?: return false
@@ -267,7 +268,7 @@ class UaiImeService : InputMethodService() {
             }
             ImePreferencePolicy.LearningChange.NONE -> Unit
         }
-        if (key == VoiceRevisionMode.PREF && voice.open) cancelVoice()
+        if ((key == VoiceRevisionMode.PREF || key == "voice_commands") && voice.open) cancelVoice()
         if (key == GeminiEconomy.REUSE_PREF) writing.clearReuse()
         if (key?.startsWith("autocorrect") == true) typing.clearCorrectionState()
         if (key == "capitalization") {
@@ -429,7 +430,7 @@ class UaiImeService : InputMethodService() {
         suggestions.close(); suggestionExecutor.shutdownNow()
         handler.removeCallbacksAndMessages(null)
         root?.let { ViewCompat.setOnApplyWindowInsetsListener(it, null); it.removeAllViews() }
-        root = null; emojiTools.resetQuick(); pages.release()
+        root = null; voicePanel.detach(); voicePanelAttached = false; emojiTools.resetQuick(); pages.release()
         keyFeedback.release()
         super.onDestroy()
     }
@@ -442,6 +443,7 @@ class UaiImeService : InputMethodService() {
         writing.selectionChanged(newSelStart,newSelEnd)
         // Acknowledgements of our own edits do not trigger another capitalization query.
         if (changed && voice.open) cancelVoice()
+        if (changed && prefs.bool(GlideWords.PREF, false)) pages.cancelInteractions()
         if (changed) deferCapitalizationRefresh()
         if (refresh) suggestions.refresh()
     }
@@ -472,7 +474,24 @@ class UaiImeService : InputMethodService() {
     }
     private val pages by lazy { KeyboardPages(this, prefs, views, handler,
         { activeInput && windowVisible && !destroyed }, { !privateField && prefs.bool("preview") },
-        ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter, ::emojiAllowed, { openAppearance() }, ::moveCursor) }
+        ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter, ::emojiAllowed, { openAppearance() }, ::moveCursor, ::glideAllowed, ::commitGlide) }
+    private fun glideAllowed() = prefs.bool(GlideWords.PREF, false) && BundledLexicons.ready &&
+        activeInput && windowVisible && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) &&
+        allowsLanguageTools(currentInputEditorInfo) && page == KeyboardLayoutRules.LETTERS &&
+        !voice.open && !clipboardOpen && !writing.open && !writing.applied
+    private fun commitGlide(word: String) {
+        if (!glideAllowed()) return
+        val editor = editorPort() ?: return
+        if (typing.cursorStart < 0 || typing.cursorStart != typing.cursorEnd) return
+        val text = runCatching {
+            if (!editor.selectedText().isNullOrEmpty()) return
+            val before = editor.before(1) ?: return
+            val after = editor.after(1) ?: return
+            GlideWords.insertion(word, before, after)
+        }.getOrNull() ?: return
+        typing.paste(editor, text)
+        updateCapitalization(); suggestions.refresh()
+    }
     private fun openAppearance() {
         if (voice.open) cancelVoice()
         closeWriting()
@@ -522,7 +541,8 @@ class UaiImeService : InputMethodService() {
         render()
     }
     private fun render() {
-        val base = root ?: return
+        if (destroyed) return
+        val outer = root ?: return
         views.refreshPalette()
         // The IME owns this window; Android may override the color in edge-to-edge mode.
         window?.window?.let { w ->
@@ -536,9 +556,9 @@ class UaiImeService : InputMethodService() {
         emojiTools.releasePanel()
         emojiTools.resetQuick()
         voicePanel.detach(); voicePanelAttached = false
-        base.removeAllViews()
-        base.setBackgroundColor(board)
-        applyBoardPadding(base)
+        outer.removeAllViews()
+        outer.setBackgroundColor(board)
+        applyBoardPadding(outer)
         clipboardTools.releasePanel()
         page = KeyboardLayoutRules.pageFor(page, KeyboardEditorLayout.field(currentInputEditorInfo), prefs.bool("toolbar_emoji"))
         if ((writing.open || writing.applied) && !canUseWriting()) writing.close()
@@ -546,6 +566,12 @@ class UaiImeService : InputMethodService() {
         val height = KeyboardGeometry.panelHeight(dp(prefs.height()), dp(KeyboardGeometry.KEY_MARGIN_Y),
             if (page == KeyboardLayoutRules.LETTERS && canSuggest()) dp(KeyboardGeometry.SUGGESTION_HEIGHT) else 0)
         if (voice.open && !voiceAllowed()) endVoice()
+        if (page == KeyboardLayoutRules.EMOJI && (privateField || isPrivateEditor(currentInputEditorInfo))) page = KeyboardLayoutRules.LETTERS
+        val mode = prefs.oneHandMode()
+        val availableDp = resources.configuration.screenWidthDp - 6 -
+            ((safeInsets.left + safeInsets.right) / resources.displayMetrics.density).toInt()
+        val base = if (mode.compact(availableDp) && !voice.open && !writing.panelVisible &&
+            !clipboardOpen && page != KeyboardLayoutRules.EMOJI) oneHandBoard(outer, mode) else outer
         if (voice.open) {
             voicePanel.render(base, voice, ::cancelVoice, ::startVoice, prefs.bool("voice_punctuation", false), voiceMode.label) { enabled ->
                 prefs.store.edit().putBoolean("voice_punctuation", enabled).apply(); voiceChanged(); render()
@@ -563,7 +589,6 @@ class UaiImeService : InputMethodService() {
                 { typing.paste(editorPort(), it) })
             return
         }
-        if (page == KeyboardLayoutRules.EMOJI && (privateField || isPrivateEditor(currentInputEditorInfo))) page = KeyboardLayoutRules.LETTERS
         renderTools(base)
         if (page == KeyboardLayoutRules.EMOJI) {
             emojiTools.render(base, height)
@@ -579,6 +604,43 @@ class UaiImeService : InputMethodService() {
             suggestions.attach(strip::show); suggestions.refresh()
         }
         pages.render(base, page, shift, caps, KeyboardEditorLayout.enter(currentInputEditorInfo), KeyboardEditorLayout.restrictedRows(currentInputEditorInfo))
+    }
+    private fun oneHandBoard(outer: LinearLayout, mode: OneHandMode): LinearLayout {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            isMotionEventSplittingEnabled = true
+        }
+        outer.addView(container, LinearLayout.LayoutParams(-1, -2))
+        val keys = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            isMotionEventSplittingEnabled = true
+        }
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(3), 0, dp(3), 0)
+        }
+        fun control(symbol: String, description: String, target: OneHandMode) {
+            val button = views.label(symbol, 24f, views.specialColor).apply {
+                contentDescription = description
+                setOnClickListener {
+                    if (!destroyed && activeInput && windowVisible && isAttachedToWindow) {
+                        prefs.put(OneHandMode.PREF, target.name)
+                    }
+                }
+            }
+            controls.addView(button, LinearLayout.LayoutParams(-1, dp(48)).apply {
+                topMargin = dp(4); bottomMargin = dp(4)
+            })
+        }
+        control("↔", "Restaurar largura completa", OneHandMode.FULL)
+        control(if (mode == OneHandMode.LEFT) "→" else "←", "Mover teclado para o outro lado", mode.opposite())
+        fun addKeys() = container.addView(keys, LinearLayout.LayoutParams(0, -2, OneHandMode.KEYBOARD_WEIGHT))
+        fun addControls() = container.addView(controls, LinearLayout.LayoutParams(0, -2, OneHandMode.CONTROL_WEIGHT))
+        if (mode == OneHandMode.LEFT) { addKeys(); addControls() } else { addControls(); addKeys() }
+        return keys
     }
     private val toolbar by lazy { KeyboardToolbar(this, views) }
     private fun renderTools(base: LinearLayout) {

@@ -15,7 +15,8 @@ internal class KeyboardPages(
     private val handler: Handler, private val interactive: () -> Boolean,
     private val previewAllowed: () -> Boolean, private val feedback: (View) -> Unit,
     private val commit: (String) -> Unit, private val erase: () -> Unit,
-    private val onShift: () -> Unit, private val onPage: (Int) -> Unit, private val enter: () -> Unit, private val emojiAllowed: () -> Boolean, private val onSettings: () -> Unit, private val cursor: (Int) -> Unit
+    private val onShift: () -> Unit, private val onPage: (Int) -> Unit, private val enter: () -> Unit, private val emojiAllowed: () -> Boolean, private val onSettings: () -> Unit, private val cursor: (Int) -> Unit,
+    private val glideAllowed: () -> Boolean, private val glideCommit: (String) -> Unit
 ) {
     private val letterViews = mutableListOf<Pair<Char, TextView>>()
     private var shiftKey: TextView? = null
@@ -189,6 +190,22 @@ internal class KeyboardPages(
         }
         shiftKey?.let { it.text = if (caps || shift) "⬆" else "⇧" }
     }
+    private data class GlideCell(val letter: Char, val left: Float, val top: Float, val right: Float, val bottom: Float)
+    private fun glideCells(anchor: View): List<GlideCell> {
+        val origin = IntArray(2); val location = IntArray(2)
+        anchor.getLocationOnScreen(origin)
+        return letterViews.mapNotNull { (letter, view) ->
+            if (!view.isAttachedToWindow || view.width <= 0 || view.height <= 0) return@mapNotNull null
+            view.getLocationOnScreen(location)
+            val x = location[0] - origin[0]; val y = location[1] - origin[1]
+            val mx = view.width * .16f; val my = view.height * .16f
+            GlideCell(letter, x + mx, y + my, x + view.width - mx, y + view.height - my)
+        }
+    }
+    private fun glideHit(x: Float, y: Float, cells: List<GlideCell>): Char? {
+        for (cell in cells) if (x >= cell.left && x < cell.right && y >= cell.top && y < cell.bottom) return cell.letter
+        return null
+    }
     private fun letterKey(row: LinearLayout, text: String, letter: Char?) {
         val v = key(row, text) { commit(letter?.let { displayLetter(it) } ?: text) }
         if (letter != null) letterViews.add(letter to v)
@@ -197,6 +214,15 @@ internal class KeyboardPages(
         // Commit on this UP rather than Android's deferred click runnable. Preserve
         // performClick/performLongClick for accessibility and alternate input.
         val press = KeyPressState()
+        var trace: GlideTrace? = null
+        var cells = emptyList<GlideCell>()
+        fun sample(event: MotionEvent) {
+            val active = trace ?: return
+            if (!glideAllowed() || press.longConsumed) return
+            for (i in 0 until event.historySize) active.visit(glideHit(event.getHistoricalX(i), event.getHistoricalY(i), cells))
+            active.visit(glideHit(event.x, event.y, cells))
+        }
+
         val longTask = Runnable {
             if (press.active && v.isAttachedToWindow && interactive() && accents != null) {
                 if (press.consumeLong()) {
@@ -206,28 +232,48 @@ internal class KeyboardPages(
             }
         }
         val cancel: () -> Unit = {
-            press.cancel(); handler.removeCallbacks(longTask); v.isPressed = false
+            trace = null; cells = emptyList(); press.cancel(); handler.removeCallbacks(longTask); v.isPressed = false
             if (previewAnchor === v) cancelPreview()
         }
         v.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     if (!interactive() || !v.isAttachedToWindow) return@setOnTouchListener false
-                    cancel(); press.start(); activePresses.add(cancel); v.isPressed = true
+                    cancel()
+                    if (letter != null && glideAllowed()) {
+                        // One active glide; a new finger cancels the prior trace.
+                        activePresses.toList().forEach { it() }; activePresses.clear()
+                        cells = glideCells(v)
+                        trace = GlideTrace().apply { visit(letter) }
+                    }
+                    press.start(); activePresses.add(cancel); v.isPressed = true
                     if (previewAllowed()) schedulePreview(v)
                     if (accents != null) handler.postDelayed(longTask, ViewConfiguration.getLongPressTimeout().toLong())
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (!KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)) {
+                    if (trace != null && press.active && !press.longConsumed && glideAllowed()) {
+                        sample(event)
+                        if (trace?.moved == true || !KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)) {
+                            handler.removeCallbacks(longTask); v.isPressed = false; cancelPreview()
+                        }
+                    } else if (!KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)) {
                         cancel(); activePresses.remove(cancel)
                     }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    val click = press.release() && KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)
+                    if (press.active && !press.longConsumed) sample(event)
+                    val moved = trace?.moved == true
+                    val word = if (moved && press.active && !press.longConsumed && glideAllowed()) trace?.decode() else null
+                    val click = press.release() && !moved && KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)
                     cancel(); activePresses.remove(cancel)
-                    if (click && interactive() && v.isAttachedToWindow) v.performClick()
+                    if (interactive() && v.isAttachedToWindow) {
+                        if (word != null && glideAllowed()) {
+                            feedback(v)
+                            glideCommit(if (caps) word.uppercase(WordForms.locale) else if (shift) word.replaceFirstChar(Char::uppercaseChar) else word)
+                        } else if (click) v.performClick()
+                    }
                     true
                 }
                 MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> {

@@ -6,10 +6,14 @@ import org.junit.Test
 
 class ContextWordsAssetTest : LexiconTestBase() {
     @Test fun loadedCatalogPreservesRankingAndCase() {
-        assertEquals(444, ContextWords.count)
+        assertEquals(465, ContextWords.count)
         assertEquals(listOf("dia", "trabalho", "demais"), ContextWords.predict(listOf("bom"), ""))
         assertEquals(listOf("GitHub", "projeto", "aplicativo"), ContextWords.predict(listOf("no", "repositório", "do"), ""))
         assertEquals(listOf("dados"), ContextWords.predict(listOf("o", "banco", "de"), ""))
+    }
+    @Test fun expandedDailyContexts() {
+        assertEquals(listOf("bicicleta", "ônibus", "carro"), ContextWords.predict(listOf("vou", "viajar", "de"), ""))
+        assertEquals(listOf("tela"), ContextWords.predict(listOf("preciso", "trocar", "a"), "te"))
     }
     @Test fun parserPreservesOrderAndSupportsThreeWordContexts() {
         val prepared = ContextWords.prepare(listOf("bom\tdia\ttrabalho", "o banco de\tdados", "boa\tnoite\ttarde"))
@@ -23,7 +27,7 @@ class ContextWordsAssetTest : LexiconTestBase() {
         for (lines in invalid) {
             try { ContextWords.prepare(lines); throw AssertionError("Aceitou $lines") } catch (_: IOException) { }
         }
-        assertEquals(444, ContextWords.count)
+        assertEquals(465, ContextWords.count)
         assertEquals(listOf("dia", "trabalho", "demais"), ContextWords.predict(listOf("bom"), ""))
     }
     @Test fun preparingIndependentTableDoesNotPublishIt() {

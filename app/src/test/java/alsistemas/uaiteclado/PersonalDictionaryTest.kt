@@ -119,4 +119,35 @@ class PersonalDictionaryTest : LexiconTestBase() {
         assertFalse(PersonalDictionaryLogic.isEditorialError("GitHub"))
         assertFalse(PersonalDictionaryLogic.isEditorialError("example.com"))
     }
+    @Test fun configurableLearningThreshold() {
+        for (count in listOf(2, 3, 5, 99)) {
+            val d = PersonalDictionaryLogic()
+            val expected = if (count == 99) 3 else count
+            repeat(expected - 1) { assertFalse(d.observe("xyzpalavra", false, false, count)) }
+            assertTrue(d.observe("xyzpalavra", false, false, count))
+        }
+        val d = PersonalDictionaryLogic()
+        assertFalse(d.observe("example.com", true, false, 5))
+        assertTrue(d.observe("example.com", true, false, 5))
+    }
+    @Test fun optionalRenewalPreservesManualAndAddresses() {
+        val d = PersonalDictionaryLogic()
+        val words = (0 until 299).map { "zz" + ('a' + it / 26) + ('a' + it % 26) }
+        d.restore(listOf(PersonalDictionaryLogic.Entry("fixado", true),
+            PersonalDictionaryLogic.Entry("example.com", false)) + words.map { PersonalDictionaryLogic.Entry(it, false) })
+        repeat(3) { assertFalse(d.observe("xyzpalavra", false, false)) }
+        assertFalse(d.observe("xyzpalavra", false, false, 2, true))
+        assertTrue(d.observe("xyzpalavra", false, false, 2, true))
+        assertFalse(d.protects(words.first()))
+        assertTrue(d.protects("fixado")); assertTrue(d.protects("xyzpalavra"))
+        assertTrue(d.entries().any { it.text == "example.com" })
+        assertEquals(301, d.entries().size)
+    }
+    @Test fun renewalCannotRemoveManualEntriesOrAddresses() {
+        val d = PersonalDictionaryLogic()
+        repeat(500) { d.add("user$it@example.com") }
+        repeat(3) { assertFalse(d.observe("xyzpalavra", false, false, 2, true)) }
+        assertEquals(500, d.entries().size)
+        assertTrue(d.entries().all { it.manual })
+    }
 }

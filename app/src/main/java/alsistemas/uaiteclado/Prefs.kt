@@ -11,7 +11,9 @@ class Prefs(private val context: Context) {
     internal fun keyboardTheme() = store.getString(KeyboardPaletteDefaults.PREF, "auto") ?: "auto"
     fun height() = KeyboardGeometry.keyHeight(store.getInt("height", KeyboardGeometry.DEFAULT_KEY_HEIGHT))
     fun keyTextSize() = KeyboardGeometry.keyText(store.getInt("key_text_size", KeyboardGeometry.DEFAULT_KEY_TEXT))
-    fun resetKeyDimensions() { store.edit().remove("height").remove("key_text_size").apply() }
+    internal fun oneHandMode() = OneHandMode.parse(store.getString(OneHandMode.PREF, null))
+    fun keyRadius() = KeyboardGeometry.keyRadius(store.getInt(KeyboardGeometry.KEY_RADIUS_PREF, KeyboardGeometry.KEY_RADIUS))
+    fun resetKeyDimensions() { store.edit().remove("height").remove("key_text_size").remove(KeyboardGeometry.KEY_RADIUS_PREF).apply() }
     fun put(key: String, value: Boolean) { store.edit().putBoolean(key, value).apply() }
     fun put(key: String, value: String) { store.edit().putString(key, value).apply() }
     fun put(key: String, value: Int) { store.edit().putInt(key, value).apply() }

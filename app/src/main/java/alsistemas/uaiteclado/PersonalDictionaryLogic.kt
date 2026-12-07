@@ -38,7 +38,7 @@ internal class PersonalDictionaryLogic {
         if (changed) cachedSnapshot = null
         return changed
     }
-    fun observe(text: String, allowAddresses: Boolean, knownWord: Boolean): Boolean {
+    fun observe(text: String, allowAddresses: Boolean, knownWord: Boolean, wordObservations: Int = WORD_OBSERVATIONS, renewAutomatic: Boolean = false): Boolean {
         val kind = kind(text) ?: return false
         if ((kind == Kind.WORD && (knownWord || text.length < 3 || isEditorialError(text))) ||
             (kind != Kind.WORD && !allowAddresses)) {
@@ -48,8 +48,16 @@ internal class PersonalDictionaryLogic {
         if (key in items) return false
         // Bounded RAM-only evidence; addresses have separate consent.
         val count = (pending.remove(key) ?: 0) + 1
-        val threshold = if (kind == Kind.WORD) WORD_OBSERVATIONS else ADDRESS_OBSERVATIONS
-        if (count >= threshold) return insert(Entry(text, false))
+        val threshold = if (kind == Kind.WORD) normalizeThreshold(wordObservations) else ADDRESS_OBSERVATIONS
+        if (count >= threshold) {
+            // Only a verified new word can replace an old automatic word; never remove addresses or manual terms.
+            if (renewAutomatic && kind == Kind.WORD &&
+                (items.size >= MAX_ENTRIES || items.values.count { !it.manual } >= MAX_AUTO)) {
+                val oldest = items.entries.firstOrNull { !it.value.manual && kind(it.value.text) == Kind.WORD }
+                if (oldest != null) { items.remove(oldest.key); cachedSnapshot = null }
+            }
+            return insert(Entry(text, false))
+        }
         if (pending.size >= MAX_PENDING) pending.remove(pending.keys.first())
         pending[key] = count
         return false
@@ -86,6 +94,10 @@ internal class PersonalDictionaryLogic {
         const val MAX_PENDING = 100
         const val MAX_TOKEN = 80
         const val WORD_OBSERVATIONS = 3
+        const val THRESHOLD_PREF = "personal_learning_threshold"
+        const val RENEW_PREF = "personal_learning_renew"
+        val THRESHOLDS = listOf(2, 3, 5)
+        fun normalizeThreshold(value: Int): Int = value.takeIf { it in THRESHOLDS } ?: WORD_OBSERVATIONS
         const val ADDRESS_OBSERVATIONS = 2
         /** Only curated corrections, never fuzzy guesses or grammatical ambiguity. */
         fun isEditorialError(text: String): Boolean {

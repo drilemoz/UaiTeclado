@@ -37,10 +37,12 @@ internal object BundledLexicons {
         val contexts = ContextWords.prepare(readLines("contextos.tsv", open))
         requireData(contexts.count >= 444, "contextos.tsv")
         val baseIndex = LexiconIndex.prepareBase(base)
+        val glideIndex = GlideWords.Index(base + words)
         // All mandatory files parsed and indexes built before publishing anything.
         LexiconIndex.installBase(base, baseIndex)
         KeyboardLogic.installEditorialDictionary(baseIndex)
         VocabularyLexicon.install(vocabulary)
+        GlideWords.install(glideIndex)
         CityLexicon.installSeed(cities, cityIndex)
         CorrectionLexicon.install(corrections)
         ContextWords.install(contexts)

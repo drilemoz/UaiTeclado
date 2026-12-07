@@ -22,6 +22,7 @@ internal class VoiceInputController(private val context: Context, private val ch
     private val timeout = Runnable { if (open) fail("Tempo de reconhecimento esgotado.") }
     private val sessionTimeout = Runnable { if (open) { cancel(); changed() } }
     private val restart = Runnable { if (open && !ending) listen() }
+    private var destroyed = false
     private var ending = false
     private var forceDefault = false
     private var idleRetries = 0
@@ -39,10 +40,11 @@ internal class VoiceInputController(private val context: Context, private val ch
         try { old?.cancel() } catch (_: RuntimeException) { }
         try { old?.destroy() } catch (_: RuntimeException) { }
     }
-    fun cancel() { processing?.cancel(); processing = null; release(); handler.removeCallbacks(sessionTimeout); open = false; text = ""; status = ""; stopping = false; failed = false; level = 0f }
-    private fun fail(message: String) { processing?.cancel(); processing = null; release(); handler.removeCallbacks(sessionTimeout); text = ""; stopping = true; failed = true; status = message; level = 0f; changed() }
-    fun destroy() { cancel(); scope.cancel() }
+    fun cancel() { open = false; release(); val job = processing; processing = null; job?.cancel(); handler.removeCallbacks(sessionTimeout); text = ""; status = ""; stopping = false; failed = false; level = 0f }
+    private fun fail(message: String) { release(); val job = processing; processing = null; job?.cancel(); handler.removeCallbacks(sessionTimeout); text = ""; stopping = true; failed = true; status = message; level = 0f; changed() }
+    fun destroy() { destroyed = true; cancel(); scope.cancel() }
     fun start() {
+        if (destroyed) return
         cancel(); open = true; ending = false; forceDefault = false; idleRetries = 0
         handler.postDelayed(sessionTimeout, 300_000L)
         listen()
@@ -67,7 +69,10 @@ internal class VoiceInputController(private val context: Context, private val ch
                 private fun current() = open && generation == token && recognizer === engine
                 override fun onReadyForSpeech(params: Bundle?) { if (current() && !ending) { status = "Ouvindo…"; changed() } }
                 override fun onBeginningOfSpeech() { }
-                override fun onRmsChanged(rmsdB: Float) { if (current()) { level = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f); changed() } }
+                override fun onRmsChanged(rmsdB: Float) { if (current() && !stopping && rmsdB.isFinite()) {
+                    val value = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
+                    if (kotlin.math.abs(value - level) >= 0.03f || (value == 0f && level != 0f)) { level = value; changed() }
+                } }
                 override fun onBufferReceived(buffer: ByteArray?) { }
                 override fun onEndOfSpeech() { if (current()) { stopping = true; status = "Convertendo…"; level = 0f; changed() } }
                 override fun onError(error: Int) {
@@ -88,20 +93,29 @@ internal class VoiceInputController(private val context: Context, private val ch
                 override fun onResults(results: Bundle?) {
                     if (!current()) return
                     val result = best(results)
-                    if (result.isBlank()) { if (idleRetries++ < 2) next() else fail("Nenhum texto reconhecido."); return }
+                    if (result.isBlank()) {
+                        if (ending) { cancel(); changed() }
+                        else if (idleRetries++ < 2) next() else fail("Nenhum texto reconhecido.")
+                        return
+                    }
                     idleRetries = 0
                     release()
                     val ticket = generation
                     stopping = true; status = "Finalizando texto…"; level = 0f; text = result
-                    processing = scope.launch {
+                    val job = scope.launch(start = CoroutineStart.LAZY) {
                         val accepted = try { completed(result) } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
                         if (!open || generation != ticket) return@launch
                         processing = null
                         if (accepted) next() else fail("O campo mudou ou não aceitou o texto.")
                     }
+                    processing = job
+                    job.start()
                     if (open && generation == ticket) changed()
                 }
-                override fun onPartialResults(partialResults: Bundle?) { if (current()) { text = best(partialResults); changed() } }
+                override fun onPartialResults(partialResults: Bundle?) { if (current()) {
+                    val candidate = best(partialResults)
+                    if (candidate.isNotBlank() && candidate != text) { text = candidate; changed() }
+                } }
                 override fun onEvent(eventType: Int, params: Bundle?) { }
             })
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {

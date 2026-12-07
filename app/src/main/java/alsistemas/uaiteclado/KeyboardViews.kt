@@ -12,11 +12,14 @@ import android.widget.TextView
 /** Native view styling shared by keyboard, toolbar and panels. */
 internal class KeyboardViews(private val context: Context) {
     private val normalTypeface = Typeface.create("sans-serif", Typeface.NORMAL)
-    private var palette = AndroidKeyboardTheme.resolve(context, Prefs(context).keyboardTheme())
+    private val prefs = Prefs(context)
+    private var palette = AndroidKeyboardTheme.resolve(context, prefs.keyboardTheme())
+    private var radius = prefs.keyRadius()
     fun refreshPalette(): Boolean {
-        val next = AndroidKeyboardTheme.resolve(context, Prefs(context).keyboardTheme())
-        if (next == palette) return false
-        palette = next; return true
+        val next = AndroidKeyboardTheme.resolve(context, prefs.keyboardTheme())
+        val nextRadius = prefs.keyRadius()
+        if (next == palette && nextRadius == radius) return false
+        palette = next; radius = nextRadius; return true
     }
     val onAccent get() = palette.onAccent
     val pressed get() = palette.pressed
@@ -37,7 +40,6 @@ internal class KeyboardViews(private val context: Context) {
         if (stroked) setStroke(dp(1).coerceAtLeast(1), strokeColor)
     }
     fun keyBackground(special: Boolean = false) = StateListDrawable().apply {
-        val radius = KeyboardGeometry.KEY_RADIUS
         addState(intArrayOf(android.R.attr.state_pressed), rounded(pressed, radius))
         addState(intArrayOf(), rounded(if (special) specialColor else keyColor, radius))
     }
@@ -46,8 +48,8 @@ internal class KeyboardViews(private val context: Context) {
         dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y))
     fun enterBackground() = InsetDrawable(StateListDrawable().apply {
         // Preserve text contrast while pressed; use the same accent face.
-        addState(intArrayOf(android.R.attr.state_pressed), rounded(accent, KeyboardGeometry.KEY_RADIUS, true, onAccent))
-        addState(intArrayOf(), rounded(accent, KeyboardGeometry.KEY_RADIUS))
+        addState(intArrayOf(android.R.attr.state_pressed), rounded(accent, radius, true, onAccent))
+        addState(intArrayOf(), rounded(accent, radius))
     }, dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y),
         dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y))
     fun surfaceBackground(color: Int = panelColor, radius: Int = 12) = rounded(color, radius, stroked = false)

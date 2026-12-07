@@ -45,23 +45,28 @@ internal class PersonalContext {
             if (prefix.length > 32 || WordForms.allUppercase(prefix)) return base
             val lower = WordForms.canonical(prefix.lowercase(WordForms.locale))
             val folded = WordForms.fold(lower)
-            val candidates = byPrevious[previous].orEmpty().asSequence()
+            val matches = byPrevious[previous].orEmpty().asSequence()
                 .filter { entry -> val word = entry.key.second
                     known(word) && WordForms.fold(word).startsWith(folded) && word != lower &&
                         WordForms.preservesTypedAccents(word, lower, folded) }
                 .sortedWith(compareByDescending<Map.Entry<Pair<String, String>, Int>> { it.value }.thenBy { it.key.second })
-                .map { it.key.second }.take(3).toList()
+                .take(3).toList()
+            val candidates = matches.map { it.key.second }
             if (candidates.isEmpty()) return base
             if (prefix.isEmpty()) return (candidates + base).distinct().take(3)
             // Keep both slots if they are spelling/accents rather than completions.
             val protected = base.drop(1).filter { !WordForms.fold(it).startsWith(folded) || WordForms.fold(it) == folded }
             val cased = candidates.map { if (prefix.first().isUpperCase()) it.replaceFirstChar(Char::uppercaseChar) else it }
-            return (listOf(prefix) + protected + base.drop(1).take(1) + cased + base.drop(1)).distinct().take(3)
+            // Strong local evidence may outrank ordinary completions, but never spelling corrections.
+            val strong = matches.first().value >= STRONG_COUNT && lower !in CorrectionLexicon.typos
+            val alternatives = if (strong) cased + base.drop(1) else base.drop(1).take(1) + cased + base.drop(1)
+            return (listOf(prefix) + protected + alternatives).distinct().take(3)
         }
     }
     companion object {
         const val LIMIT = 200
         const val MIN_COUNT = 3
+        const val STRONG_COUNT = 5
         const val MAX_COUNT = 30
         private val shape = Regex("[\\p{L}]{1,32}")
         private fun normalize(text: String): String? {

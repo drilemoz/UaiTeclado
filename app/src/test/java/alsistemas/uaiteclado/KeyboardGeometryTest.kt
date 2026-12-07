@@ -44,6 +44,15 @@ class KeyboardGeometryTest {
         assertEquals(38, g.keyHeight(0)); assertEquals(60, g.keyHeight(90)); assertEquals(46, g.keyHeight(46))
         assertEquals(18, g.keyText(0)); assertEquals(28, g.keyText(99)); assertEquals(24, g.keyText(24))
     }
+    @Test fun keyRadiusIsBoundedAndKeepsOriginalDefault() {
+        val g = KeyboardGeometry
+        assertEquals(6, g.KEY_RADIUS)
+        assertEquals(0, g.keyRadius(-1))
+        assertEquals(0, g.keyRadius(0))
+        assertEquals(6, g.keyRadius(6))
+        assertEquals(16, g.keyRadius(16))
+        assertEquals(16, g.keyRadius(99))
+    }
     @Test fun verticalIconsUseEqualCells() {
         val g = KeyboardGeometry
         assertEquals(1f, g.TOOL_WEIGHT)

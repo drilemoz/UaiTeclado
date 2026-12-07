@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
     var entries by remember { mutableStateOf(dictionary.entries()) }
     var enabled by remember { mutableStateOf(prefs.bool("personal_dictionary")) }
     var learn by remember { mutableStateOf(prefs.bool("personal_learning", false)) }
+    var threshold by remember { mutableIntStateOf(PersonalDictionaryLogic.normalizeThreshold(prefs.store.getInt(PersonalDictionaryLogic.THRESHOLD_PREF, PersonalDictionaryLogic.WORD_OBSERVATIONS))) }
     var text by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -32,7 +33,19 @@ import androidx.compose.ui.unit.dp
     Panel {
         Toggle(prefs, "personal_dictionary", "Usar dicionário pessoal", "Sugere e protege seus termos salvos. Toque em + palavra na barra de sugestões para cadastrar uma palavra desconhecida.") { enabled = it; dictionary.clearPending() }
         if (enabled) {
-            Toggle(prefs, "personal_learning", "Aprender automaticamente", "Aprende palavras desconhecidas após três digitações completas, ignorando erros reconhecidos. Desativado por padrão.", false) { learn = it; dictionary.clearPending() }
+            Toggle(prefs, "personal_learning", "Aprender automaticamente", "Aprende palavras desconhecidas após repetições completas, ignorando erros reconhecidos. Desativado por padrão.", false) { learn = it; dictionary.clearPending() }
+            if (learn) {
+                Text("Ritmo de aprendizado", fontWeight=FontWeight.SemiBold)
+                PersonalDictionaryLogic.THRESHOLDS.forEach { count ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
+                        RadioButton(selected=threshold == count, onClick={
+                            threshold=count; dictionary.clearPending(); prefs.put(PersonalDictionaryLogic.THRESHOLD_PREF, count)
+                        })
+                        Text(when(count) { 2 -> "Rápido · 2 repetições"; 5 -> "Cauteloso · 5 repetições"; else -> "Equilibrado · 3 repetições" })
+                    }
+                }
+                Toggle(prefs, PersonalDictionaryLogic.RENEW_PREF, "Renovar palavras aprendidas", "Ao atingir o limite, substitui a palavra automática mais antiga por uma nova confirmada. Termos manuais e endereços são preservados.", false)
+            }
             if (learn) Toggle(prefs, "personal_addresses", "Aprender e-mails e sites", "Aprende endereços simples após duas digitações completas, sem caminhos ou parâmetros. Não salve dados sensíveis.", false) { dictionary.clearPending() }
         }
         Text("Memória local e sem sincronização. Senhas e campos que proíbem aprendizado são ignorados.", style=MaterialTheme.typography.bodySmall)

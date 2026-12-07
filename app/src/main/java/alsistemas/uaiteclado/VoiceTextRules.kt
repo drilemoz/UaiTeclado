@@ -11,12 +11,14 @@ internal object VoiceTextRules {
         val out = StringBuilder()
         var pos = 0
         for (match in matches) {
+            val explicit = commands.getValue(match.groupValues[1].lowercase(java.util.Locale.ROOT))
             val part = normalize(text.substring(pos, match.range.first), punctuation)
+                .let { if (explicit.first() in ".,!?;:" ) it.trimEnd('.', ',', '!', '?', ';', ':').trimEnd() else it }
             if (part.isNotEmpty()) {
                 if (out.isNotEmpty() && !out.last().isWhitespace()) out.append(' ')
                 out.append(part)
             }
-            out.append(commands.getValue(match.groupValues[1].lowercase(java.util.Locale.ROOT)))
+            out.append(explicit)
             pos = match.range.last + 1
             // Ignore punctuation attached by the speech service to the command itself.
             while (pos < text.length && text[pos] in ".,!?;:") pos++
