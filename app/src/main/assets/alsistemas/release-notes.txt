@@ -1,5 +1,5 @@
-0.2.10
+0.3.0
 
-- Deslizamento: índice compacto, mantendo somente a primeira grafia e o indicador de colisão por assinatura; construção em uma passagem e aproximação ASCII sem normalização Unicode redundante. Preserva prioridade exata e rejeição de ambiguidades.
-- Área de transferência: contadores sem listas intermediárias e atualização de rótulos e estilos somente quando necessário. Sem alterar histórico, filtros ou ordem da barra.
-- SDK 36, minSdk 26, identidade, assinatura e workflow preservados. Ganhos reais de memória e latência ainda não medidos; compilação Android e homologação pendentes.
+- Consolidação: limpar a área de transferência invalida também operações pendentes de desfazer exclusões anteriores, inclusive itens fixados. Novas exclusões continuam reversíveis dentro das regras existentes.
+- Teste de regressão para histórico limpo, itens recentes e fixados. Preservados ditado, ordem da barra, preferências e funcionalidades anteriores.
+- SDK 36, minSdk 26, identidade, assinatura, dependências e workflow preservados. Sem novo log de CI; compilação Android e homologação permanecem pendentes.

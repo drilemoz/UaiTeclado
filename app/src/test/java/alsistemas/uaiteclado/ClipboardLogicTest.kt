@@ -99,4 +99,13 @@ class ClipboardLogicTest {
         assertTrue(ClipboardLogic.filtered(history.entries(), ClipboardLogic.Filter.RECENT).isEmpty())
         assertEquals(listOf("fixado"), history.pins())
     }
+    @Test fun clearInvalidatesPendingUndoForRecentAndPinned() {
+        history.restorePins(listOf("fixado")); history.record("recente")
+        val pin = history.remove("fixado")!!
+        val recent = history.remove("recente")!!
+        history.clear()
+        assertFalse(history.undoRemove(pin)); assertFalse(history.undoRemove(recent))
+        assertTrue(history.entries().isEmpty())
+        history.record("novo"); assertTrue(history.undoRemove(history.remove("novo")!!))
+    }
 }

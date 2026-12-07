@@ -1,4 +1,10 @@
-# Uai Teclado — 0.2.10
+# Uai Teclado — 0.3.0
+
+## 0.3.0 — Consolidação e estabilidade
+
+- Consolidação: limpar a área de transferência invalida também operações pendentes de desfazer exclusões anteriores, inclusive itens fixados. Novas exclusões continuam reversíveis dentro das regras existentes.
+- Teste de regressão para histórico limpo, itens recentes e fixados. Preservados ditado, ordem da barra, preferências e funcionalidades anteriores.
+- SDK 36, minSdk 26, identidade, assinatura, dependências e workflow preservados. Sem novo log de CI; compilação Android e homologação permanecem pendentes.
 
 ## 0.2.10 — Otimização de memória e desempenho
 
