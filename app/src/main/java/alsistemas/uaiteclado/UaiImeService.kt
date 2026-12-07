@@ -78,7 +78,7 @@ class UaiImeService : InputMethodService() {
         clipboardOpen = false; typing.clearCorrectionState(); typing.resetLearning()
         writing.start(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty(), entry, quick)
     }
-    private val voice by lazy { VoiceInputController(this, ::render) }
+    private val voice by lazy { VoiceInputController(this, ::render, ::commitVoice) }
     private fun voiceAllowed() = activeInput && !destroyed && !privateField &&
         !isPrivateEditor(currentInputEditorInfo) && allowsLanguageTools(currentInputEditorInfo) &&
         prefs.bool("toolbar_voice") && currentInputConnection != null
@@ -93,9 +93,9 @@ class UaiImeService : InputMethodService() {
         voice.start()
     }
     private fun cancelVoice() { voice.cancel(); render() }
-    private fun confirmVoice() {
-        val text = voice.text
-        if (!voiceAllowed() || !windowVisible || !isInputViewShown || !voice.ready || text.isBlank()) return
+    private fun commitVoice(result: String) {
+        val text = VoiceTextRules.normalize(result, prefs.bool("voice_punctuation", false))
+        if (!voiceAllowed() || !windowVisible || !isInputViewShown || text.isBlank()) { cancelVoice(); return }
         voice.cancel()
         val accepted = typing.paste(editorPort(), text)
         if (accepted) { updateCapitalization(); suggestions.refresh() }
@@ -432,7 +432,9 @@ class UaiImeService : InputMethodService() {
             if (page == KeyboardLayoutRules.LETTERS && canSuggest()) dp(KeyboardGeometry.SUGGESTION_HEIGHT) else 0)
         if (voice.open && !voiceAllowed()) voice.cancel()
         if (voice.open) {
-            VoiceInputPanel(this, views).render(base, height, voice, ::cancelVoice, ::confirmVoice)
+            VoiceInputPanel(this, views).render(base, height, voice, ::cancelVoice, ::startVoice, prefs.bool("voice_punctuation", false)) { enabled ->
+                prefs.store.edit().putBoolean("voice_punctuation", enabled).apply(); render()
+            }
             return
         }
         if (writing.panelVisible) {

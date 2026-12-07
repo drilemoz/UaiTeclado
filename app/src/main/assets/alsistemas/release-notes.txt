@@ -1,6 +1,5 @@
-0.1.2
+0.1.3
 
-- Ditado por voz em português brasileiro integrado à barra de ferramentas, com resultados parciais e confirmação explícita de inserção.
-- Reconhecimento local quando o Android oferecer serviço compatível; caso contrário usa o serviço padrão, que pode exigir internet. Sem envio ao Gemini pelo teclado.
-- Permissão solicitada no primeiro toque; bloqueio em campos sensíveis, cancelamento ao trocar de editor ou ocultar o teclado, liberação do reconhecedor e limite de sessão.
-- Opção para ocultar o microfone, prévia atualizada; SDK, dependências, assinatura e workflow preservados. Compilação Android e homologação em aparelho pendentes.
+- Ditado com inserção automática após resultado final, painel visual renovado e opção de pontuação desligada por padrão.
+- Botão de nova tentativa após falha; proteção de campos e cancelamento preservados.
+- SDK, assinatura e workflow preservados. Compilação e teste real pendentes.

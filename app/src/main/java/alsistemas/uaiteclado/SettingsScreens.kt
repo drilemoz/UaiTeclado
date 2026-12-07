@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
     Panel {
         SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Barra de ferramentas", "Atalhos com ícones maiores acima das teclas.")
         Toggle(prefs, "toolbar_voice", "Ditado por voz", "Microfone em campos comuns; o serviço de fala do Android pode usar internet.")
+        Toggle(prefs, "voice_punctuation", "Pontuação no ditado", "Também pode ser alternada no painel de voz.", default = false)
         Toggle(prefs, "toolbar_ai", "Assistente de escrita", "Exibir Traduzir, Melhorar e Corrigir; configure Gemini em Inteligência artificial")
         Toggle(prefs, KeyboardGeometry.TOOL_LABELS_PREF, "Nomes dos atalhos", "Mostrar os nomes abaixo dos ícones; desative para usar somente ícones")
         Toggle(prefs, "toolbar_emoji", "Emojis", "Mostrar o painel pesquisável de emojis")

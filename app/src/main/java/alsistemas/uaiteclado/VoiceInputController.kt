@@ -11,7 +11,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 
 /** Main-thread, one-shot recognition. No audio or transcript is stored by Uai. */
-internal class VoiceInputController(private val context: Context, private val changed: () -> Unit) {
+internal class VoiceInputController(private val context: Context, private val changed: () -> Unit, private val completed: (String) -> Unit) {
     private var recognizer: SpeechRecognizer? = null
     private var generation = 0L
     private val handler = Handler(Looper.getMainLooper())
@@ -20,6 +20,7 @@ internal class VoiceInputController(private val context: Context, private val ch
     var ready = false; private set
     var text = ""; private set
     var status = ""; private set
+    var failed = false; private set
     var local = false; private set
     var stopping = false; private set
     private fun release() {
@@ -29,8 +30,8 @@ internal class VoiceInputController(private val context: Context, private val ch
         try { old?.cancel() } catch (_: RuntimeException) { }
         try { old?.destroy() } catch (_: RuntimeException) { }
     }
-    fun cancel() { release(); open = false; ready = false; text = ""; status = ""; stopping = false }
-    private fun fail(message: String) { release(); text = ""; ready = false; stopping = true; status = message; changed() }
+    fun cancel() { release(); open = false; ready = false; text = ""; status = ""; stopping = false; failed = false }
+    private fun fail(message: String) { release(); text = ""; ready = false; stopping = true; failed = true; status = message; changed() }
     fun start() {
         cancel(); open = true; status = "Preparando microfone…"
         val token = generation
@@ -58,7 +59,7 @@ internal class VoiceInputController(private val context: Context, private val ch
                     if (!current()) return
                     val result = best(results)
                     if (result.isBlank()) { fail("Nenhum texto reconhecido."); return }
-                    release(); text = result; ready = true; stopping = true; status = "Revise e insira o texto"; changed()
+                    release(); text = result; ready = true; stopping = true; completed(result)
                 }
                 override fun onPartialResults(partialResults: Bundle?) { if (current()) { text = best(partialResults); changed() } }
                 override fun onEvent(eventType: Int, params: Bundle?) { }

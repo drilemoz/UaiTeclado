@@ -1,4 +1,10 @@
-# Uai Teclado — 0.1.2
+# Uai Teclado — 0.1.3
+
+## 0.1.3 — Ditado automático e interface
+
+- Ditado com inserção automática após resultado final, painel visual renovado e opção de pontuação desligada por padrão.
+- Botão de nova tentativa após falha; proteção de campos e cancelamento preservados.
+- SDK, assinatura e workflow preservados. Compilação e teste real pendentes.
 
 ## 0.1.2 — Ditado por voz
 
