@@ -1,6 +1,6 @@
 package alsistemas.uaiteclado
 
-internal enum class UiDiagnosticOperation { COMMIT, SNAPSHOT }
+internal enum class UiDiagnosticOperation { COMMIT, SNAPSHOT, ERASE, ENTER_ACTION, HISTORY_CAPTURE }
 
 internal enum class VoiceDiagnosticEvent { SESSION, RECOGNIZER_ERROR, RETRY, FALLBACK, REQUEST_TIMEOUT, STOP_TIMEOUT, SESSION_TIMEOUT, PARTIAL_RECOVERED, FAILURE }
 

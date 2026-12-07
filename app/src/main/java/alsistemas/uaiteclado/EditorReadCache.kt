@@ -4,6 +4,12 @@ package alsistemas.uaiteclado
  * Never retain across keystrokes; invalidate even when an edit fails.
  */
 internal class EditorReadCache(private val source: EditorPort) : EditorPort by source {
+    companion object {
+        fun scoped(editor: EditorPort?): EditorPort? = when (editor) {
+            null, is EditorReadCache -> editor
+            else -> EditorReadCache(editor)
+        }
+    }
     private var selectionRead = false
     private var selection: String? = null
     private var leftLimit = 0

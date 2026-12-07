@@ -64,7 +64,7 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
             val inspect = smartPunctuation && (SmartPunctuation.tracksMark(text) ||
                 (doubleSpace && text == " " && previous?.text == " ") ||
                 (SmartPunctuation.tracksMark(previous?.text) && text.length == 1 && text[0].isLetter()))
-            val scoped = if (editor != null && (inspect || (AutoCorrection.isBoundary(text) && (learn != null || learnPhrase != null)))) EditorReadCache(editor) else editor
+            val scoped = if (inspect || (AutoCorrection.isBoundary(text) && (learn != null || learnPhrase != null))) EditorReadCache.scoped(editor) else editor
             val oldCursor = cursorStart.takeIf { it == cursorEnd } ?: -1
             if (inspect && scoped != null && smartEdit(scoped, text, previous, doubleSpace, learn != null, learnPhrase != null)) return@editorOperation
             commitInternal(scoped, text, options, ready, learn, learnContext, learnPhrase)
@@ -148,7 +148,7 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
             if (editor.commit(text)) {
                 trackCommit(0, text.length)
                 if (learnPhrase != null) {
-                    if (phraseBoundary) phraseLearning.complete(phraseCandidate, phraseCandidate?.lastOrNull(), text, editor.before(PhraseMemory.READ_LIMIT))?.let(learnPhrase)
+                    if (phraseBoundary) phraseLearning.complete(phraseCandidate, phraseCandidate?.lastOrNull(), text, if (phraseCandidate != null) editor.before(PhraseMemory.READ_LIMIT) else null)?.let(learnPhrase)
                     else phraseLearning.append(text)
                 }
                 if (boundary) {
@@ -165,7 +165,7 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
             } else reset()
         } else {
             resetWordLearning()
-            if (learnPhrase != null) phraseLearning.complete(phraseCandidate, replacement, text, editor.before(PhraseMemory.READ_LIMIT))?.let(learnPhrase)
+            if (learnPhrase != null) phraseLearning.complete(phraseCandidate, replacement, text, if (phraseCandidate != null && replacement != null) editor.before(PhraseMemory.READ_LIMIT) else null)?.let(learnPhrase)
             else phraseLearning.reset()
         }
     }
@@ -182,13 +182,13 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
             editor?.after(24) == "" && editor.before(96)?.endsWith("$word ") == true) lastCompleted = word
     }
     fun phraseCandidate(editor: EditorPort?): List<String>? {
-        if (editor == null || cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return null
+        if (!phraseLearning.hasCandidate() || editor == null || cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return null
         return phraseLearning.candidate(editor.before(PhraseMemory.READ_LIMIT), editor.after(24))
     }
     fun finishPhraseForAction(editor: EditorPort?, candidate: List<String>?, replacement: String?): List<String>? =
-        phraseLearning.complete(candidate, replacement, "", editor?.before(PhraseMemory.READ_LIMIT))
+        phraseLearning.complete(candidate, replacement, "", if (candidate != null && replacement != null) editor?.before(PhraseMemory.READ_LIMIT) else null)
     fun learningCandidate(editor: EditorPort?): String? {
-        if (editor == null || cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return null
+        if (!learning.hasCandidate() || editor == null || cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return null
         return learning.candidate(editor.before(96), editor.after(24))
     }
     /** True means the delimiter was consumed; do not issue a second edit on failure. */
@@ -238,7 +238,7 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         }
     }
     fun erase(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean, rejected: ((String) -> Unit)? = null) {
-        editorOperation(Unit) { eraseInternal(editor, privateField, correctionAllowed, rejected) }
+        editorOperation(Unit) { eraseInternal(if (privateField) editor else EditorReadCache.scoped(editor), privateField, correctionAllowed, rejected) }
     }
     private fun eraseInternal(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean, rejected: ((String) -> Unit)?) {
         val contextual = contextualUndo

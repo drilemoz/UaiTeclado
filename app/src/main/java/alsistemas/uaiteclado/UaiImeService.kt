@@ -88,7 +88,8 @@ class UaiImeService : InputMethodService() {
         val connection = currentInputConnection ?: return action()
         if (historyConnection !== connection) { clearEditHistory(); historyConnection = connection }
         val editor = historyEditor(connection)
-        val before = editor.capture()
+        val before = KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.HISTORY_CAPTURE) { editor.capture() }
+        if (before == null || '\uFFFC' in before.text) { clearEditHistory(); return action() }
         var completed = false
         try {
             val result = action()
@@ -96,7 +97,7 @@ class UaiImeService : InputMethodService() {
             return result
         } finally {
             if (completed && localHistoryAllowed() && historyConnection === connection && currentInputConnection === connection)
-                editHistory.record(before, editor.capture())
+                editHistory.record(before, KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.HISTORY_CAPTURE) { editor.capture() })
             else clearEditHistory()
         }
     }
@@ -886,6 +887,10 @@ class UaiImeService : InputMethodService() {
             if (local) "Nenhuma alteração local confirmada disponível." else "O campo não aceitou a solicitação de edição.", android.widget.Toast.LENGTH_SHORT).show()
     }
     private fun erase() {
+        if (privateField || isPrivateEditor(currentInputEditorInfo)) eraseInternal()
+        else KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.ERASE) { eraseInternal() }
+    }
+    private fun eraseInternal() {
         if (voice.open) cancelVoice()
         if (writing.cancelQuick()) render()
         if (writing.dismissUndo()) render()
@@ -912,13 +917,14 @@ class UaiImeService : InputMethodService() {
     private fun commitRecorded(text: String) {
         val previousStart = typing.cursorStart
         val previousEnd = typing.cursorEnd
+        val editor = if (text == " ") EditorReadCache.scoped(editorPort()) else editorPort()
         if (text == " " && activeInput && windowVisible && !destroyed && !privateField &&
             !isPrivateEditor(currentInputEditorInfo) && currentInputEditorInfo?.packageName != packageName &&
             allowsLanguageTools(currentInputEditorInfo) && prefs.bool(TextShortcuts.ENABLED, false) &&
-            typing.expandShortcut(editorPort(), prefs.textShortcuts())) {
+            typing.expandShortcut(editor, prefs.textShortcuts())) {
             updateCapitalization(); suggestions.refresh(); return
         }
-        typing.commit(editorPort(), text, if (AutoCorrection.isBoundary(text)) activeCorrectionOptions() else null, suggestions::readySuggestions,
+        typing.commit(editor, text, if (AutoCorrection.isBoundary(text)) activeCorrectionOptions() else null, suggestions::readySuggestions,
             learn = if (canLearnWord()) ::observeTypedWord else null,
             learnContext = if (frequencyAllowed() && frequency.contextEnabled()) frequency::observeContext else null,
             learnPhrase = if (phraseAllowed()) phrases::observe else null,
@@ -1026,15 +1032,17 @@ class UaiImeService : InputMethodService() {
         val action = KeyboardEditorLayout.enter(currentInputEditorInfo).action
         if (action != null) {
             clearEditHistory()
-            val candidate = if (canLearnWord()) typing.learningCandidate(editorPort()) else null
-            val phrase = if (phraseAllowed()) typing.phraseCandidate(editorPort()) else null
+            val editor = EditorReadCache.scoped(editorPort())
+            val phrase = if (phraseAllowed()) typing.phraseCandidate(editor) else null
+            val candidate = if (canLearnWord()) typing.learningCandidate(editor) else null
             var replacement = phrase?.lastOrNull()
-            val corrected = typing.correctBoundary(editorPort(), "", activeCorrectionOptions(), suggestions::readySuggestions) { change ->
+            val corrected = typing.correctBoundary(editor, "", activeCorrectionOptions(), suggestions::readySuggestions) { change ->
                 replacement = change.replacement.takeIf { change.original == phrase?.lastOrNull() }
             }
-            val completedPhrase = if (phrase != null) typing.finishPhraseForAction(editorPort(), phrase, replacement) else null
+            val completedPhrase = if (phrase != null) typing.finishPhraseForAction(editor, phrase, replacement) else null
             if (corrected) typing.resetLearning()
-            val handled = currentInputConnection?.performEditorAction(action) == true
+            val handled = if (privateField || isPrivateEditor(currentInputEditorInfo)) currentInputConnection?.performEditorAction(action) == true
+                else KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.ENTER_ACTION) { currentInputConnection?.performEditorAction(action) == true }
             typing.clearCorrectionState(); typing.resetLearning()
             if (handled && !corrected && candidate != null) observeTypedWord(candidate)
             if (handled && completedPhrase != null && phraseAllowed()) phrases.observe(completedPhrase)

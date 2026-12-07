@@ -1,0 +1,19 @@
+# Validação 0.8.10 (193) — comunicação com o editor
+
+Base exclusiva: UaiTeclado-v0.8.9-source.zip (192). Continuação do relato de digitação dura, pequenas travadas e teclas aparentemente perdidas. Nenhum log novo de aparelho foi recebido.
+
+## Escopo
+
+- `EditorReadCache.scoped` evita aninhar caches. Espaço compartilha a mesma instância entre tentativa de atalho e digitação; Enter de ação usa a mesma instância para candidatos, correção e confirmação. A janela maior do aprendiz de frases é consultada antes da menor. Apagar utiliza o cache durante desfazer e fallback em campos comuns. Mutação, inclusive recusada, invalida o cache; não há retenção entre eventos ou alteração dos critérios de validação. Campos privados continuam sem leitura no caminho de apagar.
+- Os aprendizes não consultam o editor quando o token local está vazio, bloqueado ou inválido. Quando não há expressão candidata, não se consulta texto após a edição para uma confirmação que seria descartada; a sessão continua sendo reiniciada. Com candidato válido, mantém confirmação após mutação. Não altera listas, ranking, pontuação, capitalização ou política de autocorreção.
+- Histórico experimental (desligado por padrão): captura inicial ausente ou contendo objeto incorporado limpa o histórico e permite a edição sem captura final. Capturas válidas continuam exigindo confirmação integral antes/depois. Não há cache entre teclas nem alteração do limite de 20 passos/2.048 caracteres.
+- Diagnóstico local mede duração agregada de Apagar, chamada de ação do editor (Enter, sem incluir o restante do fluxo) e cada captura de histórico; inserção e leitura continuam medidas separadamente. Contadores podem se sobrepor (capturas incluídas na inserção/Apagar). Não armazena conteúdo ou identidade do campo nem coleta esses tempos em campos privados. Não comprova latência toque→exibição nem aceitação de caracteres pelo aplicativo receptor.
+- Sem alteração de SDK, dependências, workflow, assinatura ou bases. O agendamento de sugestões continua com janela fixa de 65 ms na digitação comum e 40 ms nas demais atualizações. A capitalização permanece autoritativa, sem mudanças no comportamento.
+
+## Homologação Android (pendente)
+
+Comparar com 0.8.9 em editor simples e ChatGPT com frases sintéticas. Testar espaço simples e duplo, atalhos, `nao` + espaço/Enter, Enter de busca e envio, seleção de texto, apagar emoji e caracteres suplementares, desfazer correções e repetir Apagar. Comparar diagnóstico com histórico local desativado e ativado, inclusive campo com mais de 2.048 caracteres. Registrar contagem, média, máximo e amostras >=16 ms, sem texto pessoal. Conferir seleção/capitalização e privacidade em campos especiais. Medir latência física e perdas com vídeo externo ou instrumentação. Não desativar autocorreção nem alterar configurações automaticamente para simular ganho.
+
+## Testes executados
+
+Kotlin/JVM 1.9.0: mesmo conjunto isolado de fontes e testes da 0.8.9, executor de reflexão com adaptador JUnit mínimo, não JUnit oficial. 714 métodos aprovados, 0 falhas, 51.111 asserções (+3 métodos e +20 asserções). Os novos testes demonstram 0 leituras para aprendizes vazios sem autocorreção ativa, 3 leituras compartilhadas antes de Enter com os dois aprendizes e 1 confirmação após a correção, e 5 leituras combinadas de atalho sem correspondência + correção no espaço (em vez de 6 sem cache). São contagens de chamadas ao editor simulado, não medidas de IPC real. Excluídos CoreConfigParserTest, SymSpellKtAdapterTest, WritingRequestRunnerTest e fontes dependentes de Android/JSON/SymSpell/integração externa. Sete scripts Python: 71 testes aprovados. Sem Gradle/SDK Android disponíveis; build, lint, CI, eventos reais e perfil de CPU/RAM/latência permanecem pendentes. Nenhum benchmark temporal novo executado. Verificados metadados, integridade do ZIP, preservação de arquivos, workflow, assinatura, dependências e bases linguísticas.

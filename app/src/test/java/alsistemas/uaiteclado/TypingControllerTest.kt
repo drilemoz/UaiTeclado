@@ -565,6 +565,42 @@ class TypingControllerTest : LexiconTestBase() {
         assertEquals(listOf("bom", "dia", "amigo"), phrases.last())
         assertEquals("dia" to "amigo", pairs.last())
     }
+    @Test fun emptyLearnersAvoidEditorReadsAtBoundary() {
+        val e = FakeEditor("texto externo"); val c = controller(e)
+        var observed = 0
+        c.commit(e, " ", null, noSuggestions, learn = { observed++ }, learnPhrase = { observed++ })
+        assertEquals("texto externo ", e.text)
+        assertEquals(0, e.reads)
+        assertEquals(0, observed)
+        assertNull(c.learningCandidate(e)); assertNull(c.phraseCandidate(e))
+        assertEquals(0, e.reads)
+        assertNull(c.finishPhraseForAction(e, null, null))
+        assertEquals(0, e.reads)
+    }
+    @Test fun enterSharesReadsAcrossLearnersAndVerifiesCorrectedText() {
+        val e = FakeEditor(""); val c = controller(e)
+        "nao".forEach { c.commit(e, it.toString(), null, noSuggestions, learn = {}, learnPhrase = {}) }
+        val scoped = EditorReadCache.scoped(e)!!
+        assertTrue(scoped === EditorReadCache.scoped(scoped))
+        val phrase = c.phraseCandidate(scoped)
+        assertEquals(listOf("nao"), phrase)
+        assertEquals("nao", c.learningCandidate(scoped))
+        assertEquals(3, e.reads)
+        var replacement: String? = null
+        assertTrue(c.correctBoundary(scoped, "", options, noSuggestions) { replacement = it.replacement })
+        assertEquals(listOf("não"), c.finishPhraseForAction(scoped, phrase, replacement))
+        assertEquals("não", e.text)
+        assertEquals(4, e.reads)
+    }
+    @Test fun shortcutMissSharesSelectionReadWithBoundaryCorrection() {
+        val e = FakeEditor("nao"); val c = controller(e)
+        val scoped = EditorReadCache.scoped(e)!!
+        assertFalse(c.expandShortcut(scoped, mapOf("abc" to "algo")))
+        assertEquals(3, e.reads)
+        c.commit(scoped, " ", options, noSuggestions)
+        assertEquals("não ", e.text)
+        assertEquals(5, e.reads)
+    }
     @Test fun cachedReadsAreDiscardedEvenWhenAnEditFails() {
         val e = FakeEditor("abc"); val cache = EditorReadCache(e)
         assertEquals("abc", cache.before(96)); assertEquals("bc", cache.before(2))

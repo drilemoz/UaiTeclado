@@ -1,4 +1,10 @@
-# Uai Teclado — 0.8.9
+# Uai Teclado — 0.8.10
+
+## 0.8.10 — Menos consultas ao editor e diagnóstico dos controles
+
+- Espaço e Enter: escopo único de cache de leitura durante a operação, reutilizando seleção e janelas quando possível; cache invalidado a cada mutação, inclusive recusas. Aprendizado sem candidato local válido não consulta o editor; confirmação de expressão após edição permanece obrigatória quando existe candidato. Apagar reutiliza leituras durante a tentativa de desfazer e fallback, preservando seleção, Unicode e modo privado.
+- Histórico local experimental: se a captura inicial for inválida ou contiver objeto incorporado, executa a edição normalmente sem segunda captura inútil; mantém validação e limite anteriores. Diagnóstico agregado separa Apagar, ação Enter e captura de histórico, sem texto e sem amostras de campos privados. Não altera o intervalo de sugestões de 65 ms, ordem dos toques, regras linguísticas ou capitalização.
+- Preservados SDK 36, identidade, assinatura, workflow, dependências, cinco APKs e bases editoriais. Consulte docs/VALIDACAO-0.8.10.md. Compilação e medidas reais no Android pendentes; próxima etapa: investigar atualização de seleção/capitalização e custo da barra com os diagnósticos do aparelho.
 
 ## 0.8.9 — Resposta dos toques simultâneos e prévia leve
 

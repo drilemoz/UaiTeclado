@@ -136,6 +136,7 @@ internal class PhraseLearningSession {
             token = ""; previous = emptyList(); blocked = true
         } else if (!blocked) token += text
     }
+    fun hasCandidate(): Boolean = !blocked && PhraseMemory.valid(token)
     fun candidate(before: String?, after: String?): List<String>? {
         if (blocked || before == null || after == null || after.isNotEmpty() && !after.first().isWhitespace() || !PhraseMemory.valid(token)) return null
         val sequence = previous + token

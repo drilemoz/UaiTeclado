@@ -145,6 +145,7 @@ internal class PersonalLearningSession {
             token = ""; blocked = true
         } else if (!blocked) token += text
     }
+    fun hasCandidate(): Boolean = !blocked && token.isNotEmpty() && PersonalDictionaryLogic.kind(token) != null
     fun candidate(before: String?, after: String?, limit: Int = 96): String? {
         if (blocked || token.isEmpty() || before == null || after == null || !before.endsWith(token) ||
             (after.isNotEmpty() && !after.first().isWhitespace())) return null
