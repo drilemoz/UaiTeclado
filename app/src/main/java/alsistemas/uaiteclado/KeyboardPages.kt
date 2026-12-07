@@ -33,6 +33,8 @@ internal class KeyboardPages(
     private var previewAnchor: View? = null
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val activePresses = mutableSetOf<() -> Unit>()
+    private val activeGlides = mutableSetOf<() -> Unit>()
+    fun cancelGlide() { activeGlides.toList().forEach { it() }; activeGlides.clear() }
     private val mediumTypeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     private val keyColor get() = views.keyColor
     private val specialColor get() = views.specialColor
@@ -42,7 +44,7 @@ internal class KeyboardPages(
     }
     private fun label(text: String, size: Float, color: Int) = views.label(text, size, color)
     fun cancelInteractions() {
-        activePresses.toList().forEach { it() }; activePresses.clear()
+        activePresses.toList().forEach { it() }; activePresses.clear(); activeGlides.clear()
         glideTrail?.clear()
         stopDeleteRepeat()
         popup?.dismiss(); popup = null
@@ -164,7 +166,7 @@ internal class KeyboardPages(
             views.fitKeyLabel(this, if (enterKey.action == null) 24 else 13)
         }
     }
-    private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else prefs.keyTextSize().toFloat(), heightPx: Int = dp(prefs.height()), action: () -> Unit): TextView {
+    private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else prefs.keyTextSize().toFloat(), heightPx: Int = dp(prefs.height()), commitFirst: Boolean = false, action: () -> Unit): TextView {
         val v = label(text, size, if(special) specialColor else keyColor)
         if (text.length == 1 && text[0].let { it.isLetterOrDigit() || it in ",." }) {
             v.typeface = mediumTypeface
@@ -184,7 +186,9 @@ internal class KeyboardPages(
             KeyboardGeometry.cellHeight(heightPx, my), weight))
         v.isSoundEffectsEnabled = false
         v.isHapticFeedbackEnabled = prefs.bool("vibration")
-        v.setOnClickListener { if (interactive() && v.isAttachedToWindow) { feedback(v); action() } }
+        v.setOnClickListener { if (interactive() && v.isAttachedToWindow) {
+            if (commitFirst) { action(); feedback(v) } else { feedback(v); action() }
+        } }
         return v
     }
     private fun displayLetter(letter: Char): String = (if (shift || caps) letter.uppercaseChar() else letter).toString()
@@ -216,7 +220,7 @@ internal class KeyboardPages(
     }
     private fun letterKey(row: LinearLayout, text: String, letter: Char?) {
         var physicalTap: AdaptiveTouch.Tap? = null
-        val v = key(row, text) {
+        val v = key(row, text, commitFirst = true) {
             val output = letter?.let { displayLetter(it) } ?: text
             val tap = physicalTap
             if (tap != null && touchAllowed()) touchCommit(output, tap) else commit(output)
@@ -229,9 +233,20 @@ internal class KeyboardPages(
         val press = KeyPressState()
         var trace: GlideTrace? = null
         var cells = emptyList<GlideCell>()
+        var glidePrepared = false
+        var downX = 0f; var downY = 0f
         fun sample(event: MotionEvent) {
             val active = trace ?: return
             if (!glideAllowed() || press.longConsumed) { glideTrail?.clear(v); return }
+            if (!glidePrepared) {
+                // A normal tap should not allocate the geometry of every key or start a trail.
+                val moved = KeyTouchRules.glideStarted(event.x - downX, event.y - downY, touchSlop) ||
+                    (0 until event.historySize).any { i -> KeyTouchRules.glideStarted(event.getHistoricalX(i) - downX, event.getHistoricalY(i) - downY, touchSlop) }
+                if (!moved) return
+                glidePrepared = true
+                cells = glideCells(v)
+                glideTrail?.begin(v, downX, downY)
+            }
             for (i in 0 until event.historySize) {
                 val x = event.getHistoricalX(i); val y = event.getHistoricalY(i)
                 active.visit(glideHit(x, y, cells)); glideTrail?.sample(v, x, y)
@@ -249,22 +264,29 @@ internal class KeyboardPages(
                 }
             }
         }
+        val interruptGlide: () -> Unit = {
+            press.interruptGlide(trace?.moved == true)
+            if (trace?.moved == true) handler.removeCallbacks(longTask)
+            trace = null; cells = emptyList(); glidePrepared = false; glideTrail?.clear(v)
+        }
         val cancel: () -> Unit = {
+            activeGlides.remove(interruptGlide)
             glideTrail?.clear(v)
-            trace = null; cells = emptyList(); press.cancel(); handler.removeCallbacks(longTask); v.isPressed = false
+            trace = null; cells = emptyList(); glidePrepared = false; press.cancel(); handler.removeCallbacks(longTask); v.isPressed = false
             if (previewAnchor === v) cancelPreview()
         }
         v.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     if (!interactive() || !v.isAttachedToWindow) return@setOnTouchListener false
-                    cancel()
-                    if (letter != null && glideAllowed()) {
-                        // One active glide; a new finger cancels the prior trace.
-                        activePresses.toList().forEach { it() }; activePresses.clear()
-                        cells = glideCells(v)
+                    cancel(); activePresses.remove(cancel)
+                    val overlapping = activePresses.isNotEmpty()
+                    // A second finger disables glide only; both ordinary taps remain valid.
+                    if (overlapping) cancelGlide()
+                    if (!overlapping && letter != null && glideAllowed()) {
+                        downX = event.x; downY = event.y
                         trace = GlideTrace().apply { visit(letter) }
-                        glideTrail?.begin(v, event.x, event.y)
+                        activeGlides.add(interruptGlide)
                     }
                     press.start(); activePresses.add(cancel); v.isPressed = true
                     if (previewAllowed()) schedulePreview(v)
@@ -279,13 +301,18 @@ internal class KeyboardPages(
                         }
                     } else {
                         glideTrail?.clear(v)
-                        if (!KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)) {
-                            cancel(); activePresses.remove(cancel)
-                        }
+                        if (trace != null) { interruptGlide(); activeGlides.remove(interruptGlide) }
+                        val inside = KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)
+                        if (!inside) {
+                            // A small excursion must not permanently discard a tap that returns.
+                            handler.removeCallbacks(longTask); v.isPressed = false
+                            if (previewAnchor === v) cancelPreview()
+                        } else if (press.active && !press.longConsumed) v.isPressed = true
                     }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
+                    if (trace != null && !glideAllowed()) { interruptGlide(); activeGlides.remove(interruptGlide) }
                     if (press.active && !press.longConsumed) sample(event)
                     val moved = trace?.moved == true
                     val word = if (moved && press.active && !press.longConsumed && glideAllowed()) trace?.decode() else null
@@ -293,8 +320,8 @@ internal class KeyboardPages(
                     cancel(); activePresses.remove(cancel)
                     if (interactive() && v.isAttachedToWindow) {
                         if (word != null && glideAllowed()) {
-                            feedback(v)
                             glideCommit(if (caps) word.uppercase(WordForms.locale) else if (shift) word.replaceFirstChar(Char::uppercaseChar) else word)
+                            feedback(v)
                         } else if (click) {
                             if (letter != null && touchAllowed() && v.width > 0 && v.height > 0) {
                                 val x = event.x / v.width; val y = event.y / v.height

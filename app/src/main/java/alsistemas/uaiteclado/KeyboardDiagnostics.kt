@@ -1,5 +1,7 @@
 package alsistemas.uaiteclado
 
+internal enum class UiDiagnosticOperation { COMMIT, SNAPSHOT }
+
 internal enum class VoiceDiagnosticEvent { SESSION, RECOGNIZER_ERROR, RETRY, FALLBACK, REQUEST_TIMEOUT, STOP_TIMEOUT, SESSION_TIMEOUT, PARTIAL_RECOVERED, FAILURE }
 
 /** Process-local aggregate counters; no text, editor identity, exceptions or event history. */
@@ -7,10 +9,15 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
     data class Snapshot(val samples: Long, val failures: Long, val totalMs: Long, val maxMs: Long,
         val lexiconFailures: Long, val captureSuccess: Long, val captureFailures: Long,
         val captureDenied: Long, val captureDiscarded: Long,
-        val voice: Map<VoiceDiagnosticEvent, Long> = emptyMap()) {
+        val voice: Map<VoiceDiagnosticEvent, Long> = emptyMap(),
+        val ui: Map<UiDiagnosticOperation, UiTiming> = emptyMap()) {
         fun voiceCount(event: VoiceDiagnosticEvent): Long = voice[event] ?: 0L
         val averageMs: Double? get() = if (samples == 0L) null else totalMs.toDouble() / samples
     }
+    data class UiTiming(val count: Long = 0, val totalMs: Long = 0, val maxMs: Long = 0, val slow: Long = 0) {
+        fun add(ms: Long) = UiTiming(count + 1, totalMs + ms, maxOf(maxMs, ms), slow + if (ms >= 16) 1 else 0)
+    }
+    private val uiTimings = mutableMapOf<UiDiagnosticOperation, UiTiming>()
     private var samples = 0L
     private var failures = 0L
     private var totalMs = 0L
@@ -41,6 +48,16 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
             }
         }
     }
+    fun <T> measureUi(operation: UiDiagnosticOperation, action: () -> T): T {
+        val generation = generation()
+        val start = clock()
+        try { return action() } finally {
+            val elapsed = (clock() - start).coerceAtLeast(0L)
+            synchronized(this) {
+                if (epoch == generation) uiTimings[operation] = (uiTimings[operation] ?: UiTiming()).add(elapsed)
+            }
+        }
+    }
     @Synchronized fun lexiconFailed(generation: Long) {
         if (generation == epoch) lexiconFailures++
     }
@@ -58,12 +75,12 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
         if (generation == epoch) voiceEvents[event] = (voiceEvents[event] ?: 0L) + 1L
     }
     @Synchronized fun snapshot() = Snapshot(samples, failures, totalMs, maxMs, lexiconFailures,
-        captureSuccess, captureFailures, captureDenied, captureDiscarded, voiceEvents.toMap())
+        captureSuccess, captureFailures, captureDenied, captureDiscarded, voiceEvents.toMap(), uiTimings.toMap())
     @Synchronized fun reset() {
         epoch++
         samples = 0; failures = 0; totalMs = 0; maxMs = 0
         lexiconFailures = 0; captureSuccess = 0; captureFailures = 0
-        captureDenied = 0; captureDiscarded = 0; voiceEvents.clear()
+        captureDenied = 0; captureDiscarded = 0; voiceEvents.clear(); uiTimings.clear()
     }
 }
 

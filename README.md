@@ -1,4 +1,10 @@
-# Uai Teclado — 0.8.7
+# Uai Teclado — 0.8.8
+
+## 0.8.8 — Fluidez de digitação e resposta ao toque
+
+- Resposta ao relato de digitação dura e teclas não registradas: toques simultâneos em teclas de letras diferentes deixam de cancelar as outras teclas; a interrupção de um gesto cancela apenas seu traçado, preservando toques simples e descartando deslizes intencionais já iniciados. Geometria e trilha de deslize são preparadas somente após deslocamento acima do limiar Android. Saída da área durante movimento não cancela irreversivelmente um toque que retorna; liberação fora da área e cancelamentos reais continuam sem inserir. Acentos por pressão longa, ações acessíveis e liberação para inserir preservados. Letras e símbolos do grid inserem antes de solicitar vibração e som.
+- Consultas de sugestões durante inserção comum agrupadas em janela fixa de 65 ms (antes 40 ms); outras atualizações mantêm 40 ms, sem prolongar uma tarefa já agendada. Regras, dados e limites de previsão/autocorreção mantidos. Diagnóstico local agora separa duração de inserção e leitura/análise do editor na thread principal, com amostras, média, máximo e contagem >=16 ms; não mede latência completa do toque ou confirma inserção no aplicativo de destino. Não inclui texto nem amostras desses dois tipos em campos privados.
+- SDK 36, identidade, assinatura, workflow, dependências e bases intactos. Consulte docs/VALIDACAO-0.8.8.md para resultados e roteiro comparativo; homologação real permanece pendente. Próxima etapa: corrigir eventuais regressões a partir do diagnóstico e dos logs do APK.
 
 ## 0.8.7 — Consolidação e preparação para homologação
 

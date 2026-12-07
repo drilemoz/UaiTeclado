@@ -36,4 +36,17 @@ class KeyTouchRulesTest {
         assertTrue(SelectionRefreshRules.needsRefresh(4,4,3,3,4,4,0,4))
         assertTrue(SelectionRefreshRules.needsRefresh(-1,-1,3,3,4,4,-1,-1))
     }
+    @Test fun interruptedGlidePreservesOrdinaryOverlappingTapsButNotIntentionalSwipe() {
+        val a = KeyPressState(); val b = KeyPressState(); a.start(); b.start()
+        a.interruptGlide(false); assertTrue(a.release()); assertTrue(b.release())
+        a.start(); a.interruptGlide(true); assertFalse(a.consumeLong()); assertFalse(a.release())
+        a.start(); assertTrue(a.release())
+    }
+    @Test fun tinyFingerMovementDoesNotPrepareGlide() {
+        assertFalse(KeyTouchRules.glideStarted(3f, 4f, 8))
+        assertFalse(KeyTouchRules.glideStarted(8f, 0f, 8))
+        assertTrue(KeyTouchRules.glideStarted(6f, 6f, 8))
+        assertTrue(KeyTouchRules.glideStarted(-9f, 0f, 8))
+        assertFalse(KeyTouchRules.glideStarted(Float.NaN, 0f, 8))
+    }
 }

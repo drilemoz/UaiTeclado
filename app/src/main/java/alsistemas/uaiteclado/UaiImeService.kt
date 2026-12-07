@@ -509,7 +509,7 @@ class UaiImeService : InputMethodService() {
         writing.selectionChanged(newSelStart,newSelEnd)
         // Acknowledgements of our own edits do not trigger another capitalization query.
         if (changed && voice.open) cancelVoice()
-        if (changed && prefs.bool(GlideWords.PREF, false)) pages.cancelInteractions()
+        if (changed && prefs.bool(GlideWords.PREF, false)) pages.cancelGlide()
         if (changed) deferCapitalizationRefresh()
         if (refresh) suggestions.refresh()
     }
@@ -895,6 +895,10 @@ class UaiImeService : InputMethodService() {
     }
     private fun commit(text: String) = commitWithTouch(text, null)
     private fun commitWithTouch(text: String, tap: AdaptiveTouch.Tap?) {
+        if (privateField || isPrivateEditor(currentInputEditorInfo)) commitWithTouchInternal(text, tap)
+        else KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.COMMIT) { commitWithTouchInternal(text, tap) }
+    }
+    private fun commitWithTouchInternal(text: String, tap: AdaptiveTouch.Tap?) {
         if (voice.open) cancelVoice()
         if (writing.cancelQuick()) render()
         if (writing.dismissUndo()) render()
@@ -920,7 +924,8 @@ class UaiImeService : InputMethodService() {
             learnPhrase = if (phraseAllowed()) phrases::observe else null,
             smartPunctuation = smartPunctuationAllowed(),
             doubleSpace = prefs.bool("double_space_period"))
-        updateCapitalizationAfterCommit(text, previousStart, previousEnd); suggestions.refresh()
+        updateCapitalizationAfterCommit(text, previousStart, previousEnd)
+        suggestions.refresh(typing = text.length == 1 && text[0].isLetterOrDigit())
     }
     private fun setAutomaticShift(next: Boolean) {
         if (shift != next) { shift = next; pages.updateCase(shift, caps) }
@@ -945,7 +950,9 @@ class UaiImeService : InputMethodService() {
     private fun smartPunctuationAllowed() = activeInput && !privateField && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("smart_punctuation")
     private fun readEditorSnapshot(): TypingController.EditorSnapshot? {
         if (!canSuggest()) return null
-        return typing.snapshot(editorPort(), personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed(), smartPunctuationAllowed())
+        val read = { typing.snapshot(editorPort(), personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed(), smartPunctuationAllowed()) }
+        return if (privateField || isPrivateEditor(currentInputEditorInfo)) read()
+        else KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.SNAPSHOT, read)
     }
     private fun suggestionRequest(context: KeyboardLogic.SuggestionContext) = SuggestionRequest(
         context, KeyboardLogic.suggestionCacheEpoch(),

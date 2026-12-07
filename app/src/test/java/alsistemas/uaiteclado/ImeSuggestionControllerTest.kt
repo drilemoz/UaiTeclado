@@ -211,4 +211,14 @@ class ImeSuggestionControllerTest {
         h.refresh()
         assertEquals(2, h.computations); assertNotNull(h.controller.choice(0))
     }
+    @Test fun typingBurstUsesBounded65msWindowAndGeneralRefreshKeeps40ms() {
+        val h = Harness()
+        repeat(100) { h.current = h.current.copy(prefix = "termo$it"); h.controller.refresh(typing = true) }
+        h.controller.refresh()
+        assertEquals(1, h.delays.size); assertEquals(65L, h.delays.single().second)
+        h.tick(); h.work(); h.deliver()
+        assertEquals(1, h.computations); assertEquals("termo99", h.controller.choice(0)?.word)
+        h.controller.refresh(); assertEquals(40L, h.delays.single().second)
+        h.controller.cancel(); assertTrue(h.delays.isEmpty())
+    }
 }

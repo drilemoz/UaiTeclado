@@ -94,12 +94,12 @@ internal class ImeSuggestionController(
     }
 
     // Fixed window: a burst does not postpone the first refresh indefinitely.
-    fun refresh() {
+    fun refresh(typing: Boolean = false) {
         if (closed || !canSchedule() || renderer == null) return
         worker.invalidate()
         if (pending) return
         pending = true
-        schedule(refreshTask, 40L)
+        schedule(refreshTask, if (typing) 65L else 40L)
     }
 
     private fun show(nextContext: KeyboardLogic.SuggestionContext?, nextWords: List<String>,

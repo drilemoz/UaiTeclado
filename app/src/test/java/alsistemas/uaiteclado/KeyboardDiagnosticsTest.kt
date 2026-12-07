@@ -65,4 +65,16 @@ class KeyboardDiagnosticsTest {
         workers.forEach { it.start() }; workers.forEach { it.join() }
         assertEquals(2000L, c.snapshot().samples); assertEquals(2000L, c.snapshot().captureSuccess)
     }
+    @Test fun uiTimingsAreIndependentAndResetSafe() {
+        var now = 0L
+        val c = KeyboardDiagnosticCounters { now }
+        c.measureUi(UiDiagnosticOperation.COMMIT) { now += 4 }
+        c.measureUi(UiDiagnosticOperation.COMMIT) { now += 20 }
+        c.measureUi(UiDiagnosticOperation.SNAPSHOT) { now += 16 }
+        assertEquals(KeyboardDiagnosticCounters.UiTiming(2,24,20,1), c.snapshot().ui[UiDiagnosticOperation.COMMIT])
+        assertEquals(KeyboardDiagnosticCounters.UiTiming(1,16,16,1), c.snapshot().ui[UiDiagnosticOperation.SNAPSHOT])
+        assertEquals(0L, c.snapshot().samples)
+        c.measureUi(UiDiagnosticOperation.COMMIT) { c.reset(); now += 10 }
+        assertTrue(c.snapshot().ui.isEmpty())
+    }
 }

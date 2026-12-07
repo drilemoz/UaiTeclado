@@ -5,20 +5,26 @@ internal object KeyTouchRules {
     fun inside(x: Float, y: Float, width: Int, height: Int, slop: Int): Boolean =
         width > 0 && height > 0 && x >= -slop && y >= -slop &&
             x < width.toFloat() + slop && y < height.toFloat() + slop
+
+    fun glideStarted(dx: Float, dy: Float, slop: Int): Boolean =
+        dx.isFinite() && dy.isFinite() && dx * dx + dy * dy > slop.toFloat() * slop
 }
 
 /** One gesture can produce either a short click or a long action, never both. */
 internal class KeyPressState {
     var active = false; private set
     var longConsumed = false; private set
-    fun start() { active = true; longConsumed = false }
+    private var tapSuppressed = false
+    fun start() { active = true; longConsumed = false; tapSuppressed = false }
+    /** An interrupted intentional glide must not turn into an accidental letter. */
+    fun interruptGlide(moved: Boolean) { if (active && moved) tapSuppressed = true }
     fun consumeLong(): Boolean {
-        if (!active || longConsumed) return false
+        if (!active || longConsumed || tapSuppressed) return false
         longConsumed = true; return true
     }
-    fun cancel() { active = false; longConsumed = false }
+    fun cancel() { active = false; longConsumed = false; tapSuppressed = false }
     fun release(): Boolean {
-        val click = active && !longConsumed
+        val click = active && !longConsumed && !tapSuppressed
         cancel(); return click
     }
 }

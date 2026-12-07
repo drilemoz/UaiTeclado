@@ -16,6 +16,11 @@ private fun diagnosticReport(): String {
     val used = (runtime.totalMemory() - runtime.freeMemory()) / mib
     val max = runtime.maxMemory() / mib
     val average = s.averageMs?.let { String.format(Locale("pt", "BR"), "%.1f ms", it) } ?: "sem amostras"
+    fun uiLine(operation: UiDiagnosticOperation, label: String): String {
+        val timing = s.ui[operation] ?: return "$label: sem amostras"
+        val mean = String.format(Locale("pt", "BR"), "%.1f", timing.totalMs.toDouble() / timing.count)
+        return "$label: ${timing.count} amostras, média $mean ms, máximo ${timing.maxMs} ms, >=16 ms: ${timing.slow}"
+    }
     return listOf(
         "Uai Teclado ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
         "Android API ${Build.VERSION.SDK_INT}",
@@ -24,6 +29,8 @@ private fun diagnosticReport(): String {
         "Tempo médio de processamento: $average",
         "Maior tempo: ${if (s.samples == 0L) "sem amostras" else "${s.maxMs} ms"}",
         "Falhas no processamento de sugestões: ${s.failures}",
+        uiLine(UiDiagnosticOperation.COMMIT, "Inserção: trabalho na thread principal"),
+        uiLine(UiDiagnosticOperation.SNAPSHOT, "Leitura e análise do editor: thread principal"),
         "Falhas notificadas no carregamento de dicionários: ${s.lexiconFailures}",
         "Capturas salvas: ${s.captureSuccess}",
         "Falhas ao gerar ou salvar captura: ${s.captureFailures}",
@@ -49,7 +56,7 @@ private fun diagnosticReport(): String {
         SettingsSectionHeader(R.drawable.ic_settings_info, "Diagnóstico e desempenho",
             "Contadores locais do processo atual. Nenhum texto digitado, áudio, credencial ou nome de aplicativo é registrado.")
         Text(report, style = MaterialTheme.typography.bodyMedium)
-        Text("O tempo mede apenas o cálculo das sugestões no executor, não a latência das teclas. O heap não representa toda a RAM do aplicativo. Os contadores são zerados quando o processo termina. Operações iniciadas antes de zerar não entram no novo relatório. Os eventos de voz são agregados por sessão; uma sessão pode ter vários erros e reconexões. Pedidos sem novo desenho expiram após dois segundos e são contabilizados como descartados.", style = MaterialTheme.typography.bodySmall)
+        Text("Os tempos separam cálculo de sugestões no executor, inserção e leitura/análise do editor na thread principal. São durações internas, não a latência completa do toque até a tela; operações de 16 ms ou mais são destacadas. Campos privados não geram amostras de inserção ou leitura. O heap não representa toda a RAM do aplicativo. Os contadores são zerados quando o processo termina. Operações iniciadas antes de zerar não entram no novo relatório. Os eventos de voz são agregados por sessão; uma sessão pode ter vários erros e reconexões. Pedidos sem novo desenho expiram após dois segundos e são contabilizados como descartados.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { report = diagnosticReport() }, modifier = Modifier.fillMaxWidth()) { Text("Atualizar diagnóstico") }
         OutlinedButton(onClick = { KeyboardDiagnostics.counters.reset(); report = diagnosticReport() }, modifier = Modifier.fillMaxWidth()) { Text("Zerar contadores") }
         Button(onClick = {
