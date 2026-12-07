@@ -55,6 +55,8 @@ object AutoCorrection {
         // Insert an omitted connector only for a curated, lower-case final token.
         val phrase = if (options.spelling && options.level != "safe" && token == raw)
             PhraseCorrection.correct(raw, left, after, separator, before.length >= requestedLength, options.accents) else null
+        val reviewed = if (options.spelling && options.level != "safe" && !WordForms.allUppercase(token) &&
+            token.drop(1).none(Char::isUpperCase)) KeyboardLogic.reviewedAutomaticTypo(raw) else null
         val replacement = when {
             phrase != null -> phrase
             options.spelling && raw == "corrigi" && hasInfinitiveContext(left, before.length >= requestedLength) -> "corrigir"
@@ -68,11 +70,13 @@ object AutoCorrection {
             raw.length == 1 -> null
             options.accents && raw !in ambiguous && accents.containsKey(raw) -> accents[raw]
             options.spelling && typos.containsKey(raw) -> typos[raw]
+            reviewed != null -> reviewed
             options.spelling && options.level != "safe" && abbreviations.containsKey(raw) -> abbreviations[raw]
             options.accents && options.level != "safe" && raw !in ambiguous -> KeyboardLogic.uniqueAutomaticAccent(raw)
             else -> null
         } ?: if (options.spelling && options.level != "safe" && raw !in ambiguous && token == raw && !VocabularyLexicon.protects(token) && !CityLexicon.contains(token)) {
-            options.learnedWord(raw) ?: KeyboardLogic.confidentAutomaticTypo(raw, ready, options.level == "strong")
+            options.learnedWord(raw) ?: if (raw !in CorrectionLexicon.variants)
+                KeyboardLogic.confidentAutomaticTypo(raw, ready, options.level == "strong") else null
         } else null
         val output = replacement?.let { cased(it, token) } ?: return null
         if (output == token) return null

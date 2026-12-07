@@ -44,6 +44,181 @@ class TypingControllerTest : LexiconTestBase() {
     private val noSuggestions: (String) -> List<String> = { emptyList() }
     private fun controller(e: FakeEditor) = TypingController().apply { reset(e.start,e.end) }
 
+    private fun spacingResult(ctx: KeyboardLogic.SuggestionContext, personal: PersonalDictionaryLogic.SuggestionIndex? = null) =
+        SuggestionPipeline.compute(SuggestionRequest(ctx, KeyboardLogic.suggestionCacheEpoch(), personal, null, null, null))
+
+    @Test fun contextualFeedbackRequiresLocallyCompletedWordAndIntactEditor() {
+        val e = FakeEditor(""); val c = controller(e)
+        for (ch in "energia ") c.commit(e, ch.toString(), null, noSuggestions, learn = {}, learnContext = { _, _ -> })
+        val context = c.snapshot(e)!!.context
+        assertEquals("energia", c.learningPrevious(e, context))
+        assertTrue(c.acceptSuggestion(e, context, "solar"))
+        c.rememberLearningChoice(e, "solar")
+        val next = c.snapshot(e)!!.context
+        assertEquals("solar", c.learningPrevious(e, next))
+        e.text += "x"
+        assertNull(c.learningPrevious(e, next))
+        val pasted = FakeEditor("energia "); val other = controller(pasted)
+        assertNull(other.learningPrevious(pasted, other.snapshot(pasted)!!.context))
+    }
+
+    @Test fun editorialPhraseChoiceReusesValidatedTransaction() {
+        val e = FakeEditor("eu pretendo comprar bic"); val c = controller(e)
+        assertFalse(spacingResult(c.snapshot(e)!!.context).extra.contains("uma bicicleta"))
+        val f = FakeEditor("eu pretendo comprar uma"); val d = controller(f)
+        val ctx = d.snapshot(f)!!.context
+        assertTrue("uma bicicleta" in spacingResult(ctx).extra)
+        assertTrue(d.acceptSuggestion(f, ctx, "uma bicicleta"))
+        assertEquals("eu pretendo comprar uma bicicleta ", f.text)
+        val g = FakeEditor("vou tomar um cafe"); val h = controller(g)
+        val original = h.snapshot(g)!!.context
+        assertTrue("café agora" in spacingResult(original).extra)
+        g.rejectedCommits = 1
+        assertFalse(h.acceptSuggestion(g, original, "café agora")); assertEquals("vou tomar um cafe", g.text)
+        g.text = "vou levar um cafe"
+        assertFalse(h.acceptSuggestion(g, original, "café agora")); assertEquals("vou levar um cafe", g.text)
+    }
+
+    @Test fun contextualGrammarUsesValidatedManualTransactionAndUndo() {
+        val raw = "Vou a escola"; val expected = "Vou à escola"
+        val e = FakeEditor(raw); val c = controller(e)
+        assertNull(c.snapshot(e)!!.context.punctuation)
+        val ctx = c.snapshot(e, contextualPunctuation = true)!!.context
+        assertEquals(ContextualPunctuation.Kind.GRAMMAR, ctx.punctuation?.kind)
+        assertEquals(expected, spacingResult(ctx).punctuationChoice)
+        assertNull(c.snapshot(e, search = true, contextualPunctuation = true)?.context?.punctuation)
+        assertFalse(c.acceptSuggestion(e, ctx, expected, punctuation = true))
+        e.rejectedCommits = 1
+        assertFalse(c.acceptSuggestion(e, ctx, expected, punctuation = true, contextualPunctuation = true))
+        assertEquals(raw, e.text)
+        assertTrue(c.acceptSuggestion(e, ctx, expected, punctuation = true, contextualPunctuation = true))
+        assertEquals("$expected ", e.text)
+        var rejected = 0
+        c.erase(e, false, true) { rejected++ }
+        assertEquals(raw, e.text); assertEquals(0, rejected)
+        e.text = "Vou a praça"; e.start = e.text.length; e.end = e.start; c.reset(e.start,e.end)
+        assertFalse(c.acceptSuggestion(e, ctx, expected, punctuation = true, contextualPunctuation = true))
+        assertEquals("Vou a praça", e.text)
+    }
+
+    @Test fun contextualPunctuationIsExplicitAndImmediatelyReversible() {
+        for ((raw, replacement) in listOf("Olá amigo" to "Olá, amigo", "Como você está" to "Como você está?", "Lembrete" to "Lembrete:", "(bom dia" to "(bom dia)", "Não sei... " to "Não sei…")) {
+            val e = FakeEditor(raw); val c = controller(e)
+            assertNull(c.snapshot(e)!!.context.punctuation)
+            val ctx = c.snapshot(e, contextualPunctuation = true)!!.context
+            assertEquals(replacement, spacingResult(ctx).punctuationChoice)
+            assertFalse(c.acceptSuggestion(e, ctx, replacement, punctuation = true))
+            assertTrue(c.acceptSuggestion(e, ctx, replacement, punctuation = true, contextualPunctuation = true))
+            assertEquals("$replacement ", e.text)
+            var rejected = 0
+            c.erase(e, false, true) { rejected++ }
+            assertEquals(raw, e.text); assertEquals(raw.length, c.cursorStart); assertEquals(0, rejected); assertEquals(0, e.batches)
+        }
+    }
+    @Test fun contextualPunctuationRejectsSelectionSearchAndStaleEditors() {
+        val e = FakeEditor("Olá amigo"); val c = controller(e)
+        val ctx = c.snapshot(e, contextualPunctuation = true)!!.context
+        assertNull(c.snapshot(e, search = true, contextualPunctuation = true)?.context?.punctuation)
+        assertNull(c.snapshot(e, addressField = true, search = true, contextualPunctuation = true)?.context?.punctuation)
+        e.text = "Uai amigo"
+        assertFalse(c.acceptSuggestion(e, ctx, "Olá, amigo", punctuation = true, contextualPunctuation = true)); assertEquals("Uai amigo", e.text)
+        e.text = "Olá amigo!"
+        assertNull(c.snapshot(e, contextualPunctuation = true)?.context?.punctuation)
+        e.text = "Olá amigo"; e.start = 4; c.updateSelection(4, e.end)
+        assertNull(c.snapshot(e, contextualPunctuation = true))
+    }
+    @Test fun contextualPunctuationRecoversRejectedCommitAndDoesNotApplyAutomatically() {
+        val e = FakeEditor("Olá amigo"); val c = controller(e)
+        val ctx = c.snapshot(e, contextualPunctuation = true)!!.context
+        e.rejectedCommits = 1
+        assertFalse(c.acceptSuggestion(e, ctx, "Olá, amigo", punctuation = true, contextualPunctuation = true)); assertEquals("Olá amigo", e.text)
+        e.rejectDelete = true
+        assertFalse(c.acceptSuggestion(e, ctx, "Olá, amigo", punctuation = true, contextualPunctuation = true)); assertEquals("Olá amigo", e.text)
+        e.rejectDelete = false
+        c.commit(e, " ", options, noSuggestions, smartPunctuation = true)
+        assertEquals("Olá amigo ", e.text)
+    }
+
+    @Test fun spacingChoicesReplaceExactSpanAndKeepPunctuation() {
+        for ((original, replacement) in listOf("tele fone" to "telefone", "Estouaqui" to "Estou aqui", "naofunciona" to "não funciona", "bom   dia" to "bom dia", "Com putador" to "Computador")) {
+            val e = FakeEditor("Olá, $original!", 5 + original.length); val c = controller(e)
+            val ctx = c.snapshot(e)!!.context; val result = spacingResult(ctx)
+            assertEquals(original, ctx.spacing?.original)
+            assertEquals(replacement, result.spacingChoice)
+            assertTrue(replacement in result.words); assertFalse(replacement in result.automatic)
+            assertTrue(result.words.size <= 3); assertTrue(result.words.size + result.extra.size <= 13)
+            assertTrue(c.acceptSuggestion(e, ctx, replacement, spacing = true))
+            assertEquals("Olá, $replacement!", e.text); assertEquals(5 + replacement.length, c.cursorStart); assertEquals(0, e.batches)
+        }
+    }
+    @Test fun contextualSpacingUndoRestoresExactTextWithoutLearning() {
+        for ((raw, replacement) in listOf("tele fone" to "telefone", "naofunciona" to "não funciona", "bom   dia" to "bom dia")) {
+            for (suffix in listOf("", "!", " texto")) {
+                val e = FakeEditor("Antes. $raw$suffix", 7 + raw.length); val c = controller(e)
+                val ctx = c.snapshot(e)!!.context
+                assertEquals(replacement, spacingResult(ctx).spacingChoice)
+                assertTrue(c.acceptSuggestion(e, ctx, replacement, spacing = true))
+                assertEquals("Antes. $replacement${if (suffix.isEmpty()) " " else suffix}", e.text)
+                var rejected = 0
+                c.erase(e, false, true) { rejected++ }
+                assertEquals("Antes. $raw$suffix", e.text)
+                assertEquals(7 + raw.length, c.cursorStart); assertEquals(0, rejected); assertEquals(0, e.batches)
+            }
+        }
+    }
+    @Test fun contextualSpacingUndoDoesNotSurviveSubsequentTypingOrMovedCursor() {
+        val e = FakeEditor("tele fone"); val c = controller(e)
+        assertTrue(c.acceptSuggestion(e, c.snapshot(e)!!.context, "telefone", spacing = true))
+        c.commit(e, "x", null, noSuggestions)
+        c.erase(e, false, true); assertEquals("telefone ", e.text)
+        val f = FakeEditor("tele fone"); val d = controller(f)
+        assertTrue(d.acceptSuggestion(f, d.snapshot(f)!!.context, "telefone", spacing = true))
+        f.start = 2; f.end = 2; d.updateSelection(2, 2)
+        f.start = f.text.length; f.end = f.start; d.updateSelection(f.start, f.end)
+        d.erase(f, false, true); assertEquals("telefone", f.text)
+    }
+    @Test fun spacingRejectsStaleSpanAndRecoversRefusedCommit() {
+        val e = FakeEditor("tele fone"); val c = controller(e); val ctx = c.snapshot(e)!!.context
+        e.text = "mega fone"
+        assertFalse(c.acceptSuggestion(e, ctx, "telefone", spacing = true)); assertEquals("mega fone", e.text)
+        e.text = "tele fone"; e.rejectedCommits = 1
+        assertFalse(c.acceptSuggestion(e, ctx, "telefone", spacing = true)); assertEquals("tele fone", e.text); assertEquals(0, e.batches)
+        e.rejectDelete = true
+        assertFalse(c.acceptSuggestion(e, ctx, "telefone", spacing = true)); assertEquals("tele fone", e.text)
+    }
+    @Test fun spacingDoesNotChangeOrdinarySingleWordAcceptance() {
+        val e = FakeEditor("tele fone"); val c = controller(e); val ctx = c.snapshot(e)!!.context
+        assertTrue(c.acceptSuggestion(e, ctx, "fone", spacing = false)); assertEquals("tele fone ", e.text)
+    }
+    @Test fun spacingProtectsSearchStructuredAndPersonalText() {
+        for (text in listOf("https://tele fone", "@tele fone", "123tele fone", "abc_tele fone", "TELE FONE", "tele\tfone", "tele\nfone", "tele          fone", "eu   quero2", "tele fone.com", "tele fone://x")) {
+            val e = FakeEditor(text); val ctx = controller(e).snapshot(e)?.context
+            assertNull(ctx?.spacing)
+        }
+        val e = FakeEditor("tele fone"); val c = controller(e)
+        assertNull(c.snapshot(e, search = true)?.context?.spacing)
+        assertNull(c.snapshot(e, search = true, addressField = true)?.context?.spacing)
+        val personal = PersonalDictionaryLogic().apply { add("tele") }.suggestionIndex()
+        assertNull(spacingResult(c.snapshot(e)!!.context, personal).spacingChoice)
+        val valid = FakeEditor("agente"); val ctx = controller(valid).snapshot(valid)!!.context
+        assertNull(spacingResult(ctx).spacingChoice)
+        val middle = FakeEditor("tele fonema", 9); assertNull(controller(middle).snapshot(middle))
+        val selected = FakeEditor("tele fone", 5, 9); assertNull(controller(selected).snapshot(selected))
+        assertNull(KeyboardLogic.suggestionContext("x".repeat(87) + "tele fone", 96)?.spacing)
+    }
+    @Test fun spacingIsNeverAutomaticAndKeepsExistingDoubleSpaceBehavior() {
+        val e = FakeEditor("tele fone"); val c = controller(e)
+        c.commit(e, " ", options, noSuggestions)
+        assertEquals("tele fone ", e.text)
+        val duplicate = FakeEditor("bom   dia"); val d = controller(duplicate)
+        d.commit(duplicate, " ", options, noSuggestions)
+        assertEquals("bom   dia ", duplicate.text)
+        val period = FakeEditor("bom dia"); val p = controller(period)
+        p.commit(period, " ", options, noSuggestions, smartPunctuation = true)
+        p.commit(period, " ", options, noSuggestions, smartPunctuation = true)
+        assertEquals("bom dia. ", period.text)
+    }
+
     @Test fun editorialSpacingSuggestionIntegratesWithRealPipelineAndPunctuation() {
         val e = FakeEditor("bomdia!", 6); val c = controller(e)
         val ctx = c.snapshot(e)!!.context

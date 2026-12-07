@@ -2,10 +2,10 @@
 bom	dia	trabalho	demais
 boa	tarde	noite	sorte
 como	você	assim	está
-como você	está	sabe	conseguiu
+como você	está	sabe	conseguiu	+está hoje	+se sente
 você	está	pode	quer
 eu	estou	quero	preciso	vou	posso	tenho
-eu preciso	de	fazer	comprar
+eu preciso	de	fazer	comprar	+de ajuda	+fazer isso
 preciso	de	fazer	comprar
 muito	obrigado	bem	tempo
 tudo	bem	certo	pronto
@@ -13,7 +13,7 @@ por	favor	isso	que
 com	certeza	você	isso
 até	amanhã	logo	mais
 não	sei	quero	consigo
-não sei	se	como	onde
+não sei	se	como	onde	+se consigo	+como fazer	+onde fica
 estou	bem	aqui	indo
 vou	fazer	ver	lá
 vamos	lá	fazer	continuar
@@ -25,10 +25,10 @@ de	novo	acordo	manhã
 um	pouco	dia	exemplo
 uma	vez	coisa	ideia
 obrigado	pela	por	mesmo
-muito obrigado	pela	por	mesmo
-boa noite	para	amigo	pessoal
-bom dia	para	pessoal	amigo
-por favor	me	envie	confirme
+muito obrigado	pela	por	mesmo	+pela ajuda	+por tudo
+boa noite	para	amigo	pessoal	+para todos	+meu amigo
+bom dia	para	pessoal	amigo	+para você	+meu amigo
+por favor	me	envie	confirme	+me avise	+envie o arquivo
 tudo bem	com	por	aqui
 pode	ser	fazer	enviar
 tem	que	como	certeza
@@ -39,7 +39,7 @@ se	você	for	puder
 isso	é	mesmo	funciona
 o que	é	você	aconteceu
 que	bom	tal	isso
-vou fazer	isso	agora	amanhã
+vou fazer	isso	agora	amanhã	+isso agora	+um teste
 está	bem	certo	funcionando
 mais	uma	tarde	tempo
 agora	vou	sim	não
@@ -51,7 +51,7 @@ olá	tudo	como	pessoal
 oi	tudo	como	amigo
 até amanhã	então	cedo	amigo
 boa tarde	pessoal	para	amigo
-bom trabalho	hoje	para	aí
+bom trabalho	hoje	para	aí	+para você
 como vai	você	indo	isso
 como está	você	indo	tudo
 como foi	seu	a	o
@@ -68,7 +68,7 @@ eu estou	bem	aqui	tentando
 eu quero	saber	fazer	ver
 eu vou	fazer	tentar	ver
 eu tenho	certeza	que	uma
-eu acho	que	isso	melhor
+eu acho	que	isso	melhor	+que sim	+que não
 eu sei	que	como	disso
 eu gosto	de	muito	disso
 eu não	sei	quero	consigo
@@ -112,7 +112,7 @@ antes	de	disso	que
 antes de	sair	fazer	dormir
 depois	de	eu	ainda
 depois de	amanhã	fazer	comer
-até mais	tarde	amigo	pessoal
+até mais	tarde	amigo	pessoal	+tarde pessoal
 agora mesmo	eu	vou	aqui
 hoje	eu	vou	tem
 amanhã	eu	vou	cedo
@@ -140,21 +140,21 @@ toda vez	que	eu	você
 queria	saber	fazer	ver
 gostaria	de	que	muito
 gostaria de	saber	pedir	fazer
-preciso de	ajuda	tempo	dinheiro
+preciso de	ajuda	tempo	dinheiro	+ajuda agora	+mais tempo
 precisa	de	ser	fazer
 precisa de	ajuda	mais	uma
-quero saber	se	como	qual
+quero saber	se	como	qual	+como funciona	+se é possível
 quer saber	como	se	mais
 quero fazer	isso	uma	um
 quero ver	se	como	o
-vou tentar	fazer	novamente	resolver
+vou tentar	fazer	novamente	resolver	+mais uma vez	+fazer isso
 vou ver	se	isso	agora
 vou ter	que	uma	tempo
-vou sair	agora	mais	daqui
-vou comprar	um	uma	o
-vou mandar	uma	o	a
+vou sair	agora	mais	daqui	+mais tarde	+agora mesmo
+vou comprar	um	uma	o	+uma bicicleta	+um celular
+vou mandar	uma	o	a	+uma mensagem	+o arquivo
 vamos ver	se	como	isso
-vamos fazer	isso	uma	um
+vamos fazer	isso	uma	um	+um teste	+uma pausa
 vamos continuar	com	amanhã	agora
 vamos lá	então	agora	pessoal
 pode me	ajudar	enviar	dizer
@@ -165,7 +165,7 @@ poderia me	ajudar	dizer	enviar
 posso	fazer	ajudar	ir
 posso te	ajudar	ligar	mandar
 me ajuda	a	com	por
-me avise	quando	se	assim
+me avise	quando	se	assim	+quando chegar	+assim que puder
 me manda	uma	o	a
 me envie	o	a	uma
 me diga	se	como	qual
@@ -174,7 +174,7 @@ me desculpe	por	pela	se
 comigo	hoje	amanhã	aqui
 obrigada	pela	por	mesmo
 muito obrigada	pela	por	mesmo
-obrigado pela	ajuda	atenção	resposta
+obrigado pela	ajuda	atenção	resposta	+sua ajuda	+atenção de sempre
 obrigada pela	ajuda	atenção	resposta
 obrigado por	tudo	avisar	ajudar
 muito bem	feito	mesmo	assim
@@ -193,8 +193,8 @@ isso não	é	funciona	faz
 está tudo	bem	certo	pronto
 estou bem	obrigado	obrigada	sim
 estou aqui	esperando	para	agora
-estou tentando	fazer	entender	resolver
-estou com	fome	sono	dúvida
+estou tentando	fazer	entender	resolver	+resolver isso	+entender melhor
+estou com	fome	sono	dúvida	+muita fome	+uma dúvida
 estou indo	para	agora	lá
 está funcionando	bem	normalmente	agora
 já está	pronto	funcionando	disponível
@@ -321,7 +321,7 @@ de qualquer	forma	jeito	maneira
 em relação	a	ao	à
 em vez	de	disso	daquilo
 no momento	não	estou	está
-tenho uma	dúvida	ideia	pergunta
+tenho uma	dúvida	ideia	pergunta	+dúvida aqui	+ideia nova
 tenho um	problema	exemplo	tempo
 uma boa	ideia	notícia	opção
 um novo	projeto	aplicativo	arquivo
@@ -371,7 +371,7 @@ não tem como	fazer	resolver	saber
 não precisa de	mais	ajuda	nada
 não está funcionando	direito	bem	aqui
 não deu para	fazer	ver	resolver
-a gente vai	fazer	ver	tentar
+a gente vai	fazer	ver	tentar	+conversar depois	+fazer isso
 a gente pode	fazer	tentar	resolver
 vamos fazer um	teste	backup	projeto
 vamos fazer uma	alteração	análise	revisão
@@ -397,7 +397,7 @@ depois de instalar	o	a	teste
 atualizar o aplicativo	para	agora	novamente
 baixar a versão	mais	atual	nova
 gerar o arquivo	APK	final	de
-gerar um novo	APK	arquivo	relatório
+gerar um novo	APK	arquivo	relatório	+arquivo ZIP	+relatório completo
 corrigir o erro	de	no	da
 corrigir a ortografia	do	da	automaticamente
 melhorar a correção	ortográfica	automática	de
@@ -419,7 +419,7 @@ o botão de	colar	atualizar	configuração
 o botão da	área	barra	tela
 a tela de	configurações	atualização	teste
 a chave da	API	conta	aplicação
-a api do	Gemini	GitHub	Google
+a api do	Gemini	GitHub	Google	+Google Gemini
 usar a api	do	da	para
 no repositório do	GitHub	projeto	aplicativo
 o banco de	dados
@@ -427,7 +427,7 @@ conexão com o	servidor	banco	MongoDB
 no servidor de	produção	teste	aplicação
 o arquivo de	configuração	log	texto
 o painel de	controle	administração	configuração
-o consumo de	energia	memória	bateria
+o consumo de	energia	memória	bateria	+energia elétrica	+memória RAM
 a duração da	bateria	viagem	carga
 a corrente de	carga	descarga	carregamento
 a potência do	painel	motor	carregador
@@ -443,7 +443,7 @@ o resultado do	teste	jogo	trabalho
 o jogo do	Corinthians	Cruzeiro	Flamengo
 o time do	Corinthians	Cruzeiro	Flamengo
 a próxima etapa	é	será	do
-vou viajar de	bicicleta	ônibus	carro
+vou viajar de	bicicleta	ônibus	carro	+bicicleta amanhã	+ônibus amanhã
 preciso carregar o	celular	telefone	equipamento
 vou sair de	casa	manhã	bicicleta
 eu preciso comprar	comida	água	roupa
@@ -461,7 +461,7 @@ vou tentar de	novo	manhã	outra
 estou indo para	casa	lá	trabalho
 não tenho certeza	se	sobre	disso
 vou verificar se	está	tem	funciona
-preciso trocar a	tela	bateria	senha
+preciso trocar a	tela	bateria	senha	+bateria do celular	+tela do aparelho
 o preço da	bateria	passagem	comida
 quando eu chegar	em	lá	aviso
 assim que chegar	em	ao	lá
@@ -469,11 +469,11 @@ quando puder me	avise	ligue	responda
 vou te mandar	o	a	uma
 pode me enviar	o	a	uma
 não consegui encontrar	o	a	nada
-não estou conseguindo	abrir	acessar	baixar
+não estou conseguindo	abrir	acessar	baixar	+abrir o aplicativo	+acessar a conta
 vou tentar novamente	amanhã	depois	agora
 preciso resolver isso	hoje	logo	agora
 vou dar uma	olhada	volta	resposta
-estou esperando a	resposta	entrega	atualização
+estou esperando a	resposta	entrega	atualização	+sua resposta	+confirmação do pedido
 já fiz o	teste	pagamento	cadastro
 acabei de receber	uma	o	a
 se der certo	eu	vamos	podemos
@@ -483,13 +483,13 @@ estou com problema	no	na	de
 estou sem acesso	ao	à	àquele
 vou fazer isso	hoje	amanhã	depois
 vou sair para	trabalhar	comprar	viajar
-preciso comprar uma	bateria	tela	passagem
+preciso comprar uma	bateria	tela	passagem	+bateria nova	+tela nova
 vou carregar a	bateria	mochila	bicicleta
 quanto custa uma	tela	bateria	passagem
 # Expansão editorial 0.6.4 — sugestões de próxima palavra.
 bom dia meu	amigo	amor	querido
 boa noite meu	amigo	amor	querido
-espero que você	esteja	consiga	tenha
+espero que você	esteja	consiga	tenha	+esteja bem	+consiga resolver	+tenha sorte
 espero que esteja	bem	melhor	tudo
 espero que tudo	esteja	dê	melhore
 como você está	hoje	agora	aí
@@ -590,7 +590,7 @@ quero te pedir	um	uma	ajuda
 preciso falar com	você	ele	ela
 precisamos conversar sobre	isso	trabalho	tudo
 vamos combinar de	sair	conversar	encontrar
-vamos marcar um	horário	encontro	dia
+vamos marcar um	horário	encontro	dia	+horário amanhã	+encontro amanhã
 podemos marcar para	amanhã	hoje	depois
 qual horário fica	melhor	bom	disponível
 em qual horário	você	começa	termina
@@ -602,7 +602,7 @@ acordei hoje	cedo	tarde	bem
 vou dormir mais	cedo	tarde
 hora de dormir	agora	cedo	já
 preciso descansar um	pouco	dia	momento
-vou tomar um	banho	café	suco
+vou tomar um	banho	café	suco	+café agora	+banho rápido	+suco natural
 vou tomar uma	ducha	decisão	bebida
 vou tomar café	agora	amanhã	cedo
 vou preparar o	almoço	jantar	café
@@ -797,7 +797,7 @@ o carregador do	celular	aparelho	telefone
 carregando a bateria	do	da	agora
 bateria está acabando	rápido	agora	cedo
 a bateria está	carregando	fraca	cheia
-vou reiniciar o	celular	aplicativo	sistema
+vou reiniciar o	celular	aplicativo	sistema	+celular agora	+aplicativo primeiro
 reiniciar o aparelho	para	agora	depois
 a tela inicial	do	da	está
 a tela está	preta	apagada	ligada
@@ -866,23 +866,1988 @@ preciso encher o	pneu	reservatório	tanque
 preciso trocar o	pneu	cabo	pedal
 vou trocar o	pneu	cabo	carregador
 vou montar a	barraca	bicicleta	mochila
-vou levar a	barraca	mochila	bicicleta
+vou levar a	barraca	mochila	bicicleta	+minha mochila	+barraca pequena
 carregar o celular	com	agora	durante
 carregador de celular	está	funciona	portátil
 painel solar portátil	para	de	com
 energia da bateria	está	acaba	dura
-vou assistir ao	jogo	vídeo	filme
+vou assistir ao	jogo	vídeo	filme	+jogo de hoje	+filme agora
 vou assistir um	filme	vídeo	jogo
 vou assistir a	uma	série	partida
-qual foi o	resultado	placar	motivo
+qual foi o	resultado	placar	motivo	+resultado final	+motivo disso
 qual foi a	pontuação	diferença	resposta
 quem ganhou o	jogo	campeonato	prêmio
 o jogo começa	às	amanhã	hoje
-vou gravar um	vídeo	áudio	teste
+vou gravar um	vídeo	áudio	teste	+vídeo novo	+áudio agora
 vou gravar uma	cena	entrevista	mensagem
 vou editar o	vídeo	áudio	texto
 vou publicar o	vídeo	texto	resultado
 vou publicar uma	foto	imagem	mensagem
 descrição do vídeo	está	foi	precisa
 último quadro do	vídeo	clipe	desenho
-vou criar uma	imagem	história	cena
+vou criar uma	imagem	história	cena	+imagem nova	+história curta
+# 0.7.6: contextos de infinitivo e complementos selecionados; + indica continuação manual composta.
+eu quero comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+eu posso comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+eu vou comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+eu consigo comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+eu pretendo comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+você pode comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+você quer comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+você vai comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+você consegue comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+nós vamos comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+nós podemos comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+nós queremos comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+vou tentar comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+quero tentar comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+podemos tentar comprar	uma	um	pão	+uma bicicleta	+um celular	+pão fresco
+eu quero vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+eu posso vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+eu vou vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+eu consigo vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+eu pretendo vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+você pode vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+você quer vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+você vai vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+você consegue vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+nós vamos vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+nós podemos vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+nós queremos vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+vou tentar vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+quero tentar vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+podemos tentar vender	o	uma	produtos	+o carro	+uma bicicleta	+produtos usados
+eu quero alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+eu posso alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+eu vou alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+eu consigo alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+eu pretendo alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+você pode alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+você quer alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+você vai alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+você consegue alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+nós vamos alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+nós podemos alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+nós queremos alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+vou tentar alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+quero tentar alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+podemos tentar alugar	uma	um	+uma casa	+um apartamento	+uma bicicleta
+eu quero reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+eu posso reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+eu vou reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+eu consigo reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+eu pretendo reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+você pode reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+você quer reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+você vai reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+você consegue reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+nós vamos reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+nós podemos reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+nós queremos reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+vou tentar reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+quero tentar reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+podemos tentar reservar	um	uma	+um quarto	+uma mesa	+uma passagem
+eu quero pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+eu posso pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+eu vou pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+eu consigo pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+eu pretendo pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+você pode pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+você quer pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+você vai pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+você consegue pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+nós vamos pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+nós podemos pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+nós queremos pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+vou tentar pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+quero tentar pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+podemos tentar pagar	a	o	em	+a conta	+o boleto	+em dinheiro
+eu quero receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+eu posso receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+eu vou receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+eu consigo receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+eu pretendo receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+você pode receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+você quer receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+você vai receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+você consegue receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+nós vamos receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+nós podemos receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+nós queremos receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+vou tentar receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+quero tentar receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+podemos tentar receber	uma	o	+uma mensagem	+o pagamento	+uma resposta
+eu quero entregar	o	os	em	+o pedido	+os documentos	+em mãos
+eu posso entregar	o	os	em	+o pedido	+os documentos	+em mãos
+eu vou entregar	o	os	em	+o pedido	+os documentos	+em mãos
+eu consigo entregar	o	os	em	+o pedido	+os documentos	+em mãos
+eu pretendo entregar	o	os	em	+o pedido	+os documentos	+em mãos
+você pode entregar	o	os	em	+o pedido	+os documentos	+em mãos
+você quer entregar	o	os	em	+o pedido	+os documentos	+em mãos
+você vai entregar	o	os	em	+o pedido	+os documentos	+em mãos
+você consegue entregar	o	os	em	+o pedido	+os documentos	+em mãos
+nós vamos entregar	o	os	em	+o pedido	+os documentos	+em mãos
+nós podemos entregar	o	os	em	+o pedido	+os documentos	+em mãos
+nós queremos entregar	o	os	em	+o pedido	+os documentos	+em mãos
+vou tentar entregar	o	os	em	+o pedido	+os documentos	+em mãos
+quero tentar entregar	o	os	em	+o pedido	+os documentos	+em mãos
+podemos tentar entregar	o	os	em	+o pedido	+os documentos	+em mãos
+eu quero buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+eu posso buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+eu vou buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+eu consigo buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+eu pretendo buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+você pode buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+você quer buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+você vai buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+você consegue buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+nós vamos buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+nós podemos buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+nós queremos buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+vou tentar buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+quero tentar buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+podemos tentar buscar	uma	o	as	+uma encomenda	+o cachorro	+as crianças
+eu quero levar	a	o	os	+a mochila	+o cachorro	+os documentos
+eu posso levar	a	o	os	+a mochila	+o cachorro	+os documentos
+eu vou levar	a	o	os	+a mochila	+o cachorro	+os documentos
+eu consigo levar	a	o	os	+a mochila	+o cachorro	+os documentos
+eu pretendo levar	a	o	os	+a mochila	+o cachorro	+os documentos
+você pode levar	a	o	os	+a mochila	+o cachorro	+os documentos
+você quer levar	a	o	os	+a mochila	+o cachorro	+os documentos
+você vai levar	a	o	os	+a mochila	+o cachorro	+os documentos
+você consegue levar	a	o	os	+a mochila	+o cachorro	+os documentos
+nós vamos levar	a	o	os	+a mochila	+o cachorro	+os documentos
+nós podemos levar	a	o	os	+a mochila	+o cachorro	+os documentos
+nós queremos levar	a	o	os	+a mochila	+o cachorro	+os documentos
+vou tentar levar	a	o	os	+a mochila	+o cachorro	+os documentos
+quero tentar levar	a	o	os	+a mochila	+o cachorro	+os documentos
+podemos tentar levar	a	o	os	+a mochila	+o cachorro	+os documentos
+eu quero trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+eu posso trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+eu vou trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+eu consigo trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+eu pretendo trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+você pode trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+você quer trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+você vai trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+você consegue trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+nós vamos trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+nós podemos trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+nós queremos trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+vou tentar trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+quero tentar trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+podemos tentar trazer	uma	o	mais	+uma garrafa	+o carregador	+mais água
+eu quero guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+eu posso guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+eu vou guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+eu consigo guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+eu pretendo guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+você pode guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+você quer guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+você vai guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+você consegue guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+nós vamos guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+nós podemos guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+nós queremos guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+vou tentar guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+quero tentar guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+podemos tentar guardar	os	a	as	+os documentos	+a bicicleta	+as ferramentas
+eu quero organizar	a	os	+a casa	+os arquivos	+a rotina
+eu posso organizar	a	os	+a casa	+os arquivos	+a rotina
+eu vou organizar	a	os	+a casa	+os arquivos	+a rotina
+eu consigo organizar	a	os	+a casa	+os arquivos	+a rotina
+eu pretendo organizar	a	os	+a casa	+os arquivos	+a rotina
+você pode organizar	a	os	+a casa	+os arquivos	+a rotina
+você quer organizar	a	os	+a casa	+os arquivos	+a rotina
+você vai organizar	a	os	+a casa	+os arquivos	+a rotina
+você consegue organizar	a	os	+a casa	+os arquivos	+a rotina
+nós vamos organizar	a	os	+a casa	+os arquivos	+a rotina
+nós podemos organizar	a	os	+a casa	+os arquivos	+a rotina
+nós queremos organizar	a	os	+a casa	+os arquivos	+a rotina
+vou tentar organizar	a	os	+a casa	+os arquivos	+a rotina
+quero tentar organizar	a	os	+a casa	+os arquivos	+a rotina
+podemos tentar organizar	a	os	+a casa	+os arquivos	+a rotina
+eu quero limpar	a	o	+a cozinha	+o quarto	+a tela
+eu posso limpar	a	o	+a cozinha	+o quarto	+a tela
+eu vou limpar	a	o	+a cozinha	+o quarto	+a tela
+eu consigo limpar	a	o	+a cozinha	+o quarto	+a tela
+eu pretendo limpar	a	o	+a cozinha	+o quarto	+a tela
+você pode limpar	a	o	+a cozinha	+o quarto	+a tela
+você quer limpar	a	o	+a cozinha	+o quarto	+a tela
+você vai limpar	a	o	+a cozinha	+o quarto	+a tela
+você consegue limpar	a	o	+a cozinha	+o quarto	+a tela
+nós vamos limpar	a	o	+a cozinha	+o quarto	+a tela
+nós podemos limpar	a	o	+a cozinha	+o quarto	+a tela
+nós queremos limpar	a	o	+a cozinha	+o quarto	+a tela
+vou tentar limpar	a	o	+a cozinha	+o quarto	+a tela
+quero tentar limpar	a	o	+a cozinha	+o quarto	+a tela
+podemos tentar limpar	a	o	+a cozinha	+o quarto	+a tela
+eu quero lavar	a	as	+a roupa	+as mãos	+a louça
+eu posso lavar	a	as	+a roupa	+as mãos	+a louça
+eu vou lavar	a	as	+a roupa	+as mãos	+a louça
+eu consigo lavar	a	as	+a roupa	+as mãos	+a louça
+eu pretendo lavar	a	as	+a roupa	+as mãos	+a louça
+você pode lavar	a	as	+a roupa	+as mãos	+a louça
+você quer lavar	a	as	+a roupa	+as mãos	+a louça
+você vai lavar	a	as	+a roupa	+as mãos	+a louça
+você consegue lavar	a	as	+a roupa	+as mãos	+a louça
+nós vamos lavar	a	as	+a roupa	+as mãos	+a louça
+nós podemos lavar	a	as	+a roupa	+as mãos	+a louça
+nós queremos lavar	a	as	+a roupa	+as mãos	+a louça
+vou tentar lavar	a	as	+a roupa	+as mãos	+a louça
+quero tentar lavar	a	as	+a roupa	+as mãos	+a louça
+podemos tentar lavar	a	as	+a roupa	+as mãos	+a louça
+eu quero secar	a	o	as	+a roupa	+o cabelo	+as mãos
+eu posso secar	a	o	as	+a roupa	+o cabelo	+as mãos
+eu vou secar	a	o	as	+a roupa	+o cabelo	+as mãos
+eu consigo secar	a	o	as	+a roupa	+o cabelo	+as mãos
+eu pretendo secar	a	o	as	+a roupa	+o cabelo	+as mãos
+você pode secar	a	o	as	+a roupa	+o cabelo	+as mãos
+você quer secar	a	o	as	+a roupa	+o cabelo	+as mãos
+você vai secar	a	o	as	+a roupa	+o cabelo	+as mãos
+você consegue secar	a	o	as	+a roupa	+o cabelo	+as mãos
+nós vamos secar	a	o	as	+a roupa	+o cabelo	+as mãos
+nós podemos secar	a	o	as	+a roupa	+o cabelo	+as mãos
+nós queremos secar	a	o	as	+a roupa	+o cabelo	+as mãos
+vou tentar secar	a	o	as	+a roupa	+o cabelo	+as mãos
+quero tentar secar	a	o	as	+a roupa	+o cabelo	+as mãos
+podemos tentar secar	a	o	as	+a roupa	+o cabelo	+as mãos
+eu quero arrumar	a	o	+a cama	+a mochila	+o quarto
+eu posso arrumar	a	o	+a cama	+a mochila	+o quarto
+eu vou arrumar	a	o	+a cama	+a mochila	+o quarto
+eu consigo arrumar	a	o	+a cama	+a mochila	+o quarto
+eu pretendo arrumar	a	o	+a cama	+a mochila	+o quarto
+você pode arrumar	a	o	+a cama	+a mochila	+o quarto
+você quer arrumar	a	o	+a cama	+a mochila	+o quarto
+você vai arrumar	a	o	+a cama	+a mochila	+o quarto
+você consegue arrumar	a	o	+a cama	+a mochila	+o quarto
+nós vamos arrumar	a	o	+a cama	+a mochila	+o quarto
+nós podemos arrumar	a	o	+a cama	+a mochila	+o quarto
+nós queremos arrumar	a	o	+a cama	+a mochila	+o quarto
+vou tentar arrumar	a	o	+a cama	+a mochila	+o quarto
+quero tentar arrumar	a	o	+a cama	+a mochila	+o quarto
+podemos tentar arrumar	a	o	+a cama	+a mochila	+o quarto
+eu quero cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+eu posso cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+eu vou cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+eu consigo cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+eu pretendo cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+você pode cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+você quer cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+você vai cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+você consegue cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+nós vamos cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+nós podemos cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+nós queremos cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+vou tentar cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+quero tentar cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+podemos tentar cozinhar	o	uma	em	+o arroz	+uma refeição	+em casa
+eu quero preparar	o	um	uma	+o almoço	+um café	+uma receita
+eu posso preparar	o	um	uma	+o almoço	+um café	+uma receita
+eu vou preparar	o	um	uma	+o almoço	+um café	+uma receita
+eu consigo preparar	o	um	uma	+o almoço	+um café	+uma receita
+eu pretendo preparar	o	um	uma	+o almoço	+um café	+uma receita
+você pode preparar	o	um	uma	+o almoço	+um café	+uma receita
+você quer preparar	o	um	uma	+o almoço	+um café	+uma receita
+você vai preparar	o	um	uma	+o almoço	+um café	+uma receita
+você consegue preparar	o	um	uma	+o almoço	+um café	+uma receita
+nós vamos preparar	o	um	uma	+o almoço	+um café	+uma receita
+nós podemos preparar	o	um	uma	+o almoço	+um café	+uma receita
+nós queremos preparar	o	um	uma	+o almoço	+um café	+uma receita
+vou tentar preparar	o	um	uma	+o almoço	+um café	+uma receita
+quero tentar preparar	o	um	uma	+o almoço	+um café	+uma receita
+podemos tentar preparar	o	um	uma	+o almoço	+um café	+uma receita
+eu posso fazer	uma	um	o	+uma pergunta	+um teste	+o pagamento
+eu consigo fazer	uma	um	o	+uma pergunta	+um teste	+o pagamento
+eu pretendo fazer	uma	um	o	+uma pergunta	+um teste	+o pagamento
+você quer fazer	uma	um	o	+uma pergunta	+um teste	+o pagamento
+você vai fazer	uma	um	o	+uma pergunta	+um teste	+o pagamento
+você consegue fazer	uma	um	o	+uma pergunta	+um teste	+o pagamento
+nós vamos fazer	uma	um	o	+uma pergunta	+um teste	+o pagamento
+nós podemos fazer	uma	um	o	+uma pergunta	+um teste	+o pagamento
+nós queremos fazer	uma	um	o	+uma pergunta	+um teste	+o pagamento
+vou tentar fazer	uma	um	o	+uma pergunta	+um teste	+o pagamento
+quero tentar fazer	uma	um	o	+uma pergunta	+um teste	+o pagamento
+podemos tentar fazer	uma	um	o	+uma pergunta	+um teste	+o pagamento
+eu quero tomar	um	mais	+um café	+um banho	+mais água
+eu posso tomar	um	mais	+um café	+um banho	+mais água
+eu vou tomar	um	mais	+um café	+um banho	+mais água
+eu consigo tomar	um	mais	+um café	+um banho	+mais água
+eu pretendo tomar	um	mais	+um café	+um banho	+mais água
+você pode tomar	um	mais	+um café	+um banho	+mais água
+você quer tomar	um	mais	+um café	+um banho	+mais água
+você vai tomar	um	mais	+um café	+um banho	+mais água
+você consegue tomar	um	mais	+um café	+um banho	+mais água
+nós vamos tomar	um	mais	+um café	+um banho	+mais água
+nós podemos tomar	um	mais	+um café	+um banho	+mais água
+nós queremos tomar	um	mais	+um café	+um banho	+mais água
+vou tentar tomar	um	mais	+um café	+um banho	+mais água
+quero tentar tomar	um	mais	+um café	+um banho	+mais água
+podemos tentar tomar	um	mais	+um café	+um banho	+mais água
+eu quero beber	mais	um	+mais água	+um suco	+um café
+eu posso beber	mais	um	+mais água	+um suco	+um café
+eu vou beber	mais	um	+mais água	+um suco	+um café
+eu consigo beber	mais	um	+mais água	+um suco	+um café
+eu pretendo beber	mais	um	+mais água	+um suco	+um café
+você pode beber	mais	um	+mais água	+um suco	+um café
+você quer beber	mais	um	+mais água	+um suco	+um café
+você vai beber	mais	um	+mais água	+um suco	+um café
+você consegue beber	mais	um	+mais água	+um suco	+um café
+nós vamos beber	mais	um	+mais água	+um suco	+um café
+nós podemos beber	mais	um	+mais água	+um suco	+um café
+nós queremos beber	mais	um	+mais água	+um suco	+um café
+vou tentar beber	mais	um	+mais água	+um suco	+um café
+quero tentar beber	mais	um	+mais água	+um suco	+um café
+podemos tentar beber	mais	um	+mais água	+um suco	+um café
+eu quero comer	uma	um	em	+uma fruta	+um lanche	+em casa
+eu posso comer	uma	um	em	+uma fruta	+um lanche	+em casa
+eu vou comer	uma	um	em	+uma fruta	+um lanche	+em casa
+eu consigo comer	uma	um	em	+uma fruta	+um lanche	+em casa
+eu pretendo comer	uma	um	em	+uma fruta	+um lanche	+em casa
+você pode comer	uma	um	em	+uma fruta	+um lanche	+em casa
+você quer comer	uma	um	em	+uma fruta	+um lanche	+em casa
+você vai comer	uma	um	em	+uma fruta	+um lanche	+em casa
+você consegue comer	uma	um	em	+uma fruta	+um lanche	+em casa
+nós vamos comer	uma	um	em	+uma fruta	+um lanche	+em casa
+nós podemos comer	uma	um	em	+uma fruta	+um lanche	+em casa
+nós queremos comer	uma	um	em	+uma fruta	+um lanche	+em casa
+vou tentar comer	uma	um	em	+uma fruta	+um lanche	+em casa
+quero tentar comer	uma	um	em	+uma fruta	+um lanche	+em casa
+podemos tentar comer	uma	um	em	+uma fruta	+um lanche	+em casa
+eu quero experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+eu posso experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+eu vou experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+eu consigo experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+eu pretendo experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+você pode experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+você quer experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+você vai experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+você consegue experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+nós vamos experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+nós podemos experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+nós queremos experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+vou tentar experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+quero tentar experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+podemos tentar experimentar	uma	um	algo	+uma receita	+um produto	+algo diferente
+eu quero esquentar	a	o	+a comida	+a água	+o almoço
+eu posso esquentar	a	o	+a comida	+a água	+o almoço
+eu vou esquentar	a	o	+a comida	+a água	+o almoço
+eu consigo esquentar	a	o	+a comida	+a água	+o almoço
+eu pretendo esquentar	a	o	+a comida	+a água	+o almoço
+você pode esquentar	a	o	+a comida	+a água	+o almoço
+você quer esquentar	a	o	+a comida	+a água	+o almoço
+você vai esquentar	a	o	+a comida	+a água	+o almoço
+você consegue esquentar	a	o	+a comida	+a água	+o almoço
+nós vamos esquentar	a	o	+a comida	+a água	+o almoço
+nós podemos esquentar	a	o	+a comida	+a água	+o almoço
+nós queremos esquentar	a	o	+a comida	+a água	+o almoço
+vou tentar esquentar	a	o	+a comida	+a água	+o almoço
+quero tentar esquentar	a	o	+a comida	+a água	+o almoço
+podemos tentar esquentar	a	o	+a comida	+a água	+o almoço
+eu quero congelar	a	as	+a comida	+a carne	+as frutas
+eu posso congelar	a	as	+a comida	+a carne	+as frutas
+eu vou congelar	a	as	+a comida	+a carne	+as frutas
+eu consigo congelar	a	as	+a comida	+a carne	+as frutas
+eu pretendo congelar	a	as	+a comida	+a carne	+as frutas
+você pode congelar	a	as	+a comida	+a carne	+as frutas
+você quer congelar	a	as	+a comida	+a carne	+as frutas
+você vai congelar	a	as	+a comida	+a carne	+as frutas
+você consegue congelar	a	as	+a comida	+a carne	+as frutas
+nós vamos congelar	a	as	+a comida	+a carne	+as frutas
+nós podemos congelar	a	as	+a comida	+a carne	+as frutas
+nós queremos congelar	a	as	+a comida	+a carne	+as frutas
+vou tentar congelar	a	as	+a comida	+a carne	+as frutas
+quero tentar congelar	a	as	+a comida	+a carne	+as frutas
+podemos tentar congelar	a	as	+a comida	+a carne	+as frutas
+eu quero cortar	o	a	+o papel	+a cebola	+o cabelo
+eu posso cortar	o	a	+o papel	+a cebola	+o cabelo
+eu vou cortar	o	a	+o papel	+a cebola	+o cabelo
+eu consigo cortar	o	a	+o papel	+a cebola	+o cabelo
+eu pretendo cortar	o	a	+o papel	+a cebola	+o cabelo
+você pode cortar	o	a	+o papel	+a cebola	+o cabelo
+você quer cortar	o	a	+o papel	+a cebola	+o cabelo
+você vai cortar	o	a	+o papel	+a cebola	+o cabelo
+você consegue cortar	o	a	+o papel	+a cebola	+o cabelo
+nós vamos cortar	o	a	+o papel	+a cebola	+o cabelo
+nós podemos cortar	o	a	+o papel	+a cebola	+o cabelo
+nós queremos cortar	o	a	+o papel	+a cebola	+o cabelo
+vou tentar cortar	o	a	+o papel	+a cebola	+o cabelo
+quero tentar cortar	o	a	+o papel	+a cebola	+o cabelo
+podemos tentar cortar	o	a	+o papel	+a cebola	+o cabelo
+eu quero plantar	uma	no	+uma árvore	+uma muda	+no quintal
+eu posso plantar	uma	no	+uma árvore	+uma muda	+no quintal
+eu vou plantar	uma	no	+uma árvore	+uma muda	+no quintal
+eu consigo plantar	uma	no	+uma árvore	+uma muda	+no quintal
+eu pretendo plantar	uma	no	+uma árvore	+uma muda	+no quintal
+você pode plantar	uma	no	+uma árvore	+uma muda	+no quintal
+você quer plantar	uma	no	+uma árvore	+uma muda	+no quintal
+você vai plantar	uma	no	+uma árvore	+uma muda	+no quintal
+você consegue plantar	uma	no	+uma árvore	+uma muda	+no quintal
+nós vamos plantar	uma	no	+uma árvore	+uma muda	+no quintal
+nós podemos plantar	uma	no	+uma árvore	+uma muda	+no quintal
+nós queremos plantar	uma	no	+uma árvore	+uma muda	+no quintal
+vou tentar plantar	uma	no	+uma árvore	+uma muda	+no quintal
+quero tentar plantar	uma	no	+uma árvore	+uma muda	+no quintal
+podemos tentar plantar	uma	no	+uma árvore	+uma muda	+no quintal
+eu quero regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+eu posso regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+eu vou regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+eu consigo regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+eu pretendo regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+você pode regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+você quer regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+você vai regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+você consegue regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+nós vamos regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+nós podemos regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+nós queremos regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+vou tentar regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+quero tentar regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+podemos tentar regar	as	o	pela	+as plantas	+o jardim	+pela manhã
+eu quero cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+eu posso cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+eu vou cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+eu consigo cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+eu pretendo cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+você pode cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+você quer cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+você vai cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+você consegue cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+nós vamos cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+nós podemos cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+nós queremos cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+vou tentar cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+quero tentar cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+podemos tentar cuidar	da	do	dos	+da casa	+do jardim	+dos animais
+eu quero alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+eu posso alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+eu vou alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+eu consigo alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+eu pretendo alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+você pode alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+você quer alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+você vai alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+você consegue alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+nós vamos alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+nós podemos alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+nós queremos alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+vou tentar alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+quero tentar alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+podemos tentar alimentar	o	os	as	+o cachorro	+os animais	+as crianças
+eu quero passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+eu posso passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+eu vou passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+eu consigo passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+eu pretendo passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+você pode passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+você quer passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+você vai passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+você consegue passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+nós vamos passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+nós podemos passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+nós queremos passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+vou tentar passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+quero tentar passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+podemos tentar passear	com	pela	no	+com o cachorro	+pela cidade	+no parque
+eu quero viajar	de	com	+de bicicleta	+de ônibus	+com calma
+eu posso viajar	de	com	+de bicicleta	+de ônibus	+com calma
+eu vou viajar	de	com	+de bicicleta	+de ônibus	+com calma
+eu consigo viajar	de	com	+de bicicleta	+de ônibus	+com calma
+eu pretendo viajar	de	com	+de bicicleta	+de ônibus	+com calma
+você pode viajar	de	com	+de bicicleta	+de ônibus	+com calma
+você quer viajar	de	com	+de bicicleta	+de ônibus	+com calma
+você vai viajar	de	com	+de bicicleta	+de ônibus	+com calma
+você consegue viajar	de	com	+de bicicleta	+de ônibus	+com calma
+nós vamos viajar	de	com	+de bicicleta	+de ônibus	+com calma
+nós podemos viajar	de	com	+de bicicleta	+de ônibus	+com calma
+nós queremos viajar	de	com	+de bicicleta	+de ônibus	+com calma
+vou tentar viajar	de	com	+de bicicleta	+de ônibus	+com calma
+quero tentar viajar	de	com	+de bicicleta	+de ônibus	+com calma
+podemos tentar viajar	de	com	+de bicicleta	+de ônibus	+com calma
+eu quero pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+eu posso pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+eu vou pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+eu consigo pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+eu pretendo pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+você pode pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+você quer pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+você vai pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+você consegue pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+nós vamos pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+nós podemos pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+nós queremos pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+vou tentar pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+quero tentar pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+podemos tentar pedalar	pela	na	até	+pela cidade	+na estrada	+até amanhã
+eu quero caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+eu posso caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+eu vou caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+eu consigo caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+eu pretendo caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+você pode caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+você quer caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+você vai caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+você consegue caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+nós vamos caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+nós podemos caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+nós queremos caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+vou tentar caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+quero tentar caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+podemos tentar caminhar	no	pela	com	+no parque	+pela manhã	+com calma
+eu quero correr	no	pela	na	+no parque	+pela manhã	+na pista
+eu posso correr	no	pela	na	+no parque	+pela manhã	+na pista
+eu vou correr	no	pela	na	+no parque	+pela manhã	+na pista
+eu consigo correr	no	pela	na	+no parque	+pela manhã	+na pista
+eu pretendo correr	no	pela	na	+no parque	+pela manhã	+na pista
+você pode correr	no	pela	na	+no parque	+pela manhã	+na pista
+você quer correr	no	pela	na	+no parque	+pela manhã	+na pista
+você vai correr	no	pela	na	+no parque	+pela manhã	+na pista
+você consegue correr	no	pela	na	+no parque	+pela manhã	+na pista
+nós vamos correr	no	pela	na	+no parque	+pela manhã	+na pista
+nós podemos correr	no	pela	na	+no parque	+pela manhã	+na pista
+nós queremos correr	no	pela	na	+no parque	+pela manhã	+na pista
+vou tentar correr	no	pela	na	+no parque	+pela manhã	+na pista
+quero tentar correr	no	pela	na	+no parque	+pela manhã	+na pista
+podemos tentar correr	no	pela	na	+no parque	+pela manhã	+na pista
+eu quero nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+eu posso nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+eu vou nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+eu consigo nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+eu pretendo nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+você pode nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+você quer nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+você vai nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+você consegue nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+nós vamos nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+nós podemos nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+nós queremos nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+vou tentar nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+quero tentar nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+podemos tentar nadar	na	com	pela	+na piscina	+com calma	+pela manhã
+eu quero sair	mais	de	com	+mais cedo	+de casa	+com calma
+eu posso sair	mais	de	com	+mais cedo	+de casa	+com calma
+eu vou sair	mais	de	com	+mais cedo	+de casa	+com calma
+eu consigo sair	mais	de	com	+mais cedo	+de casa	+com calma
+eu pretendo sair	mais	de	com	+mais cedo	+de casa	+com calma
+você pode sair	mais	de	com	+mais cedo	+de casa	+com calma
+você quer sair	mais	de	com	+mais cedo	+de casa	+com calma
+você vai sair	mais	de	com	+mais cedo	+de casa	+com calma
+você consegue sair	mais	de	com	+mais cedo	+de casa	+com calma
+nós vamos sair	mais	de	com	+mais cedo	+de casa	+com calma
+nós podemos sair	mais	de	com	+mais cedo	+de casa	+com calma
+nós queremos sair	mais	de	com	+mais cedo	+de casa	+com calma
+vou tentar sair	mais	de	com	+mais cedo	+de casa	+com calma
+quero tentar sair	mais	de	com	+mais cedo	+de casa	+com calma
+podemos tentar sair	mais	de	com	+mais cedo	+de casa	+com calma
+eu quero voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+eu posso voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+eu vou voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+eu consigo voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+eu pretendo voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+você pode voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+você quer voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+você vai voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+você consegue voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+nós vamos voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+nós podemos voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+nós queremos voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+vou tentar voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+quero tentar voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+podemos tentar voltar	para	mais	ao	+para casa	+mais tarde	+ao trabalho
+eu quero chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+eu posso chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+eu vou chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+eu consigo chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+eu pretendo chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+você pode chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+você quer chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+você vai chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+você consegue chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+nós vamos chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+nós podemos chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+nós queremos chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+vou tentar chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+quero tentar chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+podemos tentar chegar	mais	em	a	+mais cedo	+em casa	+a tempo
+eu quero passar	no	em	na	+no mercado	+em casa	+na farmácia
+eu posso passar	no	em	na	+no mercado	+em casa	+na farmácia
+eu vou passar	no	em	na	+no mercado	+em casa	+na farmácia
+eu consigo passar	no	em	na	+no mercado	+em casa	+na farmácia
+eu pretendo passar	no	em	na	+no mercado	+em casa	+na farmácia
+você pode passar	no	em	na	+no mercado	+em casa	+na farmácia
+você quer passar	no	em	na	+no mercado	+em casa	+na farmácia
+você vai passar	no	em	na	+no mercado	+em casa	+na farmácia
+você consegue passar	no	em	na	+no mercado	+em casa	+na farmácia
+nós vamos passar	no	em	na	+no mercado	+em casa	+na farmácia
+nós podemos passar	no	em	na	+no mercado	+em casa	+na farmácia
+nós queremos passar	no	em	na	+no mercado	+em casa	+na farmácia
+vou tentar passar	no	em	na	+no mercado	+em casa	+na farmácia
+quero tentar passar	no	em	na	+no mercado	+em casa	+na farmácia
+podemos tentar passar	no	em	na	+no mercado	+em casa	+na farmácia
+eu quero esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+eu posso esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+eu vou esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+eu consigo esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+eu pretendo esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+você pode esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+você quer esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+você vai esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+você consegue esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+nós vamos esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+nós podemos esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+nós queremos esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+vou tentar esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+quero tentar esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+podemos tentar esperar	mais	pela	o	+mais um pouco	+pela resposta	+o ônibus
+eu quero marcar	uma	um	+uma consulta	+um horário	+uma reunião
+eu posso marcar	uma	um	+uma consulta	+um horário	+uma reunião
+eu vou marcar	uma	um	+uma consulta	+um horário	+uma reunião
+eu consigo marcar	uma	um	+uma consulta	+um horário	+uma reunião
+eu pretendo marcar	uma	um	+uma consulta	+um horário	+uma reunião
+você pode marcar	uma	um	+uma consulta	+um horário	+uma reunião
+você quer marcar	uma	um	+uma consulta	+um horário	+uma reunião
+você vai marcar	uma	um	+uma consulta	+um horário	+uma reunião
+você consegue marcar	uma	um	+uma consulta	+um horário	+uma reunião
+nós vamos marcar	uma	um	+uma consulta	+um horário	+uma reunião
+nós podemos marcar	uma	um	+uma consulta	+um horário	+uma reunião
+nós queremos marcar	uma	um	+uma consulta	+um horário	+uma reunião
+vou tentar marcar	uma	um	+uma consulta	+um horário	+uma reunião
+quero tentar marcar	uma	um	+uma consulta	+um horário	+uma reunião
+podemos tentar marcar	uma	um	+uma consulta	+um horário	+uma reunião
+eu quero cancelar	o	a	+o pedido	+a reserva	+a assinatura
+eu posso cancelar	o	a	+o pedido	+a reserva	+a assinatura
+eu vou cancelar	o	a	+o pedido	+a reserva	+a assinatura
+eu consigo cancelar	o	a	+o pedido	+a reserva	+a assinatura
+eu pretendo cancelar	o	a	+o pedido	+a reserva	+a assinatura
+você pode cancelar	o	a	+o pedido	+a reserva	+a assinatura
+você quer cancelar	o	a	+o pedido	+a reserva	+a assinatura
+você vai cancelar	o	a	+o pedido	+a reserva	+a assinatura
+você consegue cancelar	o	a	+o pedido	+a reserva	+a assinatura
+nós vamos cancelar	o	a	+o pedido	+a reserva	+a assinatura
+nós podemos cancelar	o	a	+o pedido	+a reserva	+a assinatura
+nós queremos cancelar	o	a	+o pedido	+a reserva	+a assinatura
+vou tentar cancelar	o	a	+o pedido	+a reserva	+a assinatura
+quero tentar cancelar	o	a	+o pedido	+a reserva	+a assinatura
+podemos tentar cancelar	o	a	+o pedido	+a reserva	+a assinatura
+eu quero confirmar	o	a	+o horário	+a presença	+o endereço
+eu posso confirmar	o	a	+o horário	+a presença	+o endereço
+eu vou confirmar	o	a	+o horário	+a presença	+o endereço
+eu consigo confirmar	o	a	+o horário	+a presença	+o endereço
+eu pretendo confirmar	o	a	+o horário	+a presença	+o endereço
+você pode confirmar	o	a	+o horário	+a presença	+o endereço
+você quer confirmar	o	a	+o horário	+a presença	+o endereço
+você vai confirmar	o	a	+o horário	+a presença	+o endereço
+você consegue confirmar	o	a	+o horário	+a presença	+o endereço
+nós vamos confirmar	o	a	+o horário	+a presença	+o endereço
+nós podemos confirmar	o	a	+o horário	+a presença	+o endereço
+nós queremos confirmar	o	a	+o horário	+a presença	+o endereço
+vou tentar confirmar	o	a	+o horário	+a presença	+o endereço
+quero tentar confirmar	o	a	+o horário	+a presença	+o endereço
+podemos tentar confirmar	o	a	+o horário	+a presença	+o endereço
+eu quero alterar	o	a	as	+o horário	+a data	+as configurações
+eu posso alterar	o	a	as	+o horário	+a data	+as configurações
+eu vou alterar	o	a	as	+o horário	+a data	+as configurações
+eu consigo alterar	o	a	as	+o horário	+a data	+as configurações
+eu pretendo alterar	o	a	as	+o horário	+a data	+as configurações
+você pode alterar	o	a	as	+o horário	+a data	+as configurações
+você quer alterar	o	a	as	+o horário	+a data	+as configurações
+você vai alterar	o	a	as	+o horário	+a data	+as configurações
+você consegue alterar	o	a	as	+o horário	+a data	+as configurações
+nós vamos alterar	o	a	as	+o horário	+a data	+as configurações
+nós podemos alterar	o	a	as	+o horário	+a data	+as configurações
+nós queremos alterar	o	a	as	+o horário	+a data	+as configurações
+vou tentar alterar	o	a	as	+o horário	+a data	+as configurações
+quero tentar alterar	o	a	as	+o horário	+a data	+as configurações
+podemos tentar alterar	o	a	as	+o horário	+a data	+as configurações
+eu quero escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+eu posso escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+eu vou escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+eu consigo escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+eu pretendo escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+você pode escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+você quer escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+você vai escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+você consegue escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+nós vamos escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+nós podemos escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+nós queremos escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+vou tentar escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+quero tentar escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+podemos tentar escolher	uma	o	+uma opção	+o melhor caminho	+uma data
+eu quero comparar	os	as	+os preços	+as opções	+os resultados
+eu posso comparar	os	as	+os preços	+as opções	+os resultados
+eu vou comparar	os	as	+os preços	+as opções	+os resultados
+eu consigo comparar	os	as	+os preços	+as opções	+os resultados
+eu pretendo comparar	os	as	+os preços	+as opções	+os resultados
+você pode comparar	os	as	+os preços	+as opções	+os resultados
+você quer comparar	os	as	+os preços	+as opções	+os resultados
+você vai comparar	os	as	+os preços	+as opções	+os resultados
+você consegue comparar	os	as	+os preços	+as opções	+os resultados
+nós vamos comparar	os	as	+os preços	+as opções	+os resultados
+nós podemos comparar	os	as	+os preços	+as opções	+os resultados
+nós queremos comparar	os	as	+os preços	+as opções	+os resultados
+vou tentar comparar	os	as	+os preços	+as opções	+os resultados
+quero tentar comparar	os	as	+os preços	+as opções	+os resultados
+podemos tentar comparar	os	as	+os preços	+as opções	+os resultados
+eu quero procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+eu posso procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+eu vou procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+eu consigo procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+eu pretendo procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+você pode procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+você quer procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+você vai procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+você consegue procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+nós vamos procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+nós podemos procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+nós queremos procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+vou tentar procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+quero tentar procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+podemos tentar procurar	um	uma	mais	+um endereço	+uma solução	+mais informações
+eu quero encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+eu posso encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+eu vou encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+eu consigo encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+eu pretendo encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+você pode encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+você quer encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+você vai encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+você consegue encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+nós vamos encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+nós podemos encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+nós queremos encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+vou tentar encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+quero tentar encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+podemos tentar encontrar	uma	o	+uma solução	+o caminho	+o arquivo
+eu quero pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+eu posso pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+eu vou pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+eu consigo pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+eu pretendo pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+você pode pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+você quer pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+você vai pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+você consegue pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+nós vamos pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+nós podemos pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+nós queremos pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+vou tentar pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+quero tentar pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+podemos tentar pesquisar	sobre	os	mais	+sobre o assunto	+os preços	+mais informações
+eu quero estudar	para	em	com	+para a prova	+em casa	+com calma
+eu posso estudar	para	em	com	+para a prova	+em casa	+com calma
+eu vou estudar	para	em	com	+para a prova	+em casa	+com calma
+eu consigo estudar	para	em	com	+para a prova	+em casa	+com calma
+eu pretendo estudar	para	em	com	+para a prova	+em casa	+com calma
+você pode estudar	para	em	com	+para a prova	+em casa	+com calma
+você quer estudar	para	em	com	+para a prova	+em casa	+com calma
+você vai estudar	para	em	com	+para a prova	+em casa	+com calma
+você consegue estudar	para	em	com	+para a prova	+em casa	+com calma
+nós vamos estudar	para	em	com	+para a prova	+em casa	+com calma
+nós podemos estudar	para	em	com	+para a prova	+em casa	+com calma
+nós queremos estudar	para	em	com	+para a prova	+em casa	+com calma
+vou tentar estudar	para	em	com	+para a prova	+em casa	+com calma
+quero tentar estudar	para	em	com	+para a prova	+em casa	+com calma
+podemos tentar estudar	para	em	com	+para a prova	+em casa	+com calma
+eu quero aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+eu posso aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+eu vou aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+eu consigo aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+eu pretendo aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+você pode aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+você quer aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+você vai aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+você consegue aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+nós vamos aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+nós podemos aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+nós queremos aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+vou tentar aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+quero tentar aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+podemos tentar aprender	uma	algo	a	+uma palavra	+algo novo	+a programar
+eu quero ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+eu posso ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+eu vou ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+eu consigo ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+eu pretendo ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+você pode ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+você quer ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+você vai ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+você consegue ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+nós vamos ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+nós podemos ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+nós queremos ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+vou tentar ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+quero tentar ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+podemos tentar ensinar	uma	o	com	+uma técnica	+o conteúdo	+com calma
+eu quero praticar	um	a	+um esporte	+a leitura	+a escrita
+eu posso praticar	um	a	+um esporte	+a leitura	+a escrita
+eu vou praticar	um	a	+um esporte	+a leitura	+a escrita
+eu consigo praticar	um	a	+um esporte	+a leitura	+a escrita
+eu pretendo praticar	um	a	+um esporte	+a leitura	+a escrita
+você pode praticar	um	a	+um esporte	+a leitura	+a escrita
+você quer praticar	um	a	+um esporte	+a leitura	+a escrita
+você vai praticar	um	a	+um esporte	+a leitura	+a escrita
+você consegue praticar	um	a	+um esporte	+a leitura	+a escrita
+nós vamos praticar	um	a	+um esporte	+a leitura	+a escrita
+nós podemos praticar	um	a	+um esporte	+a leitura	+a escrita
+nós queremos praticar	um	a	+um esporte	+a leitura	+a escrita
+vou tentar praticar	um	a	+um esporte	+a leitura	+a escrita
+quero tentar praticar	um	a	+um esporte	+a leitura	+a escrita
+podemos tentar praticar	um	a	+um esporte	+a leitura	+a escrita
+eu quero revisar	o	a	os	+o texto	+a matéria	+os documentos
+eu posso revisar	o	a	os	+o texto	+a matéria	+os documentos
+eu vou revisar	o	a	os	+o texto	+a matéria	+os documentos
+eu consigo revisar	o	a	os	+o texto	+a matéria	+os documentos
+eu pretendo revisar	o	a	os	+o texto	+a matéria	+os documentos
+você pode revisar	o	a	os	+o texto	+a matéria	+os documentos
+você quer revisar	o	a	os	+o texto	+a matéria	+os documentos
+você vai revisar	o	a	os	+o texto	+a matéria	+os documentos
+você consegue revisar	o	a	os	+o texto	+a matéria	+os documentos
+nós vamos revisar	o	a	os	+o texto	+a matéria	+os documentos
+nós podemos revisar	o	a	os	+o texto	+a matéria	+os documentos
+nós queremos revisar	o	a	os	+o texto	+a matéria	+os documentos
+vou tentar revisar	o	a	os	+o texto	+a matéria	+os documentos
+quero tentar revisar	o	a	os	+o texto	+a matéria	+os documentos
+podemos tentar revisar	o	a	os	+o texto	+a matéria	+os documentos
+eu quero ler	um	a	as	+um livro	+a mensagem	+as instruções
+eu posso ler	um	a	as	+um livro	+a mensagem	+as instruções
+eu vou ler	um	a	as	+um livro	+a mensagem	+as instruções
+eu consigo ler	um	a	as	+um livro	+a mensagem	+as instruções
+eu pretendo ler	um	a	as	+um livro	+a mensagem	+as instruções
+você pode ler	um	a	as	+um livro	+a mensagem	+as instruções
+você quer ler	um	a	as	+um livro	+a mensagem	+as instruções
+você vai ler	um	a	as	+um livro	+a mensagem	+as instruções
+você consegue ler	um	a	as	+um livro	+a mensagem	+as instruções
+nós vamos ler	um	a	as	+um livro	+a mensagem	+as instruções
+nós podemos ler	um	a	as	+um livro	+a mensagem	+as instruções
+nós queremos ler	um	a	as	+um livro	+a mensagem	+as instruções
+vou tentar ler	um	a	as	+um livro	+a mensagem	+as instruções
+quero tentar ler	um	a	as	+um livro	+a mensagem	+as instruções
+podemos tentar ler	um	a	as	+um livro	+a mensagem	+as instruções
+eu quero escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+eu posso escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+eu vou escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+eu consigo escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+eu pretendo escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+você pode escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+você quer escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+você vai escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+você consegue escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+nós vamos escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+nós podemos escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+nós queremos escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+vou tentar escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+quero tentar escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+podemos tentar escrever	uma	um	+uma mensagem	+um texto	+uma resposta
+eu quero responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+eu posso responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+eu vou responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+eu consigo responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+eu pretendo responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+você pode responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+você quer responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+você vai responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+você consegue responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+nós vamos responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+nós podemos responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+nós queremos responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+vou tentar responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+quero tentar responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+podemos tentar responder	à	ao	com	+à pergunta	+ao cliente	+com calma
+eu quero perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+eu posso perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+eu vou perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+eu consigo perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+eu pretendo perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+você pode perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+você quer perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+você vai perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+você consegue perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+nós vamos perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+nós podemos perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+nós queremos perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+vou tentar perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+quero tentar perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+podemos tentar perguntar	sobre	o	+sobre o assunto	+o preço	+o horário
+eu quero explicar	o	a	com	+o problema	+a situação	+com detalhes
+eu posso explicar	o	a	com	+o problema	+a situação	+com detalhes
+eu vou explicar	o	a	com	+o problema	+a situação	+com detalhes
+eu consigo explicar	o	a	com	+o problema	+a situação	+com detalhes
+eu pretendo explicar	o	a	com	+o problema	+a situação	+com detalhes
+você pode explicar	o	a	com	+o problema	+a situação	+com detalhes
+você quer explicar	o	a	com	+o problema	+a situação	+com detalhes
+você vai explicar	o	a	com	+o problema	+a situação	+com detalhes
+você consegue explicar	o	a	com	+o problema	+a situação	+com detalhes
+nós vamos explicar	o	a	com	+o problema	+a situação	+com detalhes
+nós podemos explicar	o	a	com	+o problema	+a situação	+com detalhes
+nós queremos explicar	o	a	com	+o problema	+a situação	+com detalhes
+vou tentar explicar	o	a	com	+o problema	+a situação	+com detalhes
+quero tentar explicar	o	a	com	+o problema	+a situação	+com detalhes
+podemos tentar explicar	o	a	com	+o problema	+a situação	+com detalhes
+eu quero entender	a	o	+a diferença	+o motivo	+o funcionamento
+eu posso entender	a	o	+a diferença	+o motivo	+o funcionamento
+eu vou entender	a	o	+a diferença	+o motivo	+o funcionamento
+eu consigo entender	a	o	+a diferença	+o motivo	+o funcionamento
+eu pretendo entender	a	o	+a diferença	+o motivo	+o funcionamento
+você pode entender	a	o	+a diferença	+o motivo	+o funcionamento
+você quer entender	a	o	+a diferença	+o motivo	+o funcionamento
+você vai entender	a	o	+a diferença	+o motivo	+o funcionamento
+você consegue entender	a	o	+a diferença	+o motivo	+o funcionamento
+nós vamos entender	a	o	+a diferença	+o motivo	+o funcionamento
+nós podemos entender	a	o	+a diferença	+o motivo	+o funcionamento
+nós queremos entender	a	o	+a diferença	+o motivo	+o funcionamento
+vou tentar entender	a	o	+a diferença	+o motivo	+o funcionamento
+quero tentar entender	a	o	+a diferença	+o motivo	+o funcionamento
+podemos tentar entender	a	o	+a diferença	+o motivo	+o funcionamento
+eu quero resolver	o	a	essa	+o problema	+a questão	+essa situação
+eu posso resolver	o	a	essa	+o problema	+a questão	+essa situação
+eu vou resolver	o	a	essa	+o problema	+a questão	+essa situação
+eu consigo resolver	o	a	essa	+o problema	+a questão	+essa situação
+eu pretendo resolver	o	a	essa	+o problema	+a questão	+essa situação
+você pode resolver	o	a	essa	+o problema	+a questão	+essa situação
+você quer resolver	o	a	essa	+o problema	+a questão	+essa situação
+você vai resolver	o	a	essa	+o problema	+a questão	+essa situação
+você consegue resolver	o	a	essa	+o problema	+a questão	+essa situação
+nós vamos resolver	o	a	essa	+o problema	+a questão	+essa situação
+nós podemos resolver	o	a	essa	+o problema	+a questão	+essa situação
+nós queremos resolver	o	a	essa	+o problema	+a questão	+essa situação
+vou tentar resolver	o	a	essa	+o problema	+a questão	+essa situação
+quero tentar resolver	o	a	essa	+o problema	+a questão	+essa situação
+podemos tentar resolver	o	a	essa	+o problema	+a questão	+essa situação
+eu quero conversar	com	sobre	+com você	+sobre isso	+com calma
+eu posso conversar	com	sobre	+com você	+sobre isso	+com calma
+eu vou conversar	com	sobre	+com você	+sobre isso	+com calma
+eu consigo conversar	com	sobre	+com você	+sobre isso	+com calma
+eu pretendo conversar	com	sobre	+com você	+sobre isso	+com calma
+você pode conversar	com	sobre	+com você	+sobre isso	+com calma
+você quer conversar	com	sobre	+com você	+sobre isso	+com calma
+você vai conversar	com	sobre	+com você	+sobre isso	+com calma
+você consegue conversar	com	sobre	+com você	+sobre isso	+com calma
+nós vamos conversar	com	sobre	+com você	+sobre isso	+com calma
+nós podemos conversar	com	sobre	+com você	+sobre isso	+com calma
+nós queremos conversar	com	sobre	+com você	+sobre isso	+com calma
+vou tentar conversar	com	sobre	+com você	+sobre isso	+com calma
+quero tentar conversar	com	sobre	+com você	+sobre isso	+com calma
+podemos tentar conversar	com	sobre	+com você	+sobre isso	+com calma
+eu quero falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+eu posso falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+eu vou falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+eu consigo falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+eu pretendo falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+você pode falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+você quer falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+você vai falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+você consegue falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+nós vamos falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+nós podemos falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+nós queremos falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+vou tentar falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+quero tentar falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+podemos tentar falar	com	sobre	mais	+com você	+sobre isso	+mais tarde
+eu quero ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+eu posso ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+eu vou ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+eu consigo ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+eu pretendo ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+você pode ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+você quer ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+você vai ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+você consegue ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+nós vamos ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+nós podemos ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+nós queremos ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+vou tentar ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+quero tentar ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+podemos tentar ligar	para	o	mais	+para você	+o aparelho	+mais tarde
+eu quero mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+eu posso mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+eu vou mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+eu consigo mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+eu pretendo mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+você pode mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+você quer mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+você vai mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+você consegue mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+nós vamos mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+nós podemos mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+nós queremos mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+vou tentar mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+quero tentar mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+podemos tentar mandar	uma	o	+uma mensagem	+uma foto	+o arquivo
+eu quero enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+eu posso enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+eu vou enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+eu consigo enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+eu pretendo enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+você pode enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+você quer enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+você vai enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+você consegue enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+nós vamos enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+nós podemos enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+nós queremos enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+vou tentar enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+quero tentar enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+podemos tentar enviar	uma	o	os	+uma mensagem	+o arquivo	+os documentos
+eu quero compartilhar	uma	o	as	+uma foto	+o link	+as informações
+eu posso compartilhar	uma	o	as	+uma foto	+o link	+as informações
+eu vou compartilhar	uma	o	as	+uma foto	+o link	+as informações
+eu consigo compartilhar	uma	o	as	+uma foto	+o link	+as informações
+eu pretendo compartilhar	uma	o	as	+uma foto	+o link	+as informações
+você pode compartilhar	uma	o	as	+uma foto	+o link	+as informações
+você quer compartilhar	uma	o	as	+uma foto	+o link	+as informações
+você vai compartilhar	uma	o	as	+uma foto	+o link	+as informações
+você consegue compartilhar	uma	o	as	+uma foto	+o link	+as informações
+nós vamos compartilhar	uma	o	as	+uma foto	+o link	+as informações
+nós podemos compartilhar	uma	o	as	+uma foto	+o link	+as informações
+nós queremos compartilhar	uma	o	as	+uma foto	+o link	+as informações
+vou tentar compartilhar	uma	o	as	+uma foto	+o link	+as informações
+quero tentar compartilhar	uma	o	as	+uma foto	+o link	+as informações
+podemos tentar compartilhar	uma	o	as	+uma foto	+o link	+as informações
+eu quero publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+eu posso publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+eu vou publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+eu consigo publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+eu pretendo publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+você pode publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+você quer publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+você vai publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+você consegue publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+nós vamos publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+nós podemos publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+nós queremos publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+vou tentar publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+quero tentar publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+podemos tentar publicar	um	uma	o	+um vídeo	+uma foto	+o resultado
+eu quero gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+eu posso gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+eu vou gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+eu consigo gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+eu pretendo gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+você pode gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+você quer gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+você vai gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+você consegue gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+nós vamos gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+nós podemos gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+nós queremos gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+vou tentar gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+quero tentar gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+podemos tentar gravar	um	uma	o	+um vídeo	+uma mensagem	+o áudio
+eu quero editar	o	a	+o vídeo	+a foto	+o texto
+eu posso editar	o	a	+o vídeo	+a foto	+o texto
+eu vou editar	o	a	+o vídeo	+a foto	+o texto
+eu consigo editar	o	a	+o vídeo	+a foto	+o texto
+eu pretendo editar	o	a	+o vídeo	+a foto	+o texto
+você pode editar	o	a	+o vídeo	+a foto	+o texto
+você quer editar	o	a	+o vídeo	+a foto	+o texto
+você vai editar	o	a	+o vídeo	+a foto	+o texto
+você consegue editar	o	a	+o vídeo	+a foto	+o texto
+nós vamos editar	o	a	+o vídeo	+a foto	+o texto
+nós podemos editar	o	a	+o vídeo	+a foto	+o texto
+nós queremos editar	o	a	+o vídeo	+a foto	+o texto
+vou tentar editar	o	a	+o vídeo	+a foto	+o texto
+quero tentar editar	o	a	+o vídeo	+a foto	+o texto
+podemos tentar editar	o	a	+o vídeo	+a foto	+o texto
+eu quero assistir	ao	à	+ao filme	+ao jogo	+à aula
+eu posso assistir	ao	à	+ao filme	+ao jogo	+à aula
+eu vou assistir	ao	à	+ao filme	+ao jogo	+à aula
+eu consigo assistir	ao	à	+ao filme	+ao jogo	+à aula
+eu pretendo assistir	ao	à	+ao filme	+ao jogo	+à aula
+você pode assistir	ao	à	+ao filme	+ao jogo	+à aula
+você quer assistir	ao	à	+ao filme	+ao jogo	+à aula
+você vai assistir	ao	à	+ao filme	+ao jogo	+à aula
+você consegue assistir	ao	à	+ao filme	+ao jogo	+à aula
+nós vamos assistir	ao	à	+ao filme	+ao jogo	+à aula
+nós podemos assistir	ao	à	+ao filme	+ao jogo	+à aula
+nós queremos assistir	ao	à	+ao filme	+ao jogo	+à aula
+vou tentar assistir	ao	à	+ao filme	+ao jogo	+à aula
+quero tentar assistir	ao	à	+ao filme	+ao jogo	+à aula
+podemos tentar assistir	ao	à	+ao filme	+ao jogo	+à aula
+eu quero ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+eu posso ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+eu vou ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+eu consigo ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+eu pretendo ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+você pode ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+você quer ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+você vai ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+você consegue ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+nós vamos ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+nós podemos ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+nós queremos ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+vou tentar ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+quero tentar ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+podemos tentar ouvir	uma	o	a	+uma música	+o áudio	+a mensagem
+eu quero traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+eu posso traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+eu vou traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+eu consigo traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+eu pretendo traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+você pode traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+você quer traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+você vai traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+você consegue traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+nós vamos traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+nós podemos traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+nós queremos traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+vou tentar traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+quero tentar traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+podemos tentar traduzir	o	a	uma	+o texto	+a mensagem	+uma frase
+eu quero copiar	o	+o texto	+o link	+o arquivo
+eu posso copiar	o	+o texto	+o link	+o arquivo
+eu vou copiar	o	+o texto	+o link	+o arquivo
+eu consigo copiar	o	+o texto	+o link	+o arquivo
+eu pretendo copiar	o	+o texto	+o link	+o arquivo
+você pode copiar	o	+o texto	+o link	+o arquivo
+você quer copiar	o	+o texto	+o link	+o arquivo
+você vai copiar	o	+o texto	+o link	+o arquivo
+você consegue copiar	o	+o texto	+o link	+o arquivo
+nós vamos copiar	o	+o texto	+o link	+o arquivo
+nós podemos copiar	o	+o texto	+o link	+o arquivo
+nós queremos copiar	o	+o texto	+o link	+o arquivo
+vou tentar copiar	o	+o texto	+o link	+o arquivo
+quero tentar copiar	o	+o texto	+o link	+o arquivo
+podemos tentar copiar	o	+o texto	+o link	+o arquivo
+eu quero colar	o	a	+o texto	+a imagem	+o conteúdo
+eu posso colar	o	a	+o texto	+a imagem	+o conteúdo
+eu vou colar	o	a	+o texto	+a imagem	+o conteúdo
+eu consigo colar	o	a	+o texto	+a imagem	+o conteúdo
+eu pretendo colar	o	a	+o texto	+a imagem	+o conteúdo
+você pode colar	o	a	+o texto	+a imagem	+o conteúdo
+você quer colar	o	a	+o texto	+a imagem	+o conteúdo
+você vai colar	o	a	+o texto	+a imagem	+o conteúdo
+você consegue colar	o	a	+o texto	+a imagem	+o conteúdo
+nós vamos colar	o	a	+o texto	+a imagem	+o conteúdo
+nós podemos colar	o	a	+o texto	+a imagem	+o conteúdo
+nós queremos colar	o	a	+o texto	+a imagem	+o conteúdo
+vou tentar colar	o	a	+o texto	+a imagem	+o conteúdo
+quero tentar colar	o	a	+o texto	+a imagem	+o conteúdo
+podemos tentar colar	o	a	+o texto	+a imagem	+o conteúdo
+eu quero salvar	o	a	as	+o arquivo	+a foto	+as alterações
+eu posso salvar	o	a	as	+o arquivo	+a foto	+as alterações
+eu vou salvar	o	a	as	+o arquivo	+a foto	+as alterações
+eu consigo salvar	o	a	as	+o arquivo	+a foto	+as alterações
+eu pretendo salvar	o	a	as	+o arquivo	+a foto	+as alterações
+você pode salvar	o	a	as	+o arquivo	+a foto	+as alterações
+você quer salvar	o	a	as	+o arquivo	+a foto	+as alterações
+você vai salvar	o	a	as	+o arquivo	+a foto	+as alterações
+você consegue salvar	o	a	as	+o arquivo	+a foto	+as alterações
+nós vamos salvar	o	a	as	+o arquivo	+a foto	+as alterações
+nós podemos salvar	o	a	as	+o arquivo	+a foto	+as alterações
+nós queremos salvar	o	a	as	+o arquivo	+a foto	+as alterações
+vou tentar salvar	o	a	as	+o arquivo	+a foto	+as alterações
+quero tentar salvar	o	a	as	+o arquivo	+a foto	+as alterações
+podemos tentar salvar	o	a	as	+o arquivo	+a foto	+as alterações
+eu quero abrir	o	a	+o aplicativo	+o arquivo	+a porta
+eu posso abrir	o	a	+o aplicativo	+o arquivo	+a porta
+eu vou abrir	o	a	+o aplicativo	+o arquivo	+a porta
+eu consigo abrir	o	a	+o aplicativo	+o arquivo	+a porta
+eu pretendo abrir	o	a	+o aplicativo	+o arquivo	+a porta
+você pode abrir	o	a	+o aplicativo	+o arquivo	+a porta
+você quer abrir	o	a	+o aplicativo	+o arquivo	+a porta
+você vai abrir	o	a	+o aplicativo	+o arquivo	+a porta
+você consegue abrir	o	a	+o aplicativo	+o arquivo	+a porta
+nós vamos abrir	o	a	+o aplicativo	+o arquivo	+a porta
+nós podemos abrir	o	a	+o aplicativo	+o arquivo	+a porta
+nós queremos abrir	o	a	+o aplicativo	+o arquivo	+a porta
+vou tentar abrir	o	a	+o aplicativo	+o arquivo	+a porta
+quero tentar abrir	o	a	+o aplicativo	+o arquivo	+a porta
+podemos tentar abrir	o	a	+o aplicativo	+o arquivo	+a porta
+eu quero fechar	o	a	+o aplicativo	+a janela	+o arquivo
+eu posso fechar	o	a	+o aplicativo	+a janela	+o arquivo
+eu vou fechar	o	a	+o aplicativo	+a janela	+o arquivo
+eu consigo fechar	o	a	+o aplicativo	+a janela	+o arquivo
+eu pretendo fechar	o	a	+o aplicativo	+a janela	+o arquivo
+você pode fechar	o	a	+o aplicativo	+a janela	+o arquivo
+você quer fechar	o	a	+o aplicativo	+a janela	+o arquivo
+você vai fechar	o	a	+o aplicativo	+a janela	+o arquivo
+você consegue fechar	o	a	+o aplicativo	+a janela	+o arquivo
+nós vamos fechar	o	a	+o aplicativo	+a janela	+o arquivo
+nós podemos fechar	o	a	+o aplicativo	+a janela	+o arquivo
+nós queremos fechar	o	a	+o aplicativo	+a janela	+o arquivo
+vou tentar fechar	o	a	+o aplicativo	+a janela	+o arquivo
+quero tentar fechar	o	a	+o aplicativo	+a janela	+o arquivo
+podemos tentar fechar	o	a	+o aplicativo	+a janela	+o arquivo
+eu quero baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+eu posso baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+eu vou baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+eu consigo baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+eu pretendo baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+você pode baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+você quer baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+você vai baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+você consegue baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+nós vamos baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+nós podemos baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+nós queremos baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+vou tentar baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+quero tentar baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+podemos tentar baixar	o	uma	+o arquivo	+uma imagem	+o aplicativo
+eu quero instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+eu posso instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+eu vou instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+eu consigo instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+eu pretendo instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+você pode instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+você quer instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+você vai instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+você consegue instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+nós vamos instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+nós podemos instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+nós queremos instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+vou tentar instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+quero tentar instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+podemos tentar instalar	o	uma	+o aplicativo	+o programa	+uma atualização
+eu quero atualizar	o	as	+o sistema	+o aplicativo	+as informações
+eu posso atualizar	o	as	+o sistema	+o aplicativo	+as informações
+eu vou atualizar	o	as	+o sistema	+o aplicativo	+as informações
+eu consigo atualizar	o	as	+o sistema	+o aplicativo	+as informações
+eu pretendo atualizar	o	as	+o sistema	+o aplicativo	+as informações
+você pode atualizar	o	as	+o sistema	+o aplicativo	+as informações
+você quer atualizar	o	as	+o sistema	+o aplicativo	+as informações
+você vai atualizar	o	as	+o sistema	+o aplicativo	+as informações
+você consegue atualizar	o	as	+o sistema	+o aplicativo	+as informações
+nós vamos atualizar	o	as	+o sistema	+o aplicativo	+as informações
+nós podemos atualizar	o	as	+o sistema	+o aplicativo	+as informações
+nós queremos atualizar	o	as	+o sistema	+o aplicativo	+as informações
+vou tentar atualizar	o	as	+o sistema	+o aplicativo	+as informações
+quero tentar atualizar	o	as	+o sistema	+o aplicativo	+as informações
+podemos tentar atualizar	o	as	+o sistema	+o aplicativo	+as informações
+eu quero reiniciar	o	+o aparelho	+o sistema	+o computador
+eu posso reiniciar	o	+o aparelho	+o sistema	+o computador
+eu vou reiniciar	o	+o aparelho	+o sistema	+o computador
+eu consigo reiniciar	o	+o aparelho	+o sistema	+o computador
+eu pretendo reiniciar	o	+o aparelho	+o sistema	+o computador
+você pode reiniciar	o	+o aparelho	+o sistema	+o computador
+você quer reiniciar	o	+o aparelho	+o sistema	+o computador
+você vai reiniciar	o	+o aparelho	+o sistema	+o computador
+você consegue reiniciar	o	+o aparelho	+o sistema	+o computador
+nós vamos reiniciar	o	+o aparelho	+o sistema	+o computador
+nós podemos reiniciar	o	+o aparelho	+o sistema	+o computador
+nós queremos reiniciar	o	+o aparelho	+o sistema	+o computador
+vou tentar reiniciar	o	+o aparelho	+o sistema	+o computador
+quero tentar reiniciar	o	+o aparelho	+o sistema	+o computador
+podemos tentar reiniciar	o	+o aparelho	+o sistema	+o computador
+eu quero configurar	o	a	+o teclado	+a conexão	+o aplicativo
+eu posso configurar	o	a	+o teclado	+a conexão	+o aplicativo
+eu vou configurar	o	a	+o teclado	+a conexão	+o aplicativo
+eu consigo configurar	o	a	+o teclado	+a conexão	+o aplicativo
+eu pretendo configurar	o	a	+o teclado	+a conexão	+o aplicativo
+você pode configurar	o	a	+o teclado	+a conexão	+o aplicativo
+você quer configurar	o	a	+o teclado	+a conexão	+o aplicativo
+você vai configurar	o	a	+o teclado	+a conexão	+o aplicativo
+você consegue configurar	o	a	+o teclado	+a conexão	+o aplicativo
+nós vamos configurar	o	a	+o teclado	+a conexão	+o aplicativo
+nós podemos configurar	o	a	+o teclado	+a conexão	+o aplicativo
+nós queremos configurar	o	a	+o teclado	+a conexão	+o aplicativo
+vou tentar configurar	o	a	+o teclado	+a conexão	+o aplicativo
+quero tentar configurar	o	a	+o teclado	+a conexão	+o aplicativo
+podemos tentar configurar	o	a	+o teclado	+a conexão	+o aplicativo
+eu quero conectar	o	à	+o celular	+à internet	+o cabo
+eu posso conectar	o	à	+o celular	+à internet	+o cabo
+eu vou conectar	o	à	+o celular	+à internet	+o cabo
+eu consigo conectar	o	à	+o celular	+à internet	+o cabo
+eu pretendo conectar	o	à	+o celular	+à internet	+o cabo
+você pode conectar	o	à	+o celular	+à internet	+o cabo
+você quer conectar	o	à	+o celular	+à internet	+o cabo
+você vai conectar	o	à	+o celular	+à internet	+o cabo
+você consegue conectar	o	à	+o celular	+à internet	+o cabo
+nós vamos conectar	o	à	+o celular	+à internet	+o cabo
+nós podemos conectar	o	à	+o celular	+à internet	+o cabo
+nós queremos conectar	o	à	+o celular	+à internet	+o cabo
+vou tentar conectar	o	à	+o celular	+à internet	+o cabo
+quero tentar conectar	o	à	+o celular	+à internet	+o cabo
+podemos tentar conectar	o	à	+o celular	+à internet	+o cabo
+eu quero carregar	a	o	+a bateria	+o celular	+o arquivo
+eu posso carregar	a	o	+a bateria	+o celular	+o arquivo
+eu vou carregar	a	o	+a bateria	+o celular	+o arquivo
+eu consigo carregar	a	o	+a bateria	+o celular	+o arquivo
+eu pretendo carregar	a	o	+a bateria	+o celular	+o arquivo
+você pode carregar	a	o	+a bateria	+o celular	+o arquivo
+você quer carregar	a	o	+a bateria	+o celular	+o arquivo
+você vai carregar	a	o	+a bateria	+o celular	+o arquivo
+você consegue carregar	a	o	+a bateria	+o celular	+o arquivo
+nós vamos carregar	a	o	+a bateria	+o celular	+o arquivo
+nós podemos carregar	a	o	+a bateria	+o celular	+o arquivo
+nós queremos carregar	a	o	+a bateria	+o celular	+o arquivo
+vou tentar carregar	a	o	+a bateria	+o celular	+o arquivo
+quero tentar carregar	a	o	+a bateria	+o celular	+o arquivo
+podemos tentar carregar	a	o	+a bateria	+o celular	+o arquivo
+eu quero testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+eu posso testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+eu vou testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+eu consigo testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+eu pretendo testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+você pode testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+você quer testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+você vai testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+você consegue testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+nós vamos testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+nós podemos testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+nós queremos testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+vou tentar testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+quero tentar testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+podemos tentar testar	a	o	uma	+a conexão	+o aplicativo	+uma função
+eu quero verificar	os	a	o	+os dados	+a conexão	+o resultado
+eu posso verificar	os	a	o	+os dados	+a conexão	+o resultado
+eu vou verificar	os	a	o	+os dados	+a conexão	+o resultado
+eu consigo verificar	os	a	o	+os dados	+a conexão	+o resultado
+eu pretendo verificar	os	a	o	+os dados	+a conexão	+o resultado
+você pode verificar	os	a	o	+os dados	+a conexão	+o resultado
+você quer verificar	os	a	o	+os dados	+a conexão	+o resultado
+você vai verificar	os	a	o	+os dados	+a conexão	+o resultado
+você consegue verificar	os	a	o	+os dados	+a conexão	+o resultado
+nós vamos verificar	os	a	o	+os dados	+a conexão	+o resultado
+nós podemos verificar	os	a	o	+os dados	+a conexão	+o resultado
+nós queremos verificar	os	a	o	+os dados	+a conexão	+o resultado
+vou tentar verificar	os	a	o	+os dados	+a conexão	+o resultado
+quero tentar verificar	os	a	o	+os dados	+a conexão	+o resultado
+podemos tentar verificar	os	a	o	+os dados	+a conexão	+o resultado
+eu quero corrigir	o	a	+o erro	+a palavra	+o texto
+eu posso corrigir	o	a	+o erro	+a palavra	+o texto
+eu vou corrigir	o	a	+o erro	+a palavra	+o texto
+eu consigo corrigir	o	a	+o erro	+a palavra	+o texto
+eu pretendo corrigir	o	a	+o erro	+a palavra	+o texto
+você pode corrigir	o	a	+o erro	+a palavra	+o texto
+você quer corrigir	o	a	+o erro	+a palavra	+o texto
+você vai corrigir	o	a	+o erro	+a palavra	+o texto
+você consegue corrigir	o	a	+o erro	+a palavra	+o texto
+nós vamos corrigir	o	a	+o erro	+a palavra	+o texto
+nós podemos corrigir	o	a	+o erro	+a palavra	+o texto
+nós queremos corrigir	o	a	+o erro	+a palavra	+o texto
+vou tentar corrigir	o	a	+o erro	+a palavra	+o texto
+quero tentar corrigir	o	a	+o erro	+a palavra	+o texto
+podemos tentar corrigir	o	a	+o erro	+a palavra	+o texto
+eu quero melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+eu posso melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+eu vou melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+eu consigo melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+eu pretendo melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+você pode melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+você quer melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+você vai melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+você consegue melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+nós vamos melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+nós podemos melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+nós queremos melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+vou tentar melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+quero tentar melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+podemos tentar melhorar	a	o	+a qualidade	+o desempenho	+a digitação
+eu quero ajustar	o	a	+o tamanho	+a altura	+o volume
+eu posso ajustar	o	a	+o tamanho	+a altura	+o volume
+eu vou ajustar	o	a	+o tamanho	+a altura	+o volume
+eu consigo ajustar	o	a	+o tamanho	+a altura	+o volume
+eu pretendo ajustar	o	a	+o tamanho	+a altura	+o volume
+você pode ajustar	o	a	+o tamanho	+a altura	+o volume
+você quer ajustar	o	a	+o tamanho	+a altura	+o volume
+você vai ajustar	o	a	+o tamanho	+a altura	+o volume
+você consegue ajustar	o	a	+o tamanho	+a altura	+o volume
+nós vamos ajustar	o	a	+o tamanho	+a altura	+o volume
+nós podemos ajustar	o	a	+o tamanho	+a altura	+o volume
+nós queremos ajustar	o	a	+o tamanho	+a altura	+o volume
+vou tentar ajustar	o	a	+o tamanho	+a altura	+o volume
+quero tentar ajustar	o	a	+o tamanho	+a altura	+o volume
+podemos tentar ajustar	o	a	+o tamanho	+a altura	+o volume
+eu quero reduzir	o	os	+o consumo	+os gastos	+o tamanho
+eu posso reduzir	o	os	+o consumo	+os gastos	+o tamanho
+eu vou reduzir	o	os	+o consumo	+os gastos	+o tamanho
+eu consigo reduzir	o	os	+o consumo	+os gastos	+o tamanho
+eu pretendo reduzir	o	os	+o consumo	+os gastos	+o tamanho
+você pode reduzir	o	os	+o consumo	+os gastos	+o tamanho
+você quer reduzir	o	os	+o consumo	+os gastos	+o tamanho
+você vai reduzir	o	os	+o consumo	+os gastos	+o tamanho
+você consegue reduzir	o	os	+o consumo	+os gastos	+o tamanho
+nós vamos reduzir	o	os	+o consumo	+os gastos	+o tamanho
+nós podemos reduzir	o	os	+o consumo	+os gastos	+o tamanho
+nós queremos reduzir	o	os	+o consumo	+os gastos	+o tamanho
+vou tentar reduzir	o	os	+o consumo	+os gastos	+o tamanho
+quero tentar reduzir	o	os	+o consumo	+os gastos	+o tamanho
+podemos tentar reduzir	o	os	+o consumo	+os gastos	+o tamanho
+eu quero aumentar	a	o	+a autonomia	+o volume	+a capacidade
+eu posso aumentar	a	o	+a autonomia	+o volume	+a capacidade
+eu vou aumentar	a	o	+a autonomia	+o volume	+a capacidade
+eu consigo aumentar	a	o	+a autonomia	+o volume	+a capacidade
+eu pretendo aumentar	a	o	+a autonomia	+o volume	+a capacidade
+você pode aumentar	a	o	+a autonomia	+o volume	+a capacidade
+você quer aumentar	a	o	+a autonomia	+o volume	+a capacidade
+você vai aumentar	a	o	+a autonomia	+o volume	+a capacidade
+você consegue aumentar	a	o	+a autonomia	+o volume	+a capacidade
+nós vamos aumentar	a	o	+a autonomia	+o volume	+a capacidade
+nós podemos aumentar	a	o	+a autonomia	+o volume	+a capacidade
+nós queremos aumentar	a	o	+a autonomia	+o volume	+a capacidade
+vou tentar aumentar	a	o	+a autonomia	+o volume	+a capacidade
+quero tentar aumentar	a	o	+a autonomia	+o volume	+a capacidade
+podemos tentar aumentar	a	o	+a autonomia	+o volume	+a capacidade
+eu quero medir	a	o	+a temperatura	+o consumo	+a tensão
+eu posso medir	a	o	+a temperatura	+o consumo	+a tensão
+eu vou medir	a	o	+a temperatura	+o consumo	+a tensão
+eu consigo medir	a	o	+a temperatura	+o consumo	+a tensão
+eu pretendo medir	a	o	+a temperatura	+o consumo	+a tensão
+você pode medir	a	o	+a temperatura	+o consumo	+a tensão
+você quer medir	a	o	+a temperatura	+o consumo	+a tensão
+você vai medir	a	o	+a temperatura	+o consumo	+a tensão
+você consegue medir	a	o	+a temperatura	+o consumo	+a tensão
+nós vamos medir	a	o	+a temperatura	+o consumo	+a tensão
+nós podemos medir	a	o	+a temperatura	+o consumo	+a tensão
+nós queremos medir	a	o	+a temperatura	+o consumo	+a tensão
+vou tentar medir	a	o	+a temperatura	+o consumo	+a tensão
+quero tentar medir	a	o	+a temperatura	+o consumo	+a tensão
+podemos tentar medir	a	o	+a temperatura	+o consumo	+a tensão
+eu quero calcular	o	a	+o valor	+a distância	+o consumo
+eu posso calcular	o	a	+o valor	+a distância	+o consumo
+eu vou calcular	o	a	+o valor	+a distância	+o consumo
+eu consigo calcular	o	a	+o valor	+a distância	+o consumo
+eu pretendo calcular	o	a	+o valor	+a distância	+o consumo
+você pode calcular	o	a	+o valor	+a distância	+o consumo
+você quer calcular	o	a	+o valor	+a distância	+o consumo
+você vai calcular	o	a	+o valor	+a distância	+o consumo
+você consegue calcular	o	a	+o valor	+a distância	+o consumo
+nós vamos calcular	o	a	+o valor	+a distância	+o consumo
+nós podemos calcular	o	a	+o valor	+a distância	+o consumo
+nós queremos calcular	o	a	+o valor	+a distância	+o consumo
+vou tentar calcular	o	a	+o valor	+a distância	+o consumo
+quero tentar calcular	o	a	+o valor	+a distância	+o consumo
+podemos tentar calcular	o	a	+o valor	+a distância	+o consumo
+eu quero registrar	os	o	uma	+os dados	+o horário	+uma informação
+eu posso registrar	os	o	uma	+os dados	+o horário	+uma informação
+eu vou registrar	os	o	uma	+os dados	+o horário	+uma informação
+eu consigo registrar	os	o	uma	+os dados	+o horário	+uma informação
+eu pretendo registrar	os	o	uma	+os dados	+o horário	+uma informação
+você pode registrar	os	o	uma	+os dados	+o horário	+uma informação
+você quer registrar	os	o	uma	+os dados	+o horário	+uma informação
+você vai registrar	os	o	uma	+os dados	+o horário	+uma informação
+você consegue registrar	os	o	uma	+os dados	+o horário	+uma informação
+nós vamos registrar	os	o	uma	+os dados	+o horário	+uma informação
+nós podemos registrar	os	o	uma	+os dados	+o horário	+uma informação
+nós queremos registrar	os	o	uma	+os dados	+o horário	+uma informação
+vou tentar registrar	os	o	uma	+os dados	+o horário	+uma informação
+quero tentar registrar	os	o	uma	+os dados	+o horário	+uma informação
+podemos tentar registrar	os	o	uma	+os dados	+o horário	+uma informação
+eu quero anotar	o	os	+o endereço	+o horário	+os resultados
+eu posso anotar	o	os	+o endereço	+o horário	+os resultados
+eu vou anotar	o	os	+o endereço	+o horário	+os resultados
+eu consigo anotar	o	os	+o endereço	+o horário	+os resultados
+eu pretendo anotar	o	os	+o endereço	+o horário	+os resultados
+você pode anotar	o	os	+o endereço	+o horário	+os resultados
+você quer anotar	o	os	+o endereço	+o horário	+os resultados
+você vai anotar	o	os	+o endereço	+o horário	+os resultados
+você consegue anotar	o	os	+o endereço	+o horário	+os resultados
+nós vamos anotar	o	os	+o endereço	+o horário	+os resultados
+nós podemos anotar	o	os	+o endereço	+o horário	+os resultados
+nós queremos anotar	o	os	+o endereço	+o horário	+os resultados
+vou tentar anotar	o	os	+o endereço	+o horário	+os resultados
+quero tentar anotar	o	os	+o endereço	+o horário	+os resultados
+podemos tentar anotar	o	os	+o endereço	+o horário	+os resultados
+eu quero reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+eu posso reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+eu vou reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+eu consigo reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+eu pretendo reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+você pode reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+você quer reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+você vai reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+você consegue reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+nós vamos reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+nós podemos reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+nós queremos reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+vou tentar reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+quero tentar reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+podemos tentar reparar	a	o	+a bicicleta	+o aparelho	+o defeito
+eu quero trocar	a	o	+a bateria	+o pneu
+eu posso trocar	a	o	+a bateria	+o pneu
+eu vou trocar	a	o	+a bateria	+o pneu
+eu consigo trocar	a	o	+a bateria	+o pneu
+eu pretendo trocar	a	o	+a bateria	+o pneu
+você pode trocar	a	o	+a bateria	+o pneu
+você quer trocar	a	o	+a bateria	+o pneu
+você vai trocar	a	o	+a bateria	+o pneu
+você consegue trocar	a	o	+a bateria	+o pneu
+nós vamos trocar	a	o	+a bateria	+o pneu
+nós podemos trocar	a	o	+a bateria	+o pneu
+nós queremos trocar	a	o	+a bateria	+o pneu
+vou tentar trocar	a	o	+a bateria	+o pneu
+quero tentar trocar	a	o	+a bateria	+o pneu
+podemos tentar trocar	a	o	+a bateria	+o pneu
+eu quero montar	a	um	o	+a barraca	+um projeto	+o equipamento
+eu posso montar	a	um	o	+a barraca	+um projeto	+o equipamento
+eu vou montar	a	um	o	+a barraca	+um projeto	+o equipamento
+eu consigo montar	a	um	o	+a barraca	+um projeto	+o equipamento
+eu pretendo montar	a	um	o	+a barraca	+um projeto	+o equipamento
+você pode montar	a	um	o	+a barraca	+um projeto	+o equipamento
+você quer montar	a	um	o	+a barraca	+um projeto	+o equipamento
+você vai montar	a	um	o	+a barraca	+um projeto	+o equipamento
+você consegue montar	a	um	o	+a barraca	+um projeto	+o equipamento
+nós vamos montar	a	um	o	+a barraca	+um projeto	+o equipamento
+nós podemos montar	a	um	o	+a barraca	+um projeto	+o equipamento
+nós queremos montar	a	um	o	+a barraca	+um projeto	+o equipamento
+vou tentar montar	a	um	o	+a barraca	+um projeto	+o equipamento
+quero tentar montar	a	um	o	+a barraca	+um projeto	+o equipamento
+podemos tentar montar	a	um	o	+a barraca	+um projeto	+o equipamento
+eu quero planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+eu posso planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+eu vou planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+eu consigo planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+eu pretendo planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+você pode planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+você quer planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+você vai planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+você consegue planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+nós vamos planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+nós podemos planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+nós queremos planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+vou tentar planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+quero tentar planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+podemos tentar planejar	a	o	+a viagem	+o trabalho	+a próxima etapa
+eu quero continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+eu posso continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+eu vou continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+eu consigo continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+eu pretendo continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+você pode continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+você quer continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+você vai continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+você consegue continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+nós vamos continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+nós podemos continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+nós queremos continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+vou tentar continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+quero tentar continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+podemos tentar continuar	o	com	mais	+o trabalho	+com o projeto	+mais tarde
+eu quero terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+eu posso terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+eu vou terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+eu consigo terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+eu pretendo terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+você pode terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+você quer terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+você vai terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+você consegue terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+nós vamos terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+nós podemos terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+nós queremos terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+vou tentar terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+quero tentar terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+podemos tentar terminar	o	a	mais	+o trabalho	+a tarefa	+mais cedo
+eu quero começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+eu posso começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+eu vou começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+eu consigo começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+eu pretendo começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+você pode começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+você quer começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+você vai começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+você consegue começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+nós vamos começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+nós podemos começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+nós queremos começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+vou tentar começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+quero tentar começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+podemos tentar começar	o	uma	mais	+o trabalho	+uma tarefa	+mais cedo
+eu quero criar	uma	um	+uma conta	+um projeto	+uma imagem
+eu posso criar	uma	um	+uma conta	+um projeto	+uma imagem
+eu vou criar	uma	um	+uma conta	+um projeto	+uma imagem
+eu consigo criar	uma	um	+uma conta	+um projeto	+uma imagem
+eu pretendo criar	uma	um	+uma conta	+um projeto	+uma imagem
+você pode criar	uma	um	+uma conta	+um projeto	+uma imagem
+você quer criar	uma	um	+uma conta	+um projeto	+uma imagem
+você vai criar	uma	um	+uma conta	+um projeto	+uma imagem
+você consegue criar	uma	um	+uma conta	+um projeto	+uma imagem
+nós vamos criar	uma	um	+uma conta	+um projeto	+uma imagem
+nós podemos criar	uma	um	+uma conta	+um projeto	+uma imagem
+nós queremos criar	uma	um	+uma conta	+um projeto	+uma imagem
+vou tentar criar	uma	um	+uma conta	+um projeto	+uma imagem
+quero tentar criar	uma	um	+uma conta	+um projeto	+uma imagem
+podemos tentar criar	uma	um	+uma conta	+um projeto	+uma imagem
+eu quero remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+eu posso remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+eu vou remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+eu consigo remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+eu pretendo remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+você pode remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+você quer remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+você vai remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+você consegue remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+nós vamos remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+nós podemos remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+nós queremos remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+vou tentar remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+quero tentar remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+podemos tentar remover	o	a	as	+o arquivo	+a peça	+as duplicatas
+eu quero adicionar	uma	um	+uma palavra	+um item	+uma opção
+eu posso adicionar	uma	um	+uma palavra	+um item	+uma opção
+eu vou adicionar	uma	um	+uma palavra	+um item	+uma opção
+eu consigo adicionar	uma	um	+uma palavra	+um item	+uma opção
+eu pretendo adicionar	uma	um	+uma palavra	+um item	+uma opção
+você pode adicionar	uma	um	+uma palavra	+um item	+uma opção
+você quer adicionar	uma	um	+uma palavra	+um item	+uma opção
+você vai adicionar	uma	um	+uma palavra	+um item	+uma opção
+você consegue adicionar	uma	um	+uma palavra	+um item	+uma opção
+nós vamos adicionar	uma	um	+uma palavra	+um item	+uma opção
+nós podemos adicionar	uma	um	+uma palavra	+um item	+uma opção
+nós queremos adicionar	uma	um	+uma palavra	+um item	+uma opção
+vou tentar adicionar	uma	um	+uma palavra	+um item	+uma opção
+quero tentar adicionar	uma	um	+uma palavra	+um item	+uma opção
+podemos tentar adicionar	uma	um	+uma palavra	+um item	+uma opção
+eu quero selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+eu posso selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+eu vou selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+eu consigo selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+eu pretendo selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+você pode selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+você quer selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+você vai selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+você consegue selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+nós vamos selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+nós podemos selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+nós queremos selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+vou tentar selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+quero tentar selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+podemos tentar selecionar	uma	o	os	+uma opção	+o arquivo	+os itens
+eu quero atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+eu posso atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+eu vou atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+eu consigo atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+eu pretendo atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+você pode atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+você quer atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+você vai atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+você consegue atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+nós vamos atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+nós podemos atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+nós queremos atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+vou tentar atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+quero tentar atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+podemos tentar atender	o	uma	ao	+o cliente	+uma ligação	+ao pedido
+eu quero acompanhar	o	as	+o pedido	+o resultado	+as notícias
+eu posso acompanhar	o	as	+o pedido	+o resultado	+as notícias
+eu vou acompanhar	o	as	+o pedido	+o resultado	+as notícias
+eu consigo acompanhar	o	as	+o pedido	+o resultado	+as notícias
+eu pretendo acompanhar	o	as	+o pedido	+o resultado	+as notícias
+você pode acompanhar	o	as	+o pedido	+o resultado	+as notícias
+você quer acompanhar	o	as	+o pedido	+o resultado	+as notícias
+você vai acompanhar	o	as	+o pedido	+o resultado	+as notícias
+você consegue acompanhar	o	as	+o pedido	+o resultado	+as notícias
+nós vamos acompanhar	o	as	+o pedido	+o resultado	+as notícias
+nós podemos acompanhar	o	as	+o pedido	+o resultado	+as notícias
+nós queremos acompanhar	o	as	+o pedido	+o resultado	+as notícias
+vou tentar acompanhar	o	as	+o pedido	+o resultado	+as notícias
+quero tentar acompanhar	o	as	+o pedido	+o resultado	+as notícias
+podemos tentar acompanhar	o	as	+o pedido	+o resultado	+as notícias
+eu quero solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+eu posso solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+eu vou solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+eu consigo solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+eu pretendo solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+você pode solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+você quer solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+você vai solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+você consegue solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+nós vamos solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+nós podemos solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+nós queremos solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+vou tentar solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+quero tentar solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+podemos tentar solicitar	uma	o	mais	+uma revisão	+o atendimento	+mais informações
+eu quero preencher	o	os	a	+o formulário	+os dados	+a ficha
+eu posso preencher	o	os	a	+o formulário	+os dados	+a ficha
+eu vou preencher	o	os	a	+o formulário	+os dados	+a ficha
+eu consigo preencher	o	os	a	+o formulário	+os dados	+a ficha
+eu pretendo preencher	o	os	a	+o formulário	+os dados	+a ficha
+você pode preencher	o	os	a	+o formulário	+os dados	+a ficha
+você quer preencher	o	os	a	+o formulário	+os dados	+a ficha
+você vai preencher	o	os	a	+o formulário	+os dados	+a ficha
+você consegue preencher	o	os	a	+o formulário	+os dados	+a ficha
+nós vamos preencher	o	os	a	+o formulário	+os dados	+a ficha
+nós podemos preencher	o	os	a	+o formulário	+os dados	+a ficha
+nós queremos preencher	o	os	a	+o formulário	+os dados	+a ficha
+vou tentar preencher	o	os	a	+o formulário	+os dados	+a ficha
+quero tentar preencher	o	os	a	+o formulário	+os dados	+a ficha
+podemos tentar preencher	o	os	a	+o formulário	+os dados	+a ficha
+eu quero assinar	o	uma	+o documento	+o contrato	+uma declaração
+eu posso assinar	o	uma	+o documento	+o contrato	+uma declaração
+eu vou assinar	o	uma	+o documento	+o contrato	+uma declaração
+eu consigo assinar	o	uma	+o documento	+o contrato	+uma declaração
+eu pretendo assinar	o	uma	+o documento	+o contrato	+uma declaração
+você pode assinar	o	uma	+o documento	+o contrato	+uma declaração
+você quer assinar	o	uma	+o documento	+o contrato	+uma declaração
+você vai assinar	o	uma	+o documento	+o contrato	+uma declaração
+você consegue assinar	o	uma	+o documento	+o contrato	+uma declaração
+nós vamos assinar	o	uma	+o documento	+o contrato	+uma declaração
+nós podemos assinar	o	uma	+o documento	+o contrato	+uma declaração
+nós queremos assinar	o	uma	+o documento	+o contrato	+uma declaração
+vou tentar assinar	o	uma	+o documento	+o contrato	+uma declaração
+quero tentar assinar	o	uma	+o documento	+o contrato	+uma declaração
+podemos tentar assinar	o	uma	+o documento	+o contrato	+uma declaração
+eu quero renovar	o	a	+o cadastro	+a assinatura	+o documento
+eu posso renovar	o	a	+o cadastro	+a assinatura	+o documento
+eu vou renovar	o	a	+o cadastro	+a assinatura	+o documento
+eu consigo renovar	o	a	+o cadastro	+a assinatura	+o documento
+eu pretendo renovar	o	a	+o cadastro	+a assinatura	+o documento
+você pode renovar	o	a	+o cadastro	+a assinatura	+o documento
+você quer renovar	o	a	+o cadastro	+a assinatura	+o documento
+você vai renovar	o	a	+o cadastro	+a assinatura	+o documento
+você consegue renovar	o	a	+o cadastro	+a assinatura	+o documento
+nós vamos renovar	o	a	+o cadastro	+a assinatura	+o documento
+nós podemos renovar	o	a	+o cadastro	+a assinatura	+o documento
+nós queremos renovar	o	a	+o cadastro	+a assinatura	+o documento
+vou tentar renovar	o	a	+o cadastro	+a assinatura	+o documento
+quero tentar renovar	o	a	+o cadastro	+a assinatura	+o documento
+podemos tentar renovar	o	a	+o cadastro	+a assinatura	+o documento
+eu quero imprimir	o	uma	+o documento	+uma foto	+o formulário
+eu posso imprimir	o	uma	+o documento	+uma foto	+o formulário
+eu vou imprimir	o	uma	+o documento	+uma foto	+o formulário
+eu consigo imprimir	o	uma	+o documento	+uma foto	+o formulário
+eu pretendo imprimir	o	uma	+o documento	+uma foto	+o formulário
+você pode imprimir	o	uma	+o documento	+uma foto	+o formulário
+você quer imprimir	o	uma	+o documento	+uma foto	+o formulário
+você vai imprimir	o	uma	+o documento	+uma foto	+o formulário
+você consegue imprimir	o	uma	+o documento	+uma foto	+o formulário
+nós vamos imprimir	o	uma	+o documento	+uma foto	+o formulário
+nós podemos imprimir	o	uma	+o documento	+uma foto	+o formulário
+nós queremos imprimir	o	uma	+o documento	+uma foto	+o formulário
+vou tentar imprimir	o	uma	+o documento	+uma foto	+o formulário
+quero tentar imprimir	o	uma	+o documento	+uma foto	+o formulário
+podemos tentar imprimir	o	uma	+o documento	+uma foto	+o formulário
+eu quero consultar	o	os	as	+o saldo	+os horários	+as informações
+eu posso consultar	o	os	as	+o saldo	+os horários	+as informações
+eu vou consultar	o	os	as	+o saldo	+os horários	+as informações
+eu consigo consultar	o	os	as	+o saldo	+os horários	+as informações
+eu pretendo consultar	o	os	as	+o saldo	+os horários	+as informações
+você pode consultar	o	os	as	+o saldo	+os horários	+as informações
+você quer consultar	o	os	as	+o saldo	+os horários	+as informações
+você vai consultar	o	os	as	+o saldo	+os horários	+as informações
+você consegue consultar	o	os	as	+o saldo	+os horários	+as informações
+nós vamos consultar	o	os	as	+o saldo	+os horários	+as informações
+nós podemos consultar	o	os	as	+o saldo	+os horários	+as informações
+nós queremos consultar	o	os	as	+o saldo	+os horários	+as informações
+vou tentar consultar	o	os	as	+o saldo	+os horários	+as informações
+quero tentar consultar	o	os	as	+o saldo	+os horários	+as informações
+podemos tentar consultar	o	os	as	+o saldo	+os horários	+as informações
+eu quero trabalhar	em	no	com	+em casa	+no projeto	+com calma
+eu posso trabalhar	em	no	com	+em casa	+no projeto	+com calma
+eu vou trabalhar	em	no	com	+em casa	+no projeto	+com calma
+eu consigo trabalhar	em	no	com	+em casa	+no projeto	+com calma
+eu pretendo trabalhar	em	no	com	+em casa	+no projeto	+com calma
+você pode trabalhar	em	no	com	+em casa	+no projeto	+com calma
+você quer trabalhar	em	no	com	+em casa	+no projeto	+com calma
+você vai trabalhar	em	no	com	+em casa	+no projeto	+com calma
+você consegue trabalhar	em	no	com	+em casa	+no projeto	+com calma
+nós vamos trabalhar	em	no	com	+em casa	+no projeto	+com calma
+nós podemos trabalhar	em	no	com	+em casa	+no projeto	+com calma
+nós queremos trabalhar	em	no	com	+em casa	+no projeto	+com calma
+vou tentar trabalhar	em	no	com	+em casa	+no projeto	+com calma
+quero tentar trabalhar	em	no	com	+em casa	+no projeto	+com calma
+podemos tentar trabalhar	em	no	com	+em casa	+no projeto	+com calma
+eu quero descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+eu posso descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+eu vou descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+eu consigo descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+eu pretendo descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+você pode descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+você quer descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+você vai descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+você consegue descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+nós vamos descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+nós podemos descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+nós queremos descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+vou tentar descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+quero tentar descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+podemos tentar descansar	um	em	mais	+um pouco	+em casa	+mais tarde
+eu quero acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+eu posso acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+eu vou acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+eu consigo acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+eu pretendo acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+você pode acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+você quer acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+você vai acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+você consegue acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+nós vamos acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+nós podemos acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+nós queremos acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+vou tentar acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+quero tentar acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+podemos tentar acordar	mais	com	pela	+mais cedo	+com calma	+pela manhã
+eu quero dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+eu posso dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+eu vou dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+eu consigo dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+eu pretendo dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+você pode dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+você quer dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+você vai dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+você consegue dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+nós vamos dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+nós podemos dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+nós queremos dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+vou tentar dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+quero tentar dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+podemos tentar dormir	mais	um	em	+mais cedo	+um pouco	+em casa
+eu quero ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+eu posso ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+eu vou ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+eu consigo ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+eu pretendo ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+você pode ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+você quer ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+você vai ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+você consegue ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+nós vamos ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+nós podemos ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+nós queremos ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+vou tentar ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+quero tentar ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+podemos tentar ajudar	com	na	o	+com isso	+na tarefa	+o pessoal
+eu quero convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+eu posso convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+eu vou convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+eu consigo convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+eu pretendo convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+você pode convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+você quer convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+você vai convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+você consegue convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+nós vamos convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+nós podemos convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+nós queremos convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+vou tentar convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+quero tentar convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+podemos tentar convidar	os	para	mais	+os amigos	+para o almoço	+mais pessoas
+eu quero agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+eu posso agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+eu vou agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+eu consigo agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+eu pretendo agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+você pode agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+você quer agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+você vai agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+você consegue agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+nós vamos agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+nós podemos agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+nós queremos agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+vou tentar agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+quero tentar agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+podemos tentar agradecer	pela	pelo	+pela ajuda	+pelo apoio	+pela atenção
+eu quero pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+eu posso pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+eu vou pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+eu consigo pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+eu pretendo pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+você pode pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+você quer pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+você vai pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+você consegue pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+nós vamos pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+nós podemos pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+nós queremos pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+vou tentar pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+quero tentar pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+podemos tentar pedir	uma	mais	um	+uma ajuda	+mais informações	+um favor
+eu quero aceitar	a	o	as	+a proposta	+o convite	+as condições
+eu posso aceitar	a	o	as	+a proposta	+o convite	+as condições
+eu vou aceitar	a	o	as	+a proposta	+o convite	+as condições
+eu consigo aceitar	a	o	as	+a proposta	+o convite	+as condições
+eu pretendo aceitar	a	o	as	+a proposta	+o convite	+as condições
+você pode aceitar	a	o	as	+a proposta	+o convite	+as condições
+você quer aceitar	a	o	as	+a proposta	+o convite	+as condições
+você vai aceitar	a	o	as	+a proposta	+o convite	+as condições
+você consegue aceitar	a	o	as	+a proposta	+o convite	+as condições
+nós vamos aceitar	a	o	as	+a proposta	+o convite	+as condições
+nós podemos aceitar	a	o	as	+a proposta	+o convite	+as condições
+nós queremos aceitar	a	o	as	+a proposta	+o convite	+as condições
+vou tentar aceitar	a	o	as	+a proposta	+o convite	+as condições
+quero tentar aceitar	a	o	as	+a proposta	+o convite	+as condições
+podemos tentar aceitar	a	o	as	+a proposta	+o convite	+as condições
+eu quero recusar	a	o	+a proposta	+o convite	+o pedido
+eu posso recusar	a	o	+a proposta	+o convite	+o pedido
+eu vou recusar	a	o	+a proposta	+o convite	+o pedido
+eu consigo recusar	a	o	+a proposta	+o convite	+o pedido
+eu pretendo recusar	a	o	+a proposta	+o convite	+o pedido
+você pode recusar	a	o	+a proposta	+o convite	+o pedido
+você quer recusar	a	o	+a proposta	+o convite	+o pedido
+você vai recusar	a	o	+a proposta	+o convite	+o pedido
+você consegue recusar	a	o	+a proposta	+o convite	+o pedido
+nós vamos recusar	a	o	+a proposta	+o convite	+o pedido
+nós podemos recusar	a	o	+a proposta	+o convite	+o pedido
+nós queremos recusar	a	o	+a proposta	+o convite	+o pedido
+vou tentar recusar	a	o	+a proposta	+o convite	+o pedido
+quero tentar recusar	a	o	+a proposta	+o convite	+o pedido
+podemos tentar recusar	a	o	+a proposta	+o convite	+o pedido
+eu quero negociar	o	as	+o preço	+as condições	+o prazo
+eu posso negociar	o	as	+o preço	+as condições	+o prazo
+eu vou negociar	o	as	+o preço	+as condições	+o prazo
+eu consigo negociar	o	as	+o preço	+as condições	+o prazo
+eu pretendo negociar	o	as	+o preço	+as condições	+o prazo
+você pode negociar	o	as	+o preço	+as condições	+o prazo
+você quer negociar	o	as	+o preço	+as condições	+o prazo
+você vai negociar	o	as	+o preço	+as condições	+o prazo
+você consegue negociar	o	as	+o preço	+as condições	+o prazo
+nós vamos negociar	o	as	+o preço	+as condições	+o prazo
+nós podemos negociar	o	as	+o preço	+as condições	+o prazo
+nós queremos negociar	o	as	+o preço	+as condições	+o prazo
+vou tentar negociar	o	as	+o preço	+as condições	+o prazo
+quero tentar negociar	o	as	+o preço	+as condições	+o prazo
+podemos tentar negociar	o	as	+o preço	+as condições	+o prazo
+eu quero recolher	os	as	+os materiais	+as ferramentas	+os documentos
+eu posso recolher	os	as	+os materiais	+as ferramentas	+os documentos
+eu vou recolher	os	as	+os materiais	+as ferramentas	+os documentos
+eu consigo recolher	os	as	+os materiais	+as ferramentas	+os documentos
+eu pretendo recolher	os	as	+os materiais	+as ferramentas	+os documentos
+você pode recolher	os	as	+os materiais	+as ferramentas	+os documentos
+você quer recolher	os	as	+os materiais	+as ferramentas	+os documentos
+você vai recolher	os	as	+os materiais	+as ferramentas	+os documentos
+você consegue recolher	os	as	+os materiais	+as ferramentas	+os documentos
+nós vamos recolher	os	as	+os materiais	+as ferramentas	+os documentos
+nós podemos recolher	os	as	+os materiais	+as ferramentas	+os documentos
+nós queremos recolher	os	as	+os materiais	+as ferramentas	+os documentos
+vou tentar recolher	os	as	+os materiais	+as ferramentas	+os documentos
+quero tentar recolher	os	as	+os materiais	+as ferramentas	+os documentos
+podemos tentar recolher	os	as	+os materiais	+as ferramentas	+os documentos
+eu quero conferir	o	os	as	+o resultado	+os dados	+as medidas
+eu posso conferir	o	os	as	+o resultado	+os dados	+as medidas
+eu vou conferir	o	os	as	+o resultado	+os dados	+as medidas
+eu consigo conferir	o	os	as	+o resultado	+os dados	+as medidas
+eu pretendo conferir	o	os	as	+o resultado	+os dados	+as medidas
+você pode conferir	o	os	as	+o resultado	+os dados	+as medidas
+você quer conferir	o	os	as	+o resultado	+os dados	+as medidas
+você vai conferir	o	os	as	+o resultado	+os dados	+as medidas
+você consegue conferir	o	os	as	+o resultado	+os dados	+as medidas
+nós vamos conferir	o	os	as	+o resultado	+os dados	+as medidas
+nós podemos conferir	o	os	as	+o resultado	+os dados	+as medidas
+nós queremos conferir	o	os	as	+o resultado	+os dados	+as medidas
+vou tentar conferir	o	os	as	+o resultado	+os dados	+as medidas
+quero tentar conferir	o	os	as	+o resultado	+os dados	+as medidas
+podemos tentar conferir	o	os	as	+o resultado	+os dados	+as medidas
+eu quero separar	os	as	+os arquivos	+as roupas	+os materiais
+eu posso separar	os	as	+os arquivos	+as roupas	+os materiais
+eu vou separar	os	as	+os arquivos	+as roupas	+os materiais
+eu consigo separar	os	as	+os arquivos	+as roupas	+os materiais
+eu pretendo separar	os	as	+os arquivos	+as roupas	+os materiais
+você pode separar	os	as	+os arquivos	+as roupas	+os materiais
+você quer separar	os	as	+os arquivos	+as roupas	+os materiais
+você vai separar	os	as	+os arquivos	+as roupas	+os materiais
+você consegue separar	os	as	+os arquivos	+as roupas	+os materiais
+nós vamos separar	os	as	+os arquivos	+as roupas	+os materiais
+nós podemos separar	os	as	+os arquivos	+as roupas	+os materiais
+nós queremos separar	os	as	+os arquivos	+as roupas	+os materiais
+vou tentar separar	os	as	+os arquivos	+as roupas	+os materiais
+quero tentar separar	os	as	+os arquivos	+as roupas	+os materiais
+podemos tentar separar	os	as	+os arquivos	+as roupas	+os materiais
+eu quero transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+eu posso transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+eu vou transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+eu consigo transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+eu pretendo transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+você pode transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+você quer transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+você vai transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+você consegue transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+nós vamos transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+nós podemos transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+nós queremos transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+vou tentar transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+quero tentar transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+podemos tentar transportar	a	os	+a bicicleta	+os materiais	+a encomenda
+por causa de	um	uma	+um problema	+uma falha
+vou publicar um	vídeo	+vídeo novo

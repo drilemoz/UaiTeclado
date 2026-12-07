@@ -5,6 +5,7 @@ internal object ImePreferencePolicy {
     const val FREQUENCY_LEARN_CONTEXT = "personal_frequency_learn_context"
     const val FREQUENCY_CONTEXT_COUNTS = "personal_frequency_context_counts"
     const val FREQUENCY_ENABLED = "personal_frequency_enabled"
+    const val FREQUENCY_REPLACED = "personal_frequency_replaced"
     const val FREQUENCY_KEY = "personal_frequency_counts"
     const val FREQUENCY_LEARN_CORRECTIONS = "personal_frequency_learn_corrections"
     const val FREQUENCY_CORRECTIONS = "personal_frequency_corrections"
@@ -16,7 +17,7 @@ internal object ImePreferencePolicy {
 
     fun learningChange(key: String?): LearningChange = when (key) {
         PHRASE_ENABLED, PHRASE_DATA -> LearningChange.PHRASE
-        FREQUENCY_KEY, FREQUENCY_CORRECTIONS, FREQUENCY_CONTEXT_COUNTS -> LearningChange.FREQUENCY_DATA
+        FREQUENCY_KEY, FREQUENCY_CORRECTIONS, FREQUENCY_CONTEXT_COUNTS, FREQUENCY_REPLACED -> LearningChange.FREQUENCY_DATA
         FREQUENCY_ENABLED, FREQUENCY_LEARN_CORRECTIONS, FREQUENCY_LEARN_CONTEXT -> LearningChange.FREQUENCY_OPTION
         DICTIONARY_KEY -> LearningChange.DICTIONARY_DATA
         else -> if (key?.startsWith("personal_") == true) LearningChange.PERSONAL_OPTION else LearningChange.NONE

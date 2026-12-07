@@ -19,6 +19,24 @@ internal class PersonalContext {
         cached = null
         return true
     }
+    /** Explicit choice: reinforce the accepted pair, reduce only offered competing learned pairs. */
+    fun observeChoice(previous: String, next: String, offered: List<String>, known: (String) -> Boolean): Boolean {
+        val a = normalize(previous) ?: return false
+        val b = normalize(next) ?: return false
+        if (!known(a) || !known(b)) return false
+        var changed = observe(a, b, known)
+        offered.take(13).mapNotNull(::normalize).distinct().filter { it != b }.forEach { other ->
+            val key = a to other
+            val count = counts[key] ?: return@forEach
+            // Only an established alternative can have influenced the displayed prediction.
+            if (count >= MIN_COUNT) {
+                counts[key] = count - 1
+                cached = null
+                changed = true
+            }
+        }
+        return changed
+    }
     fun clear() { counts.clear(); cached = null }
     fun encode() = counts.entries.joinToString("\n") { (pair, count) -> "${pair.first}\t${pair.second}\t$count" }
     fun restore(data: String) {

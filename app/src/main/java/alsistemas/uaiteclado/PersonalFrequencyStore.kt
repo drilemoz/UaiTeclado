@@ -9,7 +9,7 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
     private val logic = PersonalFrequency().apply { restore(prefs.store.getString(KEY, "").orEmpty()) }
     private val corrections = LearnedCorrections().apply { restore(prefs.store.getString(CORRECTIONS, "").orEmpty()) }
     private val contextCounts = PersonalContext().apply { restore(prefs.store.getString(CONTEXT_COUNTS, "").orEmpty()) }
-    private fun knownForLearning(word: String) = KeyboardLogic.isKnownWord(word) && !PersonalDictionaryLogic.isEditorialError(word)
+    private fun knownForLearning(word: String) = KeyboardLogic.isKnownWord(word) && !PersonalDictionaryLogic.isEditorialError(word) && !PhraseMemory.sensitive(word)
     val contextSize get() = contextCounts.size
     fun contextEnabled() = enabled() && prefs.bool(LEARN_CONTEXT, false)
     fun contextIndex() = if (contextEnabled()) contextCounts.index() else null
@@ -27,14 +27,29 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
     fun observeChoice(raw: String, target: String) {
         if (!enabled()) return
         observe(target)
-        if (correctionsEnabled() && corrections.observe(raw, target, KeyboardLogic::isKnownWord)) {
+        if (correctionsEnabled() && !PhraseMemory.sensitive(raw) && !PhraseMemory.sensitive(target) && corrections.observe(raw, target, KeyboardLogic::isKnownWord)) {
             persistence.mark(CORRECTIONS, corrections::encode)
             // Keeping the original is an explicit rejection, just like undo.
             if (raw.equals(target, ignoreCase = true)) persistence.flush()
         }
     }
-    fun replacement(raw: String) = if (correctionsEnabled()) corrections.replacement(raw, KeyboardLogic::isKnownWord) else null
-    fun suggestion(raw: String) = if (correctionsEnabled()) corrections.suggestion(raw, KeyboardLogic::isKnownWord) else null
+    fun observeContextChoice(previous: String, next: String, offered: List<String>) {
+        if (contextEnabled() && contextCounts.observeChoice(previous, next, offered, ::knownForLearning))
+            persistence.mark(CONTEXT_COUNTS, contextCounts::encode)
+    }
+    fun exportLearning(): LearningArchive.Data = LearningArchive.withoutSensitive(LearningArchive.Data(logic.encode(), contextCounts.encode(), corrections.encode()))
+    fun importLearning(data: LearningArchive.Data): Boolean {
+        // Revalidate before touching live state; pending writes must not resurrect replaced data.
+        val validated = LearningArchive.decode(LearningArchive.encode(data)) ?: return false
+        val manualCorrections = LearningArchive.manualCorrections(validated.corrections)
+        persistence.discard(KEY, CORRECTIONS, CONTEXT_COUNTS)
+        logic.restore(validated.frequency); contextCounts.restore(validated.context); corrections.restore(manualCorrections)
+        prefs.store.edit().putString(KEY, logic.encode()).putString(CONTEXT_COUNTS, contextCounts.encode())
+            .putString(CORRECTIONS, corrections.encode()).putBoolean(ImePreferencePolicy.FREQUENCY_REPLACED, !prefs.bool(ImePreferencePolicy.FREQUENCY_REPLACED, false)).apply()
+        return true
+    }
+    fun replacement(raw: String) = if (correctionsEnabled() && !PhraseMemory.sensitive(raw)) corrections.replacement(raw, KeyboardLogic::isKnownWord)?.takeUnless { PhraseMemory.sensitive(it) } else null
+    fun suggestion(raw: String) = if (correctionsEnabled() && !PhraseMemory.sensitive(raw)) corrections.suggestion(raw, KeyboardLogic::isKnownWord)?.takeUnless { PhraseMemory.sensitive(it) } else null
     fun reject(raw: String) {
         if (correctionsEnabled() && corrections.reject(raw)) {
             persistence.mark(CORRECTIONS, corrections::encode)
@@ -44,7 +59,8 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
     fun clear() {
         persistence.discard(KEY, CORRECTIONS, CONTEXT_COUNTS)
         logic.clear(); corrections.clear(); contextCounts.clear()
-        prefs.store.edit().remove(KEY).remove(CORRECTIONS).remove(CONTEXT_COUNTS).apply()
+        prefs.store.edit().remove(KEY).remove(CORRECTIONS).remove(CONTEXT_COUNTS)
+            .putBoolean(ImePreferencePolicy.FREQUENCY_REPLACED, !prefs.bool(ImePreferencePolicy.FREQUENCY_REPLACED, false)).apply()
     }
     companion object {
         const val LEARN_CONTEXT = ImePreferencePolicy.FREQUENCY_LEARN_CONTEXT

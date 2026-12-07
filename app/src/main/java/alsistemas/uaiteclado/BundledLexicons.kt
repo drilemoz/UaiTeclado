@@ -57,14 +57,17 @@ internal object BundledLexicons {
 /** Independent lexical tables; grammatical rules remain in the correction engine. */
 internal object CorrectionLexicon {
     internal data class Tables(val commonCorrections: Map<String, String>, val accents: Map<String, String>,
-        val typos: Map<String, String>, val abbreviations: Map<String, String>)
+        val typos: Map<String, String>, val abbreviations: Map<String, String>,
+        val variants: Map<String, String> = emptyMap(), val reviewedTypos: Map<String, String> = emptyMap())
     @Volatile private var tables = Tables(emptyMap(), emptyMap(), emptyMap(), emptyMap())
     val commonCorrections get() = tables.commonCorrections
     val accents get() = tables.accents
     val typos get() = tables.typos
     val abbreviations get() = tables.abbreviations
+    val variants get() = tables.variants
+    val reviewedTypos get() = tables.reviewedTypos
     fun parse(lines: List<String>): Tables {
-        val groups = listOf("sugestao", "acento", "ortografia", "abreviacao").associateWith { linkedMapOf<String, String>() }
+        val groups = listOf("sugestao", "acento", "ortografia", "abreviacao", "variante", "ortografia_revisada").associateWith { linkedMapOf<String, String>() }
         val word = Regex("[\\p{L}\\p{M}]{1,32}")
         val replacement = Regex("[\\p{L}\\p{M}]+(?: [\\p{L}\\p{M}]+)*")
         for (line in lines) {
@@ -72,11 +75,19 @@ internal object CorrectionLexicon {
             if (fields.size != 3 || !word.matches(fields[1]) || fields[2].length > 80 || !replacement.matches(fields[2]))
                 throw IOException("Linha de correção inválida")
             val group = groups[fields[0]] ?: throw IOException("Categoria de correção inválida")
+            if (fields[0] in setOf("variante", "ortografia_revisada")) {
+                if (!word.matches(fields[2]) || fields[1] == fields[2] ||
+                    fields[1] != fields[1].lowercase(WordForms.locale) || fields[2] != fields[2].lowercase(WordForms.locale) ||
+                    groups.values.any { fields[1] in it }) throw IOException("Variante de correção inválida ou duplicada")
+            } else if (fields[1] in groups.getValue("variante") || fields[1] in groups.getValue("ortografia_revisada")) {
+                throw IOException("Colisão com variante de correção")
+            }
             group[fields[1]] = fields[2]
         }
-        if (groups.values.any { it.isEmpty() }) throw IOException("Tabela de correções incompleta")
+        if (listOf("sugestao", "acento", "ortografia", "abreviacao").any { groups.getValue(it).isEmpty() }) throw IOException("Tabela de correções incompleta")
         return Tables(groups.getValue("sugestao").toMap(), groups.getValue("acento").toMap(),
-            groups.getValue("ortografia").toMap(), groups.getValue("abreviacao").toMap())
+            groups.getValue("ortografia").toMap(), groups.getValue("abreviacao").toMap(),
+            groups.getValue("variante").toMap(), groups.getValue("ortografia_revisada").toMap())
     }
     fun install(value: Tables) { tables = value }
 }

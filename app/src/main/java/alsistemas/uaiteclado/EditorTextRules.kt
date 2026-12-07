@@ -52,7 +52,8 @@ object EditorTextRules {
             val complete = if (before.length >= requestedLength && match.range.first == 0) tokens.drop(1) else tokens
             complete.takeLastWhile { it.length <= 32 }.map(::canonical)
         }
-        return KeyboardLogic.SuggestionContext(prefix, previous, clause)
+        return KeyboardLogic.SuggestionContext(prefix, previous, clause,
+            spacing = SpacingCorrection.span(before, prefix, requestedLength))
     }
     fun predictClause(clause: Clause, prefix: String): List<String> {
         val words = when (clause.punctuation) {

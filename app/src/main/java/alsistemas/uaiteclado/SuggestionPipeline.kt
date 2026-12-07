@@ -3,29 +3,35 @@ package alsistemas.uaiteclado
 /** Immutable inputs from the IME; no editor or Android access on the worker. */
 internal data class SuggestionRequest(val context: KeyboardLogic.SuggestionContext, val cacheEpoch: Long,
     val personal: PersonalDictionaryLogic.SuggestionIndex?, val frequency: PersonalFrequency.Index?,
-    val learned: String?, val contextual: PersonalContext.Index?, val phrases: PhraseMemory.Index? = null, val allowAddWord: Boolean = false)
-internal data class SuggestionResult(val words: List<String>, val linguistic: List<String>, val addWord: String? = null, val automatic: List<String> = emptyList(), val extra: List<String> = emptyList())
+    val learned: String?, val contextual: PersonalContext.Index?, val phrases: PhraseMemory.Index? = null, val allowAddWord: Boolean = false,
+    val touch: AdaptiveTouch.Evidence? = null)
+internal data class SuggestionResult(val words: List<String>, val linguistic: List<String>, val addWord: String? = null, val automatic: List<String> = emptyList(), val extra: List<String> = emptyList(), val spacingChoice: String? = null, val punctuationChoice: String? = null)
 
 internal object SuggestionPipeline {
+    private fun knownForPersonalLearning(word: String) = KeyboardLogic.isKnownWord(word) &&
+        !PersonalDictionaryLogic.isEditorialError(word) && !PhraseMemory.sensitive(word)
     fun compute(request: SuggestionRequest): SuggestionResult {
         val context = request.context
         val phrases = context.phrase?.let { request.phrases?.suggest(it) }.orEmpty()
         if (context.phraseOnly) return SuggestionResult((listOf(context.prefix) + phrases).distinct().take(3), emptyList())
         val personal = request.personal?.suggest(context.prefix, context.personalOnly).orEmpty()
         val shortlist = if (context.personalOnly) emptyList() else KeyboardLogic.expandedSuggestions(context, request.cacheEpoch)
+        SuggestionCancellation.checkpoint()
         val linguistic = shortlist.take(3)
         val words = if (context.personalOnly) personal
             else if (personal.isEmpty()) linguistic
             else (listOf(context.prefix) + personal + linguistic.drop(1)).distinct().take(3)
-        val ranked = request.frequency?.rank(context, words, personal) ?: words
-        val contextual = request.contextual?.rank(context, ranked, personal, KeyboardLogic::isKnownWord) ?: ranked
+        val ranked = request.frequency?.rank(context, words, personal, ::knownForPersonalLearning) ?: words
+        val contextual = request.contextual?.rank(context, ranked, personal, ::knownForPersonalLearning) ?: ranked
         val base = LearnedCorrections.prioritize(context.prefix, contextual, personal, request.learned)
         val display = if (phrases.isEmpty() || context.personalOnly || personal.isNotEmpty()) base
             else if (context.prefix.isEmpty()) (phrases + base).distinct().take(3)
             else (listOf(context.prefix) + base.drop(1).take(1) + phrases + base.drop(1)).distinct().take(3)
         // Places are explicit suggestions only, never inputs for autocorrection.
+        SuggestionCancellation.checkpoint()
+        // Reuse the exact lookup for cities, vocabulary and dictionary eligibility.
+        val knownPrefix by lazy(LazyThreadSafetyMode.NONE) { KeyboardLogic.isKnownWord(context.prefix) }
         val cityEligible = !context.personalOnly && personal.isEmpty() && request.learned == null && context.prefix.length in 3..32
-        val knownPrefix = cityEligible && KeyboardLogic.isKnownWord(context.prefix)
         val cities = if (cityEligible) CityLexicon.suggest(context.prefix, knownPrefix) else emptyList()
         val withCities = if (cities.isEmpty()) display else {
             val exactOrUnknown = !knownPrefix ||
@@ -35,26 +41,49 @@ internal object SuggestionPipeline {
         }
         // Curated names remain manual alternatives; do not alter linguistic evidence.
         val vocabulary = if (!context.personalOnly && personal.isEmpty() && request.learned == null && cities.isEmpty() && context.prefix.length in 2..32)
-            VocabularyLexicon.suggest(context.prefix, KeyboardLogic.isKnownWord(context.prefix)) else emptyList()
+            VocabularyLexicon.suggest(context.prefix, knownPrefix) else emptyList()
         val withVocabulary = if (vocabulary.isEmpty()) withCities else {
             val exact = vocabulary.firstOrNull { WordForms.fold(it) == WordForms.fold(context.prefix) }
             val alternatives = withCities.filter { it != context.prefix && it !in vocabulary }
-            val preferred = if (exact != null || !KeyboardLogic.isKnownWord(context.prefix)) vocabulary + alternatives
+            val preferred = if (exact != null || !knownPrefix) vocabulary + alternatives
                 else alternatives.take(1) + vocabulary + alternatives.drop(1)
             (listOf(context.prefix) + preferred).distinct().take(3)
         }
+        // Manual spacing is separate from linguistic/automatic evidence and personal learning.
+        val spacing = context.spacing?.takeIf { !context.personalOnly && personal.isEmpty() &&
+            request.learned == null && SpacingCorrection.eligible(it, request.personal) }?.replacement
+        val punctuation = context.punctuation?.takeIf { !context.personalOnly && personal.isEmpty() &&
+            request.learned == null && ContextualPunctuation.eligible(it, request.personal) }?.replacement
+            ?.takeUnless { it == spacing }
+        val manual = spacing ?: punctuation
+        val touch = if (manual == null && !context.personalOnly && personal.isEmpty() && request.learned == null &&
+            cities.isEmpty() && vocabulary.isEmpty() && request.touch != null)
+            AdaptiveTouch.candidates(context.prefix, request.touch, KeyboardLogic::isKnownWord) {
+                KeyboardLogic.hasKnownFoldedWord(it) || request.personal?.containsWord(it) == true ||
+                    VocabularyLexicon.recognizes(it) || CityLexicon.contains(it)
+            } else emptyList()
+        // Retain the original and best existing alternative. Touch evidence is manual only.
+        val touchDisplay = if (touch.isEmpty()) withVocabulary else
+            (listOf(context.prefix) + withVocabulary.filterNot { it == context.prefix }.take(1) + touch + withVocabulary).distinct().take(3)
+        val visible = if (manual == null) touchDisplay else
+            (listOf(context.prefix).filter(String::isNotEmpty) + manual + withVocabulary).filter(String::isNotEmpty).distinct().take(3)
         val addWord = context.prefix.takeIf { raw ->
             request.allowAddWord && !context.personalOnly && request.personal != null &&
-                withVocabulary.contains(raw) && PersonalDictionaryLogic.kind(raw) == PersonalDictionaryLogic.Kind.WORD &&
-                !request.personal.containsWord(raw) && !PersonalDictionaryLogic.isEditorialError(raw) && !KeyboardLogic.isKnownWord(raw) &&
+                visible.contains(raw) && PersonalDictionaryLogic.kind(raw) == PersonalDictionaryLogic.Kind.WORD &&
+                !request.personal.containsWord(raw) && !PersonalDictionaryLogic.isEditorialError(raw) && !knownPrefix &&
                 !VocabularyLexicon.recognizes(raw) && !CityLexicon.contains(raw)
         }
-        return SuggestionResult(withVocabulary,
+        // Editorial phrase completions are extra choices only, never evidence or learned spellings.
+        val editorialPhrases = if (!context.personalOnly && context.clause == null && personal.isEmpty() &&
+            request.learned == null && manual == null)
+            ContextWords.predictPhrases(context.previous, context.prefix) else emptyList()
+        SuggestionCancellation.checkpoint()
+        return SuggestionResult(visible,
             // Keep unpersonalized linguistic results separate from verified automatic evidence.
             words.filterNot { it in personal }, addWord,
             if (context.personalOnly) emptyList() else KeyboardLogic.verifiedAutomaticEvidence(context.prefix, linguistic),
             // Extra candidates are manual only; they do not affect the existing three slots or automatic evidence.
-            if (context.personalOnly) emptyList() else (shortlist + personal).filterNot { it in withVocabulary }
-                .distinct().take((SuggestionRanking.CANDIDATE_LIMIT + 1 - withVocabulary.size).coerceAtLeast(0)))
+            if (context.personalOnly) emptyList() else (listOfNotNull(punctuation) + touch + editorialPhrases + withVocabulary + shortlist + personal).filterNot { it in visible }
+                .distinct().take((SuggestionRanking.CANDIDATE_LIMIT + 1 - visible.size).coerceAtLeast(0)), spacing, punctuation)
     }
 }

@@ -7,7 +7,7 @@ internal object SmartPunctuation {
     data class Edit(val remove: Int, val insert: String, val undo: Boolean = false)
     // Track the last manually entered mark; eligibility depends on the full suffix.
     fun tracksMark(text: String?): Boolean = text?.length == 1 && text[0] in ",.;:!?…"
-    private val colonCues = setOf("atenção", "atencao", "aviso", "exemplo", "observação", "observacao", "resumo")
+    internal val colonCues = setOf("atenção", "atencao", "aviso", "exemplo", "observação", "observacao", "resumo", "importante", "nota", "lembrete", "resultado", "pergunta", "resposta")
     private val expressiveSuffix = Regex("[!?]{1,3}\\z")
     private fun spacingLeft(before: String, previous: String): String? {
         if (!before.endsWith(previous)) return null

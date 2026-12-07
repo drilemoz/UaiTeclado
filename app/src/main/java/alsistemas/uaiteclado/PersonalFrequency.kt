@@ -45,12 +45,12 @@ internal class PersonalFrequency {
             }.groupBy { it.folded.take(2) }
         }
         /** Keep the typed token, first linguistic alternative and manual dictionary priority. */
-        fun rank(context: KeyboardLogic.SuggestionContext, base: List<String>, personal: List<String>): List<String> {
+        fun rank(context: KeyboardLogic.SuggestionContext, base: List<String>, personal: List<String>, known: (String) -> Boolean = { true }): List<String> {
             if (context.personalOnly || context.clause != null) return base
             val prefix = context.prefix
             if (prefix.isEmpty()) {
                 // Only reorder existing contextual predictions, never inject an unrelated word.
-                return if (context.previous.isEmpty()) base else base.sortedByDescending { score(it) }
+                return if (context.previous.isEmpty()) base else base.sortedByDescending { if (known(it)) score(it) else 0 }
             }
             if (prefix.length !in 2..32 || personal.isNotEmpty() || WordForms.allUppercase(prefix)) return base
             val lower = WordForms.canonical(prefix.lowercase(WordForms.locale))
@@ -67,7 +67,7 @@ internal class PersonalFrequency {
                 else buckets.values.asSequence().flatten()
             var winner: Candidate? = null
             for (entry in candidates) {
-                if (entry.word in existing || !entry.folded.startsWith(folded) || entry.word == lower ||
+                if (!known(entry.word) || entry.word in existing || !entry.folded.startsWith(folded) || entry.word == lower ||
                     !WordForms.preservesTypedAccents(entry.word, lower, folded)) continue
                 val old = winner
                 if (old == null || entry.count > old.count || (entry.count == old.count && entry.word < old.word)) winner = entry

@@ -129,7 +129,7 @@ import androidx.compose.ui.unit.dp
         }
         OutlinedButton(onClick = onDictionary, modifier = Modifier.fillMaxWidth()) { Text("Abrir dicionário pessoal") }
         var punctuation by remember { mutableStateOf(prefs.bool("smart_punctuation")) }
-        Toggle(prefs, "smart_punctuation", "Pontuação inteligente", "Ajusta espaços em texto comum, inclusive reticências e sinais repetidos. Dois-pontos só em expressões reconhecidas.") { punctuation = it }
+        Toggle(prefs, "smart_punctuation", "Pontuação inteligente", "Ajusta espaços automaticamente em texto comum e oferece sugestões manuais de pontuação e gramática em frases curtas. Desfaça uma sugestão aceita com Backspace.") { punctuation = it }
         if (punctuation) Toggle(prefs, "double_space_period", "Dois espaços viram ponto", "Toque rapidamente duas vezes; Apagar desfaz.")
         Toggle(prefs, "capitalization", "Maiúsculas automáticas", "Quando solicitadas pelo campo de texto")
         Toggle(prefs, "preview", "Ampliação das teclas", "Exibir a letra ao tocar")

@@ -21,7 +21,9 @@ internal class HybridSpellingSearch(private var lookup: ((String) -> List<String
         if (typed != normalized || normalized.length !in 6..16 || normalized.any { it !in 'a'..'z' }) {
             return SpellingSearch.twoEditWords(dictionary, normalized, limit, excluded)
         }
+        SuggestionCancellation.checkpoint()
         val candidates = query(normalized)
+        SuggestionCancellation.checkpoint()
         if (candidates.isEmpty()) return SpellingSearch.twoEditWords(dictionary, normalized, limit, excluded)
         val used = excluded.mapTo(HashSet()) { fold(it) }
         val best = ArrayList<Correction>(limit)

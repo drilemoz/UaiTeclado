@@ -47,6 +47,7 @@ internal object SpellingSearch {
             }
         }
         for (i in normalized.indices) {
+            SuggestionCancellation.checkpoint()
             val left = normalized.substring(0, i)
             val right = normalized.substring(i + 1)
             if (i == 0 || normalized[i] != normalized[i - 1]) probe(left + right, if (repeatedAt(normalized, i)) 0 else 1)
@@ -56,6 +57,7 @@ internal object SpellingSearch {
             for (c in ALPHABET) if (c != normalized[i]) probe(left + c + right, substitutionPenalty(normalized[i], c))
         }
         for (i in 0..normalized.length) {
+            SuggestionCancellation.checkpoint()
             val left = normalized.substring(0, i)
             val right = normalized.substring(i)
             for (c in ALPHABET) if (i == 0 || c != normalized[i - 1]) probe(left + c + right, if (normalized.getOrNull(i) == c) 0 else 1)
@@ -108,6 +110,7 @@ internal object SpellingSearch {
                 }
                 val next = low
                 visited++
+                if ((visited and 63) == 0) SuggestionCancellation.checkpoint()
                 val row = rows[depth + 1]
                 val prev = rows[depth]
                 row[0] = prev[0] + EDIT_UNIT + insertionPenalty(normalized, 0, c, previousChar)

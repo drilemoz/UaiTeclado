@@ -6,7 +6,7 @@ import org.junit.Test
 
 class ContextWordsAssetTest : LexiconTestBase() {
     @Test fun loadedCatalogPreservesRankingAndCase() {
-        assertEquals(886, ContextWords.count)
+        assertEquals(2850, ContextWords.count)
         assertEquals(listOf("dia", "trabalho", "demais"), ContextWords.predict(listOf("bom"), ""))
         assertEquals(listOf("GitHub", "projeto", "aplicativo"), ContextWords.predict(listOf("no", "repositório", "do"), ""))
         assertEquals(listOf("dados"), ContextWords.predict(listOf("o", "banco", "de"), ""))
@@ -32,7 +32,7 @@ class ContextWordsAssetTest : LexiconTestBase() {
         for (lines in invalid) {
             try { ContextWords.prepare(lines); throw AssertionError("Aceitou $lines") } catch (_: IOException) { }
         }
-        assertEquals(886, ContextWords.count)
+        assertEquals(2850, ContextWords.count)
         assertEquals(listOf("dia", "trabalho", "demais"), ContextWords.predict(listOf("bom"), ""))
     }
     @Test fun preparingIndependentTableDoesNotPublishIt() {

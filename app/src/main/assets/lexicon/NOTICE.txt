@@ -13,3 +13,9 @@ Contextos editoriais: contextos.tsv extraído integralmente de ContextWords.kt d
 Base principal 0.6.2: expansão editorial independente (vocabulário cotidiano e formas flexionadas selecionadas), sem alteração do corpus FrequencyWords nem atribuição de frequências.
 
 Contextos 0.6.4: expansão editorial independente de 399 contextos, sem frequências de corpus.
+
+Base principal 0.7.1: expansão editorial independente (6.120 entradas adicionais, incluindo formas flexionadas e regionalismos); sem alteração do corpus FrequencyWords ou atribuição de frequências.
+
+Correções 0.7.4: 2.571 novos registros independentes, incluindo variantes geradas da base editorial e 27 erros selecionados. Nenhum corpus externo ou frequência atribuída.
+
+Contextos 0.7.6: expansão editorial independente de 1.964 chaves e continuações compostas; combinações de estruturas gramaticais e complementos selecionados, sem corpus externo nem frequências atribuídas.

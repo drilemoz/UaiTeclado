@@ -23,15 +23,15 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
     fun resetWordLearning() { learning.reset(); lastCompleted = null }
     private data class PunctuationInput(val text: String, val cursor: Int, val time: Long)
     private var lastPunctuationInput: PunctuationInput? = null
-    private var punctuationUndo: Pair<Int, AutoCorrection.Undo>? = null
-    fun resetLearning() { resetWordLearning(); phraseLearning.reset(); lastPunctuationInput = null; punctuationUndo = null }
+    private var contextualUndo: Pair<Int, AutoCorrection.Undo>? = null
+    fun resetLearning() { resetWordLearning(); phraseLearning.reset(); lastPunctuationInput = null; contextualUndo = null }
     private var correctionUndo: AutoCorrection.Undo? = null
     private var undoSelection = -1
     private var restoredWord: AutoCorrection.Undo? = null
     private var restoredSelection = -1
     fun clearCorrectionUndo() { correctionUndo = null; undoSelection = -1 }
     private fun clearRestoredWord() { restoredWord = null; restoredSelection = -1 }
-    fun clearCorrectionState() { clearCorrectionUndo(); clearRestoredWord(); lastPunctuationInput = null; punctuationUndo = null }
+    fun clearCorrectionState() { clearCorrectionUndo(); clearRestoredWord(); lastPunctuationInput = null; contextualUndo = null }
     fun reset(start: Int = -1, end: Int = -1) {
         clearCorrectionState(); resetLearning(); cursorStart = start; cursorEnd = end
     }
@@ -60,7 +60,7 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         learnContext: ((String, String) -> Unit)? = null, learnPhrase: ((List<String>) -> Unit)? = null, smartPunctuation: Boolean = false, doubleSpace: Boolean = true, learn: ((String) -> Unit)? = null) {
         editorOperation(Unit) {
             val previous = lastPunctuationInput?.takeIf { it.cursor == cursorStart && cursorStart == cursorEnd }
-            lastPunctuationInput = null; punctuationUndo = null
+            lastPunctuationInput = null; contextualUndo = null
             val inspect = smartPunctuation && (SmartPunctuation.tracksMark(text) ||
                 (doubleSpace && text == " " && previous?.text == " ") ||
                 (SmartPunctuation.tracksMark(previous?.text) && text.length == 1 && text[0].isLetter()))
@@ -111,7 +111,7 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
             if (outcome != TypingEditOutcome.APPLIED) { reset(); return true }
             trackCommit(edit.remove, edit.insert.length)
             if (edit.undo && cursorStart >= 0) {
-                punctuationUndo = cursorStart to AutoCorrection.Undo(before.takeLast(edit.remove),
+                contextualUndo = cursorStart to AutoCorrection.Undo(before.takeLast(edit.remove),
                     before.dropLast(edit.remove).takeLast(24) + edit.insert, after, edit.insert.length)
             }
             if (SmartPunctuation.tracksMark(input) && cursorStart >= 0) lastPunctuationInput = PunctuationInput(input, cursorStart, nowMs())
@@ -168,6 +168,18 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
             if (learnPhrase != null) phraseLearning.complete(phraseCandidate, replacement, text, editor.before(PhraseMemory.READ_LIMIT))?.let(learnPhrase)
             else phraseLearning.reset()
         }
+    }
+    /** Context feedback only for a locally completed word still intact at the cursor. */
+    fun learningPrevious(editor: EditorPort?, context: KeyboardLogic.SuggestionContext): String? = editorOperation(null) {
+        val previous = lastCompleted ?: return@editorOperation null
+        if (editor == null || cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty() ||
+            context.previous.lastOrNull() != WordForms.canonical(previous.lowercase(WordForms.locale)) ||
+            editor.after(24) != "" || (context.prefix.isNotEmpty() && learningCandidate(editor) != context.prefix)) return@editorOperation null
+        previous.takeIf { editor.before(96)?.endsWith("$it ${context.prefix}") == true }
+    }
+    fun rememberLearningChoice(editor: EditorPort?, word: String) = editorOperation(Unit) {
+        if (word.isNotEmpty() && word.all(Char::isLetter) && cursorStart >= 0 && cursorStart == cursorEnd &&
+            editor?.after(24) == "" && editor.before(96)?.endsWith("$word ") == true) lastCompleted = word
     }
     fun phraseCandidate(editor: EditorPort?): List<String>? {
         if (editor == null || cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return null
@@ -229,12 +241,12 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         editorOperation(Unit) { eraseInternal(editor, privateField, correctionAllowed, rejected) }
     }
     private fun eraseInternal(editor: EditorPort?, privateField: Boolean, correctionAllowed: Boolean, rejected: ((String) -> Unit)?) {
-        val punct = punctuationUndo
+        val contextual = contextualUndo
         resetLearning()
         if (editor == null) { reset(); return }
-        if (!privateField && punct != null && cursorStart == punct.first && cursorEnd == punct.first &&
-            punct.second.matches(editor.before(96), editor.after(24), !editor.selectedText().isNullOrEmpty())) {
-            val undo = punct.second
+        if (!privateField && contextual != null && cursorStart == contextual.first && cursorEnd == contextual.first &&
+            contextual.second.matches(editor.before(96), editor.after(24), !editor.selectedText().isNullOrEmpty())) {
+            val undo = contextual.second
             editor.typingBatch {
                 val outcome = editor.replaceTypingText(undo.deleteLength, undo.original, undo.expectedBefore.takeLast(undo.deleteLength))
                 if (outcome != TypingEditOutcome.DELETE_REFUSED) {
@@ -264,9 +276,9 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         }
     }
     data class EditorSnapshot(val context: KeyboardLogic.SuggestionContext, val after: String)
-    fun snapshot(editor: EditorPort?, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false): EditorSnapshot? =
-        editorOperation(null) { snapshotInternal(editor, personal, addressField, search, phrases) }
-    private fun snapshotInternal(editor: EditorPort?, personal: Boolean, addressField: Boolean, search: Boolean, phrases: Boolean): EditorSnapshot? {
+    fun snapshot(editor: EditorPort?, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false, contextualPunctuation: Boolean = false): EditorSnapshot? =
+        editorOperation(null) { snapshotInternal(editor, personal, addressField, search, phrases, contextualPunctuation) }
+    private fun snapshotInternal(editor: EditorPort?, personal: Boolean, addressField: Boolean, search: Boolean, phrases: Boolean, contextualPunctuation: Boolean): EditorSnapshot? {
         if (editor == null || (cursorStart >= 0 && cursorEnd >= 0 && cursorStart != cursorEnd) ||
             !editor.selectedText().isNullOrEmpty()) return null
         val after = editor.after(24) ?: return null
@@ -283,22 +295,46 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         // structured addresses, otherwise offer local word suggestions for search.
         if (personal && (!search || addressField)) PersonalDictionaryLogic.context(before, after, addressField && !search)?.let { return EditorSnapshot(it, after) }
         if ((addressField && !search) || !EditorTextRules.safeSuggestionRight(after)) return null
-        val context = KeyboardLogic.suggestionContext(before)?.copy(phrase = phrase) ?: return null
+        val context = KeyboardLogic.suggestionContext(before)?.copy(phrase = phrase,
+            punctuation = if (contextualPunctuation && !addressField && !search && after.isEmpty() && cursorStart >= 0 && cursorStart == cursorEnd) (ContextualGrammar.span(before) ?: ContextualPunctuation.span(before)) else null) ?: return null
         return EditorSnapshot(if (search) EditorLanguagePolicy.searchContext(context) ?: return null else context, after)
     }
-    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false): Boolean =
-        editorOperation(false) { acceptSuggestionInternal(editor, context, word, personal, addressField, search, phrases) }
-    private fun acceptSuggestionInternal(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean, addressField: Boolean, search: Boolean, phrases: Boolean): Boolean {
+    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false, spacing: Boolean = false, punctuation: Boolean = false, contextualPunctuation: Boolean = false): Boolean =
+        editorOperation(false) { acceptSuggestionInternal(editor, context, word, personal, addressField, search, phrases, spacing, punctuation, contextualPunctuation) }
+    private fun acceptSuggestionInternal(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean, addressField: Boolean, search: Boolean, phrases: Boolean, spacing: Boolean, punctuation: Boolean, contextualPunctuation: Boolean): Boolean {
         if (editor == null) return false
-        val snapshot = snapshot(editor, personal, addressField, search, phrases) ?: return false
+        val snapshot = snapshot(editor, personal, addressField, search, phrases, contextualPunctuation) ?: return false
         if (snapshot.context != context) return false
         clearCorrectionState()
-        val prefix = context.prefix
+        if (spacing && punctuation) return false
+        val prefix = if (punctuation) {
+            val span = context.punctuation ?: return false
+            if (!contextualPunctuation || addressField || search || snapshot.after.isNotEmpty() || word != span.replacement || context.personalOnly || context.phraseOnly || cursorStart < 0 || cursorStart != cursorEnd) return false
+            if (editor.before(span.original.length) != span.original) return false
+            span.original
+        } else if (spacing) {
+            val span = context.spacing ?: return false
+            if (addressField || search || word != span.replacement || context.personalOnly || context.phraseOnly) return false
+            if (editor.before(span.original.length) != span.original) return false
+            span.original
+        } else context.prefix
+        val contextualEdit = punctuation || spacing
+        val contextualGuard = if (contextualEdit) {
+            val before = editor.before(96) ?: return false
+            if (!before.endsWith(prefix)) return false
+            before.dropLast(prefix.length).takeLast(24)
+        } else ""
         resetLearning()
         val text = if (addressField) word else EditorTextRules.suggestionText(word, snapshot.after)
         editor.typingBatch {
             val outcome = editor.replaceTypingText(prefix.length, text, prefix.takeIf { it.isNotEmpty() })
-            if (outcome == TypingEditOutcome.APPLIED) { trackCommit(prefix.length, text.length); return true }
+            if (outcome == TypingEditOutcome.APPLIED) {
+                trackCommit(prefix.length, text.length)
+                if (contextualEdit && cursorStart >= 0 && cursorStart == cursorEnd) {
+                    contextualUndo = cursorStart to AutoCorrection.Undo(prefix, contextualGuard + text, snapshot.after, text.length)
+                }
+                return true
+            }
             // A rejected insertion without deletion needs no recovery.
             if (prefix.isNotEmpty() && outcome == TypingEditOutcome.UNRECOVERED) reset()
             return false

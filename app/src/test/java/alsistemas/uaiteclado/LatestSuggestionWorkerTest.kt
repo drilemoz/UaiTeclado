@@ -98,4 +98,37 @@ class LatestSuggestionWorkerTest : LexiconTestBase() {
         worker.submit(2) { shown.add(it) }; work.drain(); ui.drain()
         assertEquals(listOf(2), shown)
     }
+    @Test fun obsoleteComputationStopsAtCheckpointAndScopeIsRemoved() {
+        val work = ManualExecutor(); val ui = ManualExecutor(); val shown = mutableListOf<Int>()
+        lateinit var worker: LatestSuggestionWorker<Int, Int>
+        var steps = 0
+        worker = LatestSuggestionWorker(work, { ui.execute { it() } }, { query ->
+            if (query == 1) repeat(1000) {
+                steps++
+                if (it == 5) worker.submit(2) { shown.add(it) }
+                SuggestionCancellation.checkpoint()
+            }
+            query
+        })
+        worker.submit(1) { shown.add(it) }; work.drain(); ui.drain()
+        assertEquals(6, steps); assertEquals(listOf(2), shown)
+        SuggestionCancellation.checkpoint()
+        assertEquals(7, SuggestionCancellation.scoped({ false }) { 7 })
+    }
+    @Test fun cancelledPrefixSearchCannotPopulateCache() {
+        KeyboardLogic.clearSuggestionCache()
+        val epoch = KeyboardLogic.suggestionCacheEpoch()
+        var checkpoints = 0
+        try {
+            SuggestionCancellation.scoped({ ++checkpoints >= 3 }) {
+                KeyboardLogic.expandedSuggestions(KeyboardLogic.SuggestionContext("a", emptyList()), epoch)
+            }
+            fail("expected cancellation")
+        } catch (_: RuntimeException) { }
+        val cache = KeyboardLogic.javaClass.getDeclaredField("cache").apply { isAccessible = true }
+            .get(KeyboardLogic) as Map<*, *>
+        assertFalse(cache.containsKey("a"))
+        assertTrue(KeyboardLogic.suggestions("a").isNotEmpty())
+        assertTrue(cache.containsKey("a"))
+    }
 }

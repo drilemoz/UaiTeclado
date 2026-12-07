@@ -47,4 +47,13 @@ class SuggestionPipelineTest : LexiconTestBase() {
             assertNull(AutoCorrection.decide(raw,"",AutoCorrection.Options(protectedWord = { true })))
         }
     }
+    @Test fun coincidentContextualReplacementHasOneExplicitEditKind() {
+        val ctx = KeyboardLogic.suggestionContext("bom   dia")!!
+        val overlap = ctx.copy(punctuation = ContextualPunctuation.Span("bom   dia", "bom dia", ContextualPunctuation.Kind.COMMA))
+        val result = SuggestionPipeline.compute(request("dia").copy(context = overlap))
+        assertEquals("bom dia", result.spacingChoice)
+        assertNull(result.punctuationChoice)
+        assertEquals(1, (result.words + result.extra).count { it == "bom dia" })
+        assertFalse("bom dia" in result.automatic)
+    }
 }

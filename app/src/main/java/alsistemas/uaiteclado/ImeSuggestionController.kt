@@ -17,7 +17,8 @@ internal class ImeSuggestionController(
     private val cacheEpoch: () -> Long,
     private val clearCache: () -> Unit,
     private val onContext: (KeyboardLogic.SuggestionContext?) -> Unit,
-    compute: (SuggestionRequest) -> SuggestionResult = SuggestionPipeline::compute
+    compute: (SuggestionRequest) -> SuggestionResult = SuggestionPipeline::compute,
+    private val touchRevision: () -> Long = { 0L }
 ) {
     private val worker = LatestSuggestionWorker(executor, post, compute)
     private var renderer: ((List<String>, String?, List<String>) -> Unit)? = null
@@ -26,15 +27,23 @@ internal class ImeSuggestionController(
     private var evidence = emptyList<String>()
     private var extra = emptyList<String>()
     private var addWord: String? = null
+    private var spacingChoice: String? = null
+    private var punctuationChoice: String? = null
     private var renderedEpoch: Long? = null
+    private var renderedTouchRevision: Long? = null
     private var pending = false
+    private var holding = false
+    private var holdEpoch: Long? = null
+    private val expireHold = Runnable {
+        if (holding) clearVisible()
+    }
     private var closed = false
     private val refreshTask = Runnable {
         pending = false
         refreshNow()
     }
 
-    data class Choice(val context: KeyboardLogic.SuggestionContext, val word: String, val addToDictionary: Boolean)
+    data class Choice(val context: KeyboardLogic.SuggestionContext, val word: String, val addToDictionary: Boolean, val spacing: Boolean = false, val punctuation: Boolean = false, val offered: List<String> = emptyList())
 
     fun attach(render: (List<String>, String?) -> Unit) = attachExpanded { words, add, _ -> render(words, add) }
 
@@ -51,11 +60,12 @@ internal class ImeSuggestionController(
     }
 
     private fun reset() {
-        context = null; words = emptyList(); evidence = emptyList(); extra = emptyList(); addWord = null; renderedEpoch = null
+        context = null; words = emptyList(); evidence = emptyList(); extra = emptyList(); addWord = null; spacingChoice = null; punctuationChoice = null; renderedEpoch = null; renderedTouchRevision = null
     }
 
     fun cancel() {
         unschedule(refreshTask)
+        stopHold()
         pending = false
         worker.invalidate()
     }
@@ -70,7 +80,16 @@ internal class ImeSuggestionController(
         clearCache()
     }
 
-    fun clearVisible() = show(null, emptyList(), emptyList(), null)
+    private fun stopHold() {
+        if (holding) unschedule(expireHold)
+        holding = false
+        holdEpoch = null
+    }
+
+    fun clearVisible() {
+        stopHold()
+        show(null, emptyList(), emptyList(), null)
+    }
 
     // Fixed window: a burst does not postpone the first refresh indefinitely.
     fun refresh() {
@@ -83,10 +102,13 @@ internal class ImeSuggestionController(
 
     private fun show(nextContext: KeyboardLogic.SuggestionContext?, nextWords: List<String>,
         nextEvidence: List<String>, nextAddWord: String?, nextExtra: List<String> = emptyList(),
-        nextEpoch: Long? = null) {
+        nextEpoch: Long? = null, nextSpacing: String? = null, nextPunctuation: String? = null, nextTouchRevision: Long? = null) {
         if (closed) return
+        spacingChoice = nextSpacing
+        punctuationChoice = nextPunctuation
         evidence = nextEvidence
         renderedEpoch = nextEpoch
+        renderedTouchRevision = nextTouchRevision
         if (context == nextContext && words == nextWords && addWord == nextAddWord && extra == nextExtra) return
         context = nextContext; words = nextWords; addWord = nextAddWord; extra = nextExtra
         renderer?.invoke(words, addWord, extra)
@@ -98,12 +120,27 @@ internal class ImeSuggestionController(
         val next = readContext()
         onContext(next)
         if (next == null) { clearVisible(); return }
-        if (next == context && renderedEpoch == cacheEpoch()) return
-        clearVisible()
+        val revision = touchRevision()
+        if (next == context && renderedEpoch == cacheEpoch() && renderedTouchRevision == revision) return
+        val old = context
+        val epoch = cacheEpoch()
+        val retain = old != null && words.isNotEmpty() && !old.personalOnly && !next.personalOnly &&
+            !old.phraseOnly && !next.phraseOnly && old.previous == next.previous && old.clause == next.clause &&
+            old.phrase == null && next.phrase == null && old.spacing == null && next.spacing == null &&
+            old.punctuation == null && next.punctuation == null && old.prefix.isNotEmpty() &&
+            next.prefix.length > old.prefix.length && next.prefix.startsWith(old.prefix) &&
+            (if (holding) holdEpoch == epoch else renderedEpoch == epoch) &&
+            spacingChoice == null && punctuationChoice == null && addWord == null
+        if (retain) {
+            // Keep pixels briefly, never the authority to apply or autocorrect old text.
+            renderedEpoch = null; renderedTouchRevision = null; evidence = emptyList()
+            if (!holding) { holding = true; holdEpoch = epoch; schedule(expireHold, 90L) }
+        } else clearVisible()
         val request = buildRequest(next)
         worker.submit(request) { result ->
-            if (!closed && canRead() && canSuggest() && renderer != null && request.cacheEpoch == cacheEpoch()) {
-                show(next, result.words, result.automatic, result.addWord, result.extra, request.cacheEpoch)
+            if (!closed && canRead() && canSuggest() && renderer != null && request.cacheEpoch == cacheEpoch() && revision == touchRevision()) {
+                stopHold()
+                show(next, result.words, result.automatic, result.addWord, result.extra, request.cacheEpoch, result.spacingChoice, result.punctuationChoice, revision)
             }
         }
     }
@@ -111,14 +148,14 @@ internal class ImeSuggestionController(
     fun readySuggestions(before: String): List<String> {
         if (closed || !canRead() || !canSuggest() || words.isEmpty() || renderedEpoch != cacheEpoch()) return emptyList()
         val current = KeyboardLogic.suggestionContext(before) ?: return emptyList()
-        return if (current == context?.copy(phrase = null, phraseOnly = false)) evidence else emptyList()
+        return if (current == context?.copy(phrase = null, phraseOnly = false, punctuation = null)) evidence else emptyList()
     }
 
     fun choice(index: Int): Choice? {
-        if (closed || !canRead() || !canSuggest() || renderer == null || renderedEpoch != cacheEpoch()) return null
+        if (closed || pending || holding || !canRead() || !canSuggest() || renderer == null || renderedEpoch != cacheEpoch() || renderedTouchRevision != touchRevision()) return null
         val current = context ?: return null
         val word = (words + extra).getOrNull(index) ?: return null
-        return Choice(current, word, word == addWord && word == current.prefix)
+        return Choice(current, word, word == addWord && word == current.prefix, word == spacingChoice, word == punctuationChoice, words)
     }
 
     fun close() {

@@ -4,14 +4,22 @@ Local: `app/src/main/assets/lexicon/`. Todos os arquivos editoriais estão versi
 
 ## Bases editáveis
 
-- `portugues-base.txt`: 5.103 entradas distintas da base editorial em minúsculas (0.6.2; 864 anteriores + 4.239 novas).
+- `portugues-base.txt`: 11.223 entradas distintas da base editorial em minúsculas (0.7.1; 5.103 anteriores + 6.120 novas).
 - `municipios-iniciais.txt`: 290 municípios, preservados como na beta.21.
 - `tecnologia.txt`, `futebol.txt`, `nomes.txt`, `siglas.txt`: nomes, marcas e siglas; proteção de nomes simples contra correção aproximada/aprendida, na ordem indicada.
 - `complementar.txt`, `energia-ciclismo.txt`, `cotidiano.txt`, `regionalismos.txt`, `uso-geral.txt`: palavras comuns, na ordem indicada.
-- `correcoes.tsv`: categoria, entrada e saída, separadas por TAB. Categorias `sugestao`, `acento`, `ortografia`, `abreviacao`. As regras gramaticais de autocorreção continuam no Kotlin; não misturar sugestão manual com correção automática.
-- `contextos.tsv`: contexto de uma a três palavras em minúsculas, seguido de um a oito candidatos individuais separados por TAB, em ordem de prioridade. 886 contextos na versão 0.6.4 (487 preservados e 399 acrescentados, com 1.187 novas associações contexto–palavra). Chaves únicas; candidatos mantêm caixa e acentuação. A carga inicial exige pelo menos 444 contextos válidos. Alterações passam a valer no próximo APK; os índices de previsão continuam no Kotlin.
+- `correcoes.tsv`: categoria, entrada e saída, separadas por TAB. Categorias originais `sugestao`, `acento`, `ortografia`, `abreviacao`; novas categorias `variante` (manual) e `ortografia_revisada` (automática condicionada). As regras gramaticais de autocorreção continuam no Kotlin; não misturar sugestão manual com correção automática.
+- `contextos.tsv`: contexto de uma a três palavras em minúsculas, seguido de um a oito candidatos separados por TAB, em ordem de prioridade. Pelo menos um candidato individual; candidatos compostos de duas a três palavras têm prefixo `+` e são exclusivamente manuais. 2.850 contextos na versão 0.7.6 (886 preservados + 1.964 novos). Chaves únicas; candidatos mantêm caixa e acentuação. A carga inicial exige pelo menos 444 contextos válidos. Alterações passam a valer no próximo APK; os índices de previsão continuam no Kotlin.
 
 O total de entradas complementares distintas por grafia, sem distinguir maiúsculas, é 915. A migração preserva todas as 920 linhas anteriores, incluindo duplicatas. Termos compostos mantêm o suporte anterior; números, URLs e pontuação especial não foram introduzidos nesta rodada.
+
+## Expansão de correções 0.7.4
+
+3.000 registros (429 originais intactos + 2.571 novos; 2.978 chaves distintas). 702 variantes de acentuação, 615 inversões adjacentes, 614 omissões internas e 613 duplicações foram geradas deterministicamente a partir da base existente, com seleção de palavras e filtragem de colisões entre grafias e concorrentes nas listas editoriais locais. Não são erros observados de usuários nem frequências medidas. Os 27 erros selecionados individualmente são a categoria `ortografia_revisada`, sujeita a verificações em tempo de execução: grafias conhecidas no índice atual, proteção de nomes e cidades, ambiguidade, capitalização, opções do usuário e segurança do contexto. As variantes manuais não fornecem nova evidência automática por aproximação, sem remover regras de acentuação existentes ou aprendizado explícito opcional. O corpus oficial do CI pode conter grafias concorrentes; nesse caso as novas regras cedem prioridade. As grafias originais e os mecanismos de desfazer permanecem disponíveis. As formas geradas não passaram por revisão linguística independente nem medição de precisão em corpus de digitação real.
+
+## Expansão editorial 0.7.1
+
+Expansão independente elaborada nesta rodada, sem importar corpora externos: 412 entradas de cotidiano/trabalho, 278 de tecnologia/ciência, 184 de regionalismos, 2.207 de adjetivos e formas relacionadas, 3.039 de conjugação regular. Contagens após deduplicação na base principal; há sobreposição legítima com listas complementares e pode haver sobreposição com o corpus CI. Inclui formas flexionadas, não 11.223 lemas. Seleção de paradigmas regulares em -ar com alternâncias c/qu, g/gu e ç/c antes de e; sem pretensão de cobertura completa. Regionalismos são grafias de uso informal, não correções normativas. Nenhuma frequência foi atribuída. A ordenação antiga é preservada e as novas entradas são anexadas. Não houve nova validação por léxico externo ou revisão linguística independente. A expansão pode alterar a competição entre sugestões e a interpretação de acentos e deslize. O limite do leitor continua 20 mil linhas; o corpus gerado continua separado e o carregador remove sobreposições e preserva contagens medidas.
 
 ## Expansão editorial 0.6.2
 
@@ -34,3 +42,7 @@ O dicionário pessoal e o aprendizado continuam armazenados nas preferências pr
 ## Ritmo e renovação (0.1.8)
 
 Em Dicionário pessoal, habilite Aprender automaticamente e escolha 2, 3 ou 5 digitações completas. O padrão continua 3. Endereços têm consentimento próprio e duas observações. Renovação opcional libera espaço apenas substituindo a palavra automática cadastrada há mais tempo, nunca termos manuais nem endereços. Desativada por padrão. Os limites continuam 500 termos no total e 300 automáticos. A alteração de ritmo limpa observações temporárias; não altera termos salvos.
+
+## Previsão de frases 0.7.6
+
+São 1.964 contextos novos de três palavras, gerados com 131 infinitivos e 15 estruturas de sujeito/modal, a partir de complementos editoriais selecionados. Foram preservados todos os candidatos individuais anteriores na mesma ordem. 41 chaves anteriores receberam continuações adicionais. Há 5.956 associações contexto–continuação, com 312 continuações textuais distintas, em 2.005 chaves; não confundir associações com frases inéditas. Candidatos `+` ficam separados das palavras individuais no índice imutável e não participam das votações de fallback. Exemplo: `eu pretendo comprar\tuma\tum\tpão\t+uma bicicleta\t+um celular\t+pão fresco` (use TAB real). Sem frequência inventada; as estruturas podem alterar as previsões em contextos recém-cobertos, não constituem corpus medido e requerem revisão linguística e teste em aparelho. Até três continuações por consulta no menu expandido, sujeitas ao limite total de 13 opções.

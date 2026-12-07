@@ -1,6 +1,11 @@
 package alsistemas.uaiteclado
 
 import android.content.SharedPreferences
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,6 +21,37 @@ import androidx.compose.ui.unit.dp
     var corrections by remember(frequency) { mutableIntStateOf(frequency.correctionSize) }
     var pairs by remember(frequency) { mutableIntStateOf(frequency.contextSize) }
     var confirm by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var pendingImport by remember { mutableStateOf<LearningArchive.Data?>(null) }
+    var confirmExport by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) {
+            val data = LearningArchive.encode(frequency.exportLearning())
+            busy = true
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching { context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(data.toByteArray(Charsets.UTF_8)); true } ?: false }.getOrDefault(false)
+                }
+                busy = false
+                message = if (ok) "Aprendizado exportado." else "Não foi possível gravar o arquivo."
+            }
+        }
+    }
+    val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            busy = true
+            scope.launch {
+                val data = withContext(Dispatchers.IO) {
+                    runCatching { context.contentResolver.openInputStream(uri)?.use(LearningArchive::read) }.getOrNull()
+                }
+                busy = false
+                pendingImport = data
+                message = if (data == null) "Arquivo inválido ou incompatível. Nada foi alterado." else ""
+            }
+        }
+    }
     DisposableEffect(frequency, prefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == PersonalFrequencyStore.KEY) size = frequency.size
@@ -32,7 +68,7 @@ import androidx.compose.ui.unit.dp
         Toggle(prefs, PersonalFrequencyStore.LEARN_CORRECTIONS, "Aprender correções recorrentes",
             "Após três escolhas explícitas iguais, pode corrigir automaticamente em minúsculas. Escolher o original ou desfazer elimina o aprendizado daquela correção.", false)
         Toggle(prefs, PersonalFrequencyStore.LEARN_CONTEXT, "Aprender palavras consecutivas",
-            "Registra pares de palavras conhecidas para prever a próxima. Opcional.", false)
+            "Registra pares de palavras conhecidas e ajusta previsões após escolhas explícitas. Opcional.", false)
         Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("$pairs de ${PersonalContext.LIMIT} pares de contexto", style = MaterialTheme.typography.bodySmall)
@@ -42,7 +78,27 @@ import androidx.compose.ui.unit.dp
         }
         LinearProgressIndicator(progress = { size.toFloat() / PersonalFrequency.LIMIT }, modifier = Modifier.fillMaxWidth())
         Text("Guarda palavras isoladas, contagens e pares de contexto neste aparelho. Não guarda frases completas, endereços, texto colado nem campos bloqueados. A memória de expressões abaixo é separada.", style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Limpar aprendizado pessoal") }
+        OutlinedButton(onClick = { confirmExport = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Exportar aprendizado pessoal") }
+        OutlinedButton(onClick = { importFile.launch(arrayOf("text/plain", "application/octet-stream")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Importar aprendizado pessoal") }
+        Text("O arquivo inclui contagens, pares de contexto e correções, sem frases da memória de expressões, dicionário pessoal ou configurações. Não é criptografado. Escolha um local confiável.", style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = { confirm = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Limpar aprendizado pessoal") }
+        if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        if (message.isNotEmpty()) Text(message, style = MaterialTheme.typography.bodySmall)
+    }
+    if (confirmExport) AlertDialog(onDismissRequest = { confirmExport = false }, title = { Text("Exportar aprendizado?") },
+        text = { Text("O arquivo contém palavras, pares e correções do seu uso. Não é criptografado; o destino escolhido pode sincronizar arquivos. O teclado não envia esses dados automaticamente.") },
+        confirmButton = { TextButton(onClick = { confirmExport = false; exportFile.launch("uai-aprendizado.txt") }) { Text("Escolher destino") } },
+        dismissButton = { TextButton(onClick = { confirmExport = false }) { Text("Cancelar") } })
+    pendingImport?.let { data ->
+        AlertDialog(onDismissRequest = { pendingImport = null }, title = { Text("Substituir aprendizado pessoal?") },
+            text = { Text("Substitui as três bases de aprendizado atuais. Correções importadas precisarão de novas confirmações locais antes de corrigir automaticamente. Não altera opções nem a memória de expressões.") },
+            confirmButton = { TextButton(onClick = {
+                val ok = frequency.importLearning(data)
+                size = frequency.size; pairs = frequency.contextSize; corrections = frequency.correctionSize
+                pendingImport = null
+                message = if (ok) "Aprendizado importado." else "Importação rejeitada. Nada foi alterado."
+            }) { Text("Substituir") } },
+            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("Cancelar") } })
     }
     PhraseMemorySettings(prefs)
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Limpar aprendizado pessoal?") },

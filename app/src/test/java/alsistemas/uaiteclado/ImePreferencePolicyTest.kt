@@ -20,7 +20,7 @@ class ImePreferencePolicyTest {
         assertEquals(9, expected.map { it.first }.distinct().size)
     }
     @Test fun frequencyDataOnlyResetsWordLearning() {
-        listOf("personal_frequency_counts", "personal_frequency_corrections", "personal_frequency_context_counts").forEach {
+        listOf("personal_frequency_counts", "personal_frequency_corrections", "personal_frequency_context_counts", "personal_frequency_replaced").forEach {
             assertEquals(LearningChange.FREQUENCY_DATA, ImePreferencePolicy.learningChange(it))
         }
     }

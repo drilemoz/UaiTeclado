@@ -22,3 +22,7 @@ Para comparar com versões anteriores à beta.37, use o nome de classe/pacote co
 ## Primitivas de escrita (0.6.9)
 
 Compile `TypingPrimitivesBenchmark.kt` com `kotlinc -cp <jar-de-testes> -Xfriend-paths=<jar-de-testes> benchmarks/TypingPrimitivesBenchmark.kt -d <jar-benchmark>` e execute `java -Xmx256m -cp <jar-de-testes>:<jar-benchmark> alsistemas.uaiteclado.TypingPrimitivesBenchmarkKt`. Use o mesmo benchmark com os JARs de 0.6.8 e 0.6.9. Consulte `docs/VALIDACAO-0.6.9.md` para resultados e limites.
+
+## Motor de sugestões (0.7.9)
+
+Compile `SuggestionPerformance079.kt` com `kotlinc -cp <jar-0.7.8> -Xfriend-paths=<jar-0.7.8> benchmarks/SuggestionPerformance079.kt -d <jar-benchmark>`. Execute a partir da raiz de cada projeto com `java -Xmx512m -cp <jar-da-versão>:<jar-benchmark>:<kotlin-stdlib.jar> alsistemas.uaiteclado.SuggestionPerformance079Kt`. Use as mesmas bases e consultas, sem compilações concorrentes. Consulte docs/VALIDACAO-0.7.9.md para medições, checksums e limitações. Não é benchmark de dispositivo Android.

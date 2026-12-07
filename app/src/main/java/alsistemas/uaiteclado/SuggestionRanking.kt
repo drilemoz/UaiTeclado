@@ -42,10 +42,13 @@ internal object SuggestionRanking {
             e.word.startsWith(p) -> 1
             else -> 2
         }
-        fun better(e: Entry, other: Entry): Boolean =
-            score(e) < score(other) || (score(e) == score(other) && e.rank < other.rank)
+        // Cache scores for the tiny shortlist; do not rescan startsWith for each comparison.
+        val scores = IntArray(CANDIDATE_LIMIT)
+        fun better(score: Int, rank: Int, at: Int): Boolean =
+            score < scores[at] || (score == scores[at] && rank < best[at].rank)
         var i = lowerBound(dictionary, normalized)
         while (i < dictionary.size) {
+            if ((i and 63) == 0) SuggestionCancellation.checkpoint()
             val entry = dictionary[i++]
             if (!entry.folded.startsWith(normalized)) break
             if (entry.folded == normalized) knownWord = true
@@ -58,8 +61,13 @@ internal object SuggestionRanking {
             }
             if (entry.word in LexiconIndex.editorialWords) trustedMatch = true
             if (entry.word == p) continue
-            if (best.size == CANDIDATE_LIMIT && !better(entry, best.last())) continue
-            val insertion = best.indexOfFirst { better(entry, it) }.let { if (it < 0) best.size else it }
+            val candidateScore = score(entry)
+            if (best.size == CANDIDATE_LIMIT && !better(candidateScore, entry.rank, best.lastIndex)) continue
+            var insertion = 0
+            while (insertion < best.size && !better(candidateScore, entry.rank, insertion)) insertion++
+            val last = minOf(best.size, CANDIDATE_LIMIT - 1)
+            for (j in last downTo insertion + 1) scores[j] = scores[j - 1]
+            scores[insertion] = candidateScore
             best.add(insertion, entry)
             if (best.size > CANDIDATE_LIMIT) best.removeAt(best.lastIndex)
         }

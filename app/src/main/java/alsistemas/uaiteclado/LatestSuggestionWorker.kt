@@ -11,7 +11,7 @@ internal class LatestSuggestionWorker<Q, R>(
 ) {
     private data class Job<Q, R>(val id: Long, val query: Q, val deliver: (R) -> Unit)
     private val lock = Any()
-    private var generation = 0L
+    @Volatile private var generation = 0L
     private var pending: Job<Q, R>? = null
     private var running = false
     private var delivery: Pair<Job<Q, R>, R>? = null
@@ -56,7 +56,9 @@ internal class LatestSuggestionWorker<Q, R>(
                 next
             } ?: return
             if (!current(job.id)) continue
-            val result = try { compute(job.query) } catch (_: RuntimeException) { continue }
+            val result = try {
+                SuggestionCancellation.scoped({ job.id != generation }) { compute(job.query) }
+            } catch (_: RuntimeException) { continue }
             // A stalled UI must not accumulate result callbacks and editor contexts.
             val notify = synchronized(lock) {
                 if (closed || job.id != generation) false else {

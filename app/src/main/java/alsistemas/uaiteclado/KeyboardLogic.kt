@@ -65,9 +65,30 @@ object KeyboardLogic {
     private val commonCorrections get() = CorrectionLexicon.commonCorrections
     // Offer the same curated corrections that can run at a word boundary.
     // Keep existing explicit suggestions first; never use these lookups as new auto rules.
-    private fun editorialSuggestion(p: String, normalized: String): String? =
+    private fun legacyEditorialSuggestion(p: String, normalized: String): String? =
         commonCorrections[p] ?: commonCorrections[normalized] ?: CorrectionLexicon.typos[p]
         ?: CorrectionLexicon.accents[p] ?: CorrectionLexicon.abbreviations[p]
+
+    // New variants are exact-token alternatives. Keep any known or protected
+    // spelling, and do not prefer one accent over another known accent variant.
+    private fun expandedEditorialSuggestion(prefix: String, p: String, index: List<Entry>): String? {
+        val target = CorrectionLexicon.reviewedTypos[p] ?: CorrectionLexicon.variants[p] ?: return null
+        if (allUppercase(prefix) || prefix.drop(1).any(Char::isUpperCase) || p in AutoCorrection.ambiguous ||
+            CityLexicon.contains(p) || VocabularyLexicon.recognizes(p)) return null
+        val key = fold(p)
+        var i = lowerBound(index, key)
+        while (i < index.size && index[i].folded == key) {
+            if (index[i++].word != target) return null
+        }
+        return target
+    }
+
+    internal fun reviewedAutomaticTypo(raw: String): String? {
+        val target = CorrectionLexicon.reviewedTypos[raw] ?: return null
+        if (raw in AutoCorrection.ambiguous || CityLexicon.contains(raw) || VocabularyLexicon.recognizes(raw) ||
+            hasKnownFoldedWord(raw) || !isKnownWord(target)) return null
+        return target
+    }
 
     // Exact-token lookups only: these are safe to use at the space key, without a fuzzy scan.
     internal fun uniqueAutomaticAccent(raw: String): String? {
@@ -92,6 +113,11 @@ object KeyboardLogic {
         var i = lowerBound(index, key)
         while (i < index.size && index[i].folded == key) if (index[i++].word == raw) return true
         return false
+    }
+    internal fun hasKnownFoldedWord(word: String): Boolean {
+        val key = fold(word)
+        val index = synchronized(cacheLock) { dictionary }
+        return index.getOrNull(lowerBound(index, key))?.folded == key
     }
     internal fun hasAccentChange(raw: String, replacement: String): Boolean =
         replacement != fold(replacement) && replacement != raw
@@ -136,7 +162,7 @@ object KeyboardLogic {
      * Keep at most two distinct measured candidates; do not do fuzzy I/O at the space key.
      */
     internal fun verifiedAutomaticEvidence(prefix: String, visible: List<String>): List<String> {
-        if (prefix != canonical(prefix.lowercase(locale))) return emptyList()
+        if (prefix != canonical(prefix.lowercase(locale)) || prefix in CorrectionLexicon.variants) return emptyList()
         val visibleBest = confidentAutomaticTypo(prefix, visible, true) ?: return emptyList()
         val index = synchronized(cacheLock) { dictionary }
         var first: Entry? = null
@@ -173,10 +199,11 @@ object KeyboardLogic {
         val p = canonical(prefix.lowercase(locale))
         val normalized = fold(p)
         if (normalized.isEmpty()) return listOf(prefix)
+        SuggestionCancellation.checkpoint()
         val matches = SuggestionRanking.prefixes(dictionary, p, normalized)
         val options = LinkedHashSet<String>(SuggestionRanking.CANDIDATE_LIMIT)
         val limit = SuggestionRanking.CANDIDATE_LIMIT
-        val editorial = editorialSuggestion(p, normalized)
+        val editorial = legacyEditorialSuggestion(p, normalized) ?: expandedEditorialSuggestion(prefix, p, dictionary)
         fun offer(word: String) {
             if (options.size < limit && word != p &&
                 (word !in CorrectionLexicon.typos || word == editorial)) options.add(word)
@@ -212,6 +239,7 @@ object KeyboardLogic {
                 else -> word
             }
         }.filter { canonical(it) != canonicalPrefix }.distinct()
+        SuggestionCancellation.checkpoint()
         synchronized(cacheLock) {
             if (requestEpoch == cacheEpoch) cache[prefix] = result
         }
@@ -221,7 +249,8 @@ object KeyboardLogic {
     // Personal vocabulary is merged outside this shared linguistic cache.
     data class SuggestionContext(val prefix: String, val previous: List<String>,
         val clause: EditorTextRules.Clause? = null, val personalOnly: Boolean = false,
-        val phrase: PhraseMemory.Query? = null, val phraseOnly: Boolean = false)
+        val phrase: PhraseMemory.Query? = null, val phraseOnly: Boolean = false,
+        val spacing: SpacingCorrection.Span? = null, val punctuation: ContextualPunctuation.Span? = null)
 
     fun suggestionContext(before: String, requestedLength: Int = 96): SuggestionContext? {
         val prefix = editablePrefix(before, requestedLength) ?: return null
@@ -243,7 +272,8 @@ object KeyboardLogic {
         if (predictions.isEmpty() || prefix.length > 32) return base
         val normalized = fold(prefix)
         val lower = canonical(prefix.lowercase(locale))
-        val editorial = editorialSuggestion(lower, normalized)
+        val editorial = legacyEditorialSuggestion(lower, normalized) ?:
+            expandedEditorialSuggestion(prefix, lower, synchronized(cacheLock) { dictionary })
         val options = LinkedHashSet<String>()
         // Keep explicit spelling and accent corrections ahead of contextual completions.
         base.drop(1).filter { fold(it) == normalized || (editorial != null && it.equals(editorial, ignoreCase = true)) }.forEach { options.add(it) }

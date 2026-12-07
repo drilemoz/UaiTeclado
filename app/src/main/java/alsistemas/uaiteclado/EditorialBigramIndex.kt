@@ -1,13 +1,36 @@
 package alsistemas.uaiteclado
 
 /** Immutable editorial backoff. Weights are rule ranks, not measured corpus frequencies. */
-internal class EditorialBigramIndex(private val rules: Map<String, List<String>>) {
+internal class EditorialBigramIndex(private val rules: Map<String, List<String>>,
+    private val phrases: Map<String, List<String>> = emptyMap()) {
     private val aliases = rules.keys.groupBy(WordForms::fold).filterValues { it.size == 1 }
-        .mapValues { (_, keys) -> rules.getValue(keys.single()) }
+        .mapValues { (_, keys) -> keys.single() }
     // A valid unaccented spelling must not be treated as an accented word without context.
     private val ambiguousAliases = setOf("esta", "e", "tem", "vem", "pais", "nos", "avo", "avos", "da", "por", "pode", "la", "as", "a", "o", "so", "sai")
-    private fun lookup(key: String): List<String> = rules[key]
-        ?: if (key == WordForms.fold(key) && key !in ambiguousAliases) aliases[key].orEmpty() else emptyList()
+    private fun lookup(key: String, source: Map<String, List<String>> = rules): List<String> = source[key]
+        ?: if (key !in rules && key == WordForms.fold(key) && key !in ambiguousAliases)
+            aliases[key]?.let(source::get).orEmpty() else emptyList()
+
+    /** Phrase completions are explicit, bounded and never feed inferred word votes. */
+    fun predictPhrases(previous: List<String>, prefix: String): List<String> {
+        val lower = WordForms.canonical(prefix.lowercase(WordForms.locale))
+        val folded = WordForms.fold(lower)
+        for (n in minOf(3, previous.size) downTo 1) {
+            val candidates = lookup(previous.takeLast(n).joinToString(" "), phrases)
+                .asSequence().filter { tail ->
+                    val first = WordForms.canonical(tail.substringBefore(' ').lowercase(WordForms.locale))
+                    WordForms.fold(first).startsWith(folded) && WordForms.preservesTypedAccents(first, lower, folded)
+                }.map { tail ->
+                    when {
+                        WordForms.allUppercase(prefix) -> tail.uppercase(WordForms.locale)
+                        prefix.firstOrNull()?.isUpperCase() == true -> tail.replaceFirstChar(Char::uppercaseChar)
+                        else -> tail
+                    }
+                }.distinct().take(3).toList()
+            if (candidates.isNotEmpty()) return candidates
+        }
+        return emptyList()
+    }
 
     private data class Evidence(var contexts: Int = 0, var weight: Int = 0)
     private val inferred: Map<String, List<String>> = buildMap {

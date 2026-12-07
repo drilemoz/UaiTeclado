@@ -42,5 +42,5 @@ internal object EditorLanguagePolicy {
     fun allowsPersonalSuggestions(mode: Mode) = mode == Mode.LANGUAGE || mode == Mode.ADDRESS || mode == Mode.BROWSER_ADDRESS
     fun searchContext(context: KeyboardLogic.SuggestionContext): KeyboardLogic.SuggestionContext? =
         context.takeIf { it.prefix.isNotEmpty() && !it.personalOnly }
-            ?.copy(previous = emptyList(), clause = null)
+            ?.copy(previous = emptyList(), clause = null, spacing = null, punctuation = null)
 }

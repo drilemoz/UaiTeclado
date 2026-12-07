@@ -21,3 +21,7 @@ Para executar com as dependências reais no ambiente Android: `gradle :app:testD
 ### 0.5.3
 
 `ContextualCorrection053Test` acrescenta dois métodos: proteção de possíveis clíticos após sujeitos nominais ou indefinidos e concordância com advérbios e ambos/ambas. Casos sintéticos; não extrapolar para a precisão global.
+
+### 0.7.1
+
+Expansão editorial de 6.120 entradas sem mudanças no motor. `EditorialExpansion071Test` acrescenta três métodos de reconhecimento, preservação, mesclagem de frequências e integração de sugestões/deslize. Comparação isolada: 635 métodos aprovados com assets antigos e 638 aprovados com assets novos (três adicionais). Casos sintéticos; não representam precisão de digitação em uso real. Consulte `docs/VALIDACAO-0.7.1.md`.

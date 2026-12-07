@@ -48,7 +48,8 @@ class UaiImeService : InputMethodService() {
         readContext = { readEditorSnapshot()?.context }, buildRequest = ::suggestionRequest,
         cacheEpoch = KeyboardLogic::suggestionCacheEpoch, clearCache = KeyboardLogic::clearSuggestionCache,
         onContext = ::updateEmojiQuick,
-        compute = { request -> KeyboardDiagnostics.counters.measureSuggestion { SuggestionPipeline.compute(request) } }
+        compute = { request -> KeyboardDiagnostics.counters.measureSuggestion { SuggestionPipeline.compute(request) } },
+        touchRevision = { adaptiveTouch.revision }
     )
     private val capitalizationRefresh = Runnable {
         if (activeInput && windowVisible && !destroyed && !clipboardOpen && !writing.panelVisible) updateCapitalization()
@@ -64,6 +65,7 @@ class UaiImeService : InputMethodService() {
     private var lastShift = 0L
     private var page = KeyboardLayoutRules.LETTERS
     private val typing = TypingController()
+    private val adaptiveTouch = AdaptiveTouch()
     private val editHistory = EditHistory()
     private var historyConnection: android.view.inputmethod.InputConnection? = null
     private fun clearEditHistory() { editHistory.clear(); historyConnection = null }
@@ -72,7 +74,8 @@ class UaiImeService : InputMethodService() {
         !voice.open && !writing.panelVisible
     private fun historyEditor(connection: android.view.inputmethod.InputConnection) = WritingEditor(
         { currentInputConnection }, { localHistoryAllowed() && currentInputConnection === connection }, EditHistory.MAX_TEXT)
-    private fun <T> recordEdit(action: () -> T): T {
+    private fun <T> recordEdit(preserveTouch: Boolean = false, action: () -> T): T {
+        if (!preserveTouch) adaptiveTouch.clearWord()
         if (!localHistoryAllowed()) { clearEditHistory(); return action() }
         val connection = currentInputConnection ?: return action()
         if (historyConnection !== connection) { clearEditHistory(); historyConnection = connection }
@@ -282,6 +285,7 @@ class UaiImeService : InputMethodService() {
     private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         // Automatic persistence is not an external edit: do not reset a word being typed.
         if (LearningPersistence.isAutomaticNotification(key)) return@OnSharedPreferenceChangeListener
+        if (ImePreferencePolicy.learningChange(key) in setOf(ImePreferencePolicy.LearningChange.FREQUENCY_DATA, ImePreferencePolicy.LearningChange.FREQUENCY_OPTION) || key == "suggestions") adaptiveTouch.reset()
         when (ImePreferencePolicy.learningChange(key)) {
             ImePreferencePolicy.LearningChange.PHRASE -> {
                 if (key == PhraseMemoryStore.ENABLED || prefs.store.getString(PhraseMemoryStore.DATA, "").isNullOrEmpty()) typing.resetLearning()
@@ -330,6 +334,7 @@ class UaiImeService : InputMethodService() {
     override fun onWindowShown() { super.onWindowShown(); imeLifecycle.windowShown(); clipboardTools.syncListener(); clipboardTools.capture(); updateEmojiQuick(); suggestions.refresh() }
     override fun onWindowHidden() {
         cancelPendingCapture()
+        adaptiveTouch.reset()
         clearEditHistory()
         val hadVoice = voice.open
         endVoice()
@@ -346,6 +351,7 @@ class UaiImeService : InputMethodService() {
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         cancelPendingCapture()
+        adaptiveTouch.reset()
         clearEditHistory()
         endVoice()
         cancelCapitalizationRefresh()
@@ -453,6 +459,7 @@ class UaiImeService : InputMethodService() {
     }
     private fun clearInputState() {
         cancelPendingCapture()
+        adaptiveTouch.reset()
         clearEditHistory()
         endVoice()
         cancelCapitalizationRefresh()
@@ -486,6 +493,7 @@ class UaiImeService : InputMethodService() {
         val changed = CapitalizationRules.selectionChanged(typing.cursorStart, typing.cursorEnd, newSelStart, newSelEnd)
         val refresh = SelectionRefreshRules.needsRefresh(typing.cursorStart, typing.cursorEnd,
             oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        if (changed || candidatesStart >= 0 || candidatesEnd >= 0) adaptiveTouch.clearWord()
         typing.updateSelection(newSelStart, newSelEnd)
         writing.selectionChanged(newSelStart,newSelEnd)
         // Acknowledgements of our own edits do not trigger another capitalization query.
@@ -521,7 +529,13 @@ class UaiImeService : InputMethodService() {
     }
     private val pages by lazy { KeyboardPages(this, prefs, views, handler,
         { activeInput && windowVisible && !destroyed }, { !privateField && prefs.bool("preview") },
-        ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter, ::emojiAllowed, ::openSettings, ::moveCursor, ::glideAllowed, ::commitGlide) }
+        ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter, ::emojiAllowed, ::openSettings, ::moveCursor, ::glideAllowed, ::commitGlide, ::touchAllowed, ::commitTouch) }
+    private fun touchAllowed() = BundledLexicons.ready && activeInput && windowVisible && !destroyed && !privateField &&
+        !isPrivateEditor(currentInputEditorInfo) && allowsLanguageTools(currentInputEditorInfo) && canSuggest() &&
+        currentInputEditorInfo?.packageName != packageName && page == KeyboardLayoutRules.LETTERS &&
+        !voice.open && !clipboardOpen && !writing.open && !writing.applied
+    private fun touchLearningAllowed() = frequencyAllowed() && frequency.correctionsEnabled()
+    private fun commitTouch(text: String, tap: AdaptiveTouch.Tap) = commitWithTouch(text, tap)
     private fun glideAllowed() = prefs.bool(GlideWords.PREF, false) && BundledLexicons.ready &&
         activeInput && windowVisible && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) &&
         allowsLanguageTools(currentInputEditorInfo) && page == KeyboardLayoutRules.LETTERS &&
@@ -551,6 +565,7 @@ class UaiImeService : InputMethodService() {
         launchSettings(extra)
     }
     private fun moveCursor(direction: Int) {
+        adaptiveTouch.clearWord()
         if (!activeInput || !windowVisible || destroyed) return
         if (voice.open) cancelVoice()
         clearEditHistory()
@@ -595,6 +610,7 @@ class UaiImeService : InputMethodService() {
         render()
     }
     private fun render() {
+        adaptiveTouch.clearWord()
         if (destroyed) return
         val outer = root ?: return
         views.refreshPalette()
@@ -866,11 +882,17 @@ class UaiImeService : InputMethodService() {
             rejected = if (frequencyAllowed()) frequency::reject else null) }
         updateCapitalization(); suggestions.refresh()
     }
-    private fun commit(text: String) {
+    private fun commit(text: String) = commitWithTouch(text, null)
+    private fun commitWithTouch(text: String, tap: AdaptiveTouch.Tap?) {
         if (voice.open) cancelVoice()
         if (writing.cancelQuick()) render()
         if (writing.dismissUndo()) render()
-        recordEdit { commitRecorded(text) }
+        val start = typing.cursorStart.takeIf { it == typing.cursorEnd } ?: -1
+        val sample = tap?.takeIf { touchAllowed() && text == it.letter.toString() }
+        recordEdit(preserveTouch = sample != null) { commitRecorded(text) }
+        if (sample != null && typing.cursorStart == typing.cursorEnd && touchAllowed())
+            adaptiveTouch.append(sample, start, typing.cursorStart)
+        else adaptiveTouch.clearWord()
     }
     private fun commitRecorded(text: String) {
         val previousStart = typing.cursorStart
@@ -885,7 +907,7 @@ class UaiImeService : InputMethodService() {
             learn = if (canLearnWord()) ::observeTypedWord else null,
             learnContext = if (frequencyAllowed() && frequency.contextEnabled()) frequency::observeContext else null,
             learnPhrase = if (phraseAllowed()) phrases::observe else null,
-            smartPunctuation = activeInput && !privateField && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("smart_punctuation"),
+            smartPunctuation = smartPunctuationAllowed(),
             doubleSpace = prefs.bool("double_space_period"))
         updateCapitalizationAfterCommit(text, previousStart, previousEnd); suggestions.refresh()
     }
@@ -909,9 +931,10 @@ class UaiImeService : InputMethodService() {
         if (page != KeyboardLayoutRules.LETTERS || caps) return
         setAutomaticShift(shouldCapitalize())
     }
+    private fun smartPunctuationAllowed() = activeInput && !privateField && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("smart_punctuation")
     private fun readEditorSnapshot(): TypingController.EditorSnapshot? {
         if (!canSuggest()) return null
-        return typing.snapshot(editorPort(), personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed())
+        return typing.snapshot(editorPort(), personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed(), smartPunctuationAllowed())
     }
     private fun suggestionRequest(context: KeyboardLogic.SuggestionContext) = SuggestionRequest(
         context, KeyboardLogic.suggestionCacheEpoch(),
@@ -920,7 +943,9 @@ class UaiImeService : InputMethodService() {
         if (frequencyAllowed() && !context.personalOnly && !personalDictionary.protects(context.prefix))
             frequency.suggestion(context.prefix) else null,
         if (frequencyAllowed()) frequency.contextIndex() else null,
-        if (phraseAllowed()) phrases.index() else null, allowAddWord = manualWordAllowed())
+        if (phraseAllowed()) phrases.index() else null, allowAddWord = manualWordAllowed(),
+        touch = if (touchAllowed() && typing.cursorStart == typing.cursorEnd && !personalDictionary.protects(context.prefix))
+            adaptiveTouch.evidence(context.prefix, typing.cursorStart, touchLearningAllowed()) else null)
     private fun acceptSuggestion(index: Int) {
         val choice = suggestions.choice(index) ?: return
         val context = choice.context
@@ -931,11 +956,24 @@ class UaiImeService : InputMethodService() {
             val typed = if (frequencyAllowed() && !context.personalOnly && !addressField())
                 runCatching { typing.learningCandidate(editor) }.getOrNull()?.takeIf { it == context.prefix } else null
             val add = choice.addToDictionary && manualWordAllowed()
-            if (recordEdit { typing.acceptSuggestion(editor, context, word, personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed()) }) {
+            val learnSelection = frequencyAllowed() && !context.personalOnly && !context.phraseOnly && !choice.spacing && !choice.punctuation && !add &&
+                !personalDictionary.protects(context.prefix) && word.isNotEmpty() && word.all(Char::isLetter)
+            val previous = if (learnSelection && frequency.contextEnabled()) typing.learningPrevious(editor, context) else null
+            val touchEvidence = if (touchLearningAllowed() && touchAllowed() && !choice.spacing && !choice.punctuation && !add &&
+                !context.personalOnly && !context.phraseOnly && !personalDictionary.protects(context.prefix) &&
+                !KeyboardLogic.hasKnownFoldedWord(context.prefix) && typing.cursorStart == typing.cursorEnd)
+                adaptiveTouch.evidence(context.prefix, typing.cursorStart, true) else null
+            if (recordEdit { typing.acceptSuggestion(editor, context, word, personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed(), choice.spacing, choice.punctuation, smartPunctuationAllowed()) }) {
+                if (touchEvidence != null && (word == context.prefix || KeyboardLogic.isKnownWord(word))) adaptiveTouch.observe(touchEvidence, word)
                 if (add && manualWordAllowed()) {
                     val saved = personalDictionary.add(word)
                     android.widget.Toast.makeText(this, if (saved) "Palavra adicionada ao dicionário" else "Palavra já salva ou limite do dicionário atingido", android.widget.Toast.LENGTH_SHORT).show()
-                } else if (typed != null && frequencyAllowed() && !context.phraseOnly && !word.contains(' ')) frequency.observeChoice(typed, word)
+                } else if (learnSelection && frequencyAllowed() && (typed != null || previous != null)) {
+                    if (typed != null) frequency.observeChoice(typed, word) else frequency.observe(word)
+                    if (previous != null) frequency.observeContextChoice(previous, word, choice.offered)
+                    if (frequency.contextEnabled() && KeyboardLogic.isKnownWord(word) && !PersonalDictionaryLogic.isEditorialError(word) && !PhraseMemory.sensitive(word))
+                        typing.rememberLearningChoice(editor, word)
+                }
             }
         }
         if (quickCancelled) render()
@@ -943,6 +981,7 @@ class UaiImeService : InputMethodService() {
         updateCapitalization(); suggestions.refresh()
     }
     private fun enter() {
+        adaptiveTouch.clearWord()
         if (voice.open) cancelVoice()
         if (writing.cancelQuick()) render()
         cancelCapitalizationRefresh()

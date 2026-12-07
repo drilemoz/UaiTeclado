@@ -18,7 +18,8 @@ internal class KeyboardPages(
     private val previewAllowed: () -> Boolean, private val feedback: (View) -> Unit,
     private val commit: (String) -> Unit, private val erase: () -> Unit,
     private val onShift: () -> Unit, private val onPage: (Int) -> Unit, private val enter: () -> Unit, private val emojiAllowed: () -> Boolean, private val onSettings: () -> Unit, private val cursor: (Int) -> Unit,
-    private val glideAllowed: () -> Boolean, private val glideCommit: (String) -> Unit
+    private val glideAllowed: () -> Boolean, private val glideCommit: (String) -> Unit,
+    private val touchAllowed: () -> Boolean, private val touchCommit: (String, AdaptiveTouch.Tap) -> Unit
 ) {
     private val letterViews = mutableListOf<Pair<Char, TextView>>()
     private var shiftKey: TextView? = null
@@ -214,7 +215,12 @@ internal class KeyboardPages(
         return null
     }
     private fun letterKey(row: LinearLayout, text: String, letter: Char?) {
-        val v = key(row, text) { commit(letter?.let { displayLetter(it) } ?: text) }
+        var physicalTap: AdaptiveTouch.Tap? = null
+        val v = key(row, text) {
+            val output = letter?.let { displayLetter(it) } ?: text
+            val tap = physicalTap
+            if (tap != null && touchAllowed()) touchCommit(output, tap) else commit(output)
+        }
         if (letter != null) letterViews.add(letter to v)
         val accents = letter?.let { KeyboardLogic.accents[it] }
         if(accents != null) v.setOnLongClickListener { if (!interactive() || !v.isAttachedToWindow) false else { cancelPreview(); showAccents(v, if(shift || caps) accents.uppercase() else accents); true } }
@@ -289,7 +295,31 @@ internal class KeyboardPages(
                         if (word != null && glideAllowed()) {
                             feedback(v)
                             glideCommit(if (caps) word.uppercase(WordForms.locale) else if (shift) word.replaceFirstChar(Char::uppercaseChar) else word)
-                        } else if (click) v.performClick()
+                        } else if (click) {
+                            if (letter != null && touchAllowed() && v.width > 0 && v.height > 0) {
+                                val x = event.x / v.width; val y = event.y / v.height
+                                val hint = if (TouchGeometry.nearEdge(x, y)) {
+                                    // All letter rows share the same layout parent. Use local layout
+                                    // positions, avoiding per-key screen-coordinate queries or IPC.
+                                    val originX = row.left + v.left
+                                    val originY = row.top + v.top
+                                    val centers = letterViews.mapNotNull { (other, view) ->
+                                        val otherRow = view.parent as? View
+                                        if (other == letter || otherRow == null || otherRow.parent !== row.parent ||
+                                            !view.isAttachedToWindow || view.width <= 0 || view.height <= 0) null
+                                        else {
+                                            val cx = (otherRow.left + view.left - originX + view.width / 2f) / v.width
+                                            val cy = (otherRow.top + view.top - originY + view.height / 2f) / v.height
+                                            if (kotlin.math.abs(cx - .5f) > 1.25f || kotlin.math.abs(cy - .5f) > 1.25f) null
+                                            else TouchGeometry.Center(other, cx, cy)
+                                        }
+                                    }
+                                    TouchGeometry.hint(letter, x, y, centers)
+                                } else null
+                                physicalTap = AdaptiveTouch.Tap(displayLetter(letter)[0], hint)
+                            }
+                            try { v.performClick() } finally { physicalTap = null }
+                        }
                     }
                     true
                 }
