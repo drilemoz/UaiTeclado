@@ -67,6 +67,16 @@ internal class KeyboardFeedback(private val context: Context, private val prefs:
         }
         return systemSetting
     }
+    private val touchAttributes by lazy { VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH) }
+    private var lastEffect: VibrationEffect? = null
+    private var lastLevel = -1
+    private fun effectFor(level: Int): VibrationEffect {
+        if (lastLevel == level) lastEffect?.let { return it }
+        val amplitude = if (amplitudeControl) FeedbackRules.amplitude(level) else VibrationEffect.DEFAULT_AMPLITUDE
+        return VibrationEffect.createOneShot(FeedbackRules.duration(level, amplitudeControl), amplitude).also {
+            lastLevel = level; lastEffect = it
+        }
+    }
     private val motorAvailable by lazy { runCatching { vibrator?.hasVibrator() == true }.getOrDefault(false) }
     private val amplitudeControl by lazy { runCatching { vibrator?.hasAmplitudeControl() == true }.getOrDefault(false) }
     private fun nativeHaptic(view: View): Boolean = runCatching {
@@ -76,7 +86,7 @@ internal class KeyboardFeedback(private val context: Context, private val prefs:
     @Suppress("DEPRECATION")
     fun haptic(view: View, diagnostic: Boolean = false): FeedbackRules.HapticResult {
         val enabled = prefs.bool("vibration")
-        view.isHapticFeedbackEnabled = enabled
+        if (view.isHapticFeedbackEnabled != enabled) view.isHapticFeedbackEnabled = enabled
         if (!enabled) return FeedbackRules.HapticResult.APP_DISABLED
         val mode = prefs.hapticMode()
         val strength = if (mode == FeedbackRules.SYSTEM_MODE) 100 else prefs.vibrationStrength()
@@ -89,9 +99,8 @@ internal class KeyboardFeedback(private val context: Context, private val prefs:
         val requested = runCatching {
             val motor = vibrator ?: return@runCatching false
             val level = if (mode == FeedbackRules.SYSTEM_MODE) FeedbackRules.DEFAULT_STRENGTH else strength
-            val amplitude = if (amplitudeControl) FeedbackRules.amplitude(level) else VibrationEffect.DEFAULT_AMPLITUDE
-            val effect = VibrationEffect.createOneShot(FeedbackRules.duration(level, amplitudeControl), amplitude)
-            if (Build.VERSION.SDK_INT >= 33) motor.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH))
+            val effect = effectFor(level)
+            if (Build.VERSION.SDK_INT >= 33) motor.vibrate(effect, touchAttributes)
             else motor.vibrate(effect, attributes)
             true
         }.getOrDefault(false)

@@ -55,4 +55,47 @@ class LearningWriteBatchTest {
         })
         batch.mark("words") { "x" }; assertFalse(batch.isPublishing("words")); batch.flush(); assertFalse(batch.isPublishing("words"))
     }
+    @Test fun immediateCorrectionDoesNotEncodeOrDelayUnrelatedData() {
+        val f = Fixture(); var otherEncodes = 0
+        f.batch.mark("phrases") { otherEncodes++; "latest" }
+        val deadline = f.scheduled
+        f.batch.mark("corrections") { "rejected" }
+        f.batch.flushKey("corrections")
+        assertEquals(listOf(mapOf("corrections" to "rejected")), f.writes)
+        assertEquals(0, otherEncodes)
+        assertSame(deadline, f.scheduled)
+        assertEquals(1, f.schedules)
+        f.batch.flushKey("missing")
+        f.fire()
+        assertEquals(1, otherEncodes)
+        assertEquals(mapOf("phrases" to "latest"), f.writes.last())
+    }
+    @Test fun immediateOnlyKeyCancelsDeadlineAndDoesNotResurrectAfterClear() {
+        val f = Fixture()
+        f.batch.mark("touch") { "profile" }
+        val old = f.scheduled!!
+        f.batch.flushKey("touch")
+        assertNull(f.scheduled)
+        old.run()
+        assertEquals(1, f.writes.size)
+        f.batch.mark("touch") { error("Cleared profile must not be encoded") }
+        f.batch.discard("touch")
+        f.batch.flushKey("touch")
+        f.batch.flush()
+        assertEquals(1, f.writes.size)
+        assertNull(f.scheduled)
+    }
+    @Test fun selectivePublishMarksOnlyItsOwnKey() {
+        lateinit var batch: LearningWriteBatch
+        batch = LearningWriteBatch({ _, _ -> }, { _ -> }, { values ->
+            assertEquals(setOf("corrections"), values.keys)
+            assertTrue(batch.isPublishing("corrections"))
+            assertFalse(batch.isPublishing("words"))
+        })
+        batch.mark("words") { error("Unrelated data must remain pending") }
+        batch.mark("corrections") { "x" }
+        batch.flushKey("corrections")
+        assertFalse(batch.isPublishing("corrections"))
+        batch.discard("words")
+    }
 }

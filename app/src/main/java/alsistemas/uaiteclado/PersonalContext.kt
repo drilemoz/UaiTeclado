@@ -10,13 +10,17 @@ internal class PersonalContext {
         val a = normalize(previous) ?: return false
         val b = normalize(next) ?: return false
         if (!known(a) || !known(b)) return false
+        return observeVerified(a, b)
+    }
+    private fun observeVerified(a: String, b: String): Boolean {
         val key = a to b
         val old = counts[key] ?: 0
         if (old == MAX_COUNT && counts.keys.lastOrNull() == key) return false
         counts.remove(key)
         if (counts.size >= LIMIT) counts.remove(counts.keys.first())
         counts[key] = (old + 1).coerceAtMost(MAX_COUNT)
-        cached = null
+        // At saturation only LRU order changes. Ranking sorts by count and word, not recency.
+        if (old < MAX_COUNT) cached = null
         return true
     }
     /** Explicit choice: reinforce the accepted pair, reduce only offered competing learned pairs. */
@@ -24,7 +28,7 @@ internal class PersonalContext {
         val a = normalize(previous) ?: return false
         val b = normalize(next) ?: return false
         if (!known(a) || !known(b)) return false
-        var changed = observe(a, b, known)
+        var changed = observeVerified(a, b)
         offered.take(13).mapNotNull(::normalize).distinct().filter { it != b }.forEach { other ->
             val key = a to other
             val count = counts[key] ?: return@forEach

@@ -9,7 +9,7 @@ internal class PhraseMemoryStore private constructor(context: Context) {
     fun enabled() = prefs.bool(ENABLED, false)
     fun entries() = memory.entries()
     fun index() = if (enabled()) memory.index() else null
-    fun observe(sequence: List<String>) { if (enabled() && sequence.all(SuggestionPipeline::knownForPhrasePrediction) && memory.observe(sequence)) persistence.mark(DATA, memory::encode) }
+    fun observe(sequence: List<String>) { if (sequence.size >= 3 && enabled() && sequence.all(SuggestionPipeline::knownForPhrasePrediction) && memory.observe(sequence)) persistence.mark(DATA, memory::encode) }
     fun feedback(query: PhraseMemory.Query, selected: String, offered: List<String>) {
         if (enabled() && memory.feedback(query, selected, offered, SuggestionPipeline::knownForPhrasePrediction)) persistence.mark(DATA, memory::encode)
     }

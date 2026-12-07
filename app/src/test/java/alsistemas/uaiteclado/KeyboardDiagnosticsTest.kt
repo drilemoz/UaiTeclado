@@ -77,4 +77,16 @@ class KeyboardDiagnosticsTest {
         c.measureUi(UiDiagnosticOperation.COMMIT) { c.reset(); now += 10 }
         assertTrue(c.snapshot().ui.isEmpty())
     }
+    @Test fun feedbackReportsStayImmutableDuringLaterSamples() {
+        var now = 0L
+        val c = KeyboardDiagnosticCounters { now }
+        c.measureUi(UiDiagnosticOperation.KEY_FEEDBACK) { now += 17 }
+        val before = c.snapshot()
+        repeat(1000) { c.measureUi(UiDiagnosticOperation.KEY_FEEDBACK) { now++ } }
+        assertEquals(KeyboardDiagnosticCounters.UiTiming(1,17,17,1), before.ui[UiDiagnosticOperation.KEY_FEEDBACK])
+        assertEquals(KeyboardDiagnosticCounters.UiTiming(1001,1017,17,1), c.snapshot().ui[UiDiagnosticOperation.KEY_FEEDBACK])
+        c.reset()
+        assertTrue(c.snapshot().ui.isEmpty())
+        assertEquals(1L, before.ui[UiDiagnosticOperation.KEY_FEEDBACK]?.count)
+    }
 }

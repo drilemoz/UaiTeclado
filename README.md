@@ -1,4 +1,16 @@
-# Uai Teclado — 0.8.12
+# Uai Teclado — 0.8.14
+
+## 0.8.14 — Aprendizado mais leve e gravações seletivas
+
+- Aprendizado: rejeições explícitas de correção e confirmação adaptativa dos toques publicam somente a chave pertinente, sem serializar as demais memórias na mesma ação. Demais chaves conservam o prazo fixo de 750 ms e a descarga de ciclo de vida; limpar/importar continua descartando escritas antigas. A publicação automática mantém identificação por chave. Serialização e apply continuam na thread principal para preservar a ordem das mutações e evitar ressuscitar dados apagados.
+- Menos trabalho: escolhas contextuais validam cada palavra uma vez; feedback de expressões atualiza entradas no lugar sem copiar o mapa completo; sequências com menos de três palavras não fazem consultas lexicais inúteis. Preparação de sugestões reutiliza a elegibilidade de frequência e a proteção do prefixo apenas no escopo de uma solicitação, sem cache persistente de configurações.
+- Diagnóstico: separa duração de serialização do aprendizado e publicação via SharedPreferences.apply (não mede o disco); agrega tempos sem conteúdo. SDK 36, bases, dependências, assinatura, workflow e cinco APKs preservados. Consulte docs/VALIDACAO-0.8.14.md. Compilação Android e latência no aparelho pendentes.
+
+## 0.8.13 — Menos alocações durante os toques e retorno tátil
+
+- Fluidez: o objeto de traçado e a geometria do deslize são criados somente após movimento acima do limiar Android; a prévia reutiliza um único callback cancelável. Toques de borda avaliam vizinhos físicos em fluxo, sem lista intermediária nem objetos Center, preservando limites, ordem e critérios; não retêm coordenadas entre toques. Evita criar o fundo visual intermediário das teclas que já recebem um fundo inset.
+- Retorno tátil: reutiliza o último efeito de vibração conforme a intensidade e os atributos Android, sem mudar duração, amplitude, modo, volume ou política de silêncio. Diagnóstico separado para solicitação de vibração/som, sem amostras privadas; contadores UI acumulam em estruturas mutáveis protegidas e só criam snapshots imutáveis ao consultar o relatório. Chamadas Android continuam síncronas.
+- Aprendizado contextual: par saturado que apenas muda a recência não invalida o índice de ranking, preservando ordem de descarte e armazenamento. Escritas agrupadas continuam na thread principal; sem mover persistência para outra thread sem validação de concorrência. SDK 36, bases, assinatura, workflow e dependências preservados. Consulte docs/VALIDACAO-0.8.13.md; build Android, perfil de GC e medições físicas pendentes.
 
 ## 0.8.12 — Resposta dos controles e diagnóstico do cursor
 

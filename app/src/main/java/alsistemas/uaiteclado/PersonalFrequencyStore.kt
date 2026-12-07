@@ -30,7 +30,7 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
         if (correctionsEnabled() && !PhraseMemory.sensitive(raw) && !PhraseMemory.sensitive(target) && corrections.observe(raw, target, KeyboardLogic::isKnownWord)) {
             persistence.mark(CORRECTIONS, corrections::encode)
             // Keeping the original is an explicit rejection, just like undo.
-            if (raw.equals(target, ignoreCase = true)) persistence.flush()
+            if (raw.equals(target, ignoreCase = true)) persistence.flushKey(CORRECTIONS)
         }
     }
     fun observeContextChoice(previous: String, next: String, offered: List<String>) {
@@ -53,7 +53,7 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
     fun reject(raw: String) {
         if (correctionsEnabled() && corrections.reject(raw)) {
             persistence.mark(CORRECTIONS, corrections::encode)
-            persistence.flush()
+            persistence.flushKey(CORRECTIONS)
         }
     }
     fun clear() {

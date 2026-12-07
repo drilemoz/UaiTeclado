@@ -28,13 +28,15 @@ class PhraseMemory {
         val chosen = key(selected)
         val visible = (offered + selected).map(::key).toSet().intersect(index().suggest(query, known).map(::key).toSet())
         var changed = false
-        for ((id, entry) in entries.toMap()) {
+        for (record in entries.entries) {
+            val id = record.key
+            val entry = record.value
             val tokens = id.split(' ')
             val match = (minOf(MAX_CONTEXT, prior.size, tokens.size - 1) downTo maxOf(2, tokens.size - MAX_COMPLETION)).firstOrNull { n -> tokens.take(n) == prior.takeLast(n) && tokens.drop(n).joinToString(" ") in visible } ?: continue
             val tail = tokens.drop(match).joinToString(" ")
             if (entry.count < MIN_COUNT) continue
             val count = (entry.count + if (tail == chosen) 1 else -1).coerceIn(1, MAX_COUNT)
-            if (count != entry.count) { entries[id] = entry.copy(count = count); changed = true }
+            if (count != entry.count) { record.setValue(entry.copy(count = count)); changed = true }
         }
         if (changed) cached = null
         return changed

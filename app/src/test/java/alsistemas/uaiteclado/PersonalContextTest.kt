@@ -58,4 +58,30 @@ class PersonalContextTest : LexiconTestBase() {
         restored.restore("energia\tsolar\t999\nenergia\t123\t3\nenergia\tlimpa\t3")
         assertEquals(1, restored.size)
     }
+    @Test fun saturatedPairRefreshesRecencyWithoutRebuildingRankingSnapshot() {
+        val model = PersonalContext()
+        repeat(PersonalContext.MAX_COUNT) { model.observe("energia", "solar", known) }
+        model.observe("energia", "limpa", known)
+        val prior = model.index()
+        assertTrue(model.observe("energia", "solar", known))
+        assertSame(prior, model.index())
+        assertTrue(model.encode().endsWith("energia\tsolar\t${PersonalContext.MAX_COUNT}"))
+        assertFalse(model.observe("energia", "solar", known))
+        model.observe("energia", "limpa", known)
+        assertFalse(prior === model.index())
+    }
+    @Test fun explicitChoiceValidatesEachWordOnlyOnceAndPreservesFeedback() {
+        val model = trained()
+        repeat(3) { model.observe("energia", "limpa", known) }
+        val checked = mutableListOf<String>()
+        val before = model.index()
+        assertTrue(model.observeChoice("Energia", "Solar", listOf("limpa", "limpa", "solar")) {
+            checked.add(it); known(it)
+        })
+        assertEquals(listOf("energia", "solar"), checked)
+        assertEquals("energia\tlimpa\t2\nenergia\tsolar\t4", model.encode())
+        val context = KeyboardLogic.SuggestionContext("", listOf("energia"))
+        assertEquals(listOf("limpa", "solar"), before.rank(context, emptyList(), emptyList(), known))
+        assertEquals(listOf("solar"), model.index().rank(context, emptyList(), emptyList(), known))
+    }
 }

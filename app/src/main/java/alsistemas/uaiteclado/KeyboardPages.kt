@@ -29,8 +29,14 @@ internal class KeyboardPages(
     private var popup: PopupWindow? = null
     private var preview: PopupWindow? = null
     private var previewLabel: TextView? = null
-    private var pendingPreview: Runnable? = null
-    private var previewAnchor: View? = null
+    private var previewAnchor: TextView? = null
+    private var previewPending = false
+    private val previewTask = Runnable {
+        previewPending = false
+        val anchor = previewAnchor
+        if (anchor != null && anchor.isAttachedToWindow && anchor.isPressed && interactive() && previewAllowed()) showPreview(anchor)
+    }
+    private val touchSelector = TouchGeometry.Selector()
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val activePresses = mutableSetOf<() -> Unit>()
     private val activeGlides = mutableSetOf<() -> Unit>()
@@ -175,7 +181,7 @@ internal class KeyboardPages(
         }
     }
     private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else prefs.keyTextSize().toFloat(), heightPx: Int = dp(prefs.height()), commitFirst: Boolean = false, action: () -> Unit): TextView {
-        val v = label(text, size, if(special) specialColor else keyColor)
+        val v = views.label(text, size, if(special) specialColor else keyColor, styledBackground = false)
         if (text.length == 1 && text[0].let { it.isLetterOrDigit() || it in ",." }) {
             v.typeface = mediumTypeface
         }
@@ -242,20 +248,21 @@ internal class KeyboardPages(
         val pointers = KeyPointerState()
         var trace: GlideTrace? = null
         var cells = emptyList<GlideCell>()
-        var glidePrepared = false
+        var glideArmed = false
         var downX = 0f; var downY = 0f
         fun sample(event: MotionEvent, index: Int) {
-            val active = trace ?: return
+            if (!glideArmed || letter == null) return
             if (!glideAllowed() || press.longConsumed) { glideTrail?.clear(v); return }
-            if (!glidePrepared) {
+            if (trace == null) {
                 // A normal tap should not allocate the geometry of every key or start a trail.
                 val moved = KeyTouchRules.glideStarted(event.getX(index) - downX, event.getY(index) - downY, touchSlop) ||
                     (0 until event.historySize).any { i -> KeyTouchRules.glideStarted(event.getHistoricalX(index, i) - downX, event.getHistoricalY(index, i) - downY, touchSlop) }
                 if (!moved) return
-                glidePrepared = true
+                trace = GlideTrace().apply { visit(letter) }
                 cells = glideCells(v)
                 glideTrail?.begin(v, downX, downY)
             }
+            val active = trace ?: return
             for (i in 0 until event.historySize) {
                 val x = event.getHistoricalX(index, i); val y = event.getHistoricalY(index, i)
                 active.visit(glideHit(x, y, cells)); glideTrail?.sample(v, x, y)
@@ -276,12 +283,12 @@ internal class KeyboardPages(
         val interruptGlide: () -> Unit = {
             press.interruptGlide(trace?.moved == true)
             if (trace?.moved == true) handler.removeCallbacks(longTask)
-            trace = null; cells = emptyList(); glidePrepared = false; glideTrail?.clear(v)
+            trace = null; cells = emptyList(); glideArmed = false; glideTrail?.clear(v)
         }
         fun clearPrimary(dismissPreview: Boolean = true) {
             activeGlides.remove(interruptGlide)
             glideTrail?.clear(v)
-            trace = null; cells = emptyList(); glidePrepared = false; press.cancel(); handler.removeCallbacks(longTask); v.isPressed = false
+            trace = null; cells = emptyList(); glideArmed = false; press.cancel(); handler.removeCallbacks(longTask); v.isPressed = false
             if (dismissPreview && previewAnchor === v) cancelPreview()
         }
         val cancel: () -> Unit = { pointers.clear(); clearPrimary() }
@@ -291,18 +298,16 @@ internal class KeyboardPages(
                 val hint = if (TouchGeometry.nearEdge(x, y)) {
                     val originX = row.left + v.left
                     val originY = row.top + v.top
-                    val centers = letterViews.mapNotNull { (other, view) ->
+                    touchSelector.begin(letter, x, y)
+                    for ((other, view) in letterViews) {
                         val otherRow = view.parent as? View
                         if (other == letter || otherRow == null || otherRow.parent !== row.parent ||
-                            !view.isAttachedToWindow || view.width <= 0 || view.height <= 0) null
-                        else {
-                            val cx = (otherRow.left + view.left - originX + view.width / 2f) / v.width
-                            val cy = (otherRow.top + view.top - originY + view.height / 2f) / v.height
-                            if (kotlin.math.abs(cx - .5f) > 1.25f || kotlin.math.abs(cy - .5f) > 1.25f) null
-                            else TouchGeometry.Center(other, cx, cy)
-                        }
+                            !view.isAttachedToWindow || view.width <= 0 || view.height <= 0) continue
+                        val cx = (otherRow.left + view.left - originX + view.width / 2f) / v.width
+                        val cy = (otherRow.top + view.top - originY + view.height / 2f) / v.height
+                        touchSelector.consider(other, cx, cy)
                     }
-                    TouchGeometry.hint(letter, x, y, centers)
+                    touchSelector.finish()
                 } else null
                 physicalTap = AdaptiveTouch.Tap(displayLetter(letter)[0], hint)
             }
@@ -318,7 +323,7 @@ internal class KeyboardPages(
                     if (overlapping) { cancelGlide(); interruptControlHolds() }
                     if (!overlapping && letter != null && glideAllowed()) {
                         downX = event.x; downY = event.y
-                        trace = GlideTrace().apply { visit(letter) }
+                        glideArmed = true
                         activeGlides.add(interruptGlide)
                     }
                     pointers.start(event.getPointerId(0)); press.start(); activePresses.add(cancel); v.isPressed = true
@@ -344,14 +349,14 @@ internal class KeyboardPages(
                     val index = if (pointers.primaryId >= 0) event.findPointerIndex(pointers.primaryId) else -1
                     if (index < 0) return@setOnTouchListener true
                     val x = event.getX(index); val y = event.getY(index)
-                    if (trace != null && press.active && !press.longConsumed && glideAllowed()) {
+                    if (glideArmed && press.active && !press.longConsumed && glideAllowed()) {
                         sample(event, index)
                         if (trace?.moved == true || !KeyTouchRules.inside(x, y, v.width, v.height, touchSlop)) {
                             handler.removeCallbacks(longTask); v.isPressed = false; if (previewAnchor === v) cancelPreview()
                         }
                     } else {
                         glideTrail?.clear(v)
-                        if (trace != null) { interruptGlide(); activeGlides.remove(interruptGlide) }
+                        if (glideArmed) { interruptGlide(); activeGlides.remove(interruptGlide) }
                         val inside = KeyTouchRules.inside(x, y, v.width, v.height, touchSlop)
                         if (!inside) {
                             // A small excursion must not permanently discard a tap that returns.
@@ -371,7 +376,7 @@ internal class KeyboardPages(
                     var click = false
                     when (released) {
                         KeyPointerState.Release.PRIMARY -> {
-                            if (trace != null && !glideAllowed()) interruptGlide()
+                            if (glideArmed && !glideAllowed()) interruptGlide()
                             if (valid && press.active && !press.longConsumed) sample(event, index)
                             val moved = trace?.moved == true
                             if (valid && moved && press.active && !press.longConsumed && glideAllowed()) word = trace?.decode()
@@ -408,19 +413,15 @@ internal class KeyboardPages(
         }
     }
     private fun cancelPreview() {
-        pendingPreview?.let { handler.removeCallbacks(it) }
-        pendingPreview = null; previewAnchor = null
+        if (previewPending) handler.removeCallbacks(previewTask)
+        previewPending = false; previewAnchor = null
         if (preview?.isShowing == true) preview?.dismiss()
     }
     private fun schedulePreview(anchor: TextView) {
         cancelPreview()
         previewAnchor = anchor
-        val task = Runnable {
-            pendingPreview = null
-            if (previewAnchor === anchor && anchor.isAttachedToWindow && anchor.isPressed && interactive() && previewAllowed()) showPreview(anchor)
-        }
-        pendingPreview = task
-        handler.postDelayed(task, 50L)
+        previewPending = true
+        handler.postDelayed(previewTask, 50L)
     }
     private fun showPreview(anchor: TextView) {
         if (preview?.isShowing == true) return

@@ -1,0 +1,18 @@
+# Validação 0.8.14 (197) — aprendizado e persistência seletiva
+
+Base exclusiva: UaiTeclado-v0.8.13-source.zip (196). Continuação da estabilização de fluidez solicitada pelo usuário; sem novo log, APK ou amostra de latência do aparelho.
+
+## Decisões e escopo
+
+- LearningWriteBatch: `flushKey` serializa e publica somente a chave solicitada. Mantém o prazo original de 750 ms para demais chaves; quando não sobram chaves, cancela o callback. Rejeições explícitas e perfil adaptativo confirmado usam esse caminho. Não cancela novamente quando não há pendência. A publicação identifica as chaves automáticas, preservando a política de notificações e o esvaziamento no ciclo de vida. Limpar/importar mantém descarte antes de substituir dados. A frequência e as expressões não relacionadas podem permanecer pendentes até o prazo já existente; não há garantia de durabilidade imediata em disco por `apply`.
+- Mantém o estado mutável e a serialização na thread principal: migrar toda a persistência para um executor sem protocolo de versões/descarte poderia reintroduzir dados removidos ou inverter publicações. Não modifica executor de sugestões, intervalos de digitação ou semântica de aprendizado. Não afirma redução de tempo de disco, CPU total ou latência física.
+- PersonalContext: valida par uma vez em escolha explícita, reutilizando a inserção verificada. Preserva contagem, ordem de descarte, snapshots e penalização de alternativas. PhraseMemory: altera valores da entrada do mapa em vez de copiar o mapa inteiro antes do feedback; não modifica a ordem de recência nem a seleção de candidatos. PhraseMemoryStore: rejeita sequências de menos de três palavras antes de consultar o vocabulário (não geravam registros). Preparação da solicitação de sugestões reutiliza elegibilidade de frequência e proteção do prefixo, sem cache entre solicitações ou sessões.
+- Diagnóstico: separa serialização de lote e publicação em SharedPreferences.apply. Contadores agregados, sem textos ou identificação do editor, associados a dados aprendidos anteriormente, não ao campo atualmente aberto. O callback pode publicar enquanto outro campo está aberto. Não mede gravação assíncrona em disco, bloqueios de ciclo de vida nem latência ponta a ponta. SDK 36, assinatura, workflow, bases linguísticas, permissões e dependências preservados.
+
+## Testes
+
+Kotlin/JVM 1.9.0, mesmo escopo e executor isolado com adaptador mínimo JUnit da 0.8.13: PASS=729 FAIL=0 ASSERTIONS=79008. Quatro métodos adicionais cobrem gravação seletiva e prazo, cancelamento e descarte, identificação de publicação automática e validação contextual única com ranking e snapshot preservados. Sete scripts Python: 71 testes aprovados. Metadados verificados. Excluídos CoreConfigParserTest, SymSpellKtAdapterTest, WritingRequestRunnerTest e fontes dependentes de Android/JSON/SymSpell/integrações externas. Gradle/SDK indisponíveis; build, lint, JUnit oficial e integração Android (LearningPersistence, PersonalFrequencyStore, PhraseMemoryStore, UaiImeService, DiagnosticSettings) não compilados contra SDK. Nenhum novo benchmark temporal.
+
+## Homologação pendente
+
+Comparar 0.8.13 e 0.8.14 no mesmo editor e aparelho: digitação acelerada, rejeição explícita, aceitar toque adaptativo, aprendizado habilitado/desabilitado, limpeza, importação/exportação, encerramento do teclado com lote pendente, campos privados, troca de aplicativo. Conferir diagnósticos de serialização e publicação, RAM, GC e latência real. Não concluir que as travadas foram eliminadas sem teste físico. Próxima etapa: revisar custos de IPC/feedback e processamento em segundo plano com medições.

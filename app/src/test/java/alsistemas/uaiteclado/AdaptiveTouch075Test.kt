@@ -15,6 +15,41 @@ class AdaptiveTouch075Test : LexiconTestBase() {
         assertNull(TouchGeometry.hint('s', Float.NaN, .5f, centers))
         assertNull(TouchGeometry.hint('s', .95f, .5f, listOf(TouchGeometry.Center('x', 3f, .5f))))
     }
+    @Test fun streamingGeometryMatchesPreviousAlgorithmAcrossGrid() {
+        fun reference(letter: Char, x: Float, y: Float, options: List<TouchGeometry.Center>): TouchGeometry.Hint? {
+            if (!TouchGeometry.nearEdge(x, y)) return null
+            val own = (x - .5f) * (x - .5f) + (y - .5f) * (y - .5f)
+            var best: TouchGeometry.Center? = null
+            var distance = Float.POSITIVE_INFINITY
+            for (center in options) {
+                if (center.letter == letter || center.letter !in 'a'..'z') continue
+                if (kotlin.math.abs(center.x - .5f) > 1.25f || kotlin.math.abs(center.y - .5f) > 1.25f) continue
+                val dx = x - center.x; val dy = y - center.y
+                val d = dx * dx + dy * dy
+                if (d < distance) { best = center; distance = d }
+            }
+            val neighbor = best ?: return null
+            if (distance > .85f || distance - own > .55f) return null
+            return TouchGeometry.Hint(neighbor.letter, distance - own <= .22f)
+        }
+        val options = centers + listOf(TouchGeometry.Center('s', .5f, .5f), TouchGeometry.Center('!', 1f, .5f),
+            TouchGeometry.Center('f', 1.5f, .5f), TouchGeometry.Center('r', Float.NaN, .5f))
+        val selector = TouchGeometry.Selector()
+        for (i in -25..125) for (j in -25..125) {
+            val x = i / 100f; val y = j / 100f
+            selector.begin('s', x, y)
+            options.forEach { selector.consider(it.letter, it.x, it.y) }
+            assertEquals(reference('s', x, y, options), selector.finish())
+        }
+    }
+    @Test fun streamingGeometryDoesNotRetainPreviousTap() {
+        val selector = TouchGeometry.Selector()
+        selector.begin('s', .96f, .5f); selector.consider('d', 1.5f, .5f)
+        assertEquals(TouchGeometry.Hint('d', true), selector.finish())
+        assertNull(selector.finish())
+        selector.begin('s', .96f, .5f); assertNull(selector.finish())
+        selector.begin('s', Float.NaN, .5f); selector.consider('d', 1.5f, .5f); assertNull(selector.finish())
+    }
     private fun model(raw: String, index: Int, neighbor: Char, strong: Boolean, model: AdaptiveTouch = AdaptiveTouch()): AdaptiveTouch {
         raw.forEachIndexed { i, c -> model.append(AdaptiveTouch.Tap(c, if (i == index) TouchGeometry.Hint(neighbor, strong) else null), i, i + 1) }
         return model

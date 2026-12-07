@@ -64,14 +64,14 @@ internal class KeyboardViews(private val context: Context) {
         setPadding(dp(horizontalPadding), 0, dp(horizontalPadding), 0)
         parent.addView(this, LinearLayout.LayoutParams(-1, -2))
     }
-    fun label(text: String, size: Float, backgroundColor: Int) = TextView(context).apply {
+    fun label(text: String, size: Float, backgroundColor: Int, styledBackground: Boolean = true) = TextView(context).apply {
         this.text = text
         textSize = size
         setTextColor(ink)
         gravity = Gravity.CENTER
         includeFontPadding = false
         typeface = normalTypeface
-        background = when (backgroundColor) {
+        if (styledBackground) background = when (backgroundColor) {
             specialColor -> keyBackground(true)
             keyColor -> keyBackground(false)
             else -> rounded(backgroundColor)

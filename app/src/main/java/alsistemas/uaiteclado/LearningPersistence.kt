@@ -12,14 +12,17 @@ internal class LearningPersistence private constructor(context: Context) {
         schedule = { task, delay -> handler.postDelayed(task, delay) },
         cancel = { task -> handler.removeCallbacks(task) },
         publish = { values ->
-            val editor = prefs.store.edit()
-            values.forEach { (key, value) -> editor.putString(key, value) }
-            editor.apply()
+            KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.LEARNING_PUBLISH) {
+                val editor = prefs.store.edit()
+                values.forEach { (key, value) -> editor.putString(key, value) }
+                editor.apply()
+            }
         }
     )
     fun mark(key: String, encode: () -> String) = batch.mark(key, encode)
     fun discard(vararg keys: String) = batch.discard(*keys)
     fun flush() = batch.flush()
+    fun flushKey(key: String) = batch.flushKey(key)
     companion object {
         private var instance: LearningPersistence? = null
         @Synchronized fun get(context: Context) = instance ?: LearningPersistence(context).also { instance = it }

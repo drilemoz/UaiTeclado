@@ -9,22 +9,38 @@ internal object TouchGeometry {
     fun nearEdge(x: Float, y: Float): Boolean = x.isFinite() && y.isFinite() &&
         x in -0.25f..1.25f && y in -0.25f..1.25f && (abs(x - .5f) >= .28f || abs(y - .5f) >= .28f)
 
-    fun hint(letter: Char, x: Float, y: Float, centers: List<Center>): Hint? {
-        if (!nearEdge(x, y)) return null
-        val own = (x - .5f) * (x - .5f) + (y - .5f) * (y - .5f)
-        var best: Center? = null
-        var distance = Float.POSITIVE_INFINITY
-        for (center in centers) {
-            if (center.letter == letter || center.letter !in 'a'..'z') continue
-            // Limit alternatives to immediate physical neighbors, excluding controls.
-            if (abs(center.x - .5f) > 1.25f || abs(center.y - .5f) > 1.25f) continue
-            val dx = x - center.x; val dy = y - center.y
-            val d = dx * dx + dy * dy
-            if (d < distance) { best = center; distance = d }
+    /** Reusable streaming selection: no list or Center allocation on each edge tap. */
+    class Selector {
+        private var letter = ' '
+        private var x = 0f
+        private var y = 0f
+        private var enabled = false
+        private var best = ' '
+        private var distance = Float.POSITIVE_INFINITY
+        fun begin(letter: Char, x: Float, y: Float) {
+            this.letter = letter; this.x = x; this.y = y
+            enabled = nearEdge(x, y); best = ' '; distance = Float.POSITIVE_INFINITY
         }
-        val neighbor = best ?: return null
-        if (distance > .85f || distance - own > .55f) return null
-        return Hint(neighbor.letter, distance - own <= .22f)
+        fun consider(other: Char, cx: Float, cy: Float) {
+            if (!enabled || other == letter || other !in 'a'..'z') return
+            if (abs(cx - .5f) > 1.25f || abs(cy - .5f) > 1.25f) return
+            val dx = x - cx; val dy = y - cy
+            val d = dx * dx + dy * dy
+            if (d < distance) { best = other; distance = d }
+        }
+        fun finish(): Hint? {
+            val own = (x - .5f) * (x - .5f) + (y - .5f) * (y - .5f)
+            val result = if (enabled && best != ' ' && distance <= .85f && distance - own <= .55f)
+                Hint(best, distance - own <= .22f) else null
+            // Never retain the coordinates between taps.
+            begin(' ', 0f, 0f); enabled = false
+            return result
+        }
+    }
+    fun hint(letter: Char, x: Float, y: Float, centers: List<Center>): Hint? = Selector().run {
+        begin(letter, x, y)
+        for (center in centers) consider(center.letter, center.x, center.y)
+        finish()
     }
 }
 

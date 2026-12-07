@@ -1,6 +1,6 @@
 package alsistemas.uaiteclado
 
-internal enum class UiDiagnosticOperation { COMMIT, SNAPSHOT, ERASE, ENTER_ACTION, HISTORY_CAPTURE, CAPITALIZATION, SUGGESTION_RENDER, SELECTION_UPDATE }
+internal enum class UiDiagnosticOperation { COMMIT, SNAPSHOT, ERASE, ENTER_ACTION, HISTORY_CAPTURE, CAPITALIZATION, SUGGESTION_RENDER, SELECTION_UPDATE, KEY_FEEDBACK, LEARNING_ENCODE, LEARNING_PUBLISH }
 
 internal enum class VoiceDiagnosticEvent { SESSION, RECOGNIZER_ERROR, RETRY, FALLBACK, REQUEST_TIMEOUT, STOP_TIMEOUT, SESSION_TIMEOUT, PARTIAL_RECOVERED, FAILURE }
 
@@ -14,10 +14,14 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
         fun voiceCount(event: VoiceDiagnosticEvent): Long = voice[event] ?: 0L
         val averageMs: Double? get() = if (samples == 0L) null else totalMs.toDouble() / samples
     }
-    data class UiTiming(val count: Long = 0, val totalMs: Long = 0, val maxMs: Long = 0, val slow: Long = 0) {
-        fun add(ms: Long) = UiTiming(count + 1, totalMs + ms, maxOf(maxMs, ms), slow + if (ms >= 16) 1 else 0)
+    data class UiTiming(val count: Long = 0, val totalMs: Long = 0, val maxMs: Long = 0, val slow: Long = 0)
+    // Mutable under the same lock; allocate immutable values only when a report is requested.
+    private class UiAccumulator {
+        private var count = 0L; private var total = 0L; private var max = 0L; private var slow = 0L
+        fun add(ms: Long) { count++; total += ms; max = maxOf(max, ms); if (ms >= 16) slow++ }
+        fun snapshot() = UiTiming(count, total, max, slow)
     }
-    private val uiTimings = mutableMapOf<UiDiagnosticOperation, UiTiming>()
+    private val uiTimings = mutableMapOf<UiDiagnosticOperation, UiAccumulator>()
     private var samples = 0L
     private var failures = 0L
     private var totalMs = 0L
@@ -54,7 +58,7 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
         try { return action() } finally {
             val elapsed = (clock() - start).coerceAtLeast(0L)
             synchronized(this) {
-                if (epoch == generation) uiTimings[operation] = (uiTimings[operation] ?: UiTiming()).add(elapsed)
+                if (epoch == generation) uiTimings.getOrPut(operation) { UiAccumulator() }.add(elapsed)
             }
         }
     }
@@ -75,7 +79,7 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
         if (generation == epoch) voiceEvents[event] = (voiceEvents[event] ?: 0L) + 1L
     }
     @Synchronized fun snapshot() = Snapshot(samples, failures, totalMs, maxMs, lexiconFailures,
-        captureSuccess, captureFailures, captureDenied, captureDiscarded, voiceEvents.toMap(), uiTimings.toMap())
+        captureSuccess, captureFailures, captureDenied, captureDiscarded, voiceEvents.toMap(), uiTimings.mapValues { it.value.snapshot() })
     @Synchronized fun reset() {
         epoch++
         samples = 0; failures = 0; totalMs = 0; maxMs = 0

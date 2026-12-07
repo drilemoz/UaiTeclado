@@ -16,16 +16,32 @@ internal class LearningWriteBatch(
         if (first) schedule(task, DELAY_MS)
     }
     fun discard(vararg keys: String) {
+        if (pending.isEmpty()) return
         keys.forEach { pending.remove(it) }
         if (pending.isEmpty()) cancel(task)
     }
     fun flush() {
-        cancel(task)
         if (pending.isEmpty()) return
-        val values = pending.mapValues { it.value() }
+        val values = KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.LEARNING_ENCODE) {
+            pending.mapValues { it.value() }
+        }
         pending.clear()
-        publishing = values.keys
-        try { publish(values) } finally { publishing = emptySet() }
+        cancel(task)
+        publishValues(values)
+    }
+    /** Explicit corrections and touch choices need only their own current data immediately.
+     *  Unrelated entries keep the original deadline; do not serialize them on the key path. */
+    fun flushKey(key: String) {
+        val encode = pending[key] ?: return
+        val value = KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.LEARNING_ENCODE, encode)
+        pending.remove(key)
+        if (pending.isEmpty()) cancel(task)
+        publishValues(mapOf(key to value))
+    }
+    private fun publishValues(values: Map<String, String>) {
+        val previous = publishing
+        publishing = previous + values.keys
+        try { publish(values) } finally { publishing = previous }
     }
     companion object { const val DELAY_MS = 750L }
 }

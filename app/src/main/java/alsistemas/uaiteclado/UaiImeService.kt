@@ -537,7 +537,10 @@ class UaiImeService : InputMethodService() {
         else KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.CAPITALIZATION, query)
     }
     private val keyFeedback by lazy { KeyboardFeedback(this, prefs) }
-    private fun feedback(v: View) = keyFeedback.perform(v)
+    private fun feedback(v: View) {
+        if (privateField || isPrivateEditor(currentInputEditorInfo)) keyFeedback.perform(v)
+        else KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.KEY_FEEDBACK) { keyFeedback.perform(v) }
+    }
     private val emojiTools by lazy { ImeEmojiController(this, views, ::emojiAllowed, ::emojiPersonal,
         { prefs.bool("emoji_context", false) && allowsLanguageTools(currentInputEditorInfo) }, { page == KeyboardLayoutRules.LETTERS },
         ::insertEmoji, ::erase, { switchPage(KeyboardLayoutRules.LETTERS) }, ::captureKeyboard) }
@@ -975,16 +978,23 @@ class UaiImeService : InputMethodService() {
         return if (privateField || isPrivateEditor(currentInputEditorInfo)) read()
         else KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.SNAPSHOT, read)
     }
-    private fun suggestionRequest(context: KeyboardLogic.SuggestionContext) = SuggestionRequest(
-        context, KeyboardLogic.suggestionCacheEpoch(),
-        if (personalSuggestionsAllowed()) personalDictionary.suggestionIndex() else null,
-        if (frequencyAllowed()) frequency.index() else null,
-        if (frequencyAllowed() && !context.personalOnly && !personalDictionary.protects(context.prefix))
-            frequency.suggestion(context.prefix) else null,
-        if (frequencyAllowed()) frequency.contextIndex() else null,
-        if (phraseAllowed()) phrases.index() else null, allowAddWord = manualWordAllowed(),
-        touch = if (touchAllowed() && typing.cursorStart == typing.cursorEnd && !personalDictionary.protects(context.prefix))
-            adaptiveTouch.evidence(context.prefix, typing.cursorStart, touchLearningAllowed()) else null)
+    private fun suggestionRequest(context: KeyboardLogic.SuggestionContext): SuggestionRequest {
+        // All checks are on the main thread, scoped to this request; no cross-session preference cache.
+        val learnFrequency = frequencyAllowed()
+        val canLearnSuggestion = learnFrequency && !context.personalOnly
+        val canUseTouch = touchAllowed() && typing.cursorStart == typing.cursorEnd
+        val protectedPrefix = (canLearnSuggestion || canUseTouch) && personalDictionary.protects(context.prefix)
+        return SuggestionRequest(
+            context, KeyboardLogic.suggestionCacheEpoch(),
+            if (personalSuggestionsAllowed()) personalDictionary.suggestionIndex() else null,
+            if (learnFrequency) frequency.index() else null,
+            if (canLearnSuggestion && !protectedPrefix)
+                frequency.suggestion(context.prefix) else null,
+            if (learnFrequency) frequency.contextIndex() else null,
+            if (phraseAllowed()) phrases.index() else null, allowAddWord = manualWordAllowed(),
+            touch = if (canUseTouch && !protectedPrefix)
+                adaptiveTouch.evidence(context.prefix, typing.cursorStart, learnFrequency && frequency.correctionsEnabled()) else null)
+    }
     private fun acceptSuggestion(index: Int) {
         val choice = suggestions.choice(index) ?: return
         val context = choice.context
@@ -1014,7 +1024,7 @@ class UaiImeService : InputMethodService() {
                     // Explicit choices are infrequent; flush with the existing local persistence gate.
                     val persistence = LearningPersistence.get(this)
                     persistence.mark(AdaptiveTouch.PROFILE, adaptiveTouch::encode)
-                    persistence.flush()
+                    persistence.flushKey(AdaptiveTouch.PROFILE)
                 }
                 if (add && manualWordAllowed()) {
                     val saved = personalDictionary.add(word)
