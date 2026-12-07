@@ -43,15 +43,32 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
+private class SettingsRequest(val screen: String)
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); enableEdgeToEdge(); setContent { App(if (intent.getBooleanExtra("open_gemini", false)) "Inteligência artificial" else if (intent.getBooleanExtra("open_appearance", false)) "Aparência" else "Início") } }
+    private var navigation by mutableStateOf(SettingsRequest("Início"))
+    private fun destination(intent: Intent): String? = when {
+        intent.getBooleanExtra("open_settings", false) -> "Ajustes"
+        intent.getBooleanExtra("open_gemini", false) -> "Inteligência artificial"
+        intent.getBooleanExtra("open_appearance", false) -> "Aparência"
+        else -> null
+    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        navigation = SettingsRequest(destination(intent) ?: "Início")
+        enableEdgeToEdge(); setContent { App(navigation) }
+    }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent); setIntent(intent)
+        destination(intent)?.let { navigation = SettingsRequest(it) }
+    }
 }
 private val blue = Color(0xFF3578E5)
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun App(startScreen: String) {
+@Composable private fun App(navigation: SettingsRequest) {
     val context = LocalContext.current; val prefs = remember { Prefs(context) }; val scope = rememberCoroutineScope(); val owner = LocalLifecycleOwner.current
     var theme by remember { mutableStateOf(prefs.theme()) }; val dark = theme == "dark" || (theme == "auto" && isSystemInDarkTheme())
-    var screen by remember { mutableStateOf(startScreen) }; var sample by remember { mutableStateOf("") }
+    var screen by remember { mutableStateOf(navigation.screen) }; var sample by remember { mutableStateOf("") }
+    LaunchedEffect(navigation) { screen = navigation.screen }
     var enabled by remember { mutableStateOf(false) }; var selected by remember { mutableStateOf(false) }
     val core = remember { CoreSession(context, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, BuildConfig.BUILD_TYPE) }
     var sampleFocused by remember { mutableStateOf(false) }; var initialReady by remember { mutableStateOf(false) }

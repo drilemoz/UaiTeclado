@@ -6,7 +6,7 @@ import org.junit.Test
 class EmojiCatalogTest {
     @Test fun catalogIsUniqueAndNonEmpty() {
         val all = EmojiCatalog.all
-        assertEquals(416, all.size)
+        assertEquals(452, all.size)
         assertEquals(all.size, all.map { it.glyph }.distinct().size)
         assertTrue(all.all { it.words.isNotBlank() })
     }
@@ -60,5 +60,17 @@ class EmojiCatalogTest {
         assertTrue(EmojiCatalog.isText("<3"))
         assertFalse(EmojiCatalog.isText("❤️"))
         assertFalse(EmojiCatalog.isText("👍🏽"))
+    }
+    @Test fun expandedTextCatalogIsSearchableAndRetainsExistingFaces() {
+        val text = EmojiCatalog.groups.last()
+        assertEquals("Emoticons", text.name)
+        assertEquals(48, text.entries.size)
+        val expected = text.entries.map { it.glyph }.toSet()
+        assertEquals(expected, EmojiCatalog.search("emoticons").map { it.glyph }.toSet())
+        assertEquals(expected, EmojiCatalog.search("kaomoji").map { it.glyph }.toSet())
+        assertTrue(EmojiCatalog.search("abraço").any { it.glyph == "(っ˘ω˘ς)" })
+        assertTrue(EmojiCatalog.valid("¯\\_(ツ)_/¯"))
+        assertTrue(EmojiCatalog.valid("XD"))
+        assertTrue(EmojiCatalog.search("XD").single().glyph == "XD")
     }
 }

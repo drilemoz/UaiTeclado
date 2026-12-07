@@ -9,7 +9,7 @@ import android.widget.TextView
 internal class ImeEmojiController(private val context: Context, private val views: KeyboardViews,
     private val allowed: () -> Boolean, private val personal: () -> Boolean,
     private val contextEnabled: () -> Boolean, private val lettersPage: () -> Boolean,
-    private val insert: (String) -> Unit, private val erase: () -> Unit, private val close: () -> Unit) {
+    private val insert: (String) -> Unit, private val erase: () -> Unit, private val close: () -> Unit, private val capture: () -> Unit) {
     private val store by lazy { EmojiStore(context) }
     private var panel: EmojiPanel? = null
     private var panelGeneration = 0L
@@ -25,7 +25,7 @@ internal class ImeEmojiController(private val context: Context, private val view
         releasePanel()
         val generation = panelGeneration
         panel = EmojiPanel(context, views, store, { generation == panelGeneration && allowed() },
-            personal, insert, erase, close).also { it.render(parent, height) }
+            personal, insert, erase, close, capture).also { it.render(parent, height) }
     }
     fun update(context: KeyboardLogic.SuggestionContext? = null) {
         val row = quickRow ?: return

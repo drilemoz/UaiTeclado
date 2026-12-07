@@ -28,7 +28,7 @@ private fun diagnosticReport(): String {
         "Capturas salvas: ${s.captureSuccess}",
         "Falhas ao gerar ou salvar captura: ${s.captureFailures}",
         "Pedidos de captura recusados: ${s.captureDenied}",
-        "Pedidos descartados antes de desenhar: ${s.captureDiscarded}"
+        "Pedidos descartados ou expirados antes de desenhar: ${s.captureDiscarded}"
     ).joinToString("\n")
 }
 
@@ -40,7 +40,7 @@ private fun diagnosticReport(): String {
         SettingsSectionHeader(R.drawable.ic_settings_info, "Diagnóstico e desempenho",
             "Contadores locais do processo atual. Nenhum texto digitado, áudio, credencial ou nome de aplicativo é registrado.")
         Text(report, style = MaterialTheme.typography.bodyMedium)
-        Text("O tempo mede apenas o cálculo das sugestões no executor, não a latência das teclas. O heap não representa toda a RAM do aplicativo. Os contadores são zerados quando o processo termina. Operações iniciadas antes de zerar não entram no novo relatório. Pedidos sem novo desenho podem não ser contabilizados.", style = MaterialTheme.typography.bodySmall)
+        Text("O tempo mede apenas o cálculo das sugestões no executor, não a latência das teclas. O heap não representa toda a RAM do aplicativo. Os contadores são zerados quando o processo termina. Operações iniciadas antes de zerar não entram no novo relatório. Pedidos sem novo desenho expiram após dois segundos e são contabilizados como descartados.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { report = diagnosticReport() }, modifier = Modifier.fillMaxWidth()) { Text("Atualizar diagnóstico") }
         OutlinedButton(onClick = { KeyboardDiagnostics.counters.reset(); report = diagnosticReport() }, modifier = Modifier.fillMaxWidth()) { Text("Zerar contadores") }
         Button(onClick = {

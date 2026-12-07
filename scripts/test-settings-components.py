@@ -89,6 +89,20 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('callbackGate.post {', capture)
         self.assertIn('else if (sameSession()) {', capture)
 
+    def test_pending_capture_is_bounded_and_cancelled_on_lifecycle_changes(self):
+        service = self.source('UaiImeService')
+        capture = service.split('private fun captureKeyboard()', 1)[1].split('private fun historyAllowed()', 1)[0]
+        self.assertIn('captureBusy || pendingCaptureCancel != null', capture)
+        self.assertIn('if (!ticket.claim()) return false', capture)
+        self.assertIn('handler.removeCallbacks(timeout)', capture)
+        self.assertIn('listener?.removeListener()', capture)
+        self.assertIn('if (!settle()) return@doOnPreDraw', capture)
+        self.assertIn('handler.postDelayed(timeout, CaptureDrawTicket.TIMEOUT_MS)', capture)
+        for signature in ('override fun onWindowHidden() {', 'override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {',
+                          'override fun onCreateInputView(): View = LinearLayout(this).apply {',
+                          'override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {', 'private fun clearInputState() {'):
+            self.assertIn(signature + '\n        cancelPendingCapture()', service)
+
     def test_capture_is_not_hidden_by_initial_editor_state(self):
         service = self.source('UaiImeService')
         self.assertIn('onCapture = ::captureKeyboard)', service)
@@ -142,6 +156,38 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('EmojiLayoutRules.emojiColumns(widthDp)', panel)
         self.assertIn('includeFontPadding = true', panel)
         self.assertIn('setAutoSizeTextTypeUniformWithConfiguration(7, size', panel)
+
+    def test_general_settings_routes_separately_from_appearance(self):
+        service = self.source('UaiImeService')
+        main = self.source('MainActivity')
+        self.assertIn('private fun openSettings() = openSettingsScreen("open_settings")', service)
+        self.assertIn('onSettings = ::openSettings', service)
+        self.assertIn('::emojiAllowed, ::openSettings, ::moveCursor', service)
+        self.assertIn('onCustomize = { openAppearance() }', service)
+        self.assertIn('Intent.FLAG_ACTIVITY_SINGLE_TOP', service)
+        self.assertIn('intent.getBooleanExtra("open_settings", false) -> "Ajustes"', main)
+        self.assertIn('override fun onNewIntent(intent: Intent)', main)
+        self.assertIn('LaunchedEffect(navigation) { screen = navigation.screen }', main)
+
+    def test_emoji_header_capture_reuses_protected_snapshot(self):
+        panel = self.source('EmojiPanel')
+        controller = self.source('ImeEmojiController')
+        service = self.source('UaiImeService')
+        self.assertIn('Capturar painel de emojis e emoticons', panel)
+        self.assertIn('popup?.dismiss(); popup = null; capture()', panel)
+        self.assertIn('personal, insert, erase, close, capture)', controller)
+        self.assertIn('::erase, { switchPage(KeyboardLayoutRules.LETTERS) }, ::captureKeyboard', service)
+        self.assertIn('page == KeyboardLayoutRules.EMOJI && outer.isLaidOut && !outer.isLayoutRequested', service)
+        self.assertIn('if (settle()) performCapture()', service)
+        self.assertIn('if (captureBusy || !sameSession())', service)
+
+    def test_emoji_cells_reflow_on_measured_width(self):
+        panel = self.source('EmojiPanel')
+        self.assertIn('body.width / context.resources.displayMetrics.density', panel)
+        self.assertIn('body.addOnLayoutChangeListener', panel)
+        self.assertIn('refreshResults(true)', panel)
+        self.assertIn('maxLines = if (text) 2 else 1', panel)
+        self.assertIn('if (text) 56 else 48', panel)
 
 if __name__ == '__main__':
     unittest.main()

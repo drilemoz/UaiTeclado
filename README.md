@@ -1,4 +1,17 @@
-# Uai Teclado — 0.5.0
+# Uai Teclado — 0.5.2
+
+## 0.5.2 — Ajustes gerais, captura e catálogo de emoticons
+
+- Ajustes: engrenagem, atalho da barra e toque prolongado da vírgula abrem a lista geral. Organizar e configurações por toque prolongado de Voz continuam abrindo Aparência. Solicitações explícitas de navegação são tratadas também quando a Activity já está aberta (onNewIntent).
+- Captura: câmera própria no cabeçalho de emojis/emoticons, inclusive durante busca. Captura o teclado visível sem fechar o catálogo nem alterar o scroll. Usa captura direta quando a raiz está diagramada; caso contrário, mantém espera limitada pelo pré-desenho. Mantém checagens de sessão, privacidade, janela segura, gravação e diagnóstico. Não inclui o aplicativo de destino nem janelas popup.
+- Catálogo: 36 novos emoticons, total de 48 emoticons de texto e 452 entradas base (sem contar variantes). Categoria Emoticons aparece antes das categorias Unicode, depois das pessoais; busca por emoticons e kaomoji. Grade recalculada pela largura medida; células de texto de 56 dp, até duas linhas e ajuste automático de fonte. Favoritos e recentes anteriores preservados.
+- SDK 36, minSdk 26, identidade, assinatura, cinco variantes, dependências e workflow preservados. Validação visual, captura real e compilação Android pendentes; sem novo log de CI.
+
+## 0.5.1 — Estabilidade da captura e prevenção de regressões
+
+- Captura: reserva o pedido antes do pré-desenho, impedindo duplicação por toques rápidos. Pedidos sem desenho expiram após dois segundos, com aviso se a sessão ainda estiver visível. Ao ocultar, trocar/reiniciar o editor, recriar a raiz ou encerrar o IME, cancela o pedido, remove o listener e o temporizador. Cada pedido aceito tem no máximo um desfecho; o salvamento já iniciado continua conforme as regras anteriores.
+- Diagnóstico: pedidos expirados ou cancelados antes de desenhar entram no contador de descartes da geração original. Mantém privacidade e reset. Dois testes JUnit e uma verificação estática de integração adicionados.
+- SDK 36, minSdk 26, identidade, assinatura, dependências, cinco variantes de APK, barra, emoticons, ditado e workflow preservados. Sem novo log de CI; compilação Android e homologação no aparelho pendentes. Revisão pontual de estabilidade.
 
 ## 0.5.0 — Consolidação geral e diagnóstico consistente
 

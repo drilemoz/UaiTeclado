@@ -16,6 +16,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnAttach
 import androidx.core.view.doOnPreDraw
+import androidx.core.view.OneShotPreDrawListener
 import kotlinx.coroutines.*
 
 class UaiImeService : InputMethodService() {
@@ -94,7 +95,7 @@ class UaiImeService : InputMethodService() {
         ::canUseWriting, ::render, { typing.reset(); updateCapitalization() }) }
     private fun openGeminiSettings() {
         writing.close(); render()
-        startActivity(Intent(this, MainActivity::class.java).putExtra("open_gemini", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        launchSettings("open_gemini")
     }
     private fun closeWriting() { writing.close(); render() }
     private fun toggleWriting() = openWriting(WritingEntry.CORRECT, prefs.bool(QuickWritingRules.PREF, QuickWritingRules.DEFAULT_ENABLED))
@@ -328,6 +329,7 @@ class UaiImeService : InputMethodService() {
     private fun canUseClipboard() = activeInput && windowVisible && clipboardEditorReady && isInputViewShown && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard")
     override fun onWindowShown() { super.onWindowShown(); imeLifecycle.windowShown(); clipboardTools.syncListener(); clipboardTools.capture(); updateEmojiQuick(); suggestions.refresh() }
     override fun onWindowHidden() {
+        cancelPendingCapture()
         clearEditHistory()
         val hadVoice = voice.open
         endVoice()
@@ -343,6 +345,7 @@ class UaiImeService : InputMethodService() {
         super.onWindowHidden()
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        cancelPendingCapture()
         clearEditHistory()
         endVoice()
         cancelCapitalizationRefresh()
@@ -405,6 +408,7 @@ class UaiImeService : InputMethodService() {
     }
     override fun onEvaluateFullscreenMode() = false
     override fun onCreateInputView(): View = LinearLayout(this).apply {
+        cancelPendingCapture()
         orientation = LinearLayout.VERTICAL
         isMotionEventSplittingEnabled = true
         root?.let { ViewCompat.setOnApplyWindowInsetsListener(it, null); it.removeAllViews() }
@@ -430,6 +434,7 @@ class UaiImeService : InputMethodService() {
         }
     }
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        cancelPendingCapture()
         clearEditHistory()
         endVoice()
         super.onStartInputView(info, restarting)
@@ -447,6 +452,7 @@ class UaiImeService : InputMethodService() {
         clipboardTools.capture()
     }
     private fun clearInputState() {
+        cancelPendingCapture()
         clearEditHistory()
         endVoice()
         cancelCapitalizationRefresh()
@@ -502,7 +508,7 @@ class UaiImeService : InputMethodService() {
     private fun feedback(v: View) = keyFeedback.perform(v)
     private val emojiTools by lazy { ImeEmojiController(this, views, ::emojiAllowed, ::emojiPersonal,
         { prefs.bool("emoji_context", false) && allowsLanguageTools(currentInputEditorInfo) }, { page == KeyboardLayoutRules.LETTERS },
-        ::insertEmoji, ::erase, { switchPage(KeyboardLayoutRules.LETTERS) }) }
+        ::insertEmoji, ::erase, { switchPage(KeyboardLayoutRules.LETTERS) }, ::captureKeyboard) }
     private fun updateEmojiQuick(context: KeyboardLogic.SuggestionContext? = null) = emojiTools.update(context)
     private fun emojiPersonal() = !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("emoji_history", true)
     private fun emojiAllowed() = activeInput && windowVisible && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_emoji") && KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT
@@ -515,7 +521,7 @@ class UaiImeService : InputMethodService() {
     }
     private val pages by lazy { KeyboardPages(this, prefs, views, handler,
         { activeInput && windowVisible && !destroyed }, { !privateField && prefs.bool("preview") },
-        ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter, ::emojiAllowed, { openAppearance() }, ::moveCursor, ::glideAllowed, ::commitGlide) }
+        ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter, ::emojiAllowed, ::openSettings, ::moveCursor, ::glideAllowed, ::commitGlide) }
     private fun glideAllowed() = prefs.bool(GlideWords.PREF, false) && BundledLexicons.ready &&
         activeInput && windowVisible && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) &&
         allowsLanguageTools(currentInputEditorInfo) && page == KeyboardLayoutRules.LETTERS &&
@@ -533,10 +539,16 @@ class UaiImeService : InputMethodService() {
         recordEdit { typing.paste(editor, text) }
         updateCapitalization(); suggestions.refresh()
     }
-    private fun openAppearance() {
+    private fun openSettings() = openSettingsScreen("open_settings")
+    private fun openAppearance() = openSettingsScreen("open_appearance")
+    private fun launchSettings(extra: String) {
+        startActivity(Intent(this, MainActivity::class.java).putExtra(extra, true).addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    }
+    private fun openSettingsScreen(extra: String) {
         if (voice.open) cancelVoice()
         closeWriting()
-        startActivity(Intent(this, MainActivity::class.java).putExtra("open_appearance", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        launchSettings(extra)
     }
     private fun moveCursor(direction: Int) {
         if (!activeInput || !windowVisible || destroyed) return
@@ -718,13 +730,15 @@ class UaiImeService : InputMethodService() {
                 writing.close(); typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) clipboardTools.capture(); clipboardOpen = !clipboardOpen; render()
             } },
             onVoice = ::startVoice,
-            onSettings = { openAppearance() }, pins = ToolPins.decode(prefs.store.getString(ToolPins.PREF, null)), onCustomize = { openAppearance() }, onVoiceSettings = { openAppearance() },
+            onSettings = ::openSettings, pins = ToolPins.decode(prefs.store.getString(ToolPins.PREF, null)), onCustomize = { openAppearance() }, onVoiceSettings = { openAppearance() },
             onUndo = { requestHistory(false) }, onRedo = { requestHistory(true) },
             menuOrder = ToolPins.decodeMenu(prefs.store.getString(ToolPins.MENU_PREF, null)),
             unpinnedFirst = prefs.bool(ToolPins.MENU_UNPINNED_FIRST_PREF, false),
             onCapture = ::captureKeyboard)
     }
     private var captureBusy = false
+    private var pendingCaptureCancel: (() -> Unit)? = null
+    private fun cancelPendingCapture() { pendingCaptureCancel?.invoke() }
     private fun keyboardCaptureAllowed(): Boolean {
         val flags = window?.window?.attributes?.flags ?: return false
         if (currentInputEditorInfo == null) return false
@@ -737,7 +751,7 @@ class UaiImeService : InputMethodService() {
         val diagnostics = KeyboardDiagnostics.counters
         val generation = diagnostics.generation()
         fun denyCapture(message: String) { diagnostics.captureDenied(generation); notifyCapture(message) }
-        if (captureBusy) { denyCapture("Uma captura já está sendo salva."); return }
+        if (captureBusy || pendingCaptureCancel != null) { denyCapture("Uma captura já está em andamento."); return }
         if (!keyboardCaptureAllowed() || !isInputViewShown) {
             denyCapture("Captura indisponível neste campo. Abra um campo de texto comum."); return
         }
@@ -747,16 +761,37 @@ class UaiImeService : InputMethodService() {
         fun sameSession() = imeLifecycle.isCaptureSessionCurrent(session) && root === outer &&
             currentInputConnection === connection && isInputViewShown && keyboardCaptureAllowed()
         // The expanded menu collapses before this action. Wait for its new layout.
-        outer.doOnPreDraw {
+        // One terminal outcome per accepted request, even if no pre-draw ever arrives.
+        val ticket = CaptureDrawTicket()
+        var listener: OneShotPreDrawListener? = null
+        lateinit var timeout: Runnable
+        fun settle(): Boolean {
+            if (!ticket.claim()) return false
+            pendingCaptureCancel = null
+            handler.removeCallbacks(timeout)
+            listener?.removeListener()
+            listener = null
+            return true
+        }
+        pendingCaptureCancel = {
+            if (settle()) diagnostics.captureDiscarded(generation)
+        }
+        timeout = Runnable {
+            if (settle()) {
+                diagnostics.captureDiscarded(generation)
+                if (sameSession()) notifyCapture("Tempo de captura esgotado. Tente novamente.")
+            }
+        }
+        fun performCapture() {
             if (captureBusy || !sameSession()) {
                 diagnostics.captureDiscarded(generation)
-                return@doOnPreDraw
+                return
             }
             val bitmap = KeyboardCapture.render(outer)
             if (bitmap == null) {
                 diagnostics.captureFinished(generation, false)
                 android.widget.Toast.makeText(this, "Não foi possível capturar o teclado.", android.widget.Toast.LENGTH_SHORT).show()
-                return@doOnPreDraw
+                return
             }
             captureBusy = true
             val app = applicationContext
@@ -777,6 +812,17 @@ class UaiImeService : InputMethodService() {
                 }
             }, "uai-capture").start()
         }
+        // The emoji header does not collapse or rebuild the panel. Capture its current layout directly.
+        if (page == KeyboardLayoutRules.EMOJI && outer.isLaidOut && !outer.isLayoutRequested) {
+            if (settle()) performCapture()
+            return
+        }
+        listener = outer.doOnPreDraw {
+            if (!settle()) return@doOnPreDraw
+            performCapture()
+        }
+        if (!handler.postDelayed(timeout, CaptureDrawTicket.TIMEOUT_MS)) cancelPendingCapture()
+        outer.requestLayout()
         outer.invalidate()
     }
     private fun historyAllowed() = activeInput && windowVisible && !destroyed && !privateField &&
