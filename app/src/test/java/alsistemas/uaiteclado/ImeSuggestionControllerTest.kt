@@ -80,6 +80,26 @@ class ImeSuggestionControllerTest {
         h.enabled = true; h.controller.refresh(); h.tick(); h.work(); h.visible = false; h.deliver()
         assertTrue(h.rendered.last().isEmpty()); assertNull(h.controller.choice(0))
     }
+    @Test fun publishedEpochChangeInvalidatesChoicesAndEvidenceEvenWithSameContext() {
+        val h = Harness(); h.current = KeyboardLogic.suggestionContext("teste")!!
+        h.extra = listOf("testando"); h.refresh()
+        assertEquals("testando", h.controller.choice(2)?.word)
+        assertEquals(listOf("testes"), h.controller.readySuggestions("teste"))
+        h.epoch++
+        assertNull(h.controller.choice(0)); assertNull(h.controller.choice(2))
+        assertTrue(h.controller.readySuggestions("teste").isEmpty())
+        h.extra = listOf("testado"); h.refresh()
+        assertEquals(2, h.computations)
+        assertEquals("testado", h.controller.choice(2)?.word)
+        assertEquals(listOf("testes"), h.controller.readySuggestions("teste"))
+    }
+    @Test fun hiddenEditorCannotSupplyPreviouslyRenderedEvidence() {
+        val h = Harness(); h.current = KeyboardLogic.suggestionContext("teste")!!; h.refresh()
+        assertEquals(listOf("testes"), h.controller.readySuggestions("teste"))
+        h.visible = false
+        assertTrue(h.controller.readySuggestions("teste").isEmpty())
+        assertNull(h.controller.choice(1))
+    }
     @Test fun sameContextDoesNotRecomputeOrRepaint() {
         val h = Harness(); h.refresh(); h.refresh()
         assertEquals(1, h.computations); assertEquals(1, h.rendered.size); assertEquals(2, h.contexts.size)

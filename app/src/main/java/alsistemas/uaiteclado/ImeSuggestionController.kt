@@ -26,6 +26,7 @@ internal class ImeSuggestionController(
     private var evidence = emptyList<String>()
     private var extra = emptyList<String>()
     private var addWord: String? = null
+    private var renderedEpoch: Long? = null
     private var pending = false
     private var closed = false
     private val refreshTask = Runnable {
@@ -50,7 +51,7 @@ internal class ImeSuggestionController(
     }
 
     private fun reset() {
-        context = null; words = emptyList(); evidence = emptyList(); extra = emptyList(); addWord = null
+        context = null; words = emptyList(); evidence = emptyList(); extra = emptyList(); addWord = null; renderedEpoch = null
     }
 
     fun cancel() {
@@ -81,9 +82,11 @@ internal class ImeSuggestionController(
     }
 
     private fun show(nextContext: KeyboardLogic.SuggestionContext?, nextWords: List<String>,
-        nextEvidence: List<String>, nextAddWord: String?, nextExtra: List<String> = emptyList()) {
+        nextEvidence: List<String>, nextAddWord: String?, nextExtra: List<String> = emptyList(),
+        nextEpoch: Long? = null) {
         if (closed) return
         evidence = nextEvidence
+        renderedEpoch = nextEpoch
         if (context == nextContext && words == nextWords && addWord == nextAddWord && extra == nextExtra) return
         context = nextContext; words = nextWords; addWord = nextAddWord; extra = nextExtra
         renderer?.invoke(words, addWord, extra)
@@ -95,24 +98,24 @@ internal class ImeSuggestionController(
         val next = readContext()
         onContext(next)
         if (next == null) { clearVisible(); return }
-        if (next == context) return
+        if (next == context && renderedEpoch == cacheEpoch()) return
         clearVisible()
         val request = buildRequest(next)
         worker.submit(request) { result ->
             if (!closed && canRead() && canSuggest() && renderer != null && request.cacheEpoch == cacheEpoch()) {
-                show(next, result.words, result.automatic, result.addWord, result.extra)
+                show(next, result.words, result.automatic, result.addWord, result.extra, request.cacheEpoch)
             }
         }
     }
 
     fun readySuggestions(before: String): List<String> {
-        if (closed || !canSuggest() || words.isEmpty()) return emptyList()
+        if (closed || !canRead() || !canSuggest() || words.isEmpty() || renderedEpoch != cacheEpoch()) return emptyList()
         val current = KeyboardLogic.suggestionContext(before) ?: return emptyList()
         return if (current == context?.copy(phrase = null, phraseOnly = false)) evidence else emptyList()
     }
 
     fun choice(index: Int): Choice? {
-        if (closed || !canRead() || !canSuggest() || renderer == null) return null
+        if (closed || !canRead() || !canSuggest() || renderer == null || renderedEpoch != cacheEpoch()) return null
         val current = context ?: return null
         val word = (words + extra).getOrNull(index) ?: return null
         return Choice(current, word, word == addWord && word == current.prefix)

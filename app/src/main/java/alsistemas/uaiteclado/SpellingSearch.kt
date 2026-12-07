@@ -163,13 +163,27 @@ internal object SpellingSearch {
     fun oneCloseEdit(a: String, b: String): Boolean {
         if (a == b || a.any { it !in 'a'..'z' } || b.any { it !in 'a'..'z' }) return false
         if (a.length == b.length) {
-            val differences = a.indices.filter { a[it] != b[it] }
-            return (differences.size == 1 && substitutionPenalty(a[differences[0]], b[differences[0]]) == 0) ||
-                (differences.size == 2 && differences[1] == differences[0]+1 && a[differences[0]] == b[differences[1]] && a[differences[1]] == b[differences[0]])
+            var first = -1
+            var second = -1
+            for (i in a.indices) if (a[i] != b[i]) {
+                if (first < 0) first = i
+                else if (second < 0) second = i
+                else return false
+            }
+            return first >= 0 && if (second < 0) substitutionPenalty(a[first], b[first]) == 0
+                else second == first + 1 && a[first] == b[second] && a[second] == b[first]
         }
         if (kotlin.math.abs(a.length - b.length) != 1) return false
         val longer = if (a.length > b.length) a else b
         val shorter = if (a.length > b.length) b else a
-        return longer.indices.any { longer.removeRange(it, it+1) == shorter }
+        // Skip the first mismatch, then compare the suffix in place. Equivalent
+        // to removing each possible character, without allocating substrings.
+        var i = 0
+        while (i < shorter.length && longer[i] == shorter[i]) i++
+        while (i < shorter.length) {
+            if (longer[i + 1] != shorter[i]) return false
+            i++
+        }
+        return true
     }
 }

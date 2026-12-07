@@ -18,3 +18,7 @@ Não foram medidos heap, tempo de abertura, InputConnection, renderização, I/O
 Corpus editorial `hunspell-ptbr.tsv`: 67 casos. Execute `python3 scripts/avaliar-hunspell.py --vero /caminho/pt_BR --repeats 5` a partir do projeto. Requer biblioteca nativa e dicionário UTF-8 local; não integra dados ao APK. Consulte `docs/VALIDACAO-BETA27.md` para interpretação e limitações.
 
 Para comparar com versões anteriores à beta.37, use o nome de classe/pacote correspondente a cada ZIP histórico. O comando acima é o atual.
+
+## Primitivas de escrita (0.6.9)
+
+Compile `TypingPrimitivesBenchmark.kt` com `kotlinc -cp <jar-de-testes> -Xfriend-paths=<jar-de-testes> benchmarks/TypingPrimitivesBenchmark.kt -d <jar-benchmark>` e execute `java -Xmx256m -cp <jar-de-testes>:<jar-benchmark> alsistemas.uaiteclado.TypingPrimitivesBenchmarkKt`. Use o mesmo benchmark com os JARs de 0.6.8 e 0.6.9. Consulte `docs/VALIDACAO-0.6.9.md` para resultados e limites.

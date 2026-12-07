@@ -44,6 +44,26 @@ class TypingControllerTest : LexiconTestBase() {
     private val noSuggestions: (String) -> List<String> = { emptyList() }
     private fun controller(e: FakeEditor) = TypingController().apply { reset(e.start,e.end) }
 
+    @Test fun editorialSpacingSuggestionIntegratesWithRealPipelineAndPunctuation() {
+        val e = FakeEditor("bomdia!", 6); val c = controller(e)
+        val ctx = c.snapshot(e)!!.context
+        val result = SuggestionPipeline.compute(SuggestionRequest(ctx, KeyboardLogic.suggestionCacheEpoch(), null, null, null, null))
+        assertTrue("bom dia" in result.words + result.extra)
+        assertFalse("bom dia" in result.automatic)
+        assertTrue(c.acceptSuggestion(e, ctx, "bom dia"))
+        assertEquals("bom dia!", e.text); assertEquals(7, c.cursorStart); assertEquals(0, e.batches)
+    }
+    @Test fun expandedChoiceRejectsChangedEditorAndPreservesPunctuation() {
+        val e = FakeEditor("ca,", 2); val c = controller(e)
+        val ctx = c.snapshot(e)!!.context
+        val result = SuggestionPipeline.compute(SuggestionRequest(ctx, KeyboardLogic.suggestionCacheEpoch(), null, null, null, null))
+        val extra = result.extra.first()
+        e.text = "co,"
+        assertFalse(c.acceptSuggestion(e, ctx, extra)); assertEquals("co,", e.text)
+        e.text = "ca,"
+        assertTrue(c.acceptSuggestion(e, ctx, extra)); assertEquals("$extra,", e.text)
+        assertEquals(extra.length, c.cursorStart); assertEquals(0, e.batches)
+    }
     @Test fun shortcutExpansionPreservesSurroundingText() {
         val e = FakeEditor("Olá bdia"); val c = controller(e)
         assertTrue(c.expandShortcut(e, mapOf("bdia" to "Bom dia!")))

@@ -204,13 +204,14 @@ object KeyboardLogic {
             }
         }
         val uppercase = allUppercase(prefix)
+        val canonicalPrefix = canonical(prefix)
         val result = listOf(prefix) + options.filterNot { CorrectionLexicon.typos.containsKey(it) && it != editorial }.map { word ->
             when {
                 uppercase -> word.uppercase(locale)
                 prefix.first().isUpperCase() -> word.replaceFirstChar(Char::uppercaseChar)
                 else -> word
             }
-        }.filter { canonical(it) != canonical(prefix) }.distinct()
+        }.filter { canonical(it) != canonicalPrefix }.distinct()
         synchronized(cacheLock) {
             if (requestEpoch == cacheEpoch) cache[prefix] = result
         }
@@ -246,14 +247,16 @@ object KeyboardLogic {
         val options = LinkedHashSet<String>()
         // Keep explicit spelling and accent corrections ahead of contextual completions.
         base.drop(1).filter { fold(it) == normalized || (editorial != null && it.equals(editorial, ignoreCase = true)) }.forEach { options.add(it) }
+        val uppercase = allUppercase(prefix)
+        val canonicalPrefix = canonical(prefix)
         for (word in predictions) {
             if (!preservesTypedAccents(word, lower, normalized)) continue
             val cased = when {
-                allUppercase(prefix) -> word.uppercase(locale)
+                uppercase -> word.uppercase(locale)
                 prefix.first().isUpperCase() -> word.replaceFirstChar(Char::uppercaseChar)
                 else -> word
             }
-            if (canonical(cased) != canonical(prefix)) options.add(cased)
+            if (canonical(cased) != canonicalPrefix) options.add(cased)
         }
         options.addAll(base.drop(1))
         return listOf(prefix) + options.take(SuggestionRanking.CANDIDATE_LIMIT)

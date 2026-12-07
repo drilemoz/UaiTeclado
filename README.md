@@ -1,4 +1,15 @@
-# Uai Teclado — 0.6.8
+# Uai Teclado — 0.7.0
+
+## 0.7.0 — Consolidação do motor de escrita
+
+- Consolidação do motor de escrita: sugestões já publicadas passam a registrar a geração do cache. A mudança de geração invalida escolhas visíveis e expandidas e a evidência automática anterior; o contexto idêntico é recalculado no próximo refresh. Evidência não é fornecida quando o editor não está legível. Preservada a validação de contexto antes da seleção explícita, sem alteração de ranking, layout, dicionários ou formatos persistentes.
+- Bases preservadas: 5.103 palavras editoriais, 886 contextos, 429 registros de correção; até três sugestões visíveis e até 13 opções totais. SDK 36, assinatura, dependências e workflow mantidos.
+- 280 métodos Kotlin isolados (17.812 asserções) e 71 testes Python (12 subtestes). Inclui regressões de geração do cache, editor oculto, seleção de expressão com pontuação e escolha extra obsoleta. Ver docs/VALIDACAO-0.7.0.md e docs/HOMOLOGACAO-0.7.0.md. Compilação Android, lint, suíte Gradle integral e homologação real pendentes. Encerrada a sequência de dez etapas de desenvolvimento, não a homologação nem as metas editoriais futuras.
+
+## 0.6.9 — Otimização do motor de escrita
+
+- Otimização do motor: caminho rápido ASCII em WordForms.fold, mantendo normalização Unicode completa para os demais textos; detecção de caixa alta sem listas intermediárias; comparação de um erro ortográfico em tempo linear e sem criar substrings/listas de diferenças; reutilização da normalização e do estado de caixa do prefixo ao montar sugestões. Sem mudanças intencionais na classificação, regras, dicionários, cache de 128 entradas, worker ou layout.
+- Inclui testes de equivalência e microbenchmark JVM sintético para comparar as primitivas com 0.6.8. Ver docs/VALIDACAO-0.6.9.md. SDK 36, dependências, assinatura e workflow preservados. Compilação Android e medição integral de latência, heap e bateria no aparelho pendentes. Próxima etapa: consolidação 0.7.0.
 
 ## 0.6.8 — Sugestões expandidas
 
