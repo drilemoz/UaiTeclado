@@ -5,13 +5,23 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.PopupWindow
+import android.widget.ScrollView
 
 /** Three reusable native slots. Rendering is independent of editor and worker state. */
-internal class SuggestionStrip(context: Context, private val views: KeyboardViews, val bar: LinearLayout, onAccept: (Int) -> Unit) {
+internal class SuggestionStrip(private val context: Context, private val views: KeyboardViews, val bar: LinearLayout, private val onAccept: (Int) -> Unit) {
     private val normalTypeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
     private val primaryTypeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     private val suggestionViews = mutableListOf<TextView>()
     private val suggestionDividers = mutableListOf<View>()
+    private var popup: PopupWindow? = null
+    private var extraWords = emptyList<String>()
+    private var visibleCount = 0
+    private val more = TextView(context).apply {
+        text = "⌄"; textSize = 22f; gravity = Gravity.CENTER; setTextColor(views.ink)
+        contentDescription = "Mais sugestões"; visibility = View.GONE
+        setOnClickListener { if (popup != null) closePopup() else openPopup() }
+    }
     init {
         repeat(3) { index ->
             if (index > 0) {
@@ -28,8 +38,43 @@ internal class SuggestionStrip(context: Context, private val views: KeyboardView
             suggestionViews.add(slot)
             bar.addView(slot, LinearLayout.LayoutParams(0, views.dp(KeyboardGeometry.SUGGESTION_HEIGHT), 1f))
         }
+        bar.addView(more, LinearLayout.LayoutParams(views.dp(36), views.dp(KeyboardGeometry.SUGGESTION_HEIGHT)))
+        bar.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) = closePopup()
+        })
     }
-    fun show(words: List<String>, addWord: String? = null) {
+    private fun closePopup() { val old = popup; popup = null; old?.dismiss() }
+    private fun openPopup() {
+        if (extraWords.isEmpty() || !bar.isAttachedToWindow || bar.width <= 0) return
+        val items = extraWords.toList()
+        val first = visibleCount
+        val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(context).apply { addView(content) }
+        val width = bar.width
+        val height = views.dp(44 * items.size.coerceAtMost(4))
+        val window = PopupWindow(scroll, width, height, false).apply {
+            setBackgroundDrawable(views.surfaceBackground()); isOutsideTouchable = true
+            elevation = views.dp(6).toFloat(); inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
+        }
+        items.forEachIndexed { index, word ->
+            val item = views.label(word, 16f, views.panelColor).apply {
+                contentDescription = word; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                setOnClickListener {
+                    if (popup === window) { closePopup(); onAccept(first + index) }
+                }
+            }
+            content.addView(item, LinearLayout.LayoutParams(-1, views.dp(44)))
+        }
+        popup = window
+        window.setOnDismissListener { if (popup === window) popup = null }
+        try { window.showAsDropDown(bar, 0, -bar.height - height, Gravity.START) }
+        catch (_: RuntimeException) { closePopup() }
+    }
+    fun show(words: List<String>, addWord: String? = null, extra: List<String> = emptyList()) {
+        closePopup()
+        extraWords = extra.toList(); visibleCount = words.size
+        more.visibility = if (extra.isEmpty()) View.GONE else View.VISIBLE
         suggestionViews.forEachIndexed { index, view ->
             val word = words.getOrNull(index)
             val add = word != null && word == addWord

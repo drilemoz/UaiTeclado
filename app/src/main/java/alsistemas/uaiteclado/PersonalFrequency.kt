@@ -46,7 +46,7 @@ internal class PersonalFrequency {
         }
         /** Keep the typed token, first linguistic alternative and manual dictionary priority. */
         fun rank(context: KeyboardLogic.SuggestionContext, base: List<String>, personal: List<String>): List<String> {
-            if (context.personalOnly) return base
+            if (context.personalOnly || context.clause != null) return base
             val prefix = context.prefix
             if (prefix.isEmpty()) {
                 // Only reorder existing contextual predictions, never inject an unrelated word.

@@ -24,6 +24,74 @@ internal object AgreementCorrection {
     private val mascCues = setOf("os", "uns", "muitos", "poucos", "vários", "varios", "todos", "meus", "seus", "nossos")
     private val femCues = setOf("as", "umas", "muitas", "poucas", "várias", "varias", "todas", "minhas", "suas", "nossas")
     private val subjects = setOf("eu", "ele", "ela", "você", "voce", "eles", "elas", "vocês", "voces", "nós", "ambos", "ambas")
+    // New families only apply with a complete sentence-initial subject. In subordinate
+    // clauses, an apparently wrong indicative form may actually be a valid subjunctive.
+    private val initialSubject = Regex("""(?:^|[.!?][ \t]+|\n[ \t]*)[ \t]*(eu|ele|ela|você|voce|nós|eles|elas|vocês|voces|ambos|ambas|a[ \t]+gente)(?:[ \t]+(?:não|nao|já|ja|ainda|nunca|sempre|também|tambem|realmente|apenas|só|so))*[ \t]+\z""")
+    // eu, ele/ela/você, nós, eles/elas/vocês. No infinitives or subjunctive forms
+    // are generated, and a form already valid for the subject is left unchanged.
+    private val presentFamilies = listOf(
+        listOf("falo", "fala", "falamos", "falam"),
+        listOf("moro", "mora", "moramos", "moram"),
+        listOf("compro", "compra", "compramos", "compram"),
+        listOf("gosto", "gosta", "gostamos", "gostam"),
+        listOf("uso", "usa", "usamos", "usam"),
+        listOf("espero", "espera", "esperamos", "esperam"),
+        listOf("recebo", "recebe", "recebemos", "recebem"),
+        listOf("escrevo", "escreve", "escrevemos", "escrevem"),
+        listOf("consigo", "consegue", "conseguimos", "conseguem"),
+        listOf("sei", "sabe", "sabemos", "sabem"),
+        listOf("entendo", "entende", "entendemos", "entendem"),
+        listOf("durmo", "dorme", "dormimos", "dormem"),
+        listOf("vivo", "vive", "vivemos", "vivem"),
+        listOf("trabalho", "trabalha", "trabalhamos", "trabalham"),
+        listOf("sou", "é", "somos", "são"),
+        listOf("vou", "vai", "vamos", "vão"),
+        listOf("estou", "está", "estamos", "estão"),
+        listOf("tenho", "tem", "temos", "têm")
+    )
+    private val presentByForm = presentFamilies.flatMap { family -> family.map { it to family } }.toMap()
+    private fun expandedVerb(raw: String, left: String, truncated: Boolean): String? {
+        val family = presentByForm[raw] ?: return null
+        val normalized = Normalizer.normalize(left.lowercase(Locale.ROOT), Normalizer.Form.NFC)
+        val match = initialSubject.find(normalized) ?: return null
+        if (truncated && match.range.first == 0) return null
+        val person = when (match.groupValues[1]) {
+            "eu" -> 0
+            "nós" -> 2
+            "eles", "elas", "vocês", "voces", "ambos", "ambas" -> 3
+            else -> 1
+        }
+        return family[person].takeUnless { it == raw }
+    }
+    private val moreMasculine = mapOf("cliente" to "clientes", "produto" to "produtos",
+        "equipamento" to "equipamentos", "aluno" to "alunos", "professor" to "professores",
+        "motor" to "motores", "relatório" to "relatórios", "relatorio" to "relatórios",
+        "pedido" to "pedidos", "resultado" to "resultados", "pagamento" to "pagamentos",
+        "endereço" to "endereços", "endereco" to "endereços", "serviço" to "serviços", "servico" to "serviços")
+    private val moreFeminine = mapOf("tarefa" to "tarefas", "pergunta" to "perguntas",
+        "resposta" to "respostas", "notícia" to "notícias", "noticia" to "notícias",
+        "imagem" to "imagens", "viagem" to "viagens", "informação" to "informações",
+        "informacao" to "informações", "reunião" to "reuniões", "reuniao" to "reuniões",
+        "decisão" to "decisões", "decisao" to "decisões", "configuração" to "configurações",
+        "configuracao" to "configurações", "bateria" to "baterias", "peça" to "peças")
+    private val mascPluralNouns = (masculine.values + moreMasculine.values).toSet()
+    private val femPluralNouns = (feminine.values + moreFeminine.values).toSet()
+    private val adjectives = mapOf("novo" to "novos", "nova" to "novas", "antigo" to "antigos",
+        "antiga" to "antigas", "pequeno" to "pequenos", "pequena" to "pequenas",
+        "grande" to "grandes", "diferente" to "diferentes", "importante" to "importantes",
+        "disponível" to "disponíveis", "disponivel" to "disponíveis")
+    private fun adjective(raw: String, words: List<String>): String? {
+        val previous = words.getOrNull(words.lastIndex - 1) ?: return null
+        // Require matching explicit determiner and plural noun. Avoid changing
+        // singular predicates (e.g. "o arquivo novo") or guessing gender.
+        val noun = words.lastOrNull()
+        val masc = previous in mascCues && noun in mascPluralNouns
+        val fem = previous in femCues && noun in femPluralNouns
+        if (!masc && !fem || CorrectionContext.objectPronoun(words.dropLast(1))) return null
+        if ((raw in setOf("novo", "antigo", "pequeno") && !masc) ||
+            (raw in setOf("nova", "antiga", "pequena") && !fem)) return null
+        return adjectives[raw]
+    }
     fun correct(raw: String, left: String, truncated: Boolean): String? {
         val words = CorrectionContext.grammarWords(left, truncated)
         val cue = words.lastOrNull() ?: return null
@@ -32,17 +100,17 @@ internal object AgreementCorrection {
         // Avoid interpreting object pronouns or coordinated subjects as agreement cues.
         if (subject in subjects && CorrectionContext.unsafeSubject(subjectWords)) return null
         if (CorrectionContext.objectPronoun(words)) return null
-        if (initialAGente(left, truncated)) return singular[raw] ?: singularFromWe[raw]
+        if (initialAGente(left, truncated)) return singular[raw] ?: singularFromWe[raw] ?: expandedVerb(raw, left, truncated)
         return when (subject) {
             "eu" -> first[raw]
             "ele", "ela", "você", "voce" -> singular[raw] ?: singularFromWe[raw]
             "eles", "elas", "vocês", "voces", "ambos", "ambas" -> plural[raw]
             "nós" -> we[raw] // 'nos' can be an object pronoun; do not infer 'nós'.
             else -> when (cue) {
-                in mascCues -> masculine[raw]
-                in femCues -> feminine[raw]
-                else -> null
+                in mascCues -> masculine[raw] ?: moreMasculine[raw]
+                in femCues -> feminine[raw] ?: moreFeminine[raw]
+                else -> adjective(raw, words)
             }
-        }
+        } ?: expandedVerb(raw, left, truncated)
     }
 }

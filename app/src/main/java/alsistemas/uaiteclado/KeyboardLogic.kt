@@ -229,14 +229,17 @@ object KeyboardLogic {
 
     fun suggestions(context: SuggestionContext): List<String> = suggestions(context, suggestionCacheEpoch())
 
-    internal fun suggestions(context: SuggestionContext, requestEpoch: Long): List<String> {
+    internal fun suggestions(context: SuggestionContext, requestEpoch: Long): List<String> =
+        expandedSuggestions(context, requestEpoch).take(3)
+
+    internal fun expandedSuggestions(context: SuggestionContext, requestEpoch: Long): List<String> {
         val prefix = context.prefix
         val previous = context.previous.takeLast(3)
         val predictions = context.clause?.let { EditorTextRules.predictClause(it, prefix) }
             ?: ContextWords.predict(previous, prefix)
-        if (prefix.isEmpty()) return if (predictions.isEmpty()) suggestions(prefix, requestEpoch) else predictions.take(3)
+        if (prefix.isEmpty()) return if (predictions.isEmpty()) suggestions(prefix, requestEpoch) else predictions.take(SuggestionRanking.CANDIDATE_LIMIT + 1)
         val base = candidates(prefix, requestEpoch)
-        if (predictions.isEmpty() || prefix.length > 32) return base.take(3)
+        if (predictions.isEmpty() || prefix.length > 32) return base
         val normalized = fold(prefix)
         val lower = canonical(prefix.lowercase(locale))
         val editorial = editorialSuggestion(lower, normalized)
@@ -253,7 +256,7 @@ object KeyboardLogic {
             if (canonical(cased) != canonical(prefix)) options.add(cased)
         }
         options.addAll(base.drop(1))
-        return listOf(prefix) + options.take(2)
+        return listOf(prefix) + options.take(SuggestionRanking.CANDIDATE_LIMIT)
     }
 
     // null: contexto indisponível ou palavra possivelmente truncada; não substituir.

@@ -20,10 +20,11 @@ internal class ImeSuggestionController(
     compute: (SuggestionRequest) -> SuggestionResult = SuggestionPipeline::compute
 ) {
     private val worker = LatestSuggestionWorker(executor, post, compute)
-    private var renderer: ((List<String>, String?) -> Unit)? = null
+    private var renderer: ((List<String>, String?, List<String>) -> Unit)? = null
     private var context: KeyboardLogic.SuggestionContext? = null
     private var words = emptyList<String>()
     private var evidence = emptyList<String>()
+    private var extra = emptyList<String>()
     private var addWord: String? = null
     private var pending = false
     private var closed = false
@@ -34,7 +35,9 @@ internal class ImeSuggestionController(
 
     data class Choice(val context: KeyboardLogic.SuggestionContext, val word: String, val addToDictionary: Boolean)
 
-    fun attach(render: (List<String>, String?) -> Unit) {
+    fun attach(render: (List<String>, String?) -> Unit) = attachExpanded { words, add, _ -> render(words, add) }
+
+    fun attachExpanded(render: (List<String>, String?, List<String>) -> Unit) {
         if (closed) return
         detach()
         renderer = render
@@ -47,7 +50,7 @@ internal class ImeSuggestionController(
     }
 
     private fun reset() {
-        context = null; words = emptyList(); evidence = emptyList(); addWord = null
+        context = null; words = emptyList(); evidence = emptyList(); extra = emptyList(); addWord = null
     }
 
     fun cancel() {
@@ -78,12 +81,12 @@ internal class ImeSuggestionController(
     }
 
     private fun show(nextContext: KeyboardLogic.SuggestionContext?, nextWords: List<String>,
-        nextEvidence: List<String>, nextAddWord: String?) {
+        nextEvidence: List<String>, nextAddWord: String?, nextExtra: List<String> = emptyList()) {
         if (closed) return
         evidence = nextEvidence
-        if (context == nextContext && words == nextWords && addWord == nextAddWord) return
-        context = nextContext; words = nextWords; addWord = nextAddWord
-        renderer?.invoke(words, addWord)
+        if (context == nextContext && words == nextWords && addWord == nextAddWord && extra == nextExtra) return
+        context = nextContext; words = nextWords; addWord = nextAddWord; extra = nextExtra
+        renderer?.invoke(words, addWord, extra)
     }
 
     private fun refreshNow() {
@@ -97,7 +100,7 @@ internal class ImeSuggestionController(
         val request = buildRequest(next)
         worker.submit(request) { result ->
             if (!closed && canRead() && canSuggest() && renderer != null && request.cacheEpoch == cacheEpoch()) {
-                show(next, result.words, result.automatic, result.addWord)
+                show(next, result.words, result.automatic, result.addWord, result.extra)
             }
         }
     }
@@ -111,7 +114,7 @@ internal class ImeSuggestionController(
     fun choice(index: Int): Choice? {
         if (closed || !canRead() || !canSuggest() || renderer == null) return null
         val current = context ?: return null
-        val word = words.getOrNull(index) ?: return null
+        val word = (words + extra).getOrNull(index) ?: return null
         return Choice(current, word, word == addWord && word == current.prefix)
     }
 

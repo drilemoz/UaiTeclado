@@ -660,7 +660,7 @@ class UaiImeService : InputMethodService() {
             WritingPanel(this,views).renderUndo(base,writing::undo, { writing.dismissUndo(); render() })
         } else if(canSuggest() && page == KeyboardLayoutRules.LETTERS) {
             val strip = SuggestionStrip(this, views, row(base).apply { minimumHeight = dp(KeyboardGeometry.SUGGESTION_HEIGHT) }, ::acceptSuggestion)
-            suggestions.attach(strip::show); suggestions.refresh()
+            suggestions.attachExpanded(strip::show); suggestions.refresh()
         }
         pages.render(base, page, shift, caps, KeyboardEditorLayout.enter(currentInputEditorInfo), KeyboardEditorLayout.restrictedRows(currentInputEditorInfo))
     }

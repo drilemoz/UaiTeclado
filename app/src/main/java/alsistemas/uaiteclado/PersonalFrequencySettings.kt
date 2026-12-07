@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
         Toggle(prefs, PersonalFrequencyStore.ENABLED, "Aprender frequência de palavras",
             "Prioriza palavras conhecidas que você digita ou escolhe. Desativado por padrão.", false)
         Toggle(prefs, PersonalFrequencyStore.LEARN_CORRECTIONS, "Aprender correções recorrentes",
-            "Após três escolhas explícitas iguais, passa a preferir a mesma correção. Opcional.", false)
+            "Após três escolhas explícitas iguais, pode corrigir automaticamente em minúsculas. Escolher o original ou desfazer elimina o aprendizado daquela correção.", false)
         Toggle(prefs, PersonalFrequencyStore.LEARN_CONTEXT, "Aprender palavras consecutivas",
             "Registra pares de palavras conhecidas para prever a próxima. Opcional.", false)
         Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {

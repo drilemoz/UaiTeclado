@@ -27,7 +27,11 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
     fun observeChoice(raw: String, target: String) {
         if (!enabled()) return
         observe(target)
-        if (correctionsEnabled() && corrections.observe(raw, target, KeyboardLogic::isKnownWord)) persistence.mark(CORRECTIONS, corrections::encode)
+        if (correctionsEnabled() && corrections.observe(raw, target, KeyboardLogic::isKnownWord)) {
+            persistence.mark(CORRECTIONS, corrections::encode)
+            // Keeping the original is an explicit rejection, just like undo.
+            if (raw.equals(target, ignoreCase = true)) persistence.flush()
+        }
     }
     fun replacement(raw: String) = if (correctionsEnabled()) corrections.replacement(raw, KeyboardLogic::isKnownWord) else null
     fun suggestion(raw: String) = if (correctionsEnabled()) corrections.suggestion(raw, KeyboardLogic::isKnownWord) else null

@@ -6,7 +6,10 @@ internal class LearnedCorrections {
     private val entries = LinkedHashMap<String, Evidence>()
     val size get() = entries.values.count { it.count >= THRESHOLD }
 
-    fun observe(raw: String, target: String, known: (String) -> Boolean): Boolean {
+    fun observe(typed: String, chosen: String, known: (String) -> Boolean): Boolean {
+        val raw = choiceKey(typed) ?: return false
+        val target = choiceKey(chosen) ?: return false
+        if (raw == target) return reject(raw)
         if (!eligible(raw, target, known)) return false
         val old = entries[raw]
         val next = Evidence(target, if (old?.target == target) (old.count + 1).coerceAtMost(THRESHOLD) else 1)
@@ -20,7 +23,11 @@ internal class LearnedCorrections {
         it.target.takeIf { target -> it.count >= THRESHOLD && eligible(raw, target, known) }
     }
     // One verified explicit choice is enough to offer a manual alternative, not to auto-correct.
-    fun suggestion(raw: String, known: (String) -> Boolean): String? = entries[raw]?.target?.takeIf { eligible(raw, it, known) }
+    fun suggestion(typed: String, known: (String) -> Boolean): String? {
+        val raw = choiceKey(typed) ?: return null
+        val target = entries[raw]?.target?.takeIf { eligible(raw, it, known) } ?: return null
+        return if (typed.first().isUpperCase()) target.replaceFirstChar(Char::uppercaseChar) else target
+    }
     fun reject(raw: String): Boolean = entries.remove(raw.lowercase(WordForms.locale)) != null
     fun clear() = entries.clear()
     fun encode() = entries.entries.joinToString("\n") { (raw, e) -> "$raw\t${e.target}\t${e.count}" }
@@ -42,6 +49,11 @@ internal class LearnedCorrections {
         }
         const val LIMIT = 100
         const val THRESHOLD = 3
+        // Accept ordinary initial capitals, but not acronyms or mixed-case identifiers.
+        private fun choiceKey(text: String): String? {
+            if (text.isEmpty() || WordForms.allUppercase(text) || text.drop(1).any(Char::isUpperCase)) return null
+            return WordForms.canonical(text.lowercase(WordForms.locale))
+        }
         private val originalShape = Regex("[a-z]{4,20}")
         private val targetShape = Regex("[\\p{L}]{4,21}")
         private fun shape(raw: String, target: String): Boolean {
@@ -52,6 +64,6 @@ internal class LearnedCorrections {
             return !folded.startsWith(raw) && SpellingSearch.oneCloseEdit(raw, folded)
         }
         private fun eligible(raw: String, target: String, known: (String) -> Boolean): Boolean =
-            shape(raw, target) && !known(raw) && known(target)
+            shape(raw, target) && !known(raw) && known(target) && !PersonalDictionaryLogic.isEditorialError(target)
     }
 }

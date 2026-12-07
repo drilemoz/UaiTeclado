@@ -1,4 +1,20 @@
-# Uai Teclado — 0.6.5
+# Uai Teclado — 0.6.8
+
+## 0.6.8 — Sugestões expandidas
+
+- Sugestões expandidas: barra mantém três posições normais e mostra botão de alternativas quando houver candidatos adicionais. Menu rolável de seleção explícita, até 13 entradas totais incluindo a palavra original; não insere automaticamente candidatos extras. Reaproveita shortlist, contexto e fluxo de aceitação validado pelo editor. Fecha ao atualizar a barra ou remover a view. Sem expansão em campos exclusivamente pessoais/endereços e modo exclusivo de expressões. Mantém evidência automática anterior, configurações e prioridades dos três resultados visíveis.
+- SDK 36, dependências, assinatura, workflow e dicionários preservados. Compilação Android e testes do menu em aparelho pendentes. Próxima etapa: otimização.
+
+## 0.6.7 — Aprendizado adaptativo
+
+- Aprendizado adaptativo opcional: escolhas explícitas com inicial maiúscula compartilham evidência com minúsculas; siglas e caixa mista continuam excluídas. Sugestão manual preserva inicial maiúscula; a substituição automática permanece limitada às regras anteriores. Escolher explicitamente a grafia original remove a evidência daquela correção, com persistência imediata como no desfazer. Rejeições não bloqueiam regras editoriais nem impedem reaprendizado por novas escolhas. Erros editoriais não são aprendidos como destino. Frequência pessoal preserva previsões de pontuação. Sem novas categorias de dados, chaves ou permissões; opções desativadas por padrão, limites e privacidade preservados.
+- SDK 36, dependências, assinatura, layout e workflow preservados. Compilação Android e homologação no aparelho pendentes. Próxima etapa: sugestões expandidas.
+
+## 0.6.6 — Gramática e concordância contextual
+
+- Gramática e concordância: 18 famílias de quatro formas do indicativo presente (13 famílias novas e complementação de cinco existentes); as regras adicionais de verbo exigem sujeito explícito no início de frase e preservam os bloqueios de contexto truncado, sujeito coordenado e pronomes objeto. As regras anteriores mantêm sua precedência. Não infere sujeito oculto, não generaliza para outros tempos ou subjuntivo e não altera frases inteiras.
+- Concordância nominal: 32 novos pares de grafia singular/plural (incluindo variantes sem acento), cobrindo 24 substantivos distintos, e 11 formas de adjetivos com determinante e substantivo plural conhecido. Não tenta deduzir gênero quando a forma digitada é incompatível. Mantém as opções de autocorreção, proteção de palavras, modo seguro e desfazer. Sem alteração de layout, dicionário principal (5.103 entradas), contextos (886), regras editoriais (429), SDK 36, assinatura, dependências ou workflow.
+- 71 testes Python e 12 subtestes; 228 métodos Kotlin isolados e 1.750 asserções aprovados, incluindo quatro novos métodos e seis métodos preexistentes de gramática adicionais à rodada anterior. Sem compilação Android, lint ou teste no aparelho; sem novo log CI. Ver docs/VALIDACAO-0.6.6.md. Próxima etapa: aprendizado adaptativo.
 
 ## 0.6.5 — Precisão da digitação e espaços ausentes
 

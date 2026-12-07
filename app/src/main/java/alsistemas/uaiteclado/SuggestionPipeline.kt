@@ -4,7 +4,7 @@ package alsistemas.uaiteclado
 internal data class SuggestionRequest(val context: KeyboardLogic.SuggestionContext, val cacheEpoch: Long,
     val personal: PersonalDictionaryLogic.SuggestionIndex?, val frequency: PersonalFrequency.Index?,
     val learned: String?, val contextual: PersonalContext.Index?, val phrases: PhraseMemory.Index? = null, val allowAddWord: Boolean = false)
-internal data class SuggestionResult(val words: List<String>, val linguistic: List<String>, val addWord: String? = null, val automatic: List<String> = emptyList())
+internal data class SuggestionResult(val words: List<String>, val linguistic: List<String>, val addWord: String? = null, val automatic: List<String> = emptyList(), val extra: List<String> = emptyList())
 
 internal object SuggestionPipeline {
     fun compute(request: SuggestionRequest): SuggestionResult {
@@ -12,7 +12,8 @@ internal object SuggestionPipeline {
         val phrases = context.phrase?.let { request.phrases?.suggest(it) }.orEmpty()
         if (context.phraseOnly) return SuggestionResult((listOf(context.prefix) + phrases).distinct().take(3), emptyList())
         val personal = request.personal?.suggest(context.prefix, context.personalOnly).orEmpty()
-        val linguistic = if (context.personalOnly) emptyList() else KeyboardLogic.suggestions(context, request.cacheEpoch)
+        val shortlist = if (context.personalOnly) emptyList() else KeyboardLogic.expandedSuggestions(context, request.cacheEpoch)
+        val linguistic = shortlist.take(3)
         val words = if (context.personalOnly) personal
             else if (personal.isEmpty()) linguistic
             else (listOf(context.prefix) + personal + linguistic.drop(1)).distinct().take(3)
@@ -51,6 +52,9 @@ internal object SuggestionPipeline {
         return SuggestionResult(withVocabulary,
             // Keep unpersonalized linguistic results separate from verified automatic evidence.
             words.filterNot { it in personal }, addWord,
-            if (context.personalOnly) emptyList() else KeyboardLogic.verifiedAutomaticEvidence(context.prefix, linguistic))
+            if (context.personalOnly) emptyList() else KeyboardLogic.verifiedAutomaticEvidence(context.prefix, linguistic),
+            // Extra candidates are manual only; they do not affect the existing three slots or automatic evidence.
+            if (context.personalOnly) emptyList() else (shortlist + personal).filterNot { it in withVocabulary }
+                .distinct().take((SuggestionRanking.CANDIDATE_LIMIT + 1 - withVocabulary.size).coerceAtLeast(0)))
     }
 }

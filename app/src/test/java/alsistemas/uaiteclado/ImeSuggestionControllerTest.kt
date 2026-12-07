@@ -18,6 +18,7 @@ class ImeSuggestionControllerTest {
         var ready = true
         var epoch = 0L
         var computations = 0
+        var extra = emptyList<String>()
         val controller = ImeSuggestionController(
             executor = Executor { background.add(it) }, post = { ui.add(it) },
             schedule = { task, ms -> delays.add(task to ms) },
@@ -26,13 +27,26 @@ class ImeSuggestionControllerTest {
             lexiconReady = { ready }, readContext = { current },
             buildRequest = { SuggestionRequest(it, epoch, null, null, null, null) },
             cacheEpoch = { epoch }, clearCache = { epoch++ }, onContext = { contexts.add(it) },
-            compute = { req -> computations++; SuggestionResult(listOf(req.context.prefix, "testes"), listOf("ignored"), req.context.prefix, listOf("testes")) }
+            compute = { req -> computations++; SuggestionResult(listOf(req.context.prefix, "testes"), listOf("ignored"), req.context.prefix, listOf("testes"), extra) }
         )
         init { controller.attach { words, _ -> rendered.add(words) } }
         fun tick() { delays.removeAt(0).first.run() }
         fun work() { while (background.isNotEmpty()) background.removeFirst().run() }
         fun deliver() { while (ui.isNotEmpty()) ui.removeFirst()() }
         fun refresh() { controller.refresh(); tick(); work(); deliver() }
+    }
+    @Test fun expandedChoicesDisappearWithInvalidation() {
+        val h = Harness(); h.extra = listOf("testando", "testado")
+        val rendered = mutableListOf<List<String>>()
+        h.controller.attachExpanded { _, _, extra -> rendered.add(extra) }
+        h.refresh()
+        assertEquals(h.extra, rendered.last())
+        assertEquals("testando", h.controller.choice(2)?.word)
+        assertEquals("testado", h.controller.choice(3)?.word)
+        assertNull(h.controller.choice(4))
+        assertFalse(h.controller.choice(2)!!.addToDictionary)
+        h.controller.invalidateVisible()
+        assertTrue(rendered.last().isEmpty()); assertNull(h.controller.choice(2))
     }
     @Test fun burstRetainsFixedWindowAndUsesLatestContext() {
         val h = Harness()
