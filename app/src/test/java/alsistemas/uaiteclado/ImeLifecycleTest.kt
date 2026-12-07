@@ -81,4 +81,49 @@ class ImeLifecycleTest {
         assertFalse(state.clipboardEditorReady)
         assertEquals(true, state.clipboardPrivateEditor)
     }
+    @Test fun captureRequiresVisiblePublicEditor() {
+        val state = ImeLifecycle()
+        assertNull(state.captureSession())
+        state.windowShown()
+        assertNull(state.captureSession())
+        state.startInputView(true)
+        assertNull(state.captureSession())
+        state.startInputView(false)
+        val token = requireNotNull(state.captureSession())
+        assertTrue(state.isCaptureSessionCurrent(token))
+    }
+    @Test fun captureDoesNotSurviveHideAndReopen() {
+        val state = ImeLifecycle()
+        state.startInputView(false)
+        state.windowShown()
+        val token = requireNotNull(state.captureSession())
+        state.windowHidden()
+        state.windowShown()
+        assertFalse(state.isCaptureSessionCurrent(token))
+        assertNotNull(state.captureSession())
+    }
+    @Test fun captureDoesNotSurviveEditorRestartOrReplacement() {
+        val state = ImeLifecycle()
+        state.startInputView(false)
+        state.windowShown()
+        val old = requireNotNull(state.captureSession())
+        state.beginEditor(false)
+        state.startInputView(false)
+        assertFalse(state.isCaptureSessionCurrent(old))
+        val current = requireNotNull(state.captureSession())
+        state.startInputView(false)
+        assertFalse(state.isCaptureSessionCurrent(current))
+        val latest = requireNotNull(state.captureSession())
+        state.finishInput()
+        assertFalse(state.isCaptureSessionCurrent(latest))
+    }
+    @Test fun captureDoesNotSurviveDestruction() {
+        val state = ImeLifecycle()
+        state.startInputView(false)
+        state.windowShown()
+        val token = requireNotNull(state.captureSession())
+        state.destroy()
+        assertNull(state.captureSession())
+        assertFalse(state.isCaptureSessionCurrent(token))
+    }
 }

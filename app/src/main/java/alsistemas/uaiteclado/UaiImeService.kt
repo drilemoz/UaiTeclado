@@ -721,7 +721,8 @@ class UaiImeService : InputMethodService() {
     }
     private var captureBusy = false
     private fun keyboardCaptureAllowed(): Boolean {
-        val flags = window?.window?.attributes?.flags ?: 0
+        val flags = window?.window?.attributes?.flags ?: return false
+        if (currentInputEditorInfo == null) return false
         return activeInput && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) &&
             !voice.open && !clipboardOpen && !writing.panelVisible &&
             flags and android.view.WindowManager.LayoutParams.FLAG_SECURE == 0
@@ -729,11 +730,13 @@ class UaiImeService : InputMethodService() {
     private fun captureKeyboard() {
         val outer = root ?: return
         val connection = currentInputConnection ?: return
-        if (!keyboardCaptureAllowed() || captureBusy || !windowVisible || !isInputViewShown) return
+        val session = imeLifecycle.captureSession() ?: return
+        if (!keyboardCaptureAllowed() || captureBusy || !isInputViewShown) return
+        fun sameSession() = imeLifecycle.isCaptureSessionCurrent(session) && root === outer &&
+            currentInputConnection === connection && isInputViewShown && keyboardCaptureAllowed()
         // The expanded menu collapses before this action. Wait for its new layout.
         outer.doOnPreDraw {
-            if (captureBusy || root !== outer || currentInputConnection !== connection ||
-                !windowVisible || !isInputViewShown || !keyboardCaptureAllowed()) return@doOnPreDraw
+            if (captureBusy || !sameSession()) return@doOnPreDraw
             val bitmap = KeyboardCapture.render(outer)
             if (bitmap == null) {
                 android.widget.Toast.makeText(this, "Não foi possível capturar o teclado.", android.widget.Toast.LENGTH_SHORT).show()
@@ -744,12 +747,12 @@ class UaiImeService : InputMethodService() {
             Thread({
                 val saved = try { KeyboardCapture.save(app, bitmap) } catch (_: Exception) { null }
                 finally { bitmap.recycle() }
-                handler.post {
+                callbackGate.post {
                     captureBusy = false
                     if (!destroyed) {
                         if (saved == null) android.widget.Toast.makeText(this, "Não foi possível salvar a captura.", android.widget.Toast.LENGTH_LONG).show()
                         else if (android.os.Build.VERSION.SDK_INT >= 29) android.widget.Toast.makeText(this, "Captura salva em Imagens / UaiTeclado.", android.widget.Toast.LENGTH_LONG).show()
-                        else {
+                        else if (sameSession()) {
                             try { startActivity(KeyboardCapture.shareIntent(saved)) }
                             catch (_: RuntimeException) { android.widget.Toast.makeText(this, "Não foi possível abrir o compartilhamento.", android.widget.Toast.LENGTH_LONG).show() }
                         }

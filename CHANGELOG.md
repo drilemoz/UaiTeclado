@@ -1,3 +1,9 @@
+## 0.4.0 — Consolidação geral
+
+- Consolidação: a captura PNG fica vinculada à sessão visível do editor. Pedidos atrasados são descartados ao ocultar/reabrir o teclado, reiniciar ou trocar de campo, ou destruir o serviço. A captura também exige editor conhecido e janela disponível, preservando bloqueios de privacidade.
+- O retorno do salvamento usa a proteção de callbacks do IME; no Android 8–9, o compartilhamento não abre se a sessão original tiver terminado. No Android 10+, uma imagem já capturada continua sendo salva na galeria. Sem alteração visual, dependências ou permissões novas.
+- SDK 36, minSdk 26, identidade, assinatura, barra, ditado, histórico local e workflow preservados. Compilação Android e homologação pendentes; sem novo log de CI.
+
 ## 0.3.6 — Otimização da inicialização
 
 - Inicialização: adia a abertura das preferências Gemini e de escrita, estatísticas, cliente, cache e escopo de revisão até o uso efetivo. Limpeza de cache e encerramento não instanciam recursos ainda não usados; sessões de escrita encerradas não podem ser reabertas após destruição.

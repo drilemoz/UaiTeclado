@@ -2,6 +2,12 @@ package alsistemas.uaiteclado
 
 /** Main-thread lifecycle state; a hidden window is not necessarily a finished editor. */
 internal class ImeLifecycle {
+    // A delayed UI action belongs to one visible editor session only.
+    private var sessionEpoch = 0L
+
+    fun captureSession(): Long? = sessionEpoch.takeIf { activeInput && windowVisible && !destroyed && !privateField }
+    fun isCaptureSessionCurrent(epoch: Long): Boolean = captureSession() == epoch
+
     var activeInput = false
         private set
     var windowVisible = false
@@ -17,7 +23,7 @@ internal class ImeLifecycle {
         private set
 
     fun windowShown() { if (!destroyed) windowVisible = true }
-    fun windowHidden() { windowVisible = false }
+    fun windowHidden() { windowVisible = false; sessionEpoch++ }
 
     fun beginEditor(isPrivate: Boolean) {
         if (destroyed) return
@@ -28,6 +34,7 @@ internal class ImeLifecycle {
 
     fun startInputView(isPrivate: Boolean) {
         if (destroyed) return
+        sessionEpoch++
         privateField = isPrivate
         clipboardPrivateEditor = isPrivate
         clipboardEditorReady = true
@@ -35,6 +42,7 @@ internal class ImeLifecycle {
     }
 
     fun finishInput() {
+        sessionEpoch++
         activeInput = false
         clipboardEditorReady = false
     }

@@ -77,5 +77,15 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('private val attributes by lazy', source)
         self.assertIn('if (!prefs.bool("sound", false) || attempted) return', source)
 
+    def test_capture_is_bound_to_visible_editor_session(self):
+        service = self.source('UaiImeService')
+        capture = service.split('private fun captureKeyboard()', 1)[1].split('private fun historyAllowed()', 1)[0]
+        self.assertIn('imeLifecycle.captureSession() ?: return', capture)
+        self.assertIn('imeLifecycle.isCaptureSessionCurrent(session)', capture)
+        self.assertIn('currentInputConnection === connection', capture)
+        self.assertIn('if (captureBusy || !sameSession()) return@doOnPreDraw', capture)
+        self.assertIn('callbackGate.post {', capture)
+        self.assertIn('else if (sameSession()) {', capture)
+
 if __name__ == '__main__':
     unittest.main()
