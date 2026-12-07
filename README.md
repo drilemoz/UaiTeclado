@@ -1,4 +1,10 @@
-# Uai Teclado — 0.4.3
+# Uai Teclado — 0.4.4
+
+## 0.4.4 — Pontuação inteligente no ditado
+
+- Ditado: elimina sinais automáticos duplicados antes e depois dos comandos explícitos, inclusive quando separados por espaços. Comandos aceitam grafias sem acento, acentos Unicode decompostos, maiúsculas e espaços múltiplos. Mantém o prefixo obrigatório “comando” e a exclusão restrita à frase isolada.
+- Pontuação desligada: preserva separadores internos de números, datas e horários, intervalos numéricos, porcentagem adjacente e sinal negativo em contextos simples, além de hífens e apóstrofos internos de palavras. A pontuação automática ligada permanece sob controle do reconhecedor. Sem alteração na digitação manual ou no padrão das preferências.
+- SDK 36, minSdk 26, identidade, assinatura, dependências, barra, emoticons, captura e workflow preservados. Compilação e homologação Android pendentes; sem novo log de CI.
 
 ## 0.4.3 — Personalização avançada da barra
 

@@ -59,7 +59,7 @@ import androidx.compose.ui.unit.dp
     Panel {
         SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Barra de ferramentas", "Atalhos com ícones maiores acima das teclas.")
         Toggle(prefs, "toolbar_voice", "Ditado por voz", "Microfone em campos comuns; o serviço de fala do Android pode usar internet.")
-        Toggle(prefs, "voice_punctuation", "Pontuação no ditado", "Também pode ser alternada no painel de voz.", default = false)
+        Toggle(prefs, "voice_punctuation", "Pontuação no ditado", "Remove sinais de frase quando desligada, preservando separadores numéricos. Também pode ser alternada no painel de voz.", default = false)
         Toggle(prefs, "voice_commands", "Comandos de voz", "Diga comando vírgula, comando nova linha ou comando apagar última palavra. Insere ao terminar cada frase.", default = false)
         VoiceRevisionSettings(prefs)
         ToolbarPinSettings(prefs)

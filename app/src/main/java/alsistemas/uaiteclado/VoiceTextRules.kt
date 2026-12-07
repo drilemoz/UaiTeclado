@@ -1,19 +1,36 @@
 package alsistemas.uaiteclado
 
+import java.text.Normalizer
+import java.util.Locale
+
 internal object VoiceTextRules {
     // Explicit prefix avoids converting ordinary mentions of punctuation.
     private val commands = linkedMapOf("novo parágrafo" to "\n\n", "nova linha" to "\n", "ponto de interrogação" to "?", "ponto de exclamação" to "!", "ponto final" to ".", "dois pontos" to ":", "ponto e vírgula" to ";", "vírgula" to ",")
-    private val marker = Regex("(?iu)\\bcomando\\s+(" + commands.keys.joinToString("|") { Regex.escape(it) } + ")(?=\\b)")
+    private const val sentenceMarks = ".,!?;:"
+    private val combiningMarks = Regex("\\p{M}+")
+    private val whitespace = Regex("\\s+")
+    private fun fold(text: String) = Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+        .replace(combiningMarks, "")
+    private val commandsByKey = commands.mapKeys { fold(it.key) }
+    private fun spokenPattern(text: String) = text.map { c ->
+        when (c) {
+            'á' -> "[aá]"; 'ã' -> "[aã]"; 'ç' -> "[cç]"; 'í' -> "[ií]"
+            ' ' -> "\\s+"
+            else -> Regex.escape(c.toString())
+        }
+    }.joinToString("")
+    private val marker = Regex("(?iu)\\bcomando\\s+(" + commands.keys.joinToString("|") { spokenPattern(it) } + ")(?=\\b)")
     fun convert(text: String, punctuation: Boolean, enabled: Boolean): String {
         if (!enabled) return normalize(text, punctuation)
-        val matches = marker.findAll(text).toList()
+        val source = Normalizer.normalize(text, Normalizer.Form.NFC)
+        val matches = marker.findAll(source).toList()
         if (matches.isEmpty()) return normalize(text, punctuation)
         val out = StringBuilder()
         var pos = 0
         for (match in matches) {
-            val explicit = commands.getValue(match.groupValues[1].lowercase(java.util.Locale.ROOT))
-            val part = normalize(text.substring(pos, match.range.first), punctuation)
-                .let { if (explicit.first() in ".,!?;:" ) it.trimEnd('.', ',', '!', '?', ';', ':').trimEnd() else it }
+            val explicit = commandsByKey.getValue(fold(match.groupValues[1]).replace(whitespace, " "))
+            val part = normalize(source.substring(pos, match.range.first), punctuation)
+                .let { if (explicit.first() in sentenceMarks) it.trimEnd { c -> c.isWhitespace() || c in sentenceMarks } else it }
             if (part.isNotEmpty()) {
                 if (out.isNotEmpty() && !out.last().isWhitespace()) out.append(' ')
                 out.append(part)
@@ -21,9 +38,18 @@ internal object VoiceTextRules {
             out.append(explicit)
             pos = match.range.last + 1
             // Ignore punctuation attached by the speech service to the command itself.
-            while (pos < text.length && text[pos] in ".,!?;:") pos++
+            while (pos < source.length && source[pos] in sentenceMarks) pos++
+            // Some providers separate automatic marks from the spoken command by spaces.
+            // Preserve real line breaks and avoid swallowing a decimal beginning with a mark.
+            var probe = pos
+            while (probe < source.length && source[probe] in " \t") probe++
+            while (probe < source.length && source[probe] in sentenceMarks &&
+                !(source[probe] in ".," && source.getOrNull(probe + 1)?.isDigit() == true)) {
+                pos = ++probe
+                while (probe < source.length && source[probe] in " \t") probe++
+            }
         }
-        val tail = normalize(text.substring(pos), punctuation)
+        val tail = normalize(source.substring(pos), punctuation)
         if (tail.isNotEmpty()) {
             if (out.isNotEmpty() && !out.last().isWhitespace()) out.append(' ')
             out.append(tail)
@@ -31,7 +57,7 @@ internal object VoiceTextRules {
         return out.toString()
     }
     fun deleteCommand(text: String, enabled: Boolean) = enabled &&
-        normalize(text, false).equals("comando apagar última palavra", ignoreCase = true)
+        fold(normalize(text, false)) == "comando apagar ultima palavra"
     fun deleteLength(before: String): Int = Regex("[\\p{L}\\p{M}\\p{N}]+(?:[-'’][\\p{L}\\p{M}\\p{N}]+)*\\s*$")
         .find(before)?.value?.length ?: 0
     // Prefix is stable across revisions of the same composing segment.
@@ -41,19 +67,21 @@ internal object VoiceTextRules {
             previous && (before == null || before.lastOrNull()?.isWhitespace() == false)
         return if (space && text.first() !in ".,!?;:\n") " $text" else text
     }
-    // Keep decimal separators and internal apostrophes/hyphens, but remove sentence punctuation.
+    // Keep meaningful numeric separators and internal apostrophes/hyphens; remove sentence punctuation.
     fun normalize(text: String, punctuation: Boolean): String {
         if (punctuation) return text.trim()
         return buildString {
             text.forEachIndexed { i, c ->
                 val before = text.getOrNull(i - 1)
                 val after = text.getOrNull(i + 1)
-                val decimal = c in ".," && before?.isDigit() == true && after?.isDigit() == true
+                val numericSeparator = c in ".,:/-" && before?.isDigit() == true && after?.isDigit() == true
+                val numericSuffix = c == '%' && before?.isDigit() == true
+                val negative = c == '-' && after?.isDigit() == true && (before == null || before.isWhitespace() || before in "([=")
                 val word = c in "-'’" && before?.isLetter() == true && after?.isLetter() == true
                 val punct = Character.getType(c) in setOf(20, 21, 22, 23, 24, 29, 30)
-                if (!punct || decimal || word) append(c)
+                if (!punct || numericSeparator || numericSuffix || negative || word) append(c)
                 else if (before?.isLetterOrDigit() == true && after?.isLetterOrDigit() == true) append(' ')
             }
-        }.replace(Regex("\\s+"), " ").trim()
+        }.replace(whitespace, " ").trim()
     }
 }

@@ -1,0 +1,7 @@
+# Validação 0.4.4 (151)
+
+Base: UaiTeclado-v0.4.3-source.zip (150). Revisão local de VoiceTextRules e descrição da configuração de pontuação. Comandos com prefixo explícito aceitam variantes sem acento, diferenças de maiúsculas e espaços; pontuação redundante ao redor do comando é descartada. A exclusão exige frase isolada. Quando a pontuação de frase está desligada, são preservados números como 08:30, 07/12/2026, -3,5, 20% e 2025-2026. Não é um analisador completo de URLs, fórmulas ou números com espaços; o reconhecedor pode continuar produzindo erros. Não foi alterada a digitação manual, nem a opção desligada por padrão.
+
+Validação: 61 testes Python em sete scripts executados individualmente, 8 métodos de teste VoiceTextRulesTest executados com Kotlin/JVM e substituto mínimo de Assert/Test (40 verificações aprovadas, incluindo três métodos novos); 37 XML analisados. Metadados sincronizados pelo script oficial. Gradle, suíte JUnit real e aparelho não executados por ausência de SDK/Gradle local; sem novo log de CI.
+
+Homologar: ditar frases com comandos habilitados e desabilitados, alternar pontuação durante sessões, conferir números e intervalos, repetir em modo Natural/Corrigido/Inteligente, confirmar que comandos só são aplicados no resultado final. Testar também captura e emoticons; compilar e gerar variantes no workflow preservado. Próxima etapa 0.4.5: reconhecimento de voz, condicionada a correções de CI.
