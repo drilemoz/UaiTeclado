@@ -39,6 +39,8 @@ internal class ImeEmojiController(private val context: Context, private val view
         quickGlyphs = glyphs; row.visibility = View.VISIBLE
         if (quickEmojiViews.isEmpty()) repeat(8) { index ->
             val slot = views.label("", 21f, views.panelColor).apply {
+                includeFontPadding = true; maxLines = 1
+                setAutoSizeTextTypeUniformWithConfiguration(7, 21, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                 background = android.graphics.drawable.StateListDrawable().apply {
                     addState(intArrayOf(android.R.attr.state_pressed), views.rounded(views.pressed, 6))
                     addState(intArrayOf(), views.rounded(android.graphics.Color.TRANSPARENT, 6))
@@ -58,7 +60,7 @@ internal class ImeEmojiController(private val context: Context, private val view
                 }
             }
             quickEmojiViews.add(slot)
-            row.addView(slot, LinearLayout.LayoutParams(0, views.dp(34), 1f))
+            row.addView(slot, LinearLayout.LayoutParams(0, views.dp(38), 1f))
         }
         quickEmojiViews.forEachIndexed { index, slot ->
             val glyph = glyphs.getOrNull(index)

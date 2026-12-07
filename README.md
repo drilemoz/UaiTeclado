@@ -1,4 +1,10 @@
-# Uai Teclado — 0.4.0
+# Uai Teclado — 0.4.1
+
+## 0.4.1 — Emoticons e acesso à captura
+
+- Emojis e emoticons: grade responsiva com 3 a 8 colunas conforme a largura; células mais altas, espaçamento, ajuste automático de fonte e margens de fonte. Emoticons curtos em até duas colunas, longos em linha inteira. Variantes com até quatro colunas. A faixa rápida exclui emoticons de texto largos, que permanecem no catálogo, recentes e favoritos.
+- Menu: mantém Fechar e Captura fixos no início da barra expandida; outras ferramentas deslizam horizontalmente sem aumentar a altura. Rótulos visíveis no menu expandido. Captura disponível independentemente da montagem inicial; verifica editor, sessão e privacidade no toque e informa quando indisponível. Mantém bloqueio de campos privados, janela segura e painéis sensíveis. PNG na galeria ou compartilhamento legado como antes.
+- SDK 36, minSdk 26, ordem padrão dos atalhos, identidade, assinatura, dependências e workflow preservados. Validação visual e compilação Android pendentes; sem novo log de CI.
 
 ## 0.4.0 — Consolidação geral
 

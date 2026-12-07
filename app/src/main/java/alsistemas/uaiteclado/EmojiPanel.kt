@@ -64,10 +64,12 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
                 categories.forEach { (name, icon) ->
                     items.addView(views.label(icon, 19f, if (tab == name) views.specialColor else views.panelColor).apply {
                         contentDescription = name; tooltipText = name; isSelected = tab == name
+                        includeFontPadding = true; maxLines = 1
+                        setAutoSizeTextTypeUniformWithConfiguration(10, 19, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                         setOnClickListener { if (allowed()) { tab = name; redraw() } }
-                    }, LinearLayout.LayoutParams(views.dp(42), -1))
+                    }, LinearLayout.LayoutParams(views.dp(48), -1))
                 }
-                tabs.post { if (tabs.isAttachedToWindow) tabs.scrollTo((categories.indexOfFirst { it.first == tab } * views.dp(42) - views.dp(84)).coerceAtLeast(0),0) }
+                tabs.post { if (tabs.isAttachedToWindow) tabs.scrollTo((categories.indexOfFirst { it.first == tab } * views.dp(48) - views.dp(96)).coerceAtLeast(0),0) }
             }
             val scroll = ScrollView(context).apply { isFillViewport = false }
             val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -87,26 +89,34 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
                 }.filter(::visible)
                 status.text = if (searching) "${glyphs.size} resultados" else "$tab · ${glyphs.size}"
                 if (glyphs.isEmpty()) grid.addView(views.label(if (searching && query.isBlank()) "Digite uma palavra" else if (tab == "Favoritos" && !searching) "Segure um emoji para fixar" else "Nenhum emoji encontrado", 14f, views.panelColor), LinearLayout.LayoutParams(-1, views.dp(42)))
-                fun addRows(items: List<String>, columns: Int) {
-                    items.chunked(columns).forEach { group ->
-                        val row = views.row(grid)
-                        group.forEach { glyph ->
-                            val label = views.label(glyph, if (columns == 3) 14f else 23f, views.keyColor).apply {
-                                maxLines = 1; contentDescription = EmojiCatalog.description(glyph)
-                                setAutoSizeTextTypeUniformWithConfiguration(10, if (columns == 3) 14 else 23, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-                                setOnClickListener { if (allowed() && isAttachedToWindow) insert(glyph) }
-                                setOnLongClickListener {
-                                    if (!allowed() || !isAttachedToWindow) false else { options(this, glyph) { refreshResults(true) }; true }
-                                }
+                fun addRow(group: List<String>, columns: Int, text: Boolean) {
+                    val row = views.row(grid)
+                    val cellHeight = views.dp(if (text) 46 else 48)
+                    group.forEach { glyph ->
+                        val size = if (text) 17 else 25
+                        val label = views.label(glyph, size.toFloat(), views.keyColor).apply {
+                            includeFontPadding = true
+                            maxLines = 1; contentDescription = EmojiCatalog.description(glyph)
+                            setPadding(views.dp(3), views.dp(2), views.dp(3), views.dp(2))
+                            setAutoSizeTextTypeUniformWithConfiguration(7, size, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                            setOnClickListener { if (allowed() && isAttachedToWindow) insert(glyph) }
+                            setOnLongClickListener {
+                                if (!allowed() || !isAttachedToWindow) false else { options(this, glyph) { refreshResults(true) }; true }
                             }
-                            row.addView(label, LinearLayout.LayoutParams(0, views.dp(40), 1f))
                         }
-                        repeat(columns - group.size) { row.addView(View(context), LinearLayout.LayoutParams(0, views.dp(40), 1f)) }
+                        row.addView(label, LinearLayout.LayoutParams(0, cellHeight, 1f).apply {
+                            setMargins(views.dp(2), views.dp(1), views.dp(2), views.dp(1))
+                        })
                     }
+                    repeat(columns - group.size) { row.addView(View(context), LinearLayout.LayoutParams(0, cellHeight, 1f).apply {
+                        setMargins(views.dp(2), views.dp(1), views.dp(2), views.dp(1))
+                    }) }
                 }
                 val (textItems, emojiItems) = glyphs.partition(EmojiCatalog::isText)
-                addRows(emojiItems, 8)
-                addRows(textItems, 3)
+                val widthDp = (context.resources.configuration.screenWidthDp - 16).coerceAtLeast(1)
+                val emojiColumns = EmojiLayoutRules.emojiColumns(widthDp)
+                emojiItems.chunked(emojiColumns).forEach { addRow(it, emojiColumns, false) }
+                EmojiLayoutRules.textRows(textItems, widthDp).forEach { addRow(it.glyphs, it.columns, true) }
                 if (preserveScroll) scroll.post { if (scroll.isAttachedToWindow) scroll.scrollTo(0, previousScroll) }
                 else scroll.scrollTo(0, 0)
             }
@@ -118,9 +128,11 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
         popup?.dismiss()
         val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(views.dp(6),views.dp(6),views.dp(6),views.dp(6)); background = views.surfaceBackground() }
         val variants = EmojiCatalog.choices(glyph).filter(::visible)
-        variants.chunked(6).forEach { chunk ->
+        variants.chunked(4).forEach { chunk ->
             val row = views.row(content)
             chunk.forEach { value -> row.addView(views.label(value, 22f, views.keyColor).apply {
+                includeFontPadding = true; maxLines = 1
+                setAutoSizeTextTypeUniformWithConfiguration(7, 22, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                 setOnClickListener { if (allowed()) { popup?.dismiss(); insert(value) } }
             }, LinearLayout.LayoutParams(0, views.dp(44), 1f)) }
         }

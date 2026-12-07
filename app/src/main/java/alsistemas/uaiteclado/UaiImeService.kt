@@ -717,7 +717,7 @@ class UaiImeService : InputMethodService() {
             onVoice = ::startVoice,
             onSettings = { openAppearance() }, pins = ToolPins.decode(prefs.store.getString(ToolPins.PREF, null)), onCustomize = { openAppearance() }, onVoiceSettings = { openAppearance() },
             onUndo = { requestHistory(false) }, onRedo = { requestHistory(true) },
-            onCapture = if (keyboardCaptureAllowed()) ::captureKeyboard else null)
+            onCapture = ::captureKeyboard)
     }
     private var captureBusy = false
     private fun keyboardCaptureAllowed(): Boolean {
@@ -728,10 +728,14 @@ class UaiImeService : InputMethodService() {
             flags and android.view.WindowManager.LayoutParams.FLAG_SECURE == 0
     }
     private fun captureKeyboard() {
-        val outer = root ?: return
-        val connection = currentInputConnection ?: return
-        val session = imeLifecycle.captureSession() ?: return
-        if (!keyboardCaptureAllowed() || captureBusy || !isInputViewShown) return
+        fun notifyCapture(message: String) = android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
+        if (captureBusy) { notifyCapture("Uma captura já está sendo salva."); return }
+        if (!keyboardCaptureAllowed() || !isInputViewShown) {
+            notifyCapture("Captura indisponível neste campo. Abra um campo de texto comum."); return
+        }
+        val outer = root ?: run { notifyCapture("Teclado ainda não está pronto."); return }
+        val connection = currentInputConnection ?: run { notifyCapture("Campo de texto indisponível."); return }
+        val session = imeLifecycle.captureSession() ?: run { notifyCapture("Abra o teclado novamente para capturar."); return }
         fun sameSession() = imeLifecycle.isCaptureSessionCurrent(session) && root === outer &&
             currentInputConnection === connection && isInputViewShown && keyboardCaptureAllowed()
         // The expanded menu collapses before this action. Wait for its new layout.

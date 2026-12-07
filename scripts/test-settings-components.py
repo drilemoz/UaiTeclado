@@ -80,12 +80,34 @@ class SettingsComponentsTest(unittest.TestCase):
     def test_capture_is_bound_to_visible_editor_session(self):
         service = self.source('UaiImeService')
         capture = service.split('private fun captureKeyboard()', 1)[1].split('private fun historyAllowed()', 1)[0]
-        self.assertIn('imeLifecycle.captureSession() ?: return', capture)
+        self.assertIn('imeLifecycle.captureSession() ?: run', capture)
         self.assertIn('imeLifecycle.isCaptureSessionCurrent(session)', capture)
         self.assertIn('currentInputConnection === connection', capture)
         self.assertIn('if (captureBusy || !sameSession()) return@doOnPreDraw', capture)
         self.assertIn('callbackGate.post {', capture)
         self.assertIn('else if (sameSession()) {', capture)
+
+    def test_capture_is_not_hidden_by_initial_editor_state(self):
+        service = self.source('UaiImeService')
+        self.assertIn('onCapture = ::captureKeyboard)', service)
+        capture = service.split('private fun captureKeyboard()', 1)[1].split('private fun historyAllowed()', 1)[0]
+        self.assertIn('if (!keyboardCaptureAllowed() || !isInputViewShown)', capture)
+        self.assertIn('notifyCapture("Captura indisponível neste campo.', capture)
+        self.assertIn('FLAG_SECURE == 0', service)
+
+    def test_capture_precedes_scrollable_tools(self):
+        toolbar = self.source('KeyboardToolbar')
+        expanded = toolbar.split('// Keep close and capture outside the scroller', 1)[1]
+        self.assertLess(expanded.index('ic_toolbar_capture'), expanded.index('val strip = HorizontalScrollView'))
+        self.assertIn('state.visibleTools().forEach(::shortcutItem)', expanded)
+        self.assertIn('if (state.showLabels || expanded)', toolbar)
+
+    def test_emoji_grid_uses_responsive_rows_and_font_padding(self):
+        panel = self.source('EmojiPanel')
+        self.assertIn('EmojiLayoutRules.textRows(textItems, widthDp)', panel)
+        self.assertIn('EmojiLayoutRules.emojiColumns(widthDp)', panel)
+        self.assertIn('includeFontPadding = true', panel)
+        self.assertIn('setAutoSizeTextTypeUniformWithConfiguration(7, size', panel)
 
 if __name__ == '__main__':
     unittest.main()

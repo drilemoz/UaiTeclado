@@ -8,6 +8,7 @@ import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -16,7 +17,7 @@ import android.widget.TextView
 internal class KeyboardToolbar(private val context: Context, private val views: KeyboardViews) {
     fun render(base: LinearLayout, state: KeyboardToolbarState, onAi: () -> Unit, onAiLong: () -> Unit, onTranslate: () -> Unit, onImprove: () -> Unit, onPaste: () -> Unit,
         onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit, onVoice: () -> Unit, pins: List<KeyboardToolbarState.Tool>, onCustomize: () -> Unit, onVoiceSettings: () -> Unit, onUndo: () -> Unit, onRedo: () -> Unit, onCapture: (() -> Unit)? = null) {
-        if (!state.hasVisibleTools()) return
+        if (!state.hasVisibleTools() && onCapture == null) return
         val g = KeyboardGeometry
         val container = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         base.addView(container, LinearLayout.LayoutParams(-1, -2))
@@ -25,6 +26,7 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
             setPadding(views.dp(g.TOOL_PADDING_X), views.dp(g.TOOL_PADDING_Y), views.dp(g.TOOL_PADDING_X), views.dp(g.TOOL_PADDING_Y))
         }
         var tools = newRow()
+        var fixedToolWidth = 0
         var expanded = false
         lateinit var redraw: () -> Unit
         fun tool(resource: Int, label: String, description: String, selected: Boolean = false,
@@ -73,8 +75,9 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             } else icon
             item.addView(indicator, LinearLayout.LayoutParams(views.dp(g.TOOL_ICON_SIZE), views.dp(g.TOOL_ICON_SIZE)))
-            if (state.showLabels) item.addView(text, LinearLayout.LayoutParams(-1, views.dp(16)).apply { topMargin = views.dp(g.TOOL_GAP) })
-            tools.addView(item, LinearLayout.LayoutParams(0, views.dp(g.TOOL_HEIGHT), g.TOOL_WEIGHT))
+            if (state.showLabels || expanded) item.addView(text, LinearLayout.LayoutParams(-1, views.dp(16)).apply { topMargin = views.dp(g.TOOL_GAP) })
+            tools.addView(item, if (fixedToolWidth > 0) LinearLayout.LayoutParams(views.dp(fixedToolWidth), views.dp(g.TOOL_HEIGHT))
+                else LinearLayout.LayoutParams(0, views.dp(g.TOOL_HEIGHT), g.TOOL_WEIGHT))
         }
         fun shortcutItem(shortcut: KeyboardToolbarState.Tool) {
             val resource = shortcut.iconResource()
@@ -99,16 +102,24 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
         redraw = {
             container.removeAllViews()
             tools = newRow()
+            fixedToolWidth = if (expanded) 60 else 0
             tool(R.drawable.ic_toolbar_menu, if (expanded) "Fechar" else "Menu", if (onCapture != null) "Menu de ferramentas; segure para capturar o teclado" else "Menu de ferramentas", expanded, menuControl = true, longAction = onCapture) { expanded = !expanded; redraw() }
             if (!expanded) state.pinnedTools(pins).forEach(::shortcutItem)
             else {
-                if (state.settings) tool(R.drawable.ic_toolbar_settings, "Organizar", "Personalizar atalhos", action = onCustomize)
+                // Keep close and capture outside the scroller, even on narrow/one-hand layouts.
                 if (onCapture != null) tool(R.drawable.ic_toolbar_capture, "Captura", "Salvar imagem somente do teclado", action = onCapture)
-                val available = state.visibleTools()
-                available.chunked(4).forEach { group ->
-                    tools = newRow()
-                    group.forEach(::shortcutItem)
+                val strip = HorizontalScrollView(context).apply {
+                    isHorizontalScrollBarEnabled = true
+                    isScrollbarFadingEnabled = false
+                    isFillViewport = false
+                    contentDescription = "Mais ferramentas; deslize para os lados"
                 }
+                tools.addView(strip, LinearLayout.LayoutParams(0, views.dp(g.TOOL_HEIGHT), 1f))
+                tools = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                strip.addView(tools, android.widget.FrameLayout.LayoutParams(-2, -1))
+                fixedToolWidth = 66
+                if (state.settings) tool(R.drawable.ic_toolbar_settings, "Organizar", "Personalizar atalhos", action = onCustomize)
+                state.visibleTools().forEach(::shortcutItem)
             }
         }
         redraw()

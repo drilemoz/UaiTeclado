@@ -13,6 +13,6 @@ internal class QuickEmojiState {
     }
     fun invalidate() { cached = null; personalized = null }
     companion object {
-        fun merge(contextual: List<String>, base: List<String>) = (contextual + base).distinct().take(8)
+        fun merge(contextual: List<String>, base: List<String>) = (contextual + base + EmojiCatalog.defaults).distinct().filter { !EmojiCatalog.isText(it) || EmojiLayoutRules.fitsQuick(it) }.take(8)
     }
 }
