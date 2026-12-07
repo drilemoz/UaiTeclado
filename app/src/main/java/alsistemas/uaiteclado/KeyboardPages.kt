@@ -176,7 +176,9 @@ internal class KeyboardPages(
         val mx = dp(KeyboardGeometry.KEY_MARGIN_X)
         val my = dp(KeyboardGeometry.KEY_MARGIN_Y)
         v.background = views.keyCellBackground(special)
-        v.setPadding(mx, my, mx, my)
+        val insetX = dp(prefs.keyInsetX())
+        val insetY = dp(prefs.keyInsetY())
+        v.setPadding(insetX, insetY, insetX, insetY)
         parent.addView(v, LinearLayout.LayoutParams(KeyboardGeometry.cellWidthBase(mx),
             KeyboardGeometry.cellHeight(heightPx, my), weight))
         v.isSoundEffectsEnabled = false

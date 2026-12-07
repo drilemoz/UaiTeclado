@@ -4,10 +4,13 @@ import android.content.Context
 import android.graphics.Paint
 import android.view.Gravity
 import android.view.View
-import android.widget.HorizontalScrollView
+import android.widget.BaseAdapter
+import android.widget.ListView
+import android.view.ViewGroup
+import android.graphics.Color
+import android.graphics.drawable.StateListDrawable
 import android.widget.LinearLayout
 import android.widget.ImageView
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.PopupWindow
 
@@ -16,13 +19,13 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
     private val allowed: () -> Boolean, private val personal: () -> Boolean, private val insert: (String) -> Unit,
     private val erase: () -> Unit, private val close: () -> Unit, private val capture: () -> Unit) {
     private var popup: PopupWindow? = null
-    private var tab = if (personal()) "Recentes" else "Carinhas"
+    private var tab = EmojiLayoutRules.defaultTab
     private var query = ""
     private var searching = false
     private val paint = Paint()
     private val supported = mutableMapOf<String, Boolean>()
     private fun visible(glyph: String) = EmojiCatalog.isText(glyph) || supported.getOrPut(glyph) { paint.hasGlyph(glyph) }
-    fun release() { popup?.dismiss(); popup = null; query = ""; searching = false }
+    fun release() { popup?.dismiss(); popup = null; query = ""; searching = false; supported.clear() }
     fun render(parent: LinearLayout, height: Int) {
         val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         parent.addView(body, LinearLayout.LayoutParams(-1, height))
@@ -68,69 +71,65 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
                     if (letters.startsWith("z")) control(row, "␣", "Espaço na busca") { if (query.length < 40) { changeQuery(query + " ") } }.layoutParams.height = views.dp(25)
                 }
             } else {
-                val tabs = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
-                val items = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-                tabs.addView(items); body.addView(tabs, LinearLayout.LayoutParams(-1, views.dp(37)))
-                val categories = (if (personal()) listOf("Recentes" to "◷", "Favoritos" to "★", "Frequentes" to "↗") else emptyList()) + (listOf(EmojiCatalog.groups.last()) + EmojiCatalog.groups.dropLast(1)).map { it.name to it.icon }
-                categories.forEach { (name, icon) ->
-                    items.addView(views.label(icon, 19f, if (tab == name) views.specialColor else views.panelColor).apply {
-                        contentDescription = name; tooltipText = name; isSelected = tab == name
-                        includeFontPadding = true; maxLines = 1
-                        setAutoSizeTextTypeUniformWithConfiguration(10, 19, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-                        setOnClickListener { if (allowed()) { tab = name; redraw() } }
-                    }, LinearLayout.LayoutParams(views.dp(48), -1))
+                val categories = EmojiLayoutRules.categories(personal())
+                categories.chunked((categories.size + 1) / 2).forEach { section ->
+                    val row = views.row(body, 2)
+                    section.forEach { category ->
+                        row.addView(views.label(category.label, 11f, views.panelColor).apply {
+                            contentDescription = category.name; tooltipText = category.name
+                            isSelected = tab == category.name; maxLines = 1
+                            setPadding(views.dp(1), 0, views.dp(1), 0)
+                            setAutoSizeTextTypeUniformWithConfiguration(8, 11, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                            background = flatBackground(isSelected)
+                            setOnClickListener { if (allowed() && isAttachedToWindow) { tab = category.name; redraw() } }
+                        }, LinearLayout.LayoutParams(0, views.dp(30), 1f).apply { setMargins(views.dp(1), views.dp(1), views.dp(1), views.dp(1)) })
+                    }
+                    repeat((categories.size + 1) / 2 - section.size) {
+                        row.addView(View(context), LinearLayout.LayoutParams(0, views.dp(30), 1f))
+                    }
                 }
-                tabs.post { if (tabs.isAttachedToWindow) tabs.scrollTo((categories.indexOfFirst { it.first == tab } * views.dp(48) - views.dp(96)).coerceAtLeast(0),0) }
             }
-            val scroll = ScrollView(context).apply { isFillViewport = false }
-            val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            body.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f)); scroll.addView(grid)
-            val status = views.label("", 12f, views.panelColor).apply { isClickable = false }
-            body.addView(status, 1, LinearLayout.LayoutParams(-1, views.dp(20)))
+            val status = views.label("", 12f, views.panelColor).apply {
+                isClickable = false; background = null; gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setPadding(views.dp(8), 0, views.dp(8), 0)
+            }
+            body.addView(status, LinearLayout.LayoutParams(-1, views.dp(20)))
+            val list = ListView(context).apply {
+                divider = null; dividerHeight = 0; cacheColorHint = Color.TRANSPARENT
+                selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+                isVerticalScrollBarEnabled = true
+                setPadding(views.dp(4), 0, views.dp(4), 0)
+            }
+            body.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+            val adapter = GlyphRowsAdapter { anchor, glyph -> options(anchor, glyph) { refreshResults(true) } }
+            list.adapter = adapter
             refreshResults = { preserveScroll ->
-                val previousScroll = if (preserveScroll) scroll.scrollY else 0
+                val previousPosition = if (preserveScroll) list.firstVisiblePosition else 0
+                val previousTop = if (preserveScroll) list.getChildAt(0)?.top ?: 0 else 0
                 popup?.dismiss(); popup = null
-                grid.removeAllViews()
                 val glyphs = when {
                     searching -> EmojiCatalog.search(query).map { it.glyph }
-                    tab == "Recentes" && personal() -> store.recent().ifEmpty { EmojiCatalog.defaults }
+                    tab == "Todos" -> EmojiCatalog.all.map { it.glyph }
+                    tab == "Recentes" && personal() -> store.recent()
                     tab == "Favoritos" && personal() -> store.favorites()
                     tab == "Frequentes" && personal() -> store.frequent()
                     else -> EmojiCatalog.groups.firstOrNull { it.name == tab }?.entries?.map { it.glyph } ?: EmojiCatalog.defaults
                 }.filter(::visible)
                 status.text = if (searching) "${glyphs.size} resultados" else "$tab · ${glyphs.size}"
-                if (glyphs.isEmpty()) grid.addView(views.label(if (searching && query.isBlank()) "Digite uma palavra" else if (tab == "Favoritos" && !searching) "Segure um emoji para fixar" else "Nenhum emoji encontrado", 14f, views.panelColor), LinearLayout.LayoutParams(-1, views.dp(42)))
-                fun addRow(group: List<String>, columns: Int, text: Boolean) {
-                    val row = views.row(grid)
-                    val cellHeight = views.dp(if (text) 56 else 48)
-                    group.forEach { glyph ->
-                        val size = if (text) 17 else 25
-                        val label = views.label(glyph, size.toFloat(), views.keyColor).apply {
-                            includeFontPadding = true
-                            maxLines = if (text) 2 else 1; contentDescription = EmojiCatalog.description(glyph)
-                            setPadding(views.dp(3), views.dp(2), views.dp(3), views.dp(2))
-                            setAutoSizeTextTypeUniformWithConfiguration(7, size, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-                            setOnClickListener { if (allowed() && isAttachedToWindow) insert(glyph) }
-                            setOnLongClickListener {
-                                if (!allowed() || !isAttachedToWindow) false else { options(this, glyph) { refreshResults(true) }; true }
-                            }
-                        }
-                        row.addView(label, LinearLayout.LayoutParams(0, cellHeight, 1f).apply {
-                            setMargins(views.dp(2), views.dp(1), views.dp(2), views.dp(1))
-                        })
-                    }
-                    repeat(columns - group.size) { row.addView(View(context), LinearLayout.LayoutParams(0, cellHeight, 1f).apply {
-                        setMargins(views.dp(2), views.dp(1), views.dp(2), views.dp(1))
-                    }) }
-                }
                 val (textItems, emojiItems) = glyphs.partition(EmojiCatalog::isText)
                 val widthDp = if (body.width > 0) (body.width / context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
                     else (context.resources.configuration.screenWidthDp - 16).coerceAtLeast(1)
                 val emojiColumns = EmojiLayoutRules.emojiColumns(widthDp)
-                emojiItems.chunked(emojiColumns).forEach { addRow(it, emojiColumns, false) }
-                EmojiLayoutRules.textRows(textItems, widthDp).forEach { addRow(it.glyphs, it.columns, true) }
-                if (preserveScroll) scroll.post { if (scroll.isAttachedToWindow) scroll.scrollTo(0, previousScroll) }
-                else scroll.scrollTo(0, 0)
+                val rows = emojiItems.chunked(emojiColumns).map { GlyphRow(it, emojiColumns, false) } +
+                    EmojiLayoutRules.textRows(textItems, widthDp).map { GlyphRow(it.glyphs, it.columns, true) }
+                adapter.replace(rows, when {
+                    searching && query.isBlank() -> "Digite uma palavra"
+                    tab == "Favoritos" && !searching -> "Segure um emoji para fixar"
+                    tab == "Recentes" && !searching -> "Nenhum emoji recente. Abra Carinhas ou Todos."
+                    tab == "Frequentes" && !searching -> "Use emojis para preencher esta lista"
+                    else -> "Nenhum emoji encontrado"
+                })
+                list.setSelectionFromTop(previousPosition.coerceIn(0, (adapter.count - 1).coerceAtLeast(0)), previousTop)
             }
             refreshResults(false)
         }
@@ -140,6 +139,64 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
             if (right > left && right - left != oldRight - oldLeft) {
                 body.post { if (body.isAttachedToWindow && allowed()) refreshResults(true) }
             }
+        }
+    }
+    private fun flatBackground(selected: Boolean = false) = StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_pressed), views.rounded(views.pressed, 8))
+        addState(intArrayOf(), views.rounded(if (selected) views.specialColor else Color.TRANSPARENT, 8))
+    }
+    private data class GlyphRow(val glyphs: List<String>, val columns: Int, val text: Boolean)
+    private inner class GlyphRowsAdapter(private val onOptions: (View, String) -> Unit) : BaseAdapter() {
+        private var rows = emptyList<GlyphRow>()
+        private var emptyMessage = ""
+        fun replace(next: List<GlyphRow>, message: String) {
+            rows = next; emptyMessage = message; notifyDataSetChanged()
+        }
+        override fun getCount() = rows.size.coerceAtLeast(1)
+        override fun getItem(position: Int): GlyphRow? = rows.getOrNull(position)
+        override fun getItemId(position: Int) = position.toLong()
+        override fun areAllItemsEnabled() = false
+        override fun isEnabled(position: Int) = getItem(position) != null
+        override fun getViewTypeCount() = 3
+        override fun getItemViewType(position: Int) = getItem(position)?.let { if (it.text) 1 else 0 } ?: 2
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val data = getItem(position)
+            if (data == null) return ((convertView as? TextView) ?: views.label("", 14f, views.panelColor).apply {
+                background = null; isClickable = false; setPadding(views.dp(6), views.dp(4), views.dp(6), views.dp(4))
+            }).apply { text = emptyMessage }
+            val row = (convertView as? LinearLayout) ?: LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            }
+            val text = data.text
+            val cellHeight = views.dp(if (text) 56 else 48)
+            val size = if (text) 17 else 27
+            if (row.childCount != data.columns) {
+                row.removeAllViews()
+                repeat(data.columns) {
+                    row.addView(views.label("", size.toFloat(), views.panelColor).apply {
+                        includeFontPadding = true
+                        maxLines = if (text) 2 else 1
+                        setPadding(views.dp(3), views.dp(2), views.dp(3), views.dp(2))
+                        setAutoSizeTextTypeUniformWithConfiguration(7, size, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                        background = flatBackground()
+                    }, LinearLayout.LayoutParams(0, cellHeight, 1f))
+                }
+            }
+            repeat(data.columns) { i ->
+                val label = row.getChildAt(i) as TextView
+                val glyph = data.glyphs.getOrNull(i)
+                label.cancelPendingInputEvents()
+                label.text = glyph.orEmpty()
+                label.visibility = if (glyph == null) View.INVISIBLE else View.VISIBLE
+                label.contentDescription = glyph?.let(EmojiCatalog::description)
+                label.setOnClickListener(if (glyph == null) null else View.OnClickListener {
+                    if (allowed() && label.isAttachedToWindow) insert(glyph)
+                })
+                label.setOnLongClickListener(if (glyph == null) null else View.OnLongClickListener {
+                    if (!allowed() || !label.isAttachedToWindow) false else { onOptions(label, glyph); true }
+                })
+            }
+            return row
         }
     }
     private fun options(anchor: View, glyph: String, refresh: () -> Unit) {

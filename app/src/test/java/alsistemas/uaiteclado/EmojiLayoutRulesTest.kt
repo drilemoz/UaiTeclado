@@ -4,6 +4,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EmojiLayoutRulesTest {
+    @Test fun allCatalogCategoriesRemainReachable() {
+        for (personal in listOf(false, true)) {
+            val categories = EmojiLayoutRules.categories(personal)
+            val names = categories.map { it.name }
+            assertEquals(names.size, names.distinct().size)
+            assertTrue(names.containsAll(EmojiCatalog.groups.map { it.name }))
+            assertTrue("Todos" in names)
+            assertTrue(EmojiLayoutRules.defaultTab in names)
+            assertEquals(personal, "Recentes" in names)
+            assertEquals(personal, "Favoritos" in names)
+            assertEquals(personal, "Frequentes" in names)
+        }
+        assertEquals("Carinhas", EmojiLayoutRules.defaultTab)
+    }
     @Test fun columnsAdaptToWidth() {
         assertEquals(3, EmojiLayoutRules.emojiColumns(150))
         assertEquals(6, EmojiLayoutRules.emojiColumns(344))

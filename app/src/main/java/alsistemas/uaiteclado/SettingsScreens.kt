@@ -45,8 +45,22 @@ import androidx.compose.ui.unit.dp
             val old = radius.toInt(); radius = value
             if (old != value.toInt()) prefs.put(KeyboardGeometry.KEY_RADIUS_PREF, value.toInt())
         }, valueRange = 0f..16f, steps = 15)
+        var insetX by remember(prefs) { mutableFloatStateOf(prefs.keyInsetX().toFloat()) }
+        var insetY by remember(prefs) { mutableFloatStateOf(prefs.keyInsetY().toFloat()) }
+        Text("Espaçamento horizontal: ${insetX.toInt() * 2} dp")
+        Slider(value = insetX, onValueChange = { value ->
+            val next = kotlin.math.round(value).toInt(); val old = insetX.toInt(); insetX = next.toFloat()
+            if (next != old) prefs.put(KeyboardGeometry.KEY_INSET_X_PREF, next)
+        }, valueRange = 0f..KeyboardGeometry.MAX_KEY_INSET_X.toFloat(), steps = KeyboardGeometry.MAX_KEY_INSET_X - 1)
+        Text("Espaçamento vertical: ${insetY.toInt() * 2} dp")
+        Slider(value = insetY, onValueChange = { value ->
+            val next = kotlin.math.round(value).toInt(); val old = insetY.toInt(); insetY = next.toFloat()
+            if (next != old) prefs.put(KeyboardGeometry.KEY_INSET_Y_PREF, next)
+        }, valueRange = 0f..KeyboardGeometry.MAX_KEY_INSET_Y.toFloat(), steps = KeyboardGeometry.MAX_KEY_INSET_Y - 1)
+        Text("Os espaços são visuais: a área de toque e a altura total permanecem iguais.", style = MaterialTheme.typography.bodySmall)
         TextButton(onClick = {
             prefs.resetKeyDimensions()
+            insetX = prefs.keyInsetX().toFloat(); insetY = prefs.keyInsetY().toFloat()
             radius = prefs.keyRadius().toFloat()
             h = prefs.height().toFloat(); fontSize = prefs.keyTextSize().toFloat()
         }, modifier = Modifier.align(Alignment.End)) { Text("Restaurar tamanhos padrão") }

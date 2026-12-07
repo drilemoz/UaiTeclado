@@ -17,3 +17,7 @@ Para executar com as dependências reais no ambiente Android: `gradle :app:testD
 ### Alpha.57
 
 `ContextGrammar57Test` acrescenta seis métodos de regressão: «a gente vamos», «você precisamos», «ela estao», «por que?»; preservação de «com a gente», «eu e a gente», «por que» antes de espaço, opções, truncamento, desfazer e digitação simulada. Regras fechadas e casos sintéticos, não avaliação estatística.
+
+### 0.5.3
+
+`ContextualCorrection053Test` acrescenta dois métodos: proteção de possíveis clíticos após sujeitos nominais ou indefinidos e concordância com advérbios e ambos/ambas. Casos sintéticos; não extrapolar para a precisão global.

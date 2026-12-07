@@ -23,7 +23,10 @@ class Prefs(private val context: Context) {
     fun keyTextSize() = KeyboardGeometry.keyText(store.getInt("key_text_size", KeyboardGeometry.DEFAULT_KEY_TEXT))
     internal fun oneHandMode() = OneHandMode.parse(store.getString(OneHandMode.PREF, null))
     fun keyRadius() = KeyboardGeometry.keyRadius(store.getInt(KeyboardGeometry.KEY_RADIUS_PREF, KeyboardGeometry.KEY_RADIUS))
-    fun resetKeyDimensions() { store.edit().remove("height").remove("key_text_size").remove(KeyboardGeometry.KEY_RADIUS_PREF).apply() }
+    fun keyInsetX() = KeyboardGeometry.keyInsetX(store.getInt(KeyboardGeometry.KEY_INSET_X_PREF, KeyboardGeometry.KEY_MARGIN_X))
+    fun keyInsetY() = KeyboardGeometry.keyInsetY(store.getInt(KeyboardGeometry.KEY_INSET_Y_PREF, KeyboardGeometry.KEY_MARGIN_Y))
+    fun resetKeyDimensions() { store.edit().remove("height").remove("key_text_size").remove(KeyboardGeometry.KEY_RADIUS_PREF)
+        .remove(KeyboardGeometry.KEY_INSET_X_PREF).remove(KeyboardGeometry.KEY_INSET_Y_PREF).apply() }
     fun put(key: String, value: Boolean) { store.edit().putBoolean(key, value).apply() }
     fun put(key: String, value: String) { store.edit().putString(key, value).apply() }
     fun put(key: String, value: Int) { store.edit().putInt(key, value).apply() }

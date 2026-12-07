@@ -29,17 +29,26 @@ internal object CorrectionContext {
         return if (truncated && span.range.first == 0) listOf(unknown) + words.drop(1) else words
     }
     // Only these unambiguous adverbs can intervene between subject and verb.
-    private val verbModifiers = setOf("nao", "ja", "ainda", "nunca", "sempre", "tambem")
+    private val verbModifiers = setOf("nao", "ja", "ainda", "nunca", "sempre", "tambem", "realmente", "apenas", "so")
     fun verbSubjectWords(words: List<String>): List<String> = words.dropLastWhile { fold(it) in verbModifiers }
     fun unsafeSubject(words: List<String>): Boolean {
         val previous = words.getOrNull(words.lastIndex - 1)?.let(::fold) ?: return false
         return previous == unknown || previous in prepositions || previous in setOf("e", "ou", "nem")
     }
+    private val cliticSubjectCues = pronouns + setOf("quem", "alguem", "ninguem", "todos", "todas", "cada")
+    private val nominalSubjectDeterminers = setOf("o", "a", "os", "as", "um", "uma", "uns", "umas", "meu", "minha", "meus", "minhas", "seu", "sua", "seus", "suas", "nosso", "nossa", "nossos", "nossas", "este", "esta", "esse", "essa", "aquele", "aquela")
     fun objectPronoun(words: List<String>): Boolean {
         if (words.lastOrNull() !in setOf("a", "o", "as", "os")) return false
         val original = words.dropLast(1).map(::fold)
         val preceding = original.dropLastWhile { it in modifiers }
-        return preceding.lastOrNull() == unknown || preceding.lastOrNull() in pronouns || (original.isNotEmpty() && preceding.isEmpty())
+        // A determiner + possible noun before a/o/as/os can be a nominal
+        // subject: "a empresa a fabrica", "o jornal o publica". In this
+        // ambiguous case prefer preserving the verb over forcing an accent
+        // or nominal plural. Do not attempt to classify arbitrary nouns.
+        val possibleNominalSubject = preceding.size >= 2 &&
+            preceding[preceding.lastIndex - 1] in nominalSubjectDeterminers
+        return preceding.lastOrNull() == unknown || preceding.lastOrNull() in cliticSubjectCues ||
+            possibleNominalSubject || (original.isNotEmpty() && preceding.isEmpty())
     }
     // A full stop before whitespace is punctuation; a dotted suffix is often a domain or identifier.
     fun safeRight(after: String): Boolean = when {

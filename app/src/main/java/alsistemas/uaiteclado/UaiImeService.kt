@@ -201,11 +201,11 @@ class UaiImeService : InputMethodService() {
         voice.start()
     }
     private fun cancelVoice() { endVoice(); render() }
-    private suspend fun commitVoice(raw: String): Boolean {
+    private suspend fun commitVoice(raw: String, confirmed: Boolean): Boolean {
         if (!voiceAllowed() || !windowVisible || !isInputViewShown) { cancelVoice(); return false }
         val connection = voiceConnection ?: return false
         if (connection !== currentInputConnection) return false
-        if (VoiceTextRules.deleteCommand(raw, prefs.bool("voice_commands", false))) {
+        if (confirmed && VoiceTextRules.deleteCommand(raw, prefs.bool("voice_commands", false))) {
             if (voiceComposing || typing.cursorStart < 0 || typing.cursorStart != typing.cursorEnd) return false
             val before = runCatching { connection.getTextBeforeCursor(512, 0)?.toString() }.getOrNull() ?: return false
             val count = VoiceTextRules.deleteLength(before)
@@ -218,13 +218,13 @@ class UaiImeService : InputMethodService() {
             return ok
         }
         val editor = WritingEditor({ currentInputConnection }, ::voiceAllowed)
-        val eligible = VoiceRevisionRules.eligible(voiceMode, raw, prefs.bool("voice_commands", false)) && voiceAiAllowed()
+        val eligible = confirmed && VoiceRevisionRules.eligible(voiceMode, raw, prefs.bool("voice_commands", false)) && voiceAiAllowed()
         val snapshot = if (eligible) editor.capture() else null
         val result = if (snapshot != null) reviseVoice(raw) else raw
         if (!voiceAllowed() || !windowVisible || !isInputViewShown || voiceConnection !== connection || currentInputConnection !== connection || !voice.open) return false
         if (snapshot != null && editor.capture() != snapshot) return false
         val chosen = if (eligible && !voiceAiAllowed()) raw else result
-        val text = voiceChunk(chosen, chosen == raw && prefs.bool("voice_commands", false))
+        val text = voiceChunk(chosen, confirmed && chosen == raw && prefs.bool("voice_commands", false))
         if (text.isEmpty()) { finishVoiceComposition(); return true }
         val accepted = if (voiceComposing) {
             val anchor = voiceAnchor

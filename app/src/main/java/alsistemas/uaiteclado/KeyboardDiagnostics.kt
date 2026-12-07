@@ -1,10 +1,14 @@
 package alsistemas.uaiteclado
 
+internal enum class VoiceDiagnosticEvent { SESSION, RECOGNIZER_ERROR, RETRY, FALLBACK, REQUEST_TIMEOUT, STOP_TIMEOUT, SESSION_TIMEOUT, PARTIAL_RECOVERED, FAILURE }
+
 /** Process-local aggregate counters; no text, editor identity, exceptions or event history. */
 internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
     data class Snapshot(val samples: Long, val failures: Long, val totalMs: Long, val maxMs: Long,
         val lexiconFailures: Long, val captureSuccess: Long, val captureFailures: Long,
-        val captureDenied: Long, val captureDiscarded: Long) {
+        val captureDenied: Long, val captureDiscarded: Long,
+        val voice: Map<VoiceDiagnosticEvent, Long> = emptyMap()) {
+        fun voiceCount(event: VoiceDiagnosticEvent): Long = voice[event] ?: 0L
         val averageMs: Double? get() = if (samples == 0L) null else totalMs.toDouble() / samples
     }
     private var samples = 0L
@@ -17,6 +21,7 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
     private var captureDenied = 0L
     private var captureDiscarded = 0L
     private var epoch = 0L
+    private val voiceEvents = mutableMapOf<VoiceDiagnosticEvent, Long>()
 
     @Synchronized fun generation(): Long = epoch
 
@@ -49,13 +54,16 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
     @Synchronized fun captureDiscarded(generation: Long) {
         if (generation == epoch) captureDiscarded++
     }
+    @Synchronized fun voiceEvent(generation: Long, event: VoiceDiagnosticEvent) {
+        if (generation == epoch) voiceEvents[event] = (voiceEvents[event] ?: 0L) + 1L
+    }
     @Synchronized fun snapshot() = Snapshot(samples, failures, totalMs, maxMs, lexiconFailures,
-        captureSuccess, captureFailures, captureDenied, captureDiscarded)
+        captureSuccess, captureFailures, captureDenied, captureDiscarded, voiceEvents.toMap())
     @Synchronized fun reset() {
         epoch++
         samples = 0; failures = 0; totalMs = 0; maxMs = 0
         lexiconFailures = 0; captureSuccess = 0; captureFailures = 0
-        captureDenied = 0; captureDiscarded = 0
+        captureDenied = 0; captureDiscarded = 0; voiceEvents.clear()
     }
 }
 

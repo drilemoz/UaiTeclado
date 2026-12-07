@@ -4,6 +4,13 @@ package alsistemas.uaiteclado
 internal object KeyboardGeometry {
     const val KEY_MARGIN_X = 2
     const val KEY_MARGIN_Y = 3
+    // Visual insets are independent of weighted touch-cell geometry.
+    const val KEY_INSET_X_PREF = "key_inset_x"
+    const val KEY_INSET_Y_PREF = "key_inset_y"
+    const val MAX_KEY_INSET_X = 4
+    const val MAX_KEY_INSET_Y = 5
+    fun keyInsetX(value: Int) = value.coerceIn(0, MAX_KEY_INSET_X)
+    fun keyInsetY(value: Int) = value.coerceIn(0, MAX_KEY_INSET_Y)
     const val KEY_RADIUS = 6
     const val KEY_RADIUS_PREF = "key_radius"
     fun keyRadius(value: Int) = value.coerceIn(0, 16)

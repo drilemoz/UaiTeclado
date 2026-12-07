@@ -71,6 +71,18 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertEqual(service.count('voicePanel.detach()'), 1)
         self.assertEqual(service.count('detachVoicePanel()'), 3)
 
+    def test_unconfirmed_voice_is_literal_and_not_sent_to_ai(self):
+        service = self.source('UaiImeService')
+        commit = service.split('private suspend fun commitVoice(', 1)[1].split('private fun editorPort()', 1)[0]
+        self.assertIn('confirmed && VoiceTextRules.deleteCommand', commit)
+        self.assertIn('confirmed && VoiceRevisionRules.eligible', commit)
+        self.assertIn('confirmed && chosen == raw', commit)
+        controller = self.source('VoiceInputController')
+        self.assertIn('complete(result, confirmed = false)', controller)
+        self.assertIn('complete(result, confirmed = true)', controller)
+        self.assertIn('if (open && ending) { diagnostic(VoiceDiagnosticEvent.STOP_TIMEOUT); finishStopped() }', controller)
+        self.assertIn('if (!open || generation != ticket)', controller)
+
     def test_audio_resources_are_lazy(self):
         source = self.source('KeyboardFeedback')
         self.assertIn('private val audio by lazy', source)
@@ -121,6 +133,27 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('diagnostics.captureFinished(generation, saved != null)', capture)
         self.assertIn('diagnostics.captureFinished(generation, false)', capture)
 
+    def test_voice_diagnostics_are_session_bound_and_timeout_recovers_partial(self):
+        controller = self.source('VoiceInputController')
+        self.assertIn('diagnosticGeneration = KeyboardDiagnostics.counters.generation()', controller)
+        self.assertIn('voiceEvent(diagnosticGeneration, event)', controller)
+        self.assertIn('if (!recoverPartial()) fail("Tempo de reconhecimento esgotado.")', controller)
+        self.assertIn('if (!confirmed) diagnostic(VoiceDiagnosticEvent.PARTIAL_RECOVERED)', controller)
+        self.assertIn('diagnostic(VoiceDiagnosticEvent.RETRY)', controller)
+        self.assertIn('s.voiceCount(VoiceDiagnosticEvent.FAILURE)', self.source('DiagnosticSettings'))
+
+    def test_session_expiry_finishes_without_restarting_or_replaying_commands(self):
+        controller = self.source('VoiceInputController')
+        expiry = controller.split('private fun expireSession()', 1)[1].split('private fun finishStopped()', 1)[0]
+        self.assertIn('diagnostic(VoiceDiagnosticEvent.SESSION_TIMEOUT)', expiry)
+        self.assertLess(expiry.index('ending = true'), expiry.index('finishStopped()'))
+        self.assertIn('handler.removeCallbacks(restart)', expiry)
+        self.assertIn('if (processing?.isActive == true) return', expiry)
+        self.assertIn('handler.postDelayed(sessionTimeout, VoiceRetryPolicy.SESSION_TIMEOUT_MS)', controller)
+        self.assertIn('if (ending) { cancel(); changed(); return }', controller)
+        self.assertIn('if (!recoverPartial()) { cancel(); changed() }', controller)
+        self.assertIn('s.voiceCount(VoiceDiagnosticEvent.SESSION_TIMEOUT)', self.source('DiagnosticSettings'))
+
     def test_capture_precedes_scrollable_tools(self):
         toolbar = self.source('KeyboardToolbar')
         expanded = toolbar.split('// Keep close and capture outside the scroller', 1)[1]
@@ -143,6 +176,26 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('views.fitKeyLabel(v, size.toInt())', self.source('KeyboardPages'))
         self.assertIn('styling.fitKeyLabel(view, size)', self.source('KeyboardSettingsPreview'))
         self.assertIn('view.maxLines = 1', self.source('KeyboardViews'))
+
+    def test_visual_key_spacing_preserves_hit_cells_and_preview(self):
+        pages = self.source('KeyboardPages')
+        self.assertIn('val mx = dp(KeyboardGeometry.KEY_MARGIN_X)', pages)
+        self.assertIn('val my = dp(KeyboardGeometry.KEY_MARGIN_Y)', pages)
+        self.assertIn('KeyboardGeometry.cellWidthBase(mx)', pages)
+        self.assertIn('KeyboardGeometry.cellHeight(heightPx, my)', pages)
+        self.assertIn('v.setPadding(insetX, insetY, insetX, insetY)', pages)
+        self.assertIn('dp(prefs.keyInsetX()), dp(prefs.keyInsetY())', self.source('KeyboardViews'))
+        preview = self.source('KeyboardSettingsPreview')
+        self.assertIn('g.KEY_INSET_X_PREF -> insetX = prefs.keyInsetX()', preview)
+        self.assertIn('g.KEY_INSET_Y_PREF -> insetY = prefs.keyInsetY()', preview)
+        self.assertIn('modifier.height(g.cellHeight(height, g.KEY_MARGIN_Y).dp).padding(horizontal = insetX.dp, vertical = insetY.dp)', preview)
+        prefs = self.source('Prefs')
+        self.assertIn('.remove(KeyboardGeometry.KEY_INSET_X_PREF).remove(KeyboardGeometry.KEY_INSET_Y_PREF)', prefs)
+        settings = self.source('SettingsScreens')
+        for axis in ('X', 'Y'):
+            self.assertIn('prefs.put(KeyboardGeometry.KEY_INSET_' + axis + '_PREF, next)', settings)
+        policy = self.source('ImePreferencePolicy')
+        self.assertIn('key == KeyboardGeometry.KEY_INSET_X_PREF || key == KeyboardGeometry.KEY_INSET_Y_PREF', policy)
 
     def test_choice_popups_use_bounded_scroll(self):
         pages = self.source('KeyboardPages')
@@ -180,6 +233,16 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('page == KeyboardLayoutRules.EMOJI && outer.isLaidOut && !outer.isLayoutRequested', service)
         self.assertIn('if (settle()) performCapture()', service)
         self.assertIn('if (captureBusy || !sameSession())', service)
+
+    def test_emoji_catalog_navigation_and_recycled_rows(self):
+        panel = self.source('EmojiPanel')
+        self.assertIn('private var tab = EmojiLayoutRules.defaultTab', panel)
+        self.assertIn('EmojiLayoutRules.categories(personal())', panel)
+        self.assertIn('tab == "Todos" -> EmojiCatalog.all.map', panel)
+        self.assertIn('val list = ListView(context)', panel)
+        self.assertIn('convertView as? LinearLayout', panel)
+        self.assertIn('label.cancelPendingInputEvents()', panel)
+        self.assertNotIn('HorizontalScrollView', panel)
 
     def test_emoji_cells_reflow_on_measured_width(self):
         panel = self.source('EmojiPanel')

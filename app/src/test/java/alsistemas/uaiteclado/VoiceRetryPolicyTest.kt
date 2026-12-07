@@ -19,6 +19,17 @@ class VoiceRetryPolicyTest {
         assertNull(VoiceRetryPolicy.transientDelay(Int.MAX_VALUE, network = true))
     }
 
+    @Test fun partialRecoveryUsesOnlyNonBlankHypotheses() {
+        assertNull(VoiceRetryPolicy.usablePartial(""))
+        assertNull(VoiceRetryPolicy.usablePartial(" \n\t "))
+        assertEquals("Olá mundo", VoiceRetryPolicy.usablePartial("  Olá mundo  "))
+        assertEquals("comando apagar última palavra", VoiceRetryPolicy.usablePartial("comando apagar última palavra"))
+    }
+
+    @Test fun sessionLimitIsFiveMinutes() {
+        assertEquals(300_000L, VoiceRetryPolicy.SESSION_TIMEOUT_MS)
+    }
+
     @Test fun stoppingHasShortBoundedTimeout() {
         assertEquals(5000L, VoiceRetryPolicy.STOP_TIMEOUT_MS)
     }

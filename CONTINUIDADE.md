@@ -1,3 +1,39 @@
+## 0.6.0 — Consolidação geral e encerramento seguro do ditado
+
+- Consolidação do ditado: ao atingir o limite global de cinco minutos, encerra a captura e tenta inserir a última hipótese parcial pelo fluxo literal existente, sem executar comandos não confirmados ou enviar texto ao Gemini. Se uma frase definitiva já estiver sendo processada, permite que termine sob o limite de revisão existente de 12 segundos, sem reiniciar o reconhecimento. Sem hipótese, fecha normalmente. Mantém as validações de campo e composição, a parada manual e o orçamento de reconexões.
+- Diagnóstico: contador agregado de expirações do limite de sessão, associado à geração de diagnóstico da sessão. Sem persistência ou registro de texto, áudio, credenciais ou aplicativos.
+- 71 testes Python; 10 métodos Kotlin isolados e 42 asserções usando substitutos mínimos do JUnit. Revisão pontual, não auditoria integral. SDK 36, minSdk 26, identidade, assinatura, cinco variantes previstas, dependências, catálogo, captura, aparência, ordem da barra e workflow preservados. Sem novo log de CI; compilação Android e homologação dos callbacks e da interface pendentes.
+
+## 0.5.7 — Diagnóstico e recuperação de falhas de voz
+
+- Diagnóstico: oito contadores agregados de voz (sessões iniciadas, erros notificados, reconexões solicitadas, alternativas ao modo local, expirações do reconhecimento e da parada, hipóteses parciais recuperadas e aceitas, falhas finais). Associados à geração vigente no início da sessão: zerar o diagnóstico ignora eventos posteriores da sessão antiga, sem cancelar o ditado. Contadores não representam eventos exclusivos; vários podem ocorrer na mesma sessão. Sem registro de áudio, texto, credenciais, apps ou códigos de erro, sem coleta remota e sem persistência.
+- Recuperação: quando expira a espera de 60 segundos pelo reconhecedor, tenta aproveitar a última hipótese parcial não vazia pelo fluxo existente, sem executar comandos nem revisar pelo Gemini; se não houver hipótese, exibe falha. Mantém limite global de cinco minutos, espera de cinco segundos ao parar, orçamento de reconexões e validações do editor. Não altera o comportamento de expiração global.
+- 70 testes Python, 9 métodos Kotlin isolados e 39 asserções com substitutos mínimos de JUnit; um novo método de regressão e uma verificação estática. SDK 36, minSdk 26, identidade, assinatura, cinco variantes previstas, dependências, aparência, catálogo, captura, barra e workflow preservados. Sem novo log de CI; compilação Android, contadores e recuperação de callbacks no aparelho pendentes.
+
+## 0.5.6 — Personalização visual e espaçamento das teclas
+
+- Aparência: dois controles independentes para espaçamento visual entre teclas, horizontal de 0 a 8 dp e vertical de 0 a 10 dp, em passos de 2 dp (margens internas simétricas de 0–4 e 0–5 dp). Padrões preservados: 4 dp horizontais e 6 dp verticais. Valores limitados ao ler as preferências; restauração dos tamanhos inclui ambos os controles. Prévia reage às mudanças; o IME renderiza novamente quando necessário.
+- As margens visuais não alteram a alocação dos alvos de toque, altura total nem alinhamento das teclas numéricas que abrangem várias linhas. Aplicação nas letras, números, símbolos e Enter; não altera espaçamento do catálogo de emojis ou barra. Em telas estreitas, margens maiores podem reduzir a área visual dos rótulos. O ajuste de altura continua definindo a geometria de referência.
+- 69 testes Python, 20 métodos Kotlin isolados e 194 asserções com substitutos mínimos do JUnit. SDK 36, minSdk 26, identidade, assinatura, cinco variantes, dependências, ditado, captura, catálogo e workflow preservados. Compilação Android e homologação visual e de toque pendentes; sem novo log de CI.
+
+## 0.5.5 — Ditado contínuo e recuperação de frases
+
+- Ditado contínuo: aproveita a última hipótese parcial não vazia quando o reconhecedor retorna resultado final vazio, ausência de correspondência ou silêncio; também ao encerrar por erro ou expiração da espera de cinco segundos após Parar. Retoma o reconhecimento após inserção válida se a sessão continuar ativa. Mantém o limite global de cinco minutos e o orçamento de reconexões de rede; hipóteses parciais não renovam esse orçamento.
+- Segurança: hipóteses recuperadas são inseridas como texto literal, respeitando a preferência de pontuação, sem executar comandos de exclusão/pontuação e sem enviar ao Gemini, mesmo nos modos Corrigido e Inteligente. Resultados definitivos seguem o fluxo anterior. Mantém validação de campo, geração e composição para evitar duplicações. Não recupera fala sem hipótese, nem garante recuperação em falhas de rede sem pedido de parada, cancelamento ou expiração global.
+- 68 testes Python, 15 métodos Kotlin isolados e 67 asserções (substitutos mínimos do JUnit). Catálogo da 0.5.4, captura, Ajustes, SDK 36, minSdk 26, identidade, assinatura, dependências e workflow preservados. Compilação Android e homologação de callbacks, composição e visual pendentes; sem novo log de CI.
+
+## 0.5.4 — Catálogo de emojis e memória
+
+- Painel de emojis: a captura fornecida pelo usuário mostrou Recentes com apenas um item e categorias cortadas por uma faixa horizontal. Abre em Carinhas, oferece Todos e mostra todas as categorias em duas linhas com nomes. Recentes, Favoritos e Frequentes continuam disponíveis quando a personalização é permitida. A busca e a câmera permanecem acessíveis.
+- Visual: remove os fundos individuais permanentes dos emojis e emoticons, mantém realce ao toque e na categoria selecionada. Mantém células responsivas, duas linhas para texto e variantes. Catálogo preservado: 452 entradas base, incluindo 48 emoticons; exibição Unicode depende das fontes do Android.
+- Memória: substitui a grade de Views de todas as entradas por ListView com linhas e células recicláveis, cancelamento de eventos pendentes na reutilização e descarte do cache de suporte de glifos ao liberar o painel. Otimização restrita ao catálogo; redução real de RAM não medida. 67 testes Python e 20 métodos Kotlin isolados (1078 asserções com substitutos mínimos de JUnit); compilação Android e homologação visual/gestos pendentes. SDK 36, minSdk 26, assinatura, dependências, barra e workflow preservados.
+
+## 0.5.3 — Autocorreção contextual e concordância
+
+- Autocorreção contextual: amplia a proteção de pronomes átonos a/o/as/os após possíveis sujeitos nominais (determinante + palavra) e pronomes indefinidos/interrogativos, evitando converter verbos válidos em substantivos acentuados. Em contextos ambíguos prefere preservar a escrita; não tenta identificar todos os sujeitos nominais.
+- Concordância: considera também realmente, apenas e só entre sujeito e verbo, inclusive na expressão inicial a gente; reconhece ambos/ambas como sujeitos plurais explícitos. Mantém guardas para sujeitos coordenados, preposições, contexto truncado, preferências e campos estruturados.
+- Dois novos métodos de regressão Kotlin; 50 métodos e 521 asserções de autocorreção executados isoladamente com dicionários reais e substitutos mínimos do JUnit. 66 testes Python aprovados. SDK 36, minSdk 26, identidade, assinatura, cinco variantes previstas, dependências e workflow preservados. Sem novo log de CI; compilação Android, precisão em corpus independente e homologação no aparelho pendentes. Ajustes, captura do painel e catálogo da 0.5.2 inalterados.
+
 ## 0.5.2 — Ajustes gerais, captura e catálogo de emoticons
 
 - Ajustes: engrenagem, atalho da barra e toque prolongado da vírgula abrem a lista geral. Organizar e configurações por toque prolongado de Voz continuam abrindo Aparência. Solicitações explícitas de navegação são tratadas também quando a Activity já está aberta (onNewIntent).

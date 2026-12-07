@@ -53,6 +53,22 @@ class KeyboardGeometryTest {
         assertEquals(16, g.keyRadius(16))
         assertEquals(16, g.keyRadius(99))
     }
+    @Test fun visualInsetsHaveIndependentBoundsAndLegacyDefaults() {
+        val g = KeyboardGeometry
+        assertEquals(2, g.KEY_MARGIN_X)
+        assertEquals(3, g.KEY_MARGIN_Y)
+        assertEquals(0, g.keyInsetX(-1)); assertEquals(4, g.keyInsetX(99))
+        assertEquals(0, g.keyInsetY(-1)); assertEquals(5, g.keyInsetY(99))
+        for (x in 0..g.MAX_KEY_INSET_X) assertEquals(x, g.keyInsetX(x))
+        for (y in 0..g.MAX_KEY_INSET_Y) assertEquals(y, g.keyInsetY(y))
+    }
+    @Test fun visualSpacingLeavesUsableFaceAtMinimumHeight() {
+        val g = KeyboardGeometry
+        val cell = g.cellHeight(g.MIN_KEY_HEIGHT, g.KEY_MARGIN_Y)
+        assertEquals(44, cell)
+        assertEquals(34, cell - 2 * g.MAX_KEY_INSET_Y)
+        assertEquals(176, g.panelHeight(g.MIN_KEY_HEIGHT, g.KEY_MARGIN_Y, 0))
+    }
     @Test fun labelFitAlwaysHasValidRange() {
         val g = KeyboardGeometry
         assertEquals(10, g.keyFitMax(0))

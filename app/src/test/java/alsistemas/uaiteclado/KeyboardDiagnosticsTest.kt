@@ -40,6 +40,25 @@ class KeyboardDiagnosticsTest {
         c.captureDenied(current); c.captureDiscarded(current)
         assertEquals(KeyboardDiagnosticCounters.Snapshot(0,0,0,0,1,1,1,1,1), c.snapshot())
     }
+    @Test fun voiceEventsAreSeparateAndResetBySessionGeneration() {
+        val c = KeyboardDiagnosticCounters { 0L }
+        val old = c.generation()
+        VoiceDiagnosticEvent.values().forEach { c.voiceEvent(old, it) }
+        c.voiceEvent(old, VoiceDiagnosticEvent.RETRY)
+        val before = c.snapshot()
+        assertEquals(2L, before.voiceCount(VoiceDiagnosticEvent.RETRY))
+        assertEquals(1L, before.voiceCount(VoiceDiagnosticEvent.PARTIAL_RECOVERED))
+        assertEquals(1L, before.voiceCount(VoiceDiagnosticEvent.SESSION_TIMEOUT))
+        assertEquals(0L, before.captureFailures)
+        c.reset()
+        VoiceDiagnosticEvent.values().forEach { c.voiceEvent(old, it) }
+        assertTrue(c.snapshot().voice.isEmpty())
+        assertEquals(2L, before.voiceCount(VoiceDiagnosticEvent.RETRY))
+        c.voiceEvent(c.generation(), VoiceDiagnosticEvent.SESSION)
+        assertEquals(1L, c.snapshot().voiceCount(VoiceDiagnosticEvent.SESSION))
+        assertEquals(0L, c.snapshot().voiceCount(VoiceDiagnosticEvent.RETRY))
+        assertEquals(0L, c.snapshot().voiceCount(VoiceDiagnosticEvent.SESSION_TIMEOUT))
+    }
     @Test fun concurrentCountsRemainConsistent() {
         val c = KeyboardDiagnosticCounters { 0L }
         val workers = List(4) { Thread { repeat(500) { c.measureSuggestion { Unit }; c.captureFinished(c.generation(), true) } } }

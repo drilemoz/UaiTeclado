@@ -44,14 +44,14 @@ internal class KeyboardViews(private val context: Context) {
         addState(intArrayOf(), rounded(if (special) specialColor else keyColor, radius))
     }
     fun keyCellBackground(special: Boolean = false) = InsetDrawable(
-        keyBackground(special), dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y),
-        dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y))
+        keyBackground(special), dp(prefs.keyInsetX()), dp(prefs.keyInsetY()),
+        dp(prefs.keyInsetX()), dp(prefs.keyInsetY()))
     fun enterBackground() = InsetDrawable(StateListDrawable().apply {
         // Preserve text contrast while pressed; use the same accent face.
         addState(intArrayOf(android.R.attr.state_pressed), rounded(accent, radius, true, onAccent))
         addState(intArrayOf(), rounded(accent, radius))
-    }, dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y),
-        dp(KeyboardGeometry.KEY_MARGIN_X), dp(KeyboardGeometry.KEY_MARGIN_Y))
+    }, dp(prefs.keyInsetX()), dp(prefs.keyInsetY()),
+        dp(prefs.keyInsetX()), dp(prefs.keyInsetY()))
     fun fitKeyLabel(view: TextView, size: Int) {
         view.maxLines = 1
         view.setAutoSizeTextTypeUniformWithConfiguration(KeyboardGeometry.KEY_MIN_FIT_TEXT,

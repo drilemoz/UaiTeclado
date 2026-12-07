@@ -13,17 +13,26 @@ import kotlinx.coroutines.*
 
 /** Continuous user session made of bounded recognizer requests. Main thread only. */
 internal class VoiceInputController(private val context: Context, private val changed: () -> Unit,
-    private val completed: suspend (String) -> Boolean) {
+    private val completed: suspend (String, Boolean) -> Boolean) {
     private val scopeDelegate = lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     private val scope by scopeDelegate
     private var processing: Job? = null
     private var recognizer: SpeechRecognizer? = null
     private var generation = 0L
     private val handler = Handler(Looper.getMainLooper())
-    private val timeout = Runnable { if (open) fail("Tempo de reconhecimento esgotado.") }
+    private var diagnosticGeneration = 0L
+    private fun diagnostic(event: VoiceDiagnosticEvent) {
+        KeyboardDiagnostics.counters.voiceEvent(diagnosticGeneration, event)
+    }
+    private val timeout = Runnable {
+        if (open) {
+            diagnostic(VoiceDiagnosticEvent.REQUEST_TIMEOUT)
+            if (!recoverPartial()) fail("Tempo de reconhecimento esgotado.")
+        }
+    }
     // Some engines never deliver a terminal callback after stopListening().
-    private val stopTimeout = Runnable { if (open && ending) { cancel(); changed() } }
-    private val sessionTimeout = Runnable { if (open) { cancel(); changed() } }
+    private val stopTimeout = Runnable { if (open && ending) { diagnostic(VoiceDiagnosticEvent.STOP_TIMEOUT); finishStopped() } }
+    private val sessionTimeout = Runnable { expireSession() }
     private val restart = Runnable { if (open && !ending) listen() }
     private var destroyed = false
     private var ending = false
@@ -45,12 +54,14 @@ internal class VoiceInputController(private val context: Context, private val ch
         try { old?.destroy() } catch (_: RuntimeException) { }
     }
     fun cancel() { open = false; release(); val job = processing; processing = null; job?.cancel(); handler.removeCallbacks(sessionTimeout); text = ""; status = ""; stopping = false; failed = false; level = 0f }
-    private fun fail(message: String) { release(); val job = processing; processing = null; job?.cancel(); handler.removeCallbacks(sessionTimeout); text = ""; stopping = true; failed = true; status = message; level = 0f; changed() }
+    private fun fail(message: String) { diagnostic(VoiceDiagnosticEvent.FAILURE); release(); val job = processing; processing = null; job?.cancel(); handler.removeCallbacks(sessionTimeout); text = ""; stopping = true; failed = true; status = message; level = 0f; changed() }
     fun destroy() { destroyed = true; cancel(); if (scopeDelegate.isInitialized()) scope.cancel() }
     fun start() {
         if (destroyed) return
         cancel(); open = true; ending = false; forceDefault = false; idleRetries = 0; transientRetries = 0
-        handler.postDelayed(sessionTimeout, 300_000L)
+        diagnosticGeneration = KeyboardDiagnostics.counters.generation()
+        diagnostic(VoiceDiagnosticEvent.SESSION)
+        handler.postDelayed(sessionTimeout, VoiceRetryPolicy.SESSION_TIMEOUT_MS)
         listen()
     }
     private fun next(delay: Long = 350L, message: String = "Continuando…") {
@@ -58,6 +69,44 @@ internal class VoiceInputController(private val context: Context, private val ch
         if (ending) { cancel(); changed(); return }
         stopping = false; status = message; changed()
         handler.postDelayed(restart, delay)
+    }
+    // Partial hypotheses are useful text, but must never execute commands or invoke IA.
+    private fun recoverPartial(): Boolean {
+        val result = VoiceRetryPolicy.usablePartial(text) ?: return false
+        idleRetries = 0
+        complete(result, confirmed = false)
+        return true
+    }
+    // Stop capture at the session limit; never start another recognizer request.
+    // A confirmed phrase already being committed may finish under its existing revision timeout.
+    private fun expireSession() {
+        if (!open || failed) return
+        diagnostic(VoiceDiagnosticEvent.SESSION_TIMEOUT)
+        ending = true
+        handler.removeCallbacks(restart)
+        if (processing?.isActive == true) return
+        finishStopped()
+    }
+    private fun finishStopped() {
+        if (!recoverPartial()) { cancel(); changed() }
+    }
+    private fun complete(result: String, confirmed: Boolean) {
+        if (confirmed) { idleRetries = 0; transientRetries = 0 }
+        release()
+        val ticket = generation
+        stopping = true; status = "Finalizando texto…"; level = 0f; text = result
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            val accepted = try { completed(result, confirmed) } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+            if (!open || generation != ticket) return@launch
+            processing = null
+            if (accepted) {
+                if (!confirmed) diagnostic(VoiceDiagnosticEvent.PARTIAL_RECOVERED)
+                next()
+            } else fail("O campo mudou ou não aceitou o texto.")
+        }
+        processing = job
+        job.start()
+        if (open && generation == ticket) changed()
     }
     private fun listen() {
         if (!open || ending) return
@@ -81,20 +130,25 @@ internal class VoiceInputController(private val context: Context, private val ch
                 override fun onEndOfSpeech() { if (current()) { stopping = true; status = "Convertendo…"; level = 0f; changed() } }
                 override fun onError(error: Int) {
                     if (!current()) return
-                    if (ending) { cancel(); changed(); return }
+                    diagnostic(VoiceDiagnosticEvent.RECOGNIZER_ERROR)
+                    if (ending) { finishStopped(); return }
                     if (local && !forceDefault && error in setOf(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)) {
-                        forceDefault = true; next(); return
+                        diagnostic(VoiceDiagnosticEvent.FALLBACK); forceDefault = true; next(); return
                     }
                     val network = error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT
                     if (network || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_SERVER_DISCONNECTED) {
                         val delay = VoiceRetryPolicy.transientDelay(transientRetries, network)
                         if (delay != null) {
                             transientRetries++
+                            diagnostic(VoiceDiagnosticEvent.RETRY)
                             next(delay, if (network) "Restabelecendo conexão…" else "Reconectando voz…")
                             return
                         }
                     }
-                    if (error in setOf(SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT) && idleRetries++ < 2) { next(); return }
+                    if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                        if (recoverPartial()) return
+                        if (idleRetries++ < 2) { next(); return }
+                    }
                     fail(when (error) {
                         SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Sem fala. Toque para tentar novamente."
                         SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Reconhecedor ocupado. Toque para tentar novamente."
@@ -109,23 +163,12 @@ internal class VoiceInputController(private val context: Context, private val ch
                     if (!current()) return
                     val result = best(results)
                     if (result.isBlank()) {
-                        if (ending) { cancel(); changed() }
+                        if (ending) finishStopped()
+                        else if (recoverPartial()) return
                         else if (idleRetries++ < 2) next() else fail("Nenhum texto reconhecido.")
                         return
                     }
-                    idleRetries = 0; transientRetries = 0
-                    release()
-                    val ticket = generation
-                    stopping = true; status = "Finalizando texto…"; level = 0f; text = result
-                    val job = scope.launch(start = CoroutineStart.LAZY) {
-                        val accepted = try { completed(result) } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
-                        if (!open || generation != ticket) return@launch
-                        processing = null
-                        if (accepted) next() else fail("O campo mudou ou não aceitou o texto.")
-                    }
-                    processing = job
-                    job.start()
-                    if (open && generation == ticket) changed()
+                    complete(result, confirmed = true)
                 }
                 override fun onPartialResults(partialResults: Bundle?) { if (current()) {
                     val candidate = best(partialResults)
@@ -157,6 +200,6 @@ internal class VoiceInputController(private val context: Context, private val ch
         stopping = true; status = "Concluindo…"; changed()
         // onEndOfSpeech already requests a final result; do not stop twice.
         if (alreadyStopping || !open) return
-        try { recognizer?.stopListening() } catch (_: RuntimeException) { fail("Não foi possível concluir o ditado.") }
+        try { recognizer?.stopListening() } catch (_: RuntimeException) { if (!recoverPartial()) fail("Não foi possível concluir o ditado.") }
     }
 }

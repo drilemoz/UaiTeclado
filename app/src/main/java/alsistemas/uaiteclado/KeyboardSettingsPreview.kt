@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.sp
     var suggestions by remember(prefs) { mutableStateOf(prefs.bool("suggestions")) }
     var height by remember(prefs) { mutableIntStateOf(prefs.height()) }
     var radius by remember(prefs) { mutableIntStateOf(prefs.keyRadius()) }
+    var insetX by remember(prefs) { mutableIntStateOf(prefs.keyInsetX()) }
+    var insetY by remember(prefs) { mutableIntStateOf(prefs.keyInsetY()) }
     var font by remember(prefs) { mutableIntStateOf(prefs.keyTextSize()) }
     DisposableEffect(prefs) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -44,6 +46,8 @@ import androidx.compose.ui.unit.sp
                 g.TOOL_LABELS_PREF -> showLabels = prefs.bool(g.TOOL_LABELS_PREF)
                 "suggestions" -> suggestions = prefs.bool("suggestions")
                 g.KEY_RADIUS_PREF -> radius = prefs.keyRadius()
+                g.KEY_INSET_X_PREF -> insetX = prefs.keyInsetX()
+                g.KEY_INSET_Y_PREF -> insetY = prefs.keyInsetY()
                 "height" -> height = prefs.height()
                 "key_text_size" -> font = prefs.keyTextSize()
                 else -> Unit
@@ -82,9 +86,9 @@ import androidx.compose.ui.unit.sp
                 }
             }
             for ((i, letters) in listOf("qwertyuiop", "asdfghjkl", "zxcvbnm").withIndex()) Row(Modifier.fillMaxWidth().padding(horizontal = if (i == 1) g.SECOND_ROW_INSET.dp else 0.dp)) {
-                if (i == 2) PreviewKey("⇧", special, ink, Modifier.weight(1.35f), height, 24, radius = radius)
-                letters.forEach { PreviewKey(it.toString(), key, ink, Modifier.weight(1f), height, font, true, radius) }
-                if (i == 2) PreviewKey("⌫", special, ink, Modifier.weight(1.35f), height, 23, radius = radius)
+                if (i == 2) PreviewKey("⇧", special, ink, Modifier.weight(1.35f), height, 24, radius = radius, insetX = insetX, insetY = insetY)
+                letters.forEach { PreviewKey(it.toString(), key, ink, Modifier.weight(1f), height, font, true, radius, insetX, insetY) }
+                if (i == 2) PreviewKey("⌫", special, ink, Modifier.weight(1.35f), height, 23, radius = radius, insetX = insetX, insetY = insetY)
             }
             Row(Modifier.fillMaxWidth()) {
                 val bottom = KeyboardLayoutRules.bottomKeys(0, "↵", emoji, settings)
@@ -92,7 +96,7 @@ import androidx.compose.ui.unit.sp
                     val enter = i == bottom.lastIndex
                     PreviewKey(spec.label, if (enter) Color(palette.accent) else if (spec.label in listOf("123", "☺", ".")) special else key,
                         if (enter) Color(palette.onAccent) else ink, Modifier.weight(spec.weight), height,
-                        if (enter || spec.label == "☺") 22 else if (spec.label in listOf(",", ".")) font else 15, spec.label in listOf(",", "."), radius)
+                        if (enter || spec.label == "☺") 22 else if (spec.label in listOf(",", ".")) font else 15, spec.label in listOf(",", "."), radius, insetX, insetY)
                 }
             }
         }
@@ -125,7 +129,7 @@ import androidx.compose.ui.unit.sp
         }, modifier = modifier.padding(horizontal = g.TOOL_MARGIN.dp).height(g.TOOL_HEIGHT.dp)
     )
 }
-@Composable private fun PreviewKey(text: String, bg: Color, ink: Color, modifier: Modifier, height: Int, size: Int, medium: Boolean = false, radius: Int = KeyboardGeometry.KEY_RADIUS) {
+@Composable private fun PreviewKey(text: String, bg: Color, ink: Color, modifier: Modifier, height: Int, size: Int, medium: Boolean = false, radius: Int = KeyboardGeometry.KEY_RADIUS, insetX: Int = KeyboardGeometry.KEY_MARGIN_X, insetY: Int = KeyboardGeometry.KEY_MARGIN_Y) {
     val g = KeyboardGeometry
     val context = androidx.compose.ui.platform.LocalContext.current
     val styling = remember(context) { KeyboardViews(context) }
@@ -150,6 +154,6 @@ import androidx.compose.ui.unit.sp
             view.maxLines = 1
 
         },
-        modifier = modifier.padding(horizontal = g.KEY_MARGIN_X.dp, vertical = g.KEY_MARGIN_Y.dp).height(height.dp)
+        modifier = modifier.height(g.cellHeight(height, g.KEY_MARGIN_Y).dp).padding(horizontal = insetX.dp, vertical = insetY.dp)
     )
 }

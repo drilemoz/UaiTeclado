@@ -14,7 +14,7 @@ internal object AgreementCorrection {
         "podemos" to "pode", "queremos" to "quer", "temos" to "tem",
         "fazemos" to "faz", "trabalhamos" to "trabalha")
     // Recognize the entire subject at a visible sentence boundary, not any occurrence of 'gente'.
-    private val aGente = Regex("""(?:^|[.!?][ \t]+|\n[ \t]*)[ \t]*a[ \t]+gente(?:[ \t]+(?:não|nao|já|ja|ainda|nunca|sempre|também|tambem))*[ \t]+\z""")
+    private val aGente = Regex("""(?:^|[.!?][ \t]+|\n[ \t]*)[ \t]*a[ \t]+gente(?:[ \t]+(?:não|nao|já|ja|ainda|nunca|sempre|também|tambem|realmente|apenas|só|so))*[ \t]+\z""")
     private fun initialAGente(left: String, truncated: Boolean): Boolean {
         val normalized = Normalizer.normalize(left.lowercase(Locale.ROOT), Normalizer.Form.NFC)
         return aGente.find(normalized)?.let { !truncated || it.range.first > 0 } == true
@@ -23,7 +23,7 @@ internal object AgreementCorrection {
     private val feminine = mapOf("palavra" to "palavras", "coisa" to "coisas", "mensagem" to "mensagens", "pessoa" to "pessoas", "versão" to "versões", "versao" to "versões", "opção" to "opções", "opcao" to "opções", "sugestão" to "sugestões", "sugestao" to "sugestões", "correção" to "correções", "correcao" to "correções", "bicicleta" to "bicicletas", "ferramenta" to "ferramentas", "atualização" to "atualizações", "atualizacao" to "atualizações")
     private val mascCues = setOf("os", "uns", "muitos", "poucos", "vários", "varios", "todos", "meus", "seus", "nossos")
     private val femCues = setOf("as", "umas", "muitas", "poucas", "várias", "varias", "todas", "minhas", "suas", "nossas")
-    private val subjects = setOf("eu", "ele", "ela", "você", "voce", "eles", "elas", "vocês", "voces", "nós")
+    private val subjects = setOf("eu", "ele", "ela", "você", "voce", "eles", "elas", "vocês", "voces", "nós", "ambos", "ambas")
     fun correct(raw: String, left: String, truncated: Boolean): String? {
         val words = CorrectionContext.grammarWords(left, truncated)
         val cue = words.lastOrNull() ?: return null
@@ -36,7 +36,7 @@ internal object AgreementCorrection {
         return when (subject) {
             "eu" -> first[raw]
             "ele", "ela", "você", "voce" -> singular[raw] ?: singularFromWe[raw]
-            "eles", "elas", "vocês", "voces" -> plural[raw]
+            "eles", "elas", "vocês", "voces", "ambos", "ambas" -> plural[raw]
             "nós" -> we[raw] // 'nos' can be an object pronoun; do not infer 'nós'.
             else -> when (cue) {
                 in mascCues -> masculine[raw]
