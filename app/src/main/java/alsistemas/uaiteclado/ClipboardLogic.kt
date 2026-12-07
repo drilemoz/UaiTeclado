@@ -75,5 +75,13 @@ internal class ClipboardLogic(private val now: () -> Long) {
         }
         return true
     }
+    /** Remove a credential and invalidate outstanding undo tokens, even if already deleted. */
+    fun forgetCredential(text: String): Boolean {
+        epoch++
+        val trimmed = text.trim()
+        val removedPin = pinned.removeAll { it == text || it == trimmed }
+        recent.removeAll { it.text == text || it.text == trimmed }
+        return removedPin
+    }
     fun clear() { epoch++; pinned.clear(); recent.clear() }
 }

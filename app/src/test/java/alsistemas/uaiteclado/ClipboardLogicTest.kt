@@ -108,4 +108,16 @@ class ClipboardLogicTest {
         assertTrue(history.entries().isEmpty())
         history.record("novo"); assertTrue(history.undoRemove(history.remove("novo")!!))
     }
+    @Test fun forgettingCredentialInvalidatesUndoAndPreservesOtherEntries() {
+        history.restorePins(listOf("chave", "outro fixado"))
+        history.record(" chave "); history.record("outro recente")
+        val old = history.remove("chave")!!
+        assertFalse(history.forgetCredential(" chave "))
+        assertFalse(history.undoRemove(old))
+        assertEquals(listOf("outro fixado", "outro recente"), history.entries().map { it.text })
+        assertTrue(history.undoRemove(history.remove("outro recente")!!))
+        history.restorePins(listOf("chave", "outro fixado"))
+        assertTrue(history.forgetCredential(" chave "))
+        assertEquals(listOf("outro fixado"), history.pins())
+    }
 }

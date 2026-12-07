@@ -49,8 +49,8 @@ internal class ClipboardHistory private constructor(context: Context) {
     // and mark this clipboard version as consumed without clearing Android clipboard.
     fun forgetCredential(text: String, timestamp: Long) {
         if (!enabled()) return
-        remove(text)
-        if (text.trim() != text) remove(text.trim())
+        if (logic.forgetCredential(text)) savePins()
+        scheduleExpiry()
         captureRules.ageIfNew(timestamp, System.currentTimeMillis())
     }
     fun togglePin(text: String): Boolean {

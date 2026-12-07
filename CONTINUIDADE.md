@@ -1,3 +1,8 @@
+## 0.3.1 — Estabilidade e privacidade
+
+- Privacidade: ao colar uma credencial no campo de configuração Gemini, remove as formas original e aparada do histórico e invalida operações anteriores de desfazer, inclusive quando o texto já havia sido excluído. Mantém outros itens e novas exclusões reversíveis. Atualiza a mensagem de falha de restauração.
+- SDK 36, minSdk 26, identidade, assinatura, dependências, ordem da barra e workflow preservados. Sem novo log de CI; compilação e homologação pendentes.
+
 ## 0.3.0 — Consolidação e estabilidade
 
 - Consolidação: limpar a área de transferência invalida também operações pendentes de desfazer exclusões anteriores, inclusive itens fixados. Novas exclusões continuam reversíveis dentro das regras existentes.

@@ -142,7 +142,7 @@ internal class ClipboardPanel(
     private fun undoDelete() {
         val item = removed ?: return
         dismissUndo(); disarmClear()
-        if (!history.undoRemove(item)) toast("Não foi possível restaurar o item (expirado, duplicado ou limite atingido).")
+        if (!history.undoRemove(item)) toast("Não foi possível restaurar o item (expirado, invalidado, duplicado ou limite atingido).")
         refresh()
     }
     private fun delete(entry: ClipboardLogic.Entry, source: View) {
