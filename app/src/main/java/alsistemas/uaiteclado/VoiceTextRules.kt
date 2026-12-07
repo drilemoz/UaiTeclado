@@ -1,6 +1,13 @@
 package alsistemas.uaiteclado
 
 internal object VoiceTextRules {
+    // Prefix is stable across revisions of the same composing segment.
+    fun chunk(text: String, previous: Boolean, before: String?, composing: String?): String {
+        if (text.isBlank()) return ""
+        val space = if (composing != null) composing.startsWith(' ') else
+            previous && (before == null || before.lastOrNull()?.isWhitespace() == false)
+        return if (space) " $text" else text
+    }
     // Keep decimal separators and internal apostrophes/hyphens, but remove sentence punctuation.
     fun normalize(text: String, punctuation: Boolean): String {
         if (punctuation) return text.trim()

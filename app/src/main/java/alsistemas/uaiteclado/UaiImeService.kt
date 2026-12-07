@@ -78,7 +78,56 @@ class UaiImeService : InputMethodService() {
         clipboardOpen = false; typing.clearCorrectionState(); typing.resetLearning()
         writing.start(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty(), entry, quick)
     }
-    private val voice by lazy { VoiceInputController(this, ::render, ::commitVoice) }
+    private val voicePanel by lazy { VoiceInputPanel(this, views) }
+    private val voice by lazy { VoiceInputController(this, ::voiceChanged, ::commitVoice) }
+    private var voicePanelAttached = false
+    private var voiceComposing = false
+    private var voiceAnchor = -1
+    private var voicePartial = ""
+    private var voiceHasSegment = false
+    private var voiceLive = true
+    private var voiceConnection: android.view.inputmethod.InputConnection? = null
+    private fun finishVoiceComposition() {
+        if (voiceComposing) runCatching { voiceConnection?.finishComposingText() }
+        voiceComposing = false; voicePartial = ""; voiceAnchor = -1
+    }
+    private fun endVoice() {
+        voice.cancel(); finishVoiceComposition(); voiceConnection = null; voiceHasSegment = false
+    }
+    private fun voiceChanged() {
+        if (!voice.open) { endVoice(); render(); return }
+        if (!voiceAllowed() || !windowVisible || !isInputViewShown) { endVoice(); render(); return }
+        if (voice.failed || voice.text.isBlank()) {
+            // Preserve already visible text if the engine aborts or restarts.
+            if (voiceComposing) { finishVoiceComposition(); voiceHasSegment = true }
+        } else if (!voice.failed) updateVoicePartial(voice.text)
+        if (voicePanelAttached) voicePanel.update(voice, prefs.bool("voice_punctuation", false)) else render()
+    }
+    private fun voiceChunk(result: String): String {
+        val text = VoiceTextRules.normalize(result, prefs.bool("voice_punctuation", false))
+        if (text.isBlank()) return ""
+        val before = if (voiceComposing) null else runCatching { voiceConnection?.getTextBeforeCursor(1, 0)?.toString() }.getOrNull()
+        return VoiceTextRules.chunk(text, voiceHasSegment, before, if (voiceComposing) voicePartial else null)
+    }
+    private fun updateVoicePartial(result: String) {
+        if (!voiceLive) return
+        val text = voiceChunk(result)
+        if (text.isBlank() || text == voicePartial) return
+        val connection = voiceConnection ?: return
+        if (!voiceComposing) {
+            if (typing.cursorStart < 0 || typing.cursorEnd < 0) { voiceLive = false; return }
+            voiceAnchor = minOf(typing.cursorStart, typing.cursorEnd)
+        }
+        val accepted = runCatching { connection.setComposingText(text, 1) }.getOrDefault(false)
+        if (!accepted) {
+            // An editor may have consumed a rejected operation. Never retry it as a commit.
+            voice.cancel(); runCatching { connection.finishComposingText() }; finishVoiceComposition(); voiceConnection = null
+            android.widget.Toast.makeText(this, "Campo incompatível com ditado em tempo real.", android.widget.Toast.LENGTH_SHORT).show()
+            render(); return
+        }
+        voiceComposing = true; voicePartial = text
+        typing.reset(voiceAnchor + text.length, voiceAnchor + text.length)
+    }
     private fun voiceAllowed() = activeInput && !destroyed && !privateField &&
         !isPrivateEditor(currentInputEditorInfo) && allowsLanguageTools(currentInputEditorInfo) &&
         prefs.bool("toolbar_voice") && currentInputConnection != null
@@ -89,18 +138,27 @@ class UaiImeService : InputMethodService() {
             catch (_: RuntimeException) { android.widget.Toast.makeText(this, "Autorize o microfone nos ajustes do Android.", android.widget.Toast.LENGTH_LONG).show() }
             return
         }
+        endVoice()
         writing.close(); clipboardOpen = false; typing.clearCorrectionState(); typing.resetLearning()
+        page = KeyboardLayoutRules.LETTERS
+        voiceConnection = currentInputConnection; voiceLive = true; voiceHasSegment = false
         voice.start()
     }
-    private fun cancelVoice() { voice.cancel(); render() }
-    private fun commitVoice(result: String) {
-        val text = VoiceTextRules.normalize(result, prefs.bool("voice_punctuation", false))
-        if (!voiceAllowed() || !windowVisible || !isInputViewShown || text.isBlank()) { cancelVoice(); return }
-        voice.cancel()
-        val accepted = typing.paste(editorPort(), text)
-        if (accepted) { updateCapitalization(); suggestions.refresh() }
-        if (!accepted) android.widget.Toast.makeText(this, "Não foi possível inserir o texto.", android.widget.Toast.LENGTH_SHORT).show()
-        render()
+    private fun cancelVoice() { endVoice(); render() }
+    private fun commitVoice(result: String): Boolean {
+        if (!voiceAllowed() || !windowVisible || !isInputViewShown) { cancelVoice(); return false }
+        val text = voiceChunk(result)
+        if (text.isBlank()) { finishVoiceComposition(); return true }
+        val connection = voiceConnection ?: return false
+        val accepted = if (voiceComposing) {
+            val anchor = voiceAnchor
+            val ok = runCatching { connection.commitText(text, 1) }.getOrDefault(false)
+            finishVoiceComposition()
+            if (ok) typing.reset(anchor + text.length, anchor + text.length)
+            ok
+        } else typing.paste(AndroidEditorPort(connection), text)
+        if (accepted) { voiceHasSegment = true; updateCapitalization() }
+        return accepted
     }
     private fun editorPort() = currentInputConnection?.let(::AndroidEditorPort)
     private fun languageMode(info: EditorInfo? = currentInputEditorInfo) =
@@ -181,7 +239,7 @@ class UaiImeService : InputMethodService() {
         if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardTools.clearHistory()
         if (key == "suggestions" && !prefs.bool("suggestions")) suggestions.invalidateEditor()
         if (ImePreferencePolicy.affectsToolbar(key)) {
-            if (!prefs.bool("toolbar_voice")) voice.cancel()
+            if (!prefs.bool("toolbar_voice")) endVoice()
             if (!prefs.bool("toolbar_clipboard")) clipboardOpen = false
             if (!prefs.bool("toolbar_ai")) { writing.close(); writing.clearReuse() }
             clipboardTools.syncListener()
@@ -194,7 +252,7 @@ class UaiImeService : InputMethodService() {
     override fun onWindowShown() { super.onWindowShown(); imeLifecycle.windowShown(); clipboardTools.syncListener(); clipboardTools.capture(); updateEmojiQuick(); suggestions.refresh() }
     override fun onWindowHidden() {
         val hadVoice = voice.open
-        voice.cancel()
+        endVoice()
         imeLifecycle.windowHidden()
         if (hadVoice) render()
         writing.clearReuse()
@@ -207,7 +265,7 @@ class UaiImeService : InputMethodService() {
         super.onWindowHidden()
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
-        voice.cancel()
+        endVoice()
         cancelCapitalizationRefresh()
         // Evaluate editor privacy even if the IME window will remain hidden.
         writing.close(); writing.clearReuse()
@@ -291,7 +349,7 @@ class UaiImeService : InputMethodService() {
         }
     }
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
-        voice.cancel()
+        endVoice()
         super.onStartInputView(info, restarting)
         cancelCapitalizationRefresh()
         writing.close()
@@ -307,7 +365,7 @@ class UaiImeService : InputMethodService() {
         clipboardTools.capture()
     }
     private fun clearInputState() {
-        voice.cancel()
+        endVoice()
         cancelCapitalizationRefresh()
         writing.close(); writing.clearReuse()
         typing.reset()
@@ -374,6 +432,7 @@ class UaiImeService : InputMethodService() {
         { activeInput && windowVisible && !destroyed }, { !privateField && prefs.bool("preview") },
         ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter) }
     private fun toggleShift() {
+        if (voice.open) cancelVoice()
         cancelCapitalizationRefresh()
         val now = SystemClock.elapsedRealtime()
         if (now - lastShift < 350 && lastShift != 0L) { caps = true; shift = true }
@@ -401,6 +460,7 @@ class UaiImeService : InputMethodService() {
         if (pasted) { updateCapitalization(); suggestions.refresh() }
     }
     private fun switchPage(next: Int) {
+        if (voice.open) cancelVoice()
         cancelCapitalizationRefresh()
         writing.close()
         page = KeyboardLayoutRules.pageFor(next, KeyboardEditorLayout.field(currentInputEditorInfo), prefs.bool("toolbar_emoji"))
@@ -421,6 +481,7 @@ class UaiImeService : InputMethodService() {
         pages.release()
         emojiTools.releasePanel()
         emojiTools.resetQuick()
+        voicePanel.detach(); voicePanelAttached = false
         base.removeAllViews()
         base.setBackgroundColor(board)
         applyBoardPadding(base)
@@ -430,11 +491,13 @@ class UaiImeService : InputMethodService() {
         if (clipboardOpen && !canUseClipboard()) clipboardOpen = false
         val height = KeyboardGeometry.panelHeight(dp(prefs.height()), dp(KeyboardGeometry.KEY_MARGIN_Y),
             if (page == KeyboardLayoutRules.LETTERS && canSuggest()) dp(KeyboardGeometry.SUGGESTION_HEIGHT) else 0)
-        if (voice.open && !voiceAllowed()) voice.cancel()
+        if (voice.open && !voiceAllowed()) endVoice()
         if (voice.open) {
-            VoiceInputPanel(this, views).render(base, height, voice, ::cancelVoice, ::startVoice, prefs.bool("voice_punctuation", false)) { enabled ->
-                prefs.store.edit().putBoolean("voice_punctuation", enabled).apply(); render()
+            voicePanel.render(base, voice, ::cancelVoice, ::startVoice, prefs.bool("voice_punctuation", false)) { enabled ->
+                prefs.store.edit().putBoolean("voice_punctuation", enabled).apply(); voiceChanged(); render()
             }
+            voicePanelAttached = true
+            pages.render(base, page, shift, caps, KeyboardEditorLayout.enter(currentInputEditorInfo), KeyboardEditorLayout.restrictedRows(currentInputEditorInfo))
             return
         }
         if (writing.panelVisible) {
@@ -494,6 +557,7 @@ class UaiImeService : InputMethodService() {
             onSettings = { closeWriting(); startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
     }
     private fun erase() {
+        if (voice.open) cancelVoice()
         if (writing.cancelQuick()) render()
         if (writing.dismissUndo()) render()
         typing.erase(editorPort(), privateField, canAutoCorrect(),
@@ -501,6 +565,7 @@ class UaiImeService : InputMethodService() {
         updateCapitalization(); suggestions.refresh()
     }
     private fun commit(text: String) {
+        if (voice.open) cancelVoice()
         if (writing.cancelQuick()) render()
         if (writing.dismissUndo()) render()
         val previousStart = typing.cursorStart
@@ -567,6 +632,7 @@ class UaiImeService : InputMethodService() {
         updateCapitalization(); suggestions.refresh()
     }
     private fun enter() {
+        if (voice.open) cancelVoice()
         if (writing.cancelQuick()) render()
         cancelCapitalizationRefresh()
         if (writing.dismissUndo()) render()

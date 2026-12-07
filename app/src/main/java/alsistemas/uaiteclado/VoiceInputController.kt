@@ -10,56 +10,84 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 
-/** Main-thread, one-shot recognition. No audio or transcript is stored by Uai. */
-internal class VoiceInputController(private val context: Context, private val changed: () -> Unit, private val completed: (String) -> Unit) {
+/** Continuous user session made of bounded recognizer requests. Main thread only. */
+internal class VoiceInputController(private val context: Context, private val changed: () -> Unit,
+    private val completed: (String) -> Boolean) {
     private var recognizer: SpeechRecognizer? = null
     private var generation = 0L
     private val handler = Handler(Looper.getMainLooper())
-    private val timeout = Runnable { if (open && !ready) fail("Tempo de reconhecimento esgotado.") }
+    private val timeout = Runnable { if (open) fail("Tempo de reconhecimento esgotado.") }
+    private val sessionTimeout = Runnable { if (open) { cancel(); changed() } }
+    private val restart = Runnable { if (open && !ending) listen() }
+    private var ending = false
+    private var forceDefault = false
+    private var idleRetries = 0
     var open = false; private set
-    var ready = false; private set
     var text = ""; private set
     var status = ""; private set
     var failed = false; private set
     var local = false; private set
     var stopping = false; private set
+    var level = 0f; private set
     private fun release() {
         generation++
-        handler.removeCallbacks(timeout)
+        handler.removeCallbacks(timeout); handler.removeCallbacks(restart)
         val old = recognizer; recognizer = null
         try { old?.cancel() } catch (_: RuntimeException) { }
         try { old?.destroy() } catch (_: RuntimeException) { }
     }
-    fun cancel() { release(); open = false; ready = false; text = ""; status = ""; stopping = false; failed = false }
-    private fun fail(message: String) { release(); text = ""; ready = false; stopping = true; failed = true; status = message; changed() }
+    fun cancel() { release(); handler.removeCallbacks(sessionTimeout); open = false; text = ""; status = ""; stopping = false; failed = false; level = 0f }
+    private fun fail(message: String) { release(); handler.removeCallbacks(sessionTimeout); text = ""; stopping = true; failed = true; status = message; level = 0f; changed() }
     fun start() {
-        cancel(); open = true; status = "Preparando microfone…"
+        cancel(); open = true; ending = false; forceDefault = false; idleRetries = 0
+        handler.postDelayed(sessionTimeout, 300_000L)
+        listen()
+    }
+    private fun next() {
+        release(); text = ""; level = 0f
+        if (ending) { cancel(); changed(); return }
+        stopping = false; status = "Continuando…"; changed()
+        handler.postDelayed(restart, 350L)
+    }
+    private fun listen() {
+        if (!open || ending) return
+        status = "Preparando…"; stopping = false; level = 0f; text = ""
         val token = generation
         try {
-            local = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-            if (!local && !SpeechRecognizer.isRecognitionAvailable(context)) { fail("Serviço de voz indisponível neste aparelho."); return }
+            local = !forceDefault && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+            if (!local && !SpeechRecognizer.isRecognitionAvailable(context)) { fail("Serviço de voz indisponível."); return }
             val engine = if (Build.VERSION.SDK_INT >= 31 && local) SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
                 else SpeechRecognizer.createSpeechRecognizer(context)
             recognizer = engine
             engine.setRecognitionListener(object : RecognitionListener {
                 private fun current() = open && generation == token && recognizer === engine
-                override fun onReadyForSpeech(params: Bundle?) { if (current()) { status = "Ouvindo…"; changed() } }
+                override fun onReadyForSpeech(params: Bundle?) { if (current() && !ending) { status = "Ouvindo…"; changed() } }
                 override fun onBeginningOfSpeech() { }
-                override fun onRmsChanged(rmsdB: Float) { }
+                override fun onRmsChanged(rmsdB: Float) { if (current()) { level = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f); changed() } }
                 override fun onBufferReceived(buffer: ByteArray?) { }
-                override fun onEndOfSpeech() { if (current()) { stopping = true; status = "Convertendo…"; changed() } }
-                override fun onError(error: Int) { if (current()) fail(when (error) {
-                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Nenhuma fala reconhecida. Feche e tente novamente."
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microfone não autorizado."
-                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Falha de conexão do serviço de voz."
-                    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "Português indisponível no serviço de voz. Verifique os idiomas instalados."
-                    else -> "Reconhecimento indisponível (erro $error). Tente novamente."
-                }) }
+                override fun onEndOfSpeech() { if (current()) { stopping = true; status = "Convertendo…"; level = 0f; changed() } }
+                override fun onError(error: Int) {
+                    if (!current()) return
+                    if (ending) { cancel(); changed(); return }
+                    if (local && !forceDefault && error in setOf(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)) {
+                        forceDefault = true; next(); return
+                    }
+                    if (error in setOf(SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT) && idleRetries++ < 2) { next(); return }
+                    fail(when (error) {
+                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Sem fala. Toque para tentar novamente."
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microfone não autorizado."
+                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Falha de conexão do serviço de voz."
+                        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "Português indisponível."
+                        else -> "Erro de voz $error. Tente novamente."
+                    })
+                }
                 override fun onResults(results: Bundle?) {
                     if (!current()) return
                     val result = best(results)
-                    if (result.isBlank()) { fail("Nenhum texto reconhecido."); return }
-                    release(); text = result; ready = true; stopping = true; completed(result)
+                    if (result.isBlank()) { if (idleRetries++ < 2) next() else fail("Nenhum texto reconhecido."); return }
+                    idleRetries = 0
+                    if (!completed(result)) { if (current()) fail("O campo não aceitou o texto."); return }
+                    if (current()) next()
                 }
                 override fun onPartialResults(partialResults: Bundle?) { if (current()) { text = best(partialResults); changed() } }
                 override fun onEvent(eventType: Int, params: Bundle?) { }
@@ -72,13 +100,15 @@ internal class VoiceInputController(private val context: Context, private val ch
             }
             handler.postDelayed(timeout, 60_000L)
             engine.startListening(intent); changed()
-        } catch (_: RuntimeException) { fail("Não foi possível iniciar o reconhecimento de voz.") }
+        } catch (_: RuntimeException) { fail("Não foi possível iniciar o reconhecimento.") }
     }
     private fun best(bundle: Bundle?) = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
     fun stop() {
-        if (!open || stopping || recognizer == null) return
-        stopping = true; status = "Convertendo…"; changed()
+        if (!open) return
+        if (failed || recognizer == null) { cancel(); changed(); return }
+        ending = true
+        if (stopping) return
+        stopping = true; status = "Concluindo…"; changed()
         try { recognizer?.stopListening() } catch (_: RuntimeException) { fail("Não foi possível concluir o ditado.") }
     }
-    fun canStop() = open && !stopping && recognizer != null
 }

@@ -1,3 +1,9 @@
+## 0.1.4 — Ditado contínuo e painel compacto
+
+- Ditado contínuo por sessões sucessivas do reconhecedor, com pausa de 350 ms entre pedidos, limite total de cinco minutos e até duas novas tentativas por ausência de fala.
+- Painel compacto com teclas visíveis, intensidade do microfone, pontuação persistente e atualizações sem reconstrução das teclas. Resultados parciais usam composição Android quando há cursor conhecido; resultado final substitui a composição. Digitação manual encerra o ditado e preserva o texto visível.
+- Fallback para serviço padrão se o idioma estiver indisponível localmente; pode exigir internet. SDK, assinatura, dependências e workflow preservados. Build e homologação real pendentes.
+
 ## 0.1.3 — Ditado automático e interface
 
 - Ditado com inserção automática após resultado final, painel visual renovado e opção de pontuação desligada por padrão.
