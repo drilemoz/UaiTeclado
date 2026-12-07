@@ -9,10 +9,13 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import kotlinx.coroutines.*
 
 /** Continuous user session made of bounded recognizer requests. Main thread only. */
 internal class VoiceInputController(private val context: Context, private val changed: () -> Unit,
-    private val completed: (String) -> Boolean) {
+    private val completed: suspend (String) -> Boolean) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var processing: Job? = null
     private var recognizer: SpeechRecognizer? = null
     private var generation = 0L
     private val handler = Handler(Looper.getMainLooper())
@@ -36,8 +39,9 @@ internal class VoiceInputController(private val context: Context, private val ch
         try { old?.cancel() } catch (_: RuntimeException) { }
         try { old?.destroy() } catch (_: RuntimeException) { }
     }
-    fun cancel() { release(); handler.removeCallbacks(sessionTimeout); open = false; text = ""; status = ""; stopping = false; failed = false; level = 0f }
-    private fun fail(message: String) { release(); handler.removeCallbacks(sessionTimeout); text = ""; stopping = true; failed = true; status = message; level = 0f; changed() }
+    fun cancel() { processing?.cancel(); processing = null; release(); handler.removeCallbacks(sessionTimeout); open = false; text = ""; status = ""; stopping = false; failed = false; level = 0f }
+    private fun fail(message: String) { processing?.cancel(); processing = null; release(); handler.removeCallbacks(sessionTimeout); text = ""; stopping = true; failed = true; status = message; level = 0f; changed() }
+    fun destroy() { cancel(); scope.cancel() }
     fun start() {
         cancel(); open = true; ending = false; forceDefault = false; idleRetries = 0
         handler.postDelayed(sessionTimeout, 300_000L)
@@ -86,8 +90,16 @@ internal class VoiceInputController(private val context: Context, private val ch
                     val result = best(results)
                     if (result.isBlank()) { if (idleRetries++ < 2) next() else fail("Nenhum texto reconhecido."); return }
                     idleRetries = 0
-                    if (!completed(result)) { if (current()) fail("O campo não aceitou o texto."); return }
-                    if (current()) next()
+                    release()
+                    val ticket = generation
+                    stopping = true; status = "Finalizando texto…"; level = 0f; text = result
+                    processing = scope.launch {
+                        val accepted = try { completed(result) } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+                        if (!open || generation != ticket) return@launch
+                        processing = null
+                        if (accepted) next() else fail("O campo mudou ou não aceitou o texto.")
+                    }
+                    if (open && generation == ticket) changed()
                 }
                 override fun onPartialResults(partialResults: Bundle?) { if (current()) { text = best(partialResults); changed() } }
                 override fun onEvent(eventType: Int, params: Bundle?) { }
@@ -105,6 +117,7 @@ internal class VoiceInputController(private val context: Context, private val ch
     private fun best(bundle: Bundle?) = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
     fun stop() {
         if (!open) return
+        if (processing?.isActive == true) { ending = true; status = "Finalizando texto…"; changed(); return }
         if (failed || recognizer == null) { cancel(); changed(); return }
         ending = true
         if (stopping) return

@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); enableEdgeToEdge(); setContent { App(if (intent.getBooleanExtra("open_gemini", false)) "Inteligência artificial" else "Início") } }
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); enableEdgeToEdge(); setContent { App(if (intent.getBooleanExtra("open_gemini", false)) "Inteligência artificial" else if (intent.getBooleanExtra("open_appearance", false)) "Aparência" else "Início") } }
 }
 private val blue = Color(0xFF3578E5)
 @OptIn(ExperimentalMaterial3Api::class)

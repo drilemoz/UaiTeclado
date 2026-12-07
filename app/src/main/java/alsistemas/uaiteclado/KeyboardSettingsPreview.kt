@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
     var emoji by remember(prefs) { mutableStateOf(prefs.bool("toolbar_emoji")) }
     var clipboard by remember(prefs) { mutableStateOf(prefs.bool("toolbar_clipboard")) }
     var settings by remember(prefs) { mutableStateOf(prefs.bool("toolbar_settings")) }
+    var pins by remember(prefs) { mutableStateOf(ToolPins.decode(prefs.store.getString(ToolPins.PREF, null))) }
     var showLabels by remember(prefs) { mutableStateOf(prefs.bool(g.TOOL_LABELS_PREF)) }
     var suggestions by remember(prefs) { mutableStateOf(prefs.bool("suggestions")) }
     var height by remember(prefs) { mutableIntStateOf(prefs.height()) }
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.sp
                 "toolbar_emoji" -> emoji = prefs.bool("toolbar_emoji")
                 "toolbar_clipboard" -> clipboard = prefs.bool("toolbar_clipboard")
                 "toolbar_settings" -> settings = prefs.bool("toolbar_settings")
+                ToolPins.PREF -> pins = ToolPins.decode(prefs.store.getString(ToolPins.PREF, null))
                 g.TOOL_LABELS_PREF -> showLabels = prefs.bool(g.TOOL_LABELS_PREF)
                 "suggestions" -> suggestions = prefs.bool("suggestions")
                 "height" -> height = prefs.height()
@@ -57,7 +59,8 @@ import androidx.compose.ui.unit.sp
         Column(Modifier.fillMaxWidth().background(board,RoundedCornerShape(12.dp))) {
             if (voice || ai || emoji || clipboard || settings) Row(Modifier.fillMaxWidth().padding(horizontal = g.TOOL_PADDING_X.dp, vertical = g.TOOL_PADDING_Y.dp), verticalAlignment = Alignment.CenterVertically) {
                 val state = KeyboardToolbarState(ai, clipboard, emoji, clipboard, settings, false, false, false, voice = voice)
-                state.visibleTools().forEach { shortcut ->
+                PreviewToolIcon(R.drawable.ic_toolbar_menu, "Menu", ink, Color(palette.toolbar), showLabels, Modifier.weight(g.TOOL_WEIGHT))
+                state.pinnedTools(pins).forEach { shortcut ->
                     androidx.compose.runtime.key(shortcut) {
                         androidx.compose.runtime.key(showLabels) {
                             PreviewToolIcon(shortcut.iconResource(), shortcut.title, ink, Color(palette.toolbar), showLabels, Modifier.weight(g.TOOL_WEIGHT))
@@ -82,10 +85,12 @@ import androidx.compose.ui.unit.sp
                 if (i == 2) PreviewKey("⌫", special, ink, Modifier.weight(1.35f), height, 23)
             }
             Row(Modifier.fillMaxWidth()) {
-                KeyboardLayoutRules.bottomLabels(0, "↵").forEachIndexed { i, label ->
-                    PreviewKey(label, if (i == 4) Color(palette.accent) else if (i == 0 || i == 3) special else key, if (i == 4) Color(palette.onAccent) else ink,
-                        Modifier.weight(KeyboardLayoutRules.bottomWeights[i]), height,
-                        when (i) { 1, 3 -> font; 4 -> 22; else -> 15 }, i == 1 || i == 3)
+                val bottom = KeyboardLayoutRules.bottomKeys(0, "↵", emoji, settings)
+                bottom.forEachIndexed { i, spec ->
+                    val enter = i == bottom.lastIndex
+                    PreviewKey(spec.label, if (enter) Color(palette.accent) else if (spec.label in listOf("123", "☺", ".")) special else key,
+                        if (enter) Color(palette.onAccent) else ink, Modifier.weight(spec.weight), height,
+                        if (enter || spec.label == "☺") 22 else if (spec.label in listOf(",", ".")) font else 15, spec.label in listOf(",", "."))
                 }
             }
         }

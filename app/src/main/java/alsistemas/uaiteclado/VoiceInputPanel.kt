@@ -16,14 +16,14 @@ internal class VoiceInputPanel(private val context: Context, private val views: 
     private var meter: ProgressBar? = null
     private var action: TextView? = null
     fun detach() { status = null; preview = null; meter = null; action = null }
-    fun update(voice: VoiceInputController, punctuation: Boolean) {
-        status?.text = voice.status
+    fun update(voice: VoiceInputController, punctuation: Boolean, mode: String) {
+        status?.text = "${voice.status} · $mode"
         preview?.text = VoiceTextRules.normalize(voice.text, punctuation).ifBlank { if (voice.failed) "" else if (voice.local) "PT-BR • Local" else "PT-BR • Serviço padrão" }
         meter?.progress = (voice.level * 100).toInt()
         action?.text = if (voice.failed) "Repetir" else "Parar"
     }
     fun render(base: LinearLayout, voice: VoiceInputController, cancel: () -> Unit,
-               retry: () -> Unit, punctuation: Boolean, togglePunctuation: (Boolean) -> Unit) {
+               retry: () -> Unit, punctuation: Boolean, mode: String, togglePunctuation: (Boolean) -> Unit) {
         val panel = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(views.dp(4), 0, views.dp(4), 0)
@@ -54,6 +54,6 @@ internal class VoiceInputPanel(private val context: Context, private val views: 
         action = button("Parar", "Parar ou repetir ditado", 56) { if (voice.failed) retry() else voice.stop() }
         button("×", "Fechar ditado", 48, cancel)
         base.addView(panel, LinearLayout.LayoutParams(-1, views.dp(48)))
-        update(voice, punctuation)
+        update(voice, punctuation, mode)
     }
 }

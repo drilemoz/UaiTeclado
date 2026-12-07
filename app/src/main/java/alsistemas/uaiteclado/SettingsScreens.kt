@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.dp
         Toggle(prefs, "toolbar_voice", "Ditado por voz", "Microfone em campos comuns; o serviço de fala do Android pode usar internet.")
         Toggle(prefs, "voice_punctuation", "Pontuação no ditado", "Também pode ser alternada no painel de voz.", default = false)
         Toggle(prefs, "voice_commands", "Comandos de voz", "Diga comando vírgula, comando nova linha ou comando apagar última palavra. Insere ao terminar cada frase.", default = false)
+        VoiceRevisionSettings(prefs)
+        ToolbarPinSettings(prefs)
         Toggle(prefs, "toolbar_ai", "Assistente de escrita", "Exibir Traduzir, Melhorar e Corrigir; configure Gemini em Inteligência artificial")
         Toggle(prefs, KeyboardGeometry.TOOL_LABELS_PREF, "Nomes dos atalhos", "Mostrar os nomes abaixo dos ícones; desative para usar somente ícones")
         Toggle(prefs, "toolbar_emoji", "Emojis", "Mostrar o painel pesquisável de emojis")
@@ -59,7 +61,7 @@ import androidx.compose.ui.unit.dp
         Toggle(prefs, "emoji_history", "Personalizar emojis", "Recentes, frequentes e favoritos armazenados só no aparelho", true) { on -> if (!on) EmojiStore(context).clear() }
         TextButton(onClick = { EmojiStore(context).clear() }, modifier = Modifier.fillMaxWidth()) { Text("Limpar recentes, frequentes e favoritos") }
         Toggle(prefs, "toolbar_clipboard", "Área de transferência", "Mostrar o painel de histórico e a colagem rápida à direita")
-        Toggle(prefs, "toolbar_settings", "Ajustes", "Mostrar a engrenagem")
+        Toggle(prefs, "toolbar_settings", "Ajustes", "Mostrar ajustes no menu, nos símbolos e ao segurar a vírgula")
         HorizontalDivider()
         SettingsSectionHeader(R.drawable.ic_clipboard, "Histórico da área de transferência", "Opcional e local. Fixar/desafixar por gesto lateral, sem botão grande permanente.")
         Toggle(prefs, "clipboard_history", "Histórico da área de transferência", "Captura mesmo com teclado fechado enquanto Uai for o teclado padrão e seu serviço estiver ativo. Recentes em memória por até uma hora. Até 100 mil unidades de texto por item; itens antigos podem sair antes por limite de memória.", false) {

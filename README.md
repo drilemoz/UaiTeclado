@@ -1,4 +1,16 @@
-# Uai Teclado — 0.1.5
+# Uai Teclado — 0.1.7
+
+## 0.1.7 — Barra compacta e atalhos personalizáveis
+
+- Barra compacta com menu expansível e até cinco atalhos fixados, ordenáveis em Aparência. Padrão: Área, Traduzir, Melhorar, Corrigir e Voz. Colar, ajustes e emojis continuam acessíveis no menu.
+- Tecla de emoji nas páginas de texto; engrenagem nas páginas de números e símbolos; vírgula e ponto mantidos junto ao espaço. Toque prolongado: vírgula abre ajustes, emoji oferece emoticons, ponto oferece sinais, espaço oferece setas de cursor, 123 abre símbolos e microfone abre Aparência.
+- Prévia sincronizada; preferências anteriores, campos numéricos restritos, ditado e Gemini preservados. SDK 36, assinatura e workflow mantidos. Compilação Android e teste em aparelho pendentes.
+
+## 0.1.6 — Ditado com revisão contextual opcional
+
+- Modos Natural (padrão), Corrigido e Inteligente nas configurações de aparência/barra de ferramentas. Revisão Gemini opcional por frase final, com chave/modelo existentes, consentimento de escrita e assistente habilitado.
+- Envia somente a frase ditada; comandos falados ficam locais. Respeita a opção de pontuação. Falha/tempo limite da IA (12 s) mantém o original se o editor não mudou. Verifica snapshot antes de inserir e cancela a resposta ao mudar de campo.
+- Nos modos IA, microfone aguarda a revisão antes de reiniciar; não há composição parcial no campo. Até 1200 caracteres por revisão. Não envia áudio ao Gemini. SDK 36, assinatura, dependências e workflow preservados. Build e homologação real pendentes.
 
 ## 0.1.5 — Comandos de voz e pontuação
 

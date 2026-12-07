@@ -20,5 +20,6 @@ internal data class KeyboardToolbarState(
         Tool.SETTINGS.takeIf { settings }, Tool.EMOJI.takeIf { emoji }, Tool.CLIPBOARD.takeIf { clipboard },
         Tool.PASTE.takeIf { paste }, Tool.TRANSLATE.takeIf { ai }, Tool.IMPROVE.takeIf { ai }, Tool.CORRECT.takeIf { ai }, Tool.VOICE.takeIf { voice }
     )
+    fun pinnedTools(order: List<Tool>) = order.distinct().filter { it in visibleTools() }.take(ToolPins.MAX)
     fun hasVisibleTools() = visibleTools().isNotEmpty()
 }

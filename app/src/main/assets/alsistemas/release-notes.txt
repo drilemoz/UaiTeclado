@@ -1,5 +1,5 @@
-0.1.5
+0.1.7
 
-- Comandos opcionais com prefixo “comando”: vírgula, ponto final, ponto de interrogação, ponto de exclamação, dois pontos, ponto e vírgula, nova linha e novo parágrafo. Funcionam mesmo com pontuação automática desativada.
-- Comando apagar última palavra em frase isolada, apenas com cursor conhecido e sem seleção. Modo de comandos desativado por padrão; quando ativo, insere resultados finais por frase para evitar executar hipóteses parciais.
-- Ditado contínuo, proteção de campos, SDK 36, assinatura e workflow preservados. Compilação Android e teste em aparelho pendentes.
+- Barra compacta com menu expansível e até cinco atalhos fixados, ordenáveis em Aparência. Padrão: Área, Traduzir, Melhorar, Corrigir e Voz. Colar, ajustes e emojis continuam acessíveis no menu.
+- Tecla de emoji nas páginas de texto; engrenagem nas páginas de números e símbolos; vírgula e ponto mantidos junto ao espaço. Toque prolongado: vírgula abre ajustes, emoji oferece emoticons, ponto oferece sinais, espaço oferece setas de cursor, 123 abre símbolos e microfone abre Aparência.
+- Prévia sincronizada; preferências anteriores, campos numéricos restritos, ditado e Gemini preservados. SDK 36, assinatura e workflow mantidos. Compilação Android e teste em aparelho pendentes.

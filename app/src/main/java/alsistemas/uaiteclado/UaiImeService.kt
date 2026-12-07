@@ -15,6 +15,7 @@ import androidx.core.graphics.Insets as AndroidXInsets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnAttach
+import kotlinx.coroutines.*
 
 class UaiImeService : InputMethodService() {
     private val prefs by lazy { Prefs(this) }
@@ -80,6 +81,25 @@ class UaiImeService : InputMethodService() {
     }
     private val voicePanel by lazy { VoiceInputPanel(this, views) }
     private val voice by lazy { VoiceInputController(this, ::voiceChanged, ::commitVoice) }
+    private val voiceGeminiStore by lazy { GeminiStore(this) }
+    private val voiceGeminiClient by lazy { GeminiClient(GeminiUsageStore(this)) }
+    private var voiceMode = VoiceRevisionMode.NATURAL
+    private fun voiceAiAllowed() = voiceAllowed() && canUseWriting() && isInputViewShown &&
+        voiceGeminiStore.enabled() && voiceGeminiStore.writingConsent() &&
+        VoiceRevisionMode.from(prefs.store.getString(VoiceRevisionMode.PREF, null)) == voiceMode
+    private suspend fun reviseVoice(result: String): String {
+        if (!VoiceRevisionRules.eligible(voiceMode, result, prefs.bool("voice_commands", false)) || !voiceAiAllowed()) return result
+        val revised = try {
+            withTimeoutOrNull(12_000L) {
+                val config = withContext(Dispatchers.IO) { voiceGeminiStore.read() } ?: return@withTimeoutOrNull null
+                if (!voiceAiAllowed()) return@withTimeoutOrNull null
+                voiceGeminiClient.revise(config, voiceMode.instruction, result)
+            }
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        val output = VoiceRevisionRules.output(result, revised)
+        if (revised == null) android.widget.Toast.makeText(this, "IA indisponível; mantendo ditado original.", android.widget.Toast.LENGTH_SHORT).show()
+        return output
+    }
     private var voicePanelAttached = false
     private var voiceComposing = false
     private var voiceAnchor = -1
@@ -101,16 +121,16 @@ class UaiImeService : InputMethodService() {
             // Preserve already visible text if the engine aborts or restarts.
             if (voiceComposing) { finishVoiceComposition(); voiceHasSegment = true }
         } else if (!voice.failed) updateVoicePartial(voice.text)
-        if (voicePanelAttached) voicePanel.update(voice, prefs.bool("voice_punctuation", false)) else render()
+        if (voicePanelAttached) voicePanel.update(voice, prefs.bool("voice_punctuation", false), voiceMode.label) else render()
     }
-    private fun voiceChunk(result: String): String {
-        val text = VoiceTextRules.convert(result, prefs.bool("voice_punctuation", false), prefs.bool("voice_commands", false))
+    private fun voiceChunk(result: String, commands: Boolean = prefs.bool("voice_commands", false)): String {
+        val text = VoiceTextRules.convert(result, prefs.bool("voice_punctuation", false), commands)
         if (text.isEmpty()) return ""
         val before = if (voiceComposing) null else runCatching { voiceConnection?.getTextBeforeCursor(1, 0)?.toString() }.getOrNull()
         return VoiceTextRules.chunk(text, voiceHasSegment, before, if (voiceComposing) voicePartial else null)
     }
     private fun updateVoicePartial(result: String) {
-        if (!voiceLive || prefs.bool("voice_commands", false)) return
+        if (!voiceLive || voiceMode != VoiceRevisionMode.NATURAL || prefs.bool("voice_commands", false)) return
         val text = voiceChunk(result)
         if (text.isBlank() || text == voicePartial) return
         val connection = voiceConnection ?: return
@@ -142,13 +162,14 @@ class UaiImeService : InputMethodService() {
         writing.close(); clipboardOpen = false; typing.clearCorrectionState(); typing.resetLearning()
         page = KeyboardLayoutRules.LETTERS
         voiceConnection = currentInputConnection; voiceLive = true; voiceHasSegment = false
+        voiceMode = VoiceRevisionMode.from(prefs.store.getString(VoiceRevisionMode.PREF, null))
         voice.start()
     }
     private fun cancelVoice() { endVoice(); render() }
-    private fun commitVoice(result: String): Boolean {
+    private suspend fun commitVoice(raw: String): Boolean {
         if (!voiceAllowed() || !windowVisible || !isInputViewShown) { cancelVoice(); return false }
         val connection = voiceConnection ?: return false
-        if (VoiceTextRules.deleteCommand(result, prefs.bool("voice_commands", false))) {
+        if (VoiceTextRules.deleteCommand(raw, prefs.bool("voice_commands", false))) {
             if (voiceComposing || typing.cursorStart < 0 || typing.cursorStart != typing.cursorEnd) return false
             val before = runCatching { connection.getTextBeforeCursor(512, 0)?.toString() }.getOrNull() ?: return false
             val count = VoiceTextRules.deleteLength(before)
@@ -160,7 +181,14 @@ class UaiImeService : InputMethodService() {
             if (ok) { typing.reset(cursor - count, cursor - count); updateCapitalization() }
             return ok
         }
-        val text = voiceChunk(result)
+        val editor = WritingEditor({ currentInputConnection }, ::voiceAllowed)
+        val eligible = VoiceRevisionRules.eligible(voiceMode, raw, prefs.bool("voice_commands", false)) && voiceAiAllowed()
+        val snapshot = if (eligible) editor.capture() else null
+        val result = if (snapshot != null) reviseVoice(raw) else raw
+        if (!voiceAllowed() || !windowVisible || !isInputViewShown || voiceConnection !== connection || currentInputConnection !== connection || !voice.open) return false
+        if (snapshot != null && editor.capture() != snapshot) return false
+        val chosen = if (eligible && !voiceAiAllowed()) raw else result
+        val text = voiceChunk(chosen, chosen == raw && prefs.bool("voice_commands", false))
         if (text.isEmpty()) { finishVoiceComposition(); return true }
         val accepted = if (voiceComposing) {
             val anchor = voiceAnchor
@@ -239,6 +267,7 @@ class UaiImeService : InputMethodService() {
             }
             ImePreferencePolicy.LearningChange.NONE -> Unit
         }
+        if (key == VoiceRevisionMode.PREF && voice.open) cancelVoice()
         if (key == GeminiEconomy.REUSE_PREF) writing.clearReuse()
         if (key?.startsWith("autocorrect") == true) typing.clearCorrectionState()
         if (key == "capitalization") {
@@ -395,6 +424,7 @@ class UaiImeService : InputMethodService() {
         clipboardTools.stopListener()
         prefs.store.unregisterOnSharedPreferenceChangeListener(toolPrefsListener)
         clearInputState()
+        voice.destroy()
         writing.destroy()
         suggestions.close(); suggestionExecutor.shutdownNow()
         handler.removeCallbacksAndMessages(null)
@@ -442,7 +472,19 @@ class UaiImeService : InputMethodService() {
     }
     private val pages by lazy { KeyboardPages(this, prefs, views, handler,
         { activeInput && windowVisible && !destroyed }, { !privateField && prefs.bool("preview") },
-        ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter) }
+        ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter, ::emojiAllowed, { openAppearance() }, ::moveCursor) }
+    private fun openAppearance() {
+        if (voice.open) cancelVoice()
+        closeWriting()
+        startActivity(Intent(this, MainActivity::class.java).putExtra("open_appearance", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    private fun moveCursor(direction: Int) {
+        if (!activeInput || !windowVisible || destroyed) return
+        if (voice.open) cancelVoice()
+        typing.reset(); suggestions.invalidateVisible()
+        sendDownUpKeyEvents(if (direction < 0) android.view.KeyEvent.KEYCODE_DPAD_LEFT else android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
+        updateCapitalization(); suggestions.refresh()
+    }
     private fun toggleShift() {
         if (voice.open) cancelVoice()
         cancelCapitalizationRefresh()
@@ -505,7 +547,7 @@ class UaiImeService : InputMethodService() {
             if (page == KeyboardLayoutRules.LETTERS && canSuggest()) dp(KeyboardGeometry.SUGGESTION_HEIGHT) else 0)
         if (voice.open && !voiceAllowed()) endVoice()
         if (voice.open) {
-            voicePanel.render(base, voice, ::cancelVoice, ::startVoice, prefs.bool("voice_punctuation", false)) { enabled ->
+            voicePanel.render(base, voice, ::cancelVoice, ::startVoice, prefs.bool("voice_punctuation", false), voiceMode.label) { enabled ->
                 prefs.store.edit().putBoolean("voice_punctuation", enabled).apply(); voiceChanged(); render()
             }
             voicePanelAttached = true
@@ -566,7 +608,7 @@ class UaiImeService : InputMethodService() {
                 writing.close(); typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) clipboardTools.capture(); clipboardOpen = !clipboardOpen; render()
             } },
             onVoice = ::startVoice,
-            onSettings = { closeWriting(); startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
+            onSettings = { openAppearance() }, pins = ToolPins.decode(prefs.store.getString(ToolPins.PREF, null)), onCustomize = { openAppearance() }, onVoiceSettings = { openAppearance() })
     }
     private fun erase() {
         if (voice.open) cancelVoice()

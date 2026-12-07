@@ -15,15 +15,20 @@ import android.widget.TextView
 /** Equal-width vertical icon/label shortcuts, above the suggestions. */
 internal class KeyboardToolbar(private val context: Context, private val views: KeyboardViews) {
     fun render(base: LinearLayout, state: KeyboardToolbarState, onAi: () -> Unit, onAiLong: () -> Unit, onTranslate: () -> Unit, onImprove: () -> Unit, onPaste: () -> Unit,
-        onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit, onVoice: () -> Unit) {
+        onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit, onVoice: () -> Unit, pins: List<KeyboardToolbarState.Tool>, onCustomize: () -> Unit, onVoiceSettings: () -> Unit) {
         if (!state.hasVisibleTools()) return
         val g = KeyboardGeometry
-        val tools = views.row(base, g.TOOL_PADDING_X).apply {
+        val container = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        base.addView(container, LinearLayout.LayoutParams(-1, -2))
+        fun newRow() = views.row(container, g.TOOL_PADDING_X).apply {
             isMotionEventSplittingEnabled = true
             setPadding(views.dp(g.TOOL_PADDING_X), views.dp(g.TOOL_PADDING_Y), views.dp(g.TOOL_PADDING_X), views.dp(g.TOOL_PADDING_Y))
         }
+        var tools = newRow()
+        var expanded = false
+        lateinit var redraw: () -> Unit
         fun tool(resource: Int, label: String, description: String, selected: Boolean = false,
-                 enabled: Boolean = true, loading: Boolean = false, longAction: (() -> Unit)? = null, action: () -> Unit) {
+                 enabled: Boolean = true, loading: Boolean = false, menuControl: Boolean = false, longAction: (() -> Unit)? = null, action: () -> Unit) {
             val color = if (selected) views.accent else views.ink
             val item = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
@@ -41,8 +46,8 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                 setPadding(margin + views.dp(1), views.dp(2), margin + views.dp(1), views.dp(2))
                 alpha = if (enabled) 1f else .55f
                 if (enabled) {
-                    setOnClickListener { action() }
-                    if (longAction != null) setOnLongClickListener { longAction(); true }
+                    setOnClickListener { if (expanded && !menuControl) { expanded = false; redraw() }; action() }
+                    if (longAction != null) setOnLongClickListener { if (expanded) { expanded = false; redraw() }; longAction(); true }
                 }
             }
             val icon = ImageView(context).apply {
@@ -71,7 +76,7 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
             if (state.showLabels) item.addView(text, LinearLayout.LayoutParams(-1, views.dp(16)).apply { topMargin = views.dp(g.TOOL_GAP) })
             tools.addView(item, LinearLayout.LayoutParams(0, views.dp(g.TOOL_HEIGHT), g.TOOL_WEIGHT))
         }
-        for (shortcut in state.visibleTools()) {
+        fun shortcutItem(shortcut: KeyboardToolbarState.Tool) {
             val resource = shortcut.iconResource()
             val label = shortcut.title
             when (shortcut) {
@@ -85,9 +90,24 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                 KeyboardToolbarState.Tool.SETTINGS -> tool(resource, label, "Ajustes", action = onSettings)
                 KeyboardToolbarState.Tool.EMOJI -> tool(resource, label, if (state.emojiOpen) "Voltar às letras" else "Emojis", state.emojiOpen, action = onEmoji)
                 KeyboardToolbarState.Tool.CLIPBOARD -> tool(resource, label, if (state.clipboardOpen) "Voltar ao teclado" else "Área de transferência", state.clipboardOpen, action = onClipboard)
-                KeyboardToolbarState.Tool.VOICE -> tool(resource, label, "Ditado por voz", action = onVoice)
+                KeyboardToolbarState.Tool.VOICE -> tool(resource, label, "Ditado por voz; segure para configurações", longAction = onVoiceSettings, action = onVoice)
                 KeyboardToolbarState.Tool.PASTE -> tool(resource, label, "Colar conteúdo atual", action = onPaste)
             }
         }
+        redraw = {
+            container.removeAllViews()
+            tools = newRow()
+            tool(R.drawable.ic_toolbar_menu, if (expanded) "Fechar" else "Menu", "Menu de ferramentas", expanded, menuControl = true) { expanded = !expanded; redraw() }
+            if (!expanded) state.pinnedTools(pins).forEach(::shortcutItem)
+            else {
+                if (state.settings) tool(R.drawable.ic_toolbar_settings, "Organizar", "Personalizar atalhos", action = onCustomize)
+                val available = state.visibleTools()
+                available.chunked(4).forEach { group ->
+                    tools = newRow()
+                    group.forEach(::shortcutItem)
+                }
+            }
+        }
+        redraw()
     }
 }

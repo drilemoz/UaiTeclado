@@ -22,7 +22,7 @@ internal object ImePreferencePolicy {
         else -> if (key?.startsWith("personal_") == true) LearningChange.PERSONAL_OPTION else LearningChange.NONE
     }
 
-    private val toolbarKeys = setOf("toolbar_voice", "toolbar_ai", "toolbar_emoji", "toolbar_clipboard", "toolbar_settings",
+    private val toolbarKeys = setOf(ToolPins.PREF, KeyboardGeometry.TOOL_LABELS_PREF, "toolbar_voice", "toolbar_ai", "toolbar_emoji", "toolbar_clipboard", "toolbar_settings",
         "clipboard_history", "suggestions", "emoji_quick", "emoji_context", "emoji_history")
     fun affectsToolbar(key: String?): Boolean = key != null && key in toolbarKeys
     fun affectsGeometry(key: String?): Boolean = key == "height" || key == "key_text_size"

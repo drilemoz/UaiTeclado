@@ -15,7 +15,7 @@ internal class KeyboardPages(
     private val handler: Handler, private val interactive: () -> Boolean,
     private val previewAllowed: () -> Boolean, private val feedback: (View) -> Unit,
     private val commit: (String) -> Unit, private val erase: () -> Unit,
-    private val onShift: () -> Unit, private val onPage: (Int) -> Unit, private val enter: () -> Unit
+    private val onShift: () -> Unit, private val onPage: (Int) -> Unit, private val enter: () -> Unit, private val emojiAllowed: () -> Boolean, private val onSettings: () -> Unit, private val cursor: (Int) -> Unit
 ) {
     private val letterViews = mutableListOf<Pair<Char, TextView>>()
     private var shiftKey: TextView? = null
@@ -71,14 +71,46 @@ internal class KeyboardPages(
             else -> return // EmojiPanel owns the emoji page.
         }
         val bottom = row(base)
-        val weights = KeyboardLayoutRules.bottomWeights
-        val labels = KeyboardLayoutRules.bottomLabels(page, returnKey.label)
-        key(bottom, labels[0], weights[0], true) { onPage(KeyboardLayoutRules.textPageToggle(page)) }
-        key(bottom, labels[1], weights[1]) { commit(",") }
-        key(bottom, labels[2], weights[2], size = 15f) { commit(" ") }
-        key(bottom, labels[3], weights[3], true, prefs.keyTextSize().toFloat()) { commit(".") }
-        enterKey(bottom, returnKey, weights[4])
+        val emoji = emojiAllowed()
+        val settings = prefs.bool("toolbar_settings")
+        val keys = KeyboardLayoutRules.bottomKeys(page, returnKey.label, emoji, settings)
+        keys.forEachIndexed { index, spec ->
+            if (index == keys.lastIndex) enterKey(bottom, returnKey, spec.weight)
+            else when (spec.label) {
+                "123", "ABC" -> key(bottom, spec.label, spec.weight, true) { onPage(KeyboardLayoutRules.textPageToggle(page)) }.apply {
+                    if (page == KeyboardLayoutRules.LETTERS) hold(this) { onPage(KeyboardLayoutRules.SYMBOLS) }
+                }
+                "⚙" -> key(bottom, spec.label, spec.weight, true) { onSettings() }
+                "☺" -> key(bottom, spec.label, spec.weight, true, 22f) { onPage(KeyboardLayoutRules.EMOJI) }.apply {
+                    hold(this) { choices(this, listOf(":)", ":D", ";)", ":(", "^_^", "<3")) { commit(it) } }
+                }
+                "," -> key(bottom, ",", spec.weight) { commit(",") }.apply { if (settings) hold(this) { onSettings() } }
+                "." -> key(bottom, ".", spec.weight, true, prefs.keyTextSize().toFloat()) { commit(".") }.apply {
+                    hold(this) { choices(this, listOf("!", "?", ":", ";", "…")) { commit(it) } }
+                }
+                "espaço" -> key(bottom, spec.label, spec.weight, size = 15f) { commit(" ") }.apply {
+                    hold(this) { choices(this, listOf("←", "→")) { cursor(if (it == "←") -1 else 1) } }
+                }
+            }
+        }
     }
+    private fun hold(view: View, action: () -> Unit) {
+        view.setOnLongClickListener { if (!interactive() || !view.isAttachedToWindow) false else { feedback(view); action(); true } }
+    }
+    private fun choices(anchor: View, values: List<String>, select: (String) -> Unit) {
+        popup?.dismiss()
+        val panel = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        values.forEach { value ->
+            val item = label(value, 18f, views.specialColor)
+            panel.addView(item, LinearLayout.LayoutParams(dp(42), dp(44)))
+            item.setOnClickListener { popup?.dismiss(); popup = null; if (interactive() && anchor.isAttachedToWindow) select(value) }
+        }
+        popup = PopupWindow(panel, -2, -2, true).apply {
+            setBackgroundDrawable(views.surfaceBackground(views.panelColor, 12)); isOutsideTouchable = true
+            elevation = dp(8).toFloat(); showAsDropDown(anchor, 0, -anchor.height-dp(48))
+        }
+    }
+
     private fun renderNumeric(base: LinearLayout, grid: KeyboardLayoutRules.NumericGrid, returnKey: KeyboardLayoutRules.Enter) {
         val columns = row(base).apply { gravity = android.view.Gravity.TOP }
         fun column(weight: Float) = LinearLayout(context).apply {

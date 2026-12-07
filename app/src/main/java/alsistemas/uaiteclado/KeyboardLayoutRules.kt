@@ -13,6 +13,16 @@ internal object KeyboardLayoutRules {
     // Comma and period are always in the same bottom-row positions on text pages.
     val bottomWeights = listOf(1.35f, 1f, 5f, 1f, 1.65f)
     fun bottomLabels(page: Int, enter: String) = listOf(if (page == LETTERS) "123" else "ABC", ",", "espaço", ".", enter)
+    data class BottomKey(val label: String, val weight: Float)
+    fun bottomKeys(page: Int, enter: String, emoji: Boolean, settings: Boolean): List<BottomKey> {
+        val extras = (if (emoji) 1 else 0) + (if (settings && page != LETTERS) 1 else 0)
+        return buildList {
+            add(BottomKey(if (page == LETTERS) "123" else "ABC", 1.35f))
+            if (settings && page != LETTERS) add(BottomKey("⚙", 1f))
+            if (emoji) add(BottomKey("☺", 1f))
+            add(BottomKey(",", 1f)); add(BottomKey("espaço", 5f - extras)); add(BottomKey(".", 1f)); add(BottomKey(enter, 1.65f))
+        }
+    }
     enum class Field { TEXT, NUMBER, PHONE, DATE, TIME, DATETIME }
     fun restrictedRows(field: Field, signed: Boolean, decimal: Boolean): List<String> = when (field) {
         Field.NUMBER -> listOf("123", "456", "789", buildString { if (signed) append("-+"); append('0'); if (decimal) append(".,") })
