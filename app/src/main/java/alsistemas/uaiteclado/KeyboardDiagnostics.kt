@@ -1,6 +1,6 @@
 package alsistemas.uaiteclado
 
-internal enum class UiDiagnosticOperation { COMMIT, SNAPSHOT, ERASE, ENTER_ACTION, HISTORY_CAPTURE, CAPITALIZATION, SUGGESTION_RENDER, SELECTION_UPDATE, KEY_FEEDBACK, LEARNING_ENCODE, LEARNING_PUBLISH }
+internal enum class UiDiagnosticOperation { COMMIT, SNAPSHOT, ERASE, ENTER_ACTION, HISTORY_CAPTURE, CAPITALIZATION, SUGGESTION_RENDER, SELECTION_UPDATE, KEY_FEEDBACK, LEARNING_ENCODE, LEARNING_PUBLISH, TOUCH_RELEASE_AGE }
 
 internal enum class VoiceDiagnosticEvent { SESSION, RECOGNIZER_ERROR, RETRY, FALLBACK, REQUEST_TIMEOUT, STOP_TIMEOUT, SESSION_TIMEOUT, PARTIAL_RECOVERED, FAILURE }
 
@@ -10,7 +10,9 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
         val lexiconFailures: Long, val captureSuccess: Long, val captureFailures: Long,
         val captureDenied: Long, val captureDiscarded: Long,
         val voice: Map<VoiceDiagnosticEvent, Long> = emptyMap(),
-        val ui: Map<UiDiagnosticOperation, UiTiming> = emptyMap()) {
+        val ui: Map<UiDiagnosticOperation, UiTiming> = emptyMap(),
+        val suggestionCancelled: Long = 0, val editorCommits: Long = 0,
+        val editorRefused: Long = 0, val editorExceptions: Long = 0) {
         fun voiceCount(event: VoiceDiagnosticEvent): Long = voice[event] ?: 0L
         val averageMs: Double? get() = if (samples == 0L) null else totalMs.toDouble() / samples
     }
@@ -31,23 +33,31 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
     private var captureFailures = 0L
     private var captureDenied = 0L
     private var captureDiscarded = 0L
-    private var epoch = 0L
+    @Volatile private var epoch = 0L
+    private var suggestionCancelled = 0L
+    private var editorCommits = 0L
+    private var editorRefused = 0L
+    private var editorExceptions = 0L
     private val voiceEvents = mutableMapOf<VoiceDiagnosticEvent, Long>()
 
-    @Synchronized fun generation(): Long = epoch
+    fun generation(): Long = epoch
 
     fun <T> measureSuggestion(action: () -> T): T {
         val generation = generation()
         val start = clock()
         var success = false
+        var cancelled = false
         try {
             return action().also { success = true }
+        } catch (e: SuggestionCancellation.Obsolete) {
+            cancelled = true
+            throw e
         } finally {
             val elapsed = (clock() - start).coerceAtLeast(0L)
             synchronized(this) {
                 if (epoch == generation) {
                     if (success) { samples++; totalMs += elapsed; maxMs = maxOf(maxMs, elapsed) }
-                    else failures++
+                    else if (cancelled) suggestionCancelled++ else failures++
                 }
             }
         }
@@ -59,6 +69,27 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
             val elapsed = (clock() - start).coerceAtLeast(0L)
             synchronized(this) {
                 if (epoch == generation) uiTimings.getOrPut(operation) { UiAccumulator() }.add(elapsed)
+            }
+        }
+    }
+    /** Event and current time must use the same uptime clock. No coordinates or text retained. */
+    fun releaseAge(eventMs: Long, nowMs: Long) {
+        if (eventMs < 0 || nowMs < eventMs) return
+        val generation = generation()
+        synchronized(this) {
+            if (epoch == generation) uiTimings.getOrPut(UiDiagnosticOperation.TOUCH_RELEASE_AGE) { UiAccumulator() }.add(nowMs - eventMs)
+        }
+    }
+    /** Preserve the return value and exception; never retry a possibly applied commit. */
+    fun measureEditorCommit(action: () -> Boolean): Boolean {
+        val generation = generation()
+        var result: Boolean? = null
+        try { return action().also { result = it } } finally {
+            synchronized(this) {
+                if (epoch == generation) {
+                    editorCommits++
+                    when (result) { false -> editorRefused++; null -> editorExceptions++; true -> Unit }
+                }
             }
         }
     }
@@ -79,10 +110,12 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
         if (generation == epoch) voiceEvents[event] = (voiceEvents[event] ?: 0L) + 1L
     }
     @Synchronized fun snapshot() = Snapshot(samples, failures, totalMs, maxMs, lexiconFailures,
-        captureSuccess, captureFailures, captureDenied, captureDiscarded, voiceEvents.toMap(), uiTimings.mapValues { it.value.snapshot() })
+        captureSuccess, captureFailures, captureDenied, captureDiscarded, voiceEvents.toMap(), uiTimings.mapValues { it.value.snapshot() },
+        suggestionCancelled, editorCommits, editorRefused, editorExceptions)
     @Synchronized fun reset() {
         epoch++
         samples = 0; failures = 0; totalMs = 0; maxMs = 0
+        suggestionCancelled = 0; editorCommits = 0; editorRefused = 0; editorExceptions = 0
         lexiconFailures = 0; captureSuccess = 0; captureFailures = 0
         captureDenied = 0; captureDiscarded = 0; voiceEvents.clear(); uiTimings.clear()
     }

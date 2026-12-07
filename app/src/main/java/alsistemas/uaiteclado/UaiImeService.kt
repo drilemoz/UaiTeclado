@@ -252,7 +252,9 @@ class UaiImeService : InputMethodService() {
         if (accepted) { voiceHasSegment = true; updateCapitalization() }
         return accepted
     }
-    private fun editorPort() = currentInputConnection?.let(::AndroidEditorPort)
+    private fun editorPort() = currentInputConnection?.let { connection ->
+        AndroidEditorPort(connection, if (privateField || isPrivateEditor(currentInputEditorInfo)) null else KeyboardDiagnostics.counters)
+    }
     private fun languageMode(info: EditorInfo? = currentInputEditorInfo) =
         KeyboardEditorLayout.languageMode(info)
     private fun allowsLanguageTools(info: EditorInfo?) = languageMode(info) == EditorLanguagePolicy.Mode.LANGUAGE
@@ -556,7 +558,10 @@ class UaiImeService : InputMethodService() {
     }
     private val pages by lazy { KeyboardPages(this, prefs, views, handler,
         { activeInput && windowVisible && !destroyed }, { !privateField && prefs.bool("preview") },
-        ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter, ::emojiAllowed, ::openSettings, ::moveCursor, ::glideAllowed, ::commitGlide, ::touchAllowed, ::commitTouch) }
+        ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter, ::emojiAllowed, ::openSettings, ::moveCursor, ::glideAllowed, ::commitGlide, ::touchAllowed, ::commitTouch, { eventTime ->
+            if (!privateField && !isPrivateEditor(currentInputEditorInfo))
+                KeyboardDiagnostics.counters.releaseAge(eventTime, SystemClock.uptimeMillis())
+        }) }
     private fun touchAllowed() = BundledLexicons.ready && activeInput && windowVisible && !destroyed && !privateField &&
         !isPrivateEditor(currentInputEditorInfo) && allowsLanguageTools(currentInputEditorInfo) && canSuggest() &&
         currentInputEditorInfo?.packageName != packageName && page == KeyboardLayoutRules.LETTERS &&

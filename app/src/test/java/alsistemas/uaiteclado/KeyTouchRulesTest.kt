@@ -138,4 +138,38 @@ class KeyTouchRulesTest {
             assertFalse(control.active); assertFalse(control.release(0, true)); assertFalse(letter.release())
         }
     }
+    @Test fun overlapStopsLetterAccentWithoutDiscardingEitherTap() {
+        val first = KeyPressState(); val second = KeyPressState()
+        repeat(1000) { i ->
+            first.start(); second.start()
+            first.interruptHold(); second.interruptHold()
+            assertFalse(first.consumeLong()); assertFalse(second.consumeLong())
+            val ordered = if (i % 2 == 0) listOf(first, second) else listOf(second, first)
+            for (press in ordered) { assertTrue(press.release()); assertFalse(press.release()) }
+        }
+        first.start(); assertTrue(first.consumeLong()); first.interruptHold()
+        assertFalse(first.release())
+        first.start(); assertTrue(first.consumeLong()); assertFalse(first.release())
+    }
+    @Test fun interruptedHoldCanStillReleaseAfterReturningToTheKey() {
+        val press = KeyPressState(); press.start(); press.interruptHold()
+        assertFalse(press.consumeLong()); assertTrue(press.release())
+        press.start(); press.interruptHold(); press.cancel()
+        assertFalse(press.release()); assertFalse(press.consumeLong())
+        press.start(); assertTrue(press.consumeLong()); assertFalse(press.release())
+    }
+    @Test fun punctuationAndDigitControlsRespectReleaseBoundsAndHold() {
+        val control = ControlPressState()
+        for (x in listOf(-5f, 0f, 20f, 44f, 45f, 46f, Float.NaN)) {
+            control.start(0, false)
+            val valid = KeyTouchRules.inside(x, 25f, 40, 50, 5)
+            assertEquals(x in -5f..44f, control.release(0, valid))
+            assertFalse(control.release(0, valid))
+        }
+        control.start(1, true); assertTrue(control.beginHold())
+        assertFalse(control.release(1, true))
+        control.start(1, true); assertTrue(control.add(2))
+        assertFalse(control.beginHold()); assertTrue(control.release(2, true))
+        assertTrue(control.release(1, true))
+    }
 }

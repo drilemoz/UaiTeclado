@@ -89,4 +89,38 @@ class KeyboardDiagnosticsTest {
         assertTrue(c.snapshot().ui.isEmpty())
         assertEquals(1L, before.ui[UiDiagnosticOperation.KEY_FEEDBACK]?.count)
     }
+    @Test fun cooperativeCancellationIsNotAProcessingFailure() {
+        val c = KeyboardDiagnosticCounters { 0L }
+        var obsolete = false
+        assertTrue(runCatching { SuggestionCancellation.scoped({ obsolete }) {
+            c.measureSuggestion { obsolete = true; SuggestionCancellation.checkpoint() }
+        } }.isFailure)
+        assertEquals(1L, c.snapshot().suggestionCancelled)
+        assertEquals(0L, c.snapshot().failures)
+        assertEquals(0L, c.snapshot().samples)
+        c.measureSuggestion { Unit }
+        assertEquals(1L, c.snapshot().samples)
+        c.reset(); assertEquals(0L, c.snapshot().suggestionCancelled)
+    }
+    @Test fun releaseAgeUsesUptimeAndRejectsInvalidSamples() {
+        val c = KeyboardDiagnosticCounters { 0L }
+        c.releaseAge(100, 104); c.releaseAge(100, 116); c.releaseAge(100, 99); c.releaseAge(-1, 10)
+        assertEquals(KeyboardDiagnosticCounters.UiTiming(2,20,16,1), c.snapshot().ui[UiDiagnosticOperation.TOUCH_RELEASE_AGE])
+        c.reset(); assertTrue(c.snapshot().ui.isEmpty())
+    }
+    @Test fun editorCommitCountsWithoutRetryAndRespectsReset() {
+        val c = KeyboardDiagnosticCounters { 0L }
+        var calls = 0
+        assertTrue(c.measureEditorCommit { calls++; true })
+        assertFalse(c.measureEditorCommit { calls++; false })
+        assertTrue(runCatching { c.measureEditorCommit { calls++; error("editor") } }.isFailure)
+        assertEquals(3, calls)
+        assertEquals(3L, c.snapshot().editorCommits)
+        assertEquals(1L, c.snapshot().editorRefused)
+        assertEquals(1L, c.snapshot().editorExceptions)
+        c.measureEditorCommit { c.reset(); true }
+        assertEquals(0L, c.snapshot().editorCommits)
+        assertEquals(0L, c.snapshot().editorRefused)
+        assertEquals(0L, c.snapshot().editorExceptions)
+    }
 }

@@ -3,7 +3,7 @@ package alsistemas.uaiteclado
 /** A worker-local cancellation scope; synchronous callers keep their original behavior. */
 internal object SuggestionCancellation {
     private val active = ThreadLocal<() -> Boolean>()
-    private class Obsolete : RuntimeException(null, null, false, false)
+    internal class Obsolete : RuntimeException(null, null, false, false)
 
     fun checkpoint() {
         if (active.get()?.invoke() == true) throw Obsolete()

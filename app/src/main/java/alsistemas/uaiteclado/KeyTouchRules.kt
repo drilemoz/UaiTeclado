@@ -15,14 +15,17 @@ internal class KeyPressState {
     var active = false; private set
     var longConsumed = false; private set
     private var tapSuppressed = false
-    fun start() { active = true; longConsumed = false; tapSuppressed = false }
+    private var holdAllowed = false
+    fun start() { active = true; longConsumed = false; tapSuppressed = false; holdAllowed = true }
+    /** A second finger or excursion ends the hold, but not the ordinary tap. */
+    fun interruptHold() { holdAllowed = false }
     /** An interrupted intentional glide must not turn into an accidental letter. */
     fun interruptGlide(moved: Boolean) { if (active && moved) tapSuppressed = true }
     fun consumeLong(): Boolean {
-        if (!active || longConsumed || tapSuppressed) return false
+        if (!active || longConsumed || tapSuppressed || !holdAllowed) return false
         longConsumed = true; return true
     }
-    fun cancel() { active = false; longConsumed = false; tapSuppressed = false }
+    fun cancel() { active = false; longConsumed = false; tapSuppressed = false; holdAllowed = false }
     fun release(): Boolean {
         val click = active && !longConsumed && !tapSuppressed
         cancel(); return click

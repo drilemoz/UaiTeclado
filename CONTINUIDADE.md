@@ -1,3 +1,14 @@
+## 0.8.16 — Motor de toques e controles uniformes
+
+- Motor de toques: vírgula, ponto e dígitos/símbolos do painel numérico restrito usam o mesmo tratamento explícito de soltura e IDs de ponteiro dos controles. A ação de edição antecede o feedback; menus de toque longo de vírgula/ponto e ações acessíveis permanecem disponíveis. A chegada de outro dedo em tecla tratada interrompe também o toque longo de letras com acentos, não apenas o dos controles, sem cancelar toques simples. Saída da área cancela o hold, mas o toque que retorna pode inserir. Mantém limites físicos, tolerância Android e ordem de soltura; não transforma áreas vazias em teclas.
+- SDK 36, bases linguísticas, permissões, dependências, workflow, assinatura e intervalos de sugestões preservados. Consulte docs/VALIDACAO-0.8.16.md; validação física e compilação Android pendentes. Próxima etapa 0.8.17 (200), comunicação com o editor.
+
+## 0.8.15 — Diagnóstico de latência e otimização de sincronização
+
+- Diagnóstico: mede idade do evento de soltura válido até a chamada da ação nas teclas com tratamento explícito (letras/símbolos e controles), usando uptime Android; não mede duração do dedo pressionado nem apresentação visual. Contabiliza chamadas commitText do adaptador de edição (recusas e exceções separadas), sem retry e sem conteúdo, excluindo campos privados. Cancelamentos cooperativos durante cálculo de sugestões passam a ser separados de falhas. Não cobre todos os caminhos de voz, acessibilidade ou gestos.
+- Menos sincronização: leituras da geração de cache, do worker e do diagnóstico usam visibilidade volatile sem adquirir lock; mutações, publicação de resultado e acesso ao cache continuam protegidos. Feedback lê intensidade apenas uma vez por solicitação, sem alterar política de silêncio ou modo. Mantém IPC, ordem de soltura, intervalos de sugestões, serialização e feedback Android síncronos. SDK 36, bases, permissões, dependências, workflow e assinatura preservados.
+- Programa de otimização: docs/PLANEJAMENTO-OTIMIZACAO-0.8.15.md detalha as etapas 0.8.16 a 0.8.21, critérios de avanço e protocolo de homologação física. Consulte docs/VALIDACAO-0.8.15.md para testes e limitações; compilação Android, perfil de desempenho e confirmação da perda de caracteres pendentes.
+
 ## 0.8.14 — Aprendizado mais leve e gravações seletivas
 
 - Aprendizado: rejeições explícitas de correção e confirmação adaptativa dos toques publicam somente a chave pertinente, sem serializar as demais memórias na mesma ação. Demais chaves conservam o prazo fixo de 750 ms e a descarga de ciclo de vida; limpar/importar continua descartando escritas antigas. A publicação automática mantém identificação por chave. Serialização e apply continuam na thread principal para preservar a ordem das mutações e evitar ressuscitar dados apagados.

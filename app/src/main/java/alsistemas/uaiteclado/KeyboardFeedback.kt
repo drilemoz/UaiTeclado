@@ -88,8 +88,9 @@ internal class KeyboardFeedback(private val context: Context, private val prefs:
         val enabled = prefs.bool("vibration")
         if (view.isHapticFeedbackEnabled != enabled) view.isHapticFeedbackEnabled = enabled
         if (!enabled) return FeedbackRules.HapticResult.APP_DISABLED
-        val mode = prefs.hapticMode()
-        val strength = if (mode == FeedbackRules.SYSTEM_MODE) 100 else prefs.vibrationStrength()
+        val configuredStrength = prefs.vibrationStrength()
+        val mode = prefs.hapticMode(configuredStrength)
+        val strength = if (mode == FeedbackRules.SYSTEM_MODE) 100 else configuredStrength
         FeedbackRules.blocked(enabled, strength, systemHaptics(diagnostic))?.let { return it }
         // A key may have been created while vibration was off; use the current preference.
         if (!view.isAttachedToWindow) return FeedbackRules.HapticResult.UNAVAILABLE

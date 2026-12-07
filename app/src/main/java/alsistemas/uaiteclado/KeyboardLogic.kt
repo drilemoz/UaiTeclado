@@ -51,14 +51,14 @@ object KeyboardLogic {
         cacheEpoch++
     }
     private val cacheLock = Any()
-    private var cacheEpoch = 0L
+    @Volatile private var cacheEpoch = 0L
     private const val CACHE_LIMIT = 128
     private val cache = object : LinkedHashMap<String, List<String>>(CACHE_LIMIT, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>?): Boolean = size > CACHE_LIMIT
     }
 
     fun clearSuggestionCache() { synchronized(cacheLock) { cache.clear(); cacheEpoch++ } }
-    internal fun suggestionCacheEpoch(): Long = synchronized(cacheLock) { cacheEpoch }
+    internal fun suggestionCacheEpoch(): Long = cacheEpoch
 
     // Editorial expansions are optional suggestions, including multi-word expressions.
     // Never use these to silently replace text, even if the spelling exists in the corpus.

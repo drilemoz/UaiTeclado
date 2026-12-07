@@ -16,7 +16,7 @@ internal class LatestSuggestionWorker<Q, R>(
     private var running = false
     private var delivery: Pair<Job<Q, R>, R>? = null
     private var deliveryPosted = false
-    private var closed = false
+    @Volatile private var closed = false
 
     // Lifecycle/submit and delivery are called on the same UI thread in the IME.
     fun submit(query: Q, deliver: (R) -> Unit) {
@@ -37,7 +37,7 @@ internal class LatestSuggestionWorker<Q, R>(
 
     fun invalidate() { synchronized(lock) { generation++; pending = null; delivery = null } }
     fun close() { synchronized(lock) { closed = true; generation++; pending = null; delivery = null } }
-    private fun current(id: Long) = synchronized(lock) { !closed && id == generation }
+    private fun current(id: Long) = !closed && id == generation
 
     private fun deliverLatest() {
         val next = synchronized(lock) {
