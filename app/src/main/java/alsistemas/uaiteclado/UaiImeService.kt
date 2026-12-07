@@ -46,7 +46,8 @@ class UaiImeService : InputMethodService() {
         canSuggest = ::canSuggest, lexiconReady = { BundledLexicons.ready },
         readContext = { readEditorSnapshot()?.context }, buildRequest = ::suggestionRequest,
         cacheEpoch = KeyboardLogic::suggestionCacheEpoch, clearCache = KeyboardLogic::clearSuggestionCache,
-        onContext = ::updateEmojiQuick
+        onContext = ::updateEmojiQuick,
+        compute = { request -> KeyboardDiagnostics.counters.measureSuggestion { SuggestionPipeline.compute(request) } }
     )
     private val capitalizationRefresh = Runnable {
         if (activeInput && windowVisible && !destroyed && !clipboardOpen && !writing.panelVisible) updateCapitalization()
@@ -387,6 +388,7 @@ class UaiImeService : InputMethodService() {
                 clearCache = KeyboardLogic::clearSuggestionCache,
                 ready = { notifyReady() },
                 failure = { stage, error ->
+                    KeyboardDiagnostics.counters.lexiconFailed()
                     val message = when (stage) {
                         ImeLexiconLoader.Stage.BUNDLED -> "Bases locais indisponíveis; digitação sem correção"
                         ImeLexiconLoader.Stage.FREQUENCY -> "Dicionário ampliado indisponível; usando base local"
@@ -745,6 +747,7 @@ class UaiImeService : InputMethodService() {
             if (captureBusy || !sameSession()) return@doOnPreDraw
             val bitmap = KeyboardCapture.render(outer)
             if (bitmap == null) {
+                KeyboardDiagnostics.counters.captureFinished(false)
                 android.widget.Toast.makeText(this, "Não foi possível capturar o teclado.", android.widget.Toast.LENGTH_SHORT).show()
                 return@doOnPreDraw
             }
@@ -753,6 +756,7 @@ class UaiImeService : InputMethodService() {
             Thread({
                 val saved = try { KeyboardCapture.save(app, bitmap) } catch (_: Exception) { null }
                 finally { bitmap.recycle() }
+                KeyboardDiagnostics.counters.captureFinished(saved != null)
                 callbackGate.post {
                     captureBusy = false
                     if (!destroyed) {

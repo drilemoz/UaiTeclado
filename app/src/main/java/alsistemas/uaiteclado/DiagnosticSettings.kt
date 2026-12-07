@@ -1,0 +1,56 @@
+package alsistemas.uaiteclado
+
+import android.content.Intent
+import android.os.Build
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import java.util.Locale
+
+private fun diagnosticReport(): String {
+    val s = KeyboardDiagnostics.counters.snapshot()
+    val runtime = Runtime.getRuntime()
+    val mib = 1024L * 1024L
+    val used = (runtime.totalMemory() - runtime.freeMemory()) / mib
+    val max = runtime.maxMemory() / mib
+    val average = s.averageMs?.let { String.format(Locale("pt", "BR"), "%.1f ms", it) } ?: "sem amostras"
+    return listOf(
+        "Uai Teclado ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+        "Android API ${Build.VERSION.SDK_INT}",
+        "Heap Java/Kotlin: $used MiB usados / $max MiB de limite",
+        "Sugestões processadas: ${s.samples}",
+        "Tempo médio de processamento: $average",
+        "Maior tempo: ${if (s.samples == 0L) "sem amostras" else "${s.maxMs} ms"}",
+        "Falhas no processamento de sugestões: ${s.failures}",
+        "Falhas notificadas no carregamento de dicionários: ${s.lexiconFailures}",
+        "Capturas salvas: ${s.captureSuccess}",
+        "Falhas ao gerar ou salvar captura: ${s.captureFailures}"
+    ).joinToString("\n")
+}
+
+@Composable internal fun DiagnosticSettings() {
+    val context = LocalContext.current
+    var report by remember { mutableStateOf(diagnosticReport()) }
+    var shareError by remember { mutableStateOf(false) }
+    Panel {
+        SettingsSectionHeader(R.drawable.ic_settings_info, "Diagnóstico e desempenho",
+            "Contadores locais do processo atual. Nenhum texto digitado, áudio, credencial ou nome de aplicativo é registrado.")
+        Text(report, style = MaterialTheme.typography.bodyMedium)
+        Text("O tempo mede apenas o cálculo das sugestões no executor, não a latência das teclas. O heap não representa toda a RAM do aplicativo. Os contadores são zerados quando o processo termina.", style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = { report = diagnosticReport() }, modifier = Modifier.fillMaxWidth()) { Text("Atualizar diagnóstico") }
+        OutlinedButton(onClick = { KeyboardDiagnostics.counters.reset(); report = diagnosticReport() }, modifier = Modifier.fillMaxWidth()) { Text("Zerar contadores") }
+        Button(onClick = {
+            val current = diagnosticReport()
+            report = current
+            shareError = runCatching {
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, current)
+                }, "Compartilhar diagnóstico"))
+            }.isFailure
+        }, modifier = Modifier.fillMaxWidth()) { Text("Compartilhar diagnóstico") }
+        if (shareError) Text("Não foi possível abrir o compartilhamento.")
+    }
+}

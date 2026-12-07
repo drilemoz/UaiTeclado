@@ -1,3 +1,9 @@
+## 0.4.7 — Diagnóstico e desempenho
+
+- Diagnóstico em Ajustes: relatório local com heap Java/Kotlin usado e limite, contagem de cálculos de sugestões, tempo médio e máximo de cálculos bem-sucedidos, falhas de cálculo, falhas notificadas de dicionários e resultados de geração/salvamento de capturas. Atualização manual, reset e compartilhamento explícito pelo Android. Não copia automaticamente para a área de transferência.
+- Métricas agregadas, somente em memória do processo, sem textos, áudios, credenciais, nomes de apps ou histórico de eventos. Sem novos acessos ao editor, sem coleta remota. Medição do executor não inclui fila, IPC ou desenho; heap não representa RAM total. Reset descarta cálculo de sugestão em andamento; eventos de captura/dicionário concluídos depois do reset podem entrar nos novos contadores. Capturas bloqueadas ou canceladas antes de desenhar não entram nos contadores.
+- SDK 36, minSdk 26, identidade, assinatura, dependências, barra, captura, emoticons, ditado e workflow preservados. Sem novo log de CI; compilação e homologação Android pendentes. Não foram medidos ganhos reais de desempenho.
+
 ## 0.4.6 — Precisão da autocorreção e proteção contextual
 
 - Autocorreção: concordância e acentos contextuais passam a considerar a sequência contínua de palavras disponível no contexto já limitado do editor, em vez de apenas quatro palavras anteriores. Preserva sujeitos coordenados, preposições e pronomes de objeto após múltiplos advérbios; quando o início do contexto está truncado, marca a informação desconhecida para evitar inferências indevidas. Mantém as regras de frases, preferências e níveis de autocorreção existentes.

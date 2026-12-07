@@ -133,6 +133,7 @@ private val blue = Color(0xFF3578E5)
                                 Triple(R.drawable.ic_toolbar_ai, "Inteligência artificial", "Gemini, teste de API e revisão"),
                                 Triple(R.drawable.ic_settings_book, "Dicionário pessoal", "Termos, frequência e memória de expressões"),
                                 Triple(R.drawable.ic_gemini_refresh, "Atualizações", "Nova versão, download e instalação"),
+                                Triple(R.drawable.ic_settings_info, "Diagnóstico", "Memória, tempos de sugestões e falhas locais"),
                                 Triple(R.drawable.ic_settings_info, "Sobre", "Informações do app e AL Sistemas Core")
                             )
                             items.forEachIndexed { index, (symbol, name, subtitle) ->
@@ -145,6 +146,7 @@ private val blue = Color(0xFF3578E5)
                         "Dicionário pessoal" -> PersonalDictionarySettings(prefs)
                         "Sons e vibração" -> SoundSettings(prefs)
                         "Privacidade" -> PrivacySettings()
+                        "Diagnóstico" -> DiagnosticSettings()
                         "Inteligência artificial" -> GeminiSettings()
                         "Sobre" -> CoreAbout(core) { screen="Atualizações" }
                         "Atualizações" -> {

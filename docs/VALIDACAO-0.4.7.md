@@ -1,0 +1,9 @@
+# Validação 0.4.7 (154)
+
+Base: UaiTeclado-v0.4.6-source.zip (153). Novo painel Ajustes > Diagnóstico com métricas agregadas do processo, heap Java/Kotlin, duração média e máxima dos cálculos de sugestões concluídos, falhas de sugestões, falhas notificadas de dicionários e resultados de geração/salvamento de capturas. Botões de atualização, reset e compartilhamento explícito pelo Android. Nenhuma informação textual do editor, áudio, credencial, identidade de aplicativo ou histórico de eventos armazenado pelo diagnóstico. Nenhum envio automático ou persistência.
+
+O tempo é medido em milissegundos monotônicos e exclui fila, comunicação com o editor e renderização. Heap não equivale à RAM total. Contadores reiniciam com o processo; reset descarta cálculos de sugestões em andamento, mas eventos de captura/dicionário que terminem depois podem ser contados. Capturas bloqueadas/canceladas antes de desenhar e falhas de compartilhamento não são contadas. Falhas de dicionários são apenas as já notificadas pelo carregador, não todas as possíveis indisponibilidades. Não há medição de latência real de toque, uso de bateria, voz ou crashes fatais.
+
+Validação local: 61 testes Python (execução individual dos sete scripts), 15 verificações Kotlin/JVM isoladas dos contadores reais, incluindo 2.000 atualizações concorrentes, 37 XML analisados, metadados sincronizados. Três métodos JUnit adicionados, ainda não executados via Gradle. Sem SDK/Gradle local ou novo log de CI. Nenhuma alteração de workflow, dependências, permissões, assinatura ou identidade. Nenhum ganho de desempenho medido.
+
+Homologar: abrir Ajustes > Diagnóstico, digitar em campo comum com sugestões ligadas, voltar à tela e atualizar; testar captura e conferir contagem, zerar, compartilhar e verificar que o relatório não inclui texto pessoal. Confirmar funcionamento de emoticons, ditado, autocorreção e compilação. Próxima etapa: 0.5.0, consolidação geral.
