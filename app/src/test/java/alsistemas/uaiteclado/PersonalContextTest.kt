@@ -68,6 +68,8 @@ class PersonalContextTest : LexiconTestBase() {
         assertTrue(model.encode().endsWith("energia\tsolar\t${PersonalContext.MAX_COUNT}"))
         assertFalse(model.observe("energia", "solar", known))
         model.observe("energia", "limpa", known)
+        assertSame(prior, model.index()) // still below the ranking threshold
+        model.observe("energia", "limpa", known)
         assertFalse(prior === model.index())
     }
     @Test fun explicitChoiceValidatesEachWordOnlyOnceAndPreservesFeedback() {

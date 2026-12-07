@@ -17,10 +17,11 @@ internal class PersonalContext {
         val old = counts[key] ?: 0
         if (old == MAX_COUNT && counts.keys.lastOrNull() == key) return false
         counts.remove(key)
-        if (counts.size >= LIMIT) counts.remove(counts.keys.first())
-        counts[key] = (old + 1).coerceAtMost(MAX_COUNT)
-        // At saturation only LRU order changes. Ranking sorts by count and word, not recency.
-        if (old < MAX_COUNT) cached = null
+        val evicted = if (counts.size >= LIMIT) counts.remove(counts.keys.first()) else null
+        val next = (old + 1).coerceAtMost(MAX_COUNT)
+        counts[key] = next
+        // Ranking ignores unconfirmed pairs and LRU order, but not confirmed evictions.
+        if ((next >= MIN_COUNT && next != old) || (evicted ?: 0) >= MIN_COUNT) cached = null
         return true
     }
     /** Explicit choice: reinforce the accepted pair, reduce only offered competing learned pairs. */
@@ -42,7 +43,12 @@ internal class PersonalContext {
         return changed
     }
     fun clear() { counts.clear(); cached = null }
-    fun encode() = counts.entries.joinToString("\n") { (pair, count) -> "${pair.first}\t${pair.second}\t$count" }
+    fun encode() = buildString {
+        for ((pair, count) in counts) {
+            if (isNotEmpty()) append('\n')
+            append(pair.first).append('\t').append(pair.second).append('\t').append(count)
+        }
+    }
     fun restore(data: String) {
         clear()
         if (data.length > LIMIT * 70) return
@@ -57,10 +63,10 @@ internal class PersonalContext {
     fun index(): Index = cached ?: Index(counts).also { cached = it }
 
     class Index(counts: Map<Pair<String, String>, Int>) {
-        private val snapshot = counts.toMap()
+        private val snapshot = counts.filterValues { it >= MIN_COUNT }
         // Sort each immutable bucket once; the query can stop after three valid matches.
         private val byPrevious by lazy {
-            snapshot.entries.filter { it.value >= MIN_COUNT }.groupBy { it.key.first }
+            snapshot.entries.groupBy { it.key.first }
                 .mapValues { (_, entries) -> entries.sortedWith(compareByDescending<Map.Entry<Pair<String, String>, Int>> { it.value }.thenBy { it.key.second }) }
         }
         fun rank(context: KeyboardLogic.SuggestionContext, base: List<String>, personal: List<String>, known: (String) -> Boolean): List<String> {

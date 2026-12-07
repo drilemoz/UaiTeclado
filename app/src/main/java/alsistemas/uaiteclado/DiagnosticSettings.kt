@@ -21,6 +21,9 @@ private fun diagnosticReport(): String {
         val mean = String.format(Locale("pt", "BR"), "%.1f", timing.totalMs.toDouble() / timing.count)
         return "$label: ${timing.count} amostras, média $mean ms, máximo ${timing.maxMs} ms, >=16 ms: ${timing.slow}"
     }
+    val releaseP95 = s.releaseP95?.let {
+        if (it.lowerMs == it.upperMs) "${it.lowerMs} ms" else "entre ${it.lowerMs} e ${it.upperMs} ms"
+    } ?: "sem amostras"
     return listOf(
         "Uai Teclado ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
         "Android API ${Build.VERSION.SDK_INT}",
@@ -32,6 +35,7 @@ private fun diagnosticReport(): String {
         "Pesquisas de sugestões canceladas durante o cálculo: ${s.suggestionCancelled}",
         "Solicitações de inserção ao editor: ${s.editorCommits}; recusadas: ${s.editorRefused}; exceções: ${s.editorExceptions}",
         uiLine(UiDiagnosticOperation.TOUCH_RELEASE_AGE, "Soltura física até iniciar a ação da tecla"),
+        "Percentil 95 da soltura até ação: $releaseP95",
         uiLine(UiDiagnosticOperation.COMMIT, "Inserção: trabalho na thread principal"),
         uiLine(UiDiagnosticOperation.EDITOR_COMMIT, "Editor: chamada commitText"),
         uiLine(UiDiagnosticOperation.EDITOR_SELECTION_READ, "Editor: leitura da seleção"),
@@ -76,7 +80,7 @@ private fun diagnosticReport(): String {
         SettingsSectionHeader(R.drawable.ic_settings_info, "Diagnóstico e desempenho",
             "Contadores locais do processo atual. Nenhum texto digitado, áudio, credencial ou nome de aplicativo é registrado.")
         Text(report, style = MaterialTheme.typography.bodyMedium)
-        Text("Os tempos separam cálculo de sugestões no executor, inserção e leitura/análise do editor na thread principal. A idade da soltura usa o relógio uptime do Android e inclui a espera e o tratamento anterior à ação; não inclui o tempo com o dedo pressionado. A contagem de inserções mede chamadas ao editor, não caracteres exibidos. Cancelamentos cooperativos não são falhas. A fila de sugestões mede apenas solicitações que começam o cálculo; a entrega mede resultados ainda atuais no worker, não garante renderização. Não inclui a janela de agrupamento. São durações internas, não a latência completa do toque até a tela; operações de 16 ms ou mais são destacadas. Campos privados não geram amostras de inserção ou leitura. O heap não representa toda a RAM do aplicativo. Os contadores são zerados quando o processo termina. Operações iniciadas antes de zerar não entram no novo relatório. Os eventos de voz são agregados por sessão; uma sessão pode ter vários erros e reconexões. Pedidos sem novo desenho expiram após dois segundos e são contabilizados como descartados.", style = MaterialTheme.typography.bodySmall)
+        Text("Os tempos separam cálculo de sugestões no executor, inserção e leitura/análise do editor na thread principal. A idade da soltura usa o relógio uptime do Android e inclui a espera e o tratamento anterior à ação; não inclui o tempo com o dedo pressionado. A contagem de inserções mede chamadas ao editor, não caracteres exibidos. Cancelamentos cooperativos não são falhas. A fila de sugestões mede apenas solicitações que começam o cálculo; a entrega mede resultados ainda atuais no worker, não garante renderização. Não inclui a janela de agrupamento. O percentil 95 da soltura usa contadores agregados de 0 a 64 ms e um intervalo a partir de 65 ms; não guarda eventos individuais. São durações internas, não a latência completa do toque até a tela; operações de 16 ms ou mais são destacadas. Campos privados não geram amostras de inserção ou leitura. O heap não representa toda a RAM do aplicativo. Os contadores são zerados quando o processo termina. Operações iniciadas antes de zerar não entram no novo relatório. Os eventos de voz são agregados por sessão; uma sessão pode ter vários erros e reconexões. Pedidos sem novo desenho expiram após dois segundos e são contabilizados como descartados.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { report = diagnosticReport() }, modifier = Modifier.fillMaxWidth()) { Text("Atualizar diagnóstico") }
         OutlinedButton(onClick = { KeyboardDiagnostics.counters.reset(); report = diagnosticReport() }, modifier = Modifier.fillMaxWidth()) { Text("Zerar contadores") }
         Button(onClick = {

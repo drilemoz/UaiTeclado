@@ -10,16 +10,20 @@ class PhraseMemory {
     fun observe(sequence: List<String>): Boolean {
         if (sequence.any { !valid(it) } || sequence.any(::sensitive)) return false
         var changed = false
+        var rankingChanged = false
         for (length in 3..minOf(MAX_WORDS, sequence.size)) {
             val text = sequence.takeLast(length).joinToString(" ")
             val key = key(text)
             val old = entries[key]
             entries.remove(key)
-            if (entries.size >= LIMIT) entries.remove(entries.keys.first())
-            entries[key] = Entry(text, ((old?.count ?: 0) + 1).coerceAtMost(MAX_COUNT))
+            val evicted = if (entries.size >= LIMIT) entries.remove(entries.keys.first()) else null
+            val next = ((old?.count ?: 0) + 1).coerceAtMost(MAX_COUNT)
+            entries[key] = Entry(text, next)
+            // Confirmed phrases can change rank through recency, even at saturation.
+            if (next >= MIN_COUNT || (evicted?.count ?: 0) >= MIN_COUNT) rankingChanged = true
             changed = true
         }
-        if (changed) cached = null
+        if (rankingChanged) cached = null
         return changed
     }
     /** Feedback only adjusts existing entries matching the displayed context. */
@@ -52,7 +56,12 @@ class PhraseMemory {
         return changed
     }
     fun clear() { entries.clear(); cached = null }
-    fun encode() = entries.values.joinToString("\n") { "${it.text}\t${it.count}" }
+    fun encode() = buildString {
+        for (entry in entries.values) {
+            if (isNotEmpty()) append('\n')
+            append(entry.text).append('\t').append(entry.count)
+        }
+    }
     fun restore(data: String) {
         clear()
         if (data.length > LIMIT * 270) return
@@ -63,7 +72,7 @@ class PhraseMemory {
                 entries[key(text)] = Entry(text, count)
         }
     }
-    fun index(): Index = cached ?: Index(entries.values.toList()).also { cached = it }
+    fun index(): Index = cached ?: Index(entries.values.filter { it.count >= MIN_COUNT }).also { cached = it }
     class Index(entries: List<Entry>) {
         private data class Completion(val text: String, val key: String, val first: String, val folded: String, val count: Int, val words: Int)
         // Construct the lookup lazily on the suggestion worker, never while preparing a request on the IME thread.

@@ -165,4 +165,33 @@ class KeyboardDiagnosticsTest {
         c.measureUi(UiDiagnosticOperation.KEY_PREVIEW_DISMISS) { c.reset(); now += 1 }
         assertTrue(c.snapshot().ui.isEmpty())
     }
+    @Test fun releasePercentileIsNearestRankAndDoesNotIncludeOtherOperations() {
+        val c = KeyboardDiagnosticCounters { 0L }
+        assertNull(c.snapshot().releaseP95)
+        repeat(94) { c.releaseAge(100, 108) }
+        c.releaseAge(100, 116)
+        repeat(5) { c.releaseAge(100, 300) }
+        c.releaseAge(100, 99)
+        c.measureUi(UiDiagnosticOperation.COMMIT) { Unit }
+        val before = c.snapshot()
+        assertEquals(100L, before.ui[UiDiagnosticOperation.TOUCH_RELEASE_AGE]?.count)
+        assertEquals(KeyboardDiagnosticCounters.LatencyPercentile(16, 16), before.releaseP95)
+        c.releaseAge(100, 500)
+        assertEquals(KeyboardDiagnosticCounters.LatencyPercentile(65, 400), c.snapshot().releaseP95)
+        assertEquals(KeyboardDiagnosticCounters.LatencyPercentile(16, 16), before.releaseP95)
+        c.reset()
+        assertNull(c.snapshot().releaseP95)
+        c.releaseAge(100, 100)
+        assertEquals(KeyboardDiagnosticCounters.LatencyPercentile(0, 0), c.snapshot().releaseP95)
+    }
+    @Test fun releasePercentileHandlesBoundariesAndSmallSamples() {
+        val c = KeyboardDiagnosticCounters { 0L }
+        for (ms in 0L..65L) {
+            c.reset(); c.releaseAge(0, ms)
+            assertEquals(KeyboardDiagnosticCounters.LatencyPercentile(ms, ms), c.snapshot().releaseP95)
+        }
+        c.reset()
+        repeat(19) { c.releaseAge(0, 3) }; c.releaseAge(0, 64)
+        assertEquals(KeyboardDiagnosticCounters.LatencyPercentile(3, 3), c.snapshot().releaseP95)
+    }
 }

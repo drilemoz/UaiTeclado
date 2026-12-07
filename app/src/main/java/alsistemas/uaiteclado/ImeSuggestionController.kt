@@ -159,7 +159,7 @@ internal class ImeSuggestionController(
     fun choice(index: Int): Choice? {
         if (closed || pending || holding || !canRead() || !canSuggest() || renderer == null || renderedEpoch != cacheEpoch() || renderedTouchRevision != touchRevision()) return null
         val current = context ?: return null
-        val word = (words + extra).getOrNull(index) ?: return null
+        val word = (if (index < words.size) words.getOrNull(index) else extra.getOrNull(index - words.size)) ?: return null
         return Choice(current, word, word == addWord && word == current.prefix, word == spacingChoice, word == punctuationChoice, words)
     }
 

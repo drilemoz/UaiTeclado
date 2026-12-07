@@ -12,18 +12,41 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
         val voice: Map<VoiceDiagnosticEvent, Long> = emptyMap(),
         val ui: Map<UiDiagnosticOperation, UiTiming> = emptyMap(),
         val suggestionCancelled: Long = 0, val editorCommits: Long = 0,
-        val editorRefused: Long = 0, val editorExceptions: Long = 0) {
+        val editorRefused: Long = 0, val editorExceptions: Long = 0,
+        val releaseP95: LatencyPercentile? = null) {
         fun voiceCount(event: VoiceDiagnosticEvent): Long = voice[event] ?: 0L
         val averageMs: Double? get() = if (samples == 0L) null else totalMs.toDouble() / samples
     }
     data class UiTiming(val count: Long = 0, val totalMs: Long = 0, val maxMs: Long = 0, val slow: Long = 0)
+    /** Nearest-rank percentile. Beyond 64 ms, report an interval instead of false precision. */
+    data class LatencyPercentile(val lowerMs: Long, val upperMs: Long)
     // Mutable under the same lock; allocate immutable values only when a report is requested.
-    private class UiAccumulator {
+    private class UiAccumulator(trackPercentile: Boolean) {
+        // Exactly 0..64 ms, plus one overflow bucket. No per-event history.
+        private val histogram = if (trackPercentile) LongArray(66) else null
         private var count = 0L; private var total = 0L; private var max = 0L; private var slow = 0L
-        fun add(ms: Long) { count++; total += ms; max = maxOf(max, ms); if (ms >= 16) slow++ }
+        fun add(ms: Long) {
+            count++; total += ms; max = maxOf(max, ms); if (ms >= 16) slow++
+            histogram?.let { it[ms.coerceAtMost(65L).toInt()]++ }
+        }
+        fun p95(): LatencyPercentile? {
+            val bins = histogram ?: return null
+            if (count == 0L) return null
+            val rank = count - count / 20L // ceil(0.95 * count), without multiplication overflow
+            var cumulative = 0L
+            for (i in bins.indices) {
+                cumulative += bins[i]
+                if (cumulative >= rank) return LatencyPercentile(i.toLong(), if (i == 65) max else i.toLong())
+            }
+            return null
+        }
         fun snapshot() = UiTiming(count, total, max, slow)
     }
     private val uiTimings = mutableMapOf<UiDiagnosticOperation, UiAccumulator>()
+    // Called only under the counters lock.
+    private fun uiAccumulator(operation: UiDiagnosticOperation) = uiTimings.getOrPut(operation) {
+        UiAccumulator(operation == UiDiagnosticOperation.TOUCH_RELEASE_AGE)
+    }
     private var samples = 0L
     private var failures = 0L
     private var totalMs = 0L
@@ -47,7 +70,7 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
     fun finishTiming(operation: UiDiagnosticOperation, start: TimingStart) {
         val elapsed = (clock() - start.timeMs).coerceAtLeast(0L)
         synchronized(this) {
-            if (epoch == start.generation) uiTimings.getOrPut(operation) { UiAccumulator() }.add(elapsed)
+            if (epoch == start.generation) uiAccumulator(operation).add(elapsed)
         }
     }
 
@@ -77,7 +100,7 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
         try { return action() } finally {
             val elapsed = (clock() - start).coerceAtLeast(0L)
             synchronized(this) {
-                if (epoch == generation) uiTimings.getOrPut(operation) { UiAccumulator() }.add(elapsed)
+                if (epoch == generation) uiAccumulator(operation).add(elapsed)
             }
         }
     }
@@ -86,7 +109,7 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
         if (eventMs < 0 || nowMs < eventMs) return
         val generation = generation()
         synchronized(this) {
-            if (epoch == generation) uiTimings.getOrPut(UiDiagnosticOperation.TOUCH_RELEASE_AGE) { UiAccumulator() }.add(nowMs - eventMs)
+            if (epoch == generation) uiAccumulator(UiDiagnosticOperation.TOUCH_RELEASE_AGE).add(nowMs - eventMs)
         }
     }
     /** Preserve the return value and exception; never retry a possibly applied commit. */
@@ -98,7 +121,7 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
             val elapsed = (clock() - start).coerceAtLeast(0L)
             synchronized(this) {
                 if (epoch == generation) {
-                    uiTimings.getOrPut(UiDiagnosticOperation.EDITOR_COMMIT) { UiAccumulator() }.add(elapsed)
+                    uiAccumulator(UiDiagnosticOperation.EDITOR_COMMIT).add(elapsed)
                     editorCommits++
                     when (result) { false -> editorRefused++; null -> editorExceptions++; true -> Unit }
                 }
@@ -123,7 +146,7 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
     }
     @Synchronized fun snapshot() = Snapshot(samples, failures, totalMs, maxMs, lexiconFailures,
         captureSuccess, captureFailures, captureDenied, captureDiscarded, voiceEvents.toMap(), uiTimings.mapValues { it.value.snapshot() },
-        suggestionCancelled, editorCommits, editorRefused, editorExceptions)
+        suggestionCancelled, editorCommits, editorRefused, editorExceptions, uiTimings[UiDiagnosticOperation.TOUCH_RELEASE_AGE]?.p95())
     @Synchronized fun reset() {
         epoch++
         samples = 0; failures = 0; totalMs = 0; maxMs = 0

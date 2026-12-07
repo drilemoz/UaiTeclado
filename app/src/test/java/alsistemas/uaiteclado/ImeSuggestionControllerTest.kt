@@ -221,4 +221,13 @@ class ImeSuggestionControllerTest {
         h.controller.refresh(); assertEquals(40L, h.delays.single().second)
         h.controller.cancel(); assertTrue(h.delays.isEmpty())
     }
+    @Test fun choicesKeepVisibleAndExpandedIndicesWithoutConcatenation() {
+        val h = Harness(); h.extra = listOf("testando", "testado"); h.refresh()
+        assertNull(h.controller.choice(Int.MIN_VALUE)); assertNull(h.controller.choice(-1))
+        assertEquals("teste", h.controller.choice(0)?.word)
+        assertEquals("testes", h.controller.choice(1)?.word)
+        assertEquals("testando", h.controller.choice(2)?.word)
+        assertEquals("testado", h.controller.choice(3)?.word)
+        assertNull(h.controller.choice(4)); assertNull(h.controller.choice(Int.MAX_VALUE))
+    }
 }

@@ -30,7 +30,12 @@ internal class LearnedCorrections {
     }
     fun reject(raw: String): Boolean = entries.remove(raw.lowercase(WordForms.locale)) != null
     fun clear() = entries.clear()
-    fun encode() = entries.entries.joinToString("\n") { (raw, e) -> "$raw\t${e.target}\t${e.count}" }
+    fun encode() = buildString {
+        for ((raw, e) in entries) {
+            if (isNotEmpty()) append('\n')
+            append(raw).append('\t').append(e.target).append('\t').append(e.count)
+        }
+    }
     fun restore(data: String) {
         clear()
         if (data.length > LIMIT * 70) return

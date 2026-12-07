@@ -1,3 +1,14 @@
+## 0.8.21 — Consolidação e homologação da fluidez
+
+- Consolidação: seleção de sugestões acessa diretamente a barra ou o menu expandido, sem concatenar listas temporárias; mantém os índices, verificações e autoridade do contexto. Revisadas as proteções de cancelamento, gravação seletiva e compatibilidade API 26–32, sem alterar critérios de aprendizado ou ordem dos toques.
+- Diagnóstico: registra o percentil 95 da idade da soltura até o início da ação, com 66 contadores agregados (0–64 ms e faixa a partir de 65 ms). Para a faixa superior, informa intervalo conservador até o máximo observado. Não guarda eventos individuais, coordenadas nem texto. Mantém média, máximo e contagem >=16 ms. Não mede o tempo até o caractere aparecer na tela.
+- Homologação: docs/HOMOLOGACAO-0.8.21.md define a comparação no aparelho, sequência de 1.000 toques, critérios de aprovação, relatório e investigação de gargalos. Sete etapas de implementação revisadas, aprovação física e build Android pendentes. SDK 36, bases, permissões, dependências, assinatura e workflow preservados. Consulte docs/VALIDACAO-0.8.21.md.
+
+## 0.8.20 — Memória e persistência do aprendizado
+
+- Aprendizado: índices de frequência, pares e expressões mantêm somente evidências que atingiram o limiar de três observações. Observações abaixo do limiar não invalidam o índice se não houver descarte de entrada confirmada; confirmação, alteração de pontuação relevante, descarte de confirmado, limpeza e restauração continuam invalidando. Expressões confirmadas preservam a recência inclusive na saturação. Contagens fracas continuam armazenadas e exportadas; limites e classificação não mudam.
+- Serialização: frequência, pares, correções e expressões escrevem diretamente no StringBuilder, sem strings intermediárias por registro; formato, ordem, acentos e compatibilidade dos backups preservados. Mantém gravações seletivas, agrupamento de 750 ms, descarte antes de limpeza/importação e serialização na thread principal para preservar a ordem. Sem introduzir gravações concorrentes sem homologação. SDK 36, bases editoriais, dependências, assinatura e workflow preservados. Consulte docs/VALIDACAO-0.8.20.md. Próxima etapa 0.8.21 (204), consolidação e homologação.
+
 ## 0.8.19 — Renderização gráfica e prévia mais econômicas
 
 - Renderização: rastro de gestos usa revisão dos pontos visuais; só invalida quando há mudança aceita e reconstrói o Path apenas se a sequência mudou. Preserva amostragem, capacidade, ordem e decodificador. Tecla Enter cria diretamente o fundo final e configura ajuste do texto uma vez; insets são lidos uma vez por tecla, compartilhados entre fundo e padding. Prévia não cria fundo intermediário nem redefine texto idêntico; mantém janela, atraso de 50 ms e cancelamento.

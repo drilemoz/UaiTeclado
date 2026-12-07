@@ -13,14 +13,21 @@ internal class PersonalFrequency {
         val previous = counts[word] ?: 0
         if (previous == MAX_COUNT && lastObserved == word) return false
         counts.remove(word)
-        if (counts.size >= LIMIT) counts.remove(counts.keys.first())
-        counts[word] = (previous + 1).coerceAtMost(MAX_COUNT)
+        val evicted = if (counts.size >= LIMIT) counts.remove(counts.keys.first()) else null
+        val next = (previous + 1).coerceAtMost(MAX_COUNT)
+        counts[word] = next
         lastObserved = word
-        if (previous < MAX_COUNT) cached = null
+        // Unconfirmed counts cannot influence ranking; a confirmed eviction can.
+        if ((next >= MIN_COUNT && next != previous) || (evicted ?: 0) >= MIN_COUNT) cached = null
         return true
     }
     fun clear() { counts.clear(); cached = null; lastObserved = null }
-    fun encode() = counts.entries.joinToString("\n") { "${it.key}\t${it.value}" }
+    fun encode() = buildString {
+        for ((word, count) in counts) {
+            if (isNotEmpty()) append('\n')
+            append(word).append('\t').append(count)
+        }
+    }
     fun restore(data: String) {
         clear()
         if (data.length > LIMIT * 40) return
@@ -34,7 +41,7 @@ internal class PersonalFrequency {
         }
         lastObserved = counts.keys.lastOrNull()
     }
-    fun index(): Index = cached ?: Index(counts.toMap()).also { cached = it }
+    fun index(): Index = cached ?: Index(counts.filterValues { it >= MIN_COUNT }).also { cached = it }
 
     class Index(private val counts: Map<String, Int>) {
         private data class Candidate(val word: String, val folded: String, val count: Int)
