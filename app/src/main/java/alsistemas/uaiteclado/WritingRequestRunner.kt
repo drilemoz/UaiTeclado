@@ -23,7 +23,7 @@ internal class WritingRequestRunner(
         return Ticket(enabled, cache.ticket())
     }
     suspend fun execute(ticket: Ticket, instruction: String, text: String, multiple: Boolean,
-        forceFresh: Boolean, stillAllowed: () -> Boolean): Response? {
+        forceFresh: Boolean, command: WritingCommand, stillAllowed: () -> Boolean): Response? {
         val config = readConfig() ?: throw GeminiFailure(null, "Configure e ative Gemini nos Ajustes.")
         // Recheck after credential I/O, before accessing cache or sending text.
         if (!stillAllowed()) return null
@@ -32,13 +32,18 @@ internal class WritingRequestRunner(
                 if (multiple) WritingAlternatives.INSTRUCTION else instruction, text, multiple) else null
         if (forceFresh && key != null) cache.remove(key)
         val cached = if (!forceFresh && key != null) cache.getIfCurrent(ticket.epoch, key) else null
-        if (cached != null) runCatching { recordReuse() }
         val value = cached ?: withTimeout(timeoutMs) {
             if (multiple) {
                 val choices = alternatives(config, text)
-                CachedWriting(choices.first().text, choices)
+                CachedWriting(choices.firstOrNull()?.text ?: throw GeminiFailure(null, "Nenhuma alternativa válida. Toque em Refazer."), choices)
             } else CachedWriting(revise(config, instruction, text), emptyList())
         }
+        if (!WritingIntentGuard.accepts(command, text, value.output) ||
+            value.alternatives.any { !WritingIntentGuard.accepts(command, text, it.text) }) {
+            if (key != null) cache.remove(key)
+            throw GeminiFailure(null, "O Gemini parece ter respondido ou alterado a intenção do texto. Nada foi substituído. Toque em Refazer.")
+        }
+        if (cached != null) runCatching { recordReuse() }
         return Response(value, cached != null, key, ticket)
     }
     /** Caller must first validate the editor snapshot and every returned alternative. */

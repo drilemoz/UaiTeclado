@@ -15,7 +15,9 @@ internal object QuickWritingRules {
                    snapshot: WritingSnapshot?, span: WritingSpan?, output: String?): Completion {
         if (!enabled || !authorized || command != WritingCommand.GRAMMAR || snapshot == null || span == null ||
             !span.valid(snapshot.text.length) || output.isNullOrBlank()) return Completion.REVIEW
-        if (output == snapshot.text.substring(span.start, span.end)) return Completion.UNCHANGED
+        val original = snapshot.text.substring(span.start, span.end)
+        if (output == original) return Completion.UNCHANGED
+        if (!WritingIntentGuard.accepts(command, original, output)) return Completion.REVIEW
         return if (WritingAlternatives.canReplace(snapshot, span, output)) Completion.APPLY else Completion.REVIEW
     }
 }

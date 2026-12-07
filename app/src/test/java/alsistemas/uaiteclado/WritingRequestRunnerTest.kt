@@ -14,13 +14,15 @@ class WritingRequestRunnerTest {
         var hits = 0
         var beforeRead: () -> Unit = {}
         var duringRevision: suspend () -> Unit = {}
+        var revisionOutput: ((String) -> String) = { "Revisado: $it" }
+        var alternativeOutput: ((String) -> List<WritingAlternative>) = { listOf(WritingAlternative(WritingStyle.NATURAL, "Natural: $it")) }
         val runner = WritingRequestRunner(WritingReuseCache({ 0L }),
             { beforeRead(); config }, { enabled }, { hits++ },
-            { _, _, text -> calls++; duringRevision(); "Revisado: $text" },
-            { _, text -> multiCalls++; listOf(WritingAlternative(WritingStyle.NATURAL, "Natural: $text")) }, timeout)
+            { _, _, text -> calls++; duringRevision(); revisionOutput(text) },
+            { _, text -> multiCalls++; alternativeOutput(text) }, timeout)
         suspend fun request(fresh: Boolean = false, multiple: Boolean = false,
-            ticket: WritingRequestRunner.Ticket = runner.prepare()): WritingRequestRunner.Response? =
-            runner.execute(ticket, "corrija", "texto", multiple, fresh) { allowed }
+            ticket: WritingRequestRunner.Ticket = runner.prepare(), text: String = "texto"): WritingRequestRunner.Response? =
+            runner.execute(ticket, "corrija", text, multiple, fresh, if (multiple) WritingCommand.IMPROVE else WritingCommand.GRAMMAR) { allowed }
     }
     @Test fun onlyValidatedResponseCanBeReused() { runBlocking {
         val f = Fixture(); f.request(); val second = f.request()!!
@@ -80,5 +82,27 @@ class WritingRequestRunnerTest {
         f.duringRevision = { try { started.complete(Unit); awaitCancellation() } finally { stopped = true } }
         val job = launch { f.request() }; started.await(); job.cancelAndJoin()
         assertTrue(stopped); assertEquals(0, f.hits)
+    } }
+    @Test fun answerRejectedBeforeExposureAndNeverReused() { runBlocking {
+        val f = Fixture(); val text = "qual e a capital do brasil"
+        f.revisionOutput = { "Brasília é a capital do Brasil." }
+        repeat(2) {
+            try { f.request(text = text); fail("Expected rejection") }
+            catch (e: GeminiFailure) { assertTrue(e.message!!.contains("Nada foi substituído")) }
+        }
+        assertEquals(2, f.calls); assertEquals(0, f.hits)
+        f.revisionOutput = { "Qual é a capital do Brasil?" }
+        f.runner.remember(f.request(text = text)!!)
+        assertTrue(f.request(text = text)!!.reused)
+    } }
+    @Test fun oneBadAlternativeRejectsEntireResponse() { runBlocking {
+        val f = Fixture(); val text = "como faco pra carregar a bateria"
+        f.alternativeOutput = { listOf(WritingAlternative(WritingStyle.NATURAL, "Como faço para carregar a bateria?"), WritingAlternative(WritingStyle.DIRECT, "Conecte o carregador.")) }
+        try { f.request(multiple = true, text = text); fail("Expected rejection") }
+        catch (e: GeminiFailure) { assertTrue(e.message!!.contains("Refazer")) }
+        f.alternativeOutput = { listOf(WritingAlternative(WritingStyle.NATURAL, "Como faço para carregar a bateria?"), WritingAlternative(WritingStyle.DIRECT, "Como recarregar a bateria?"), WritingAlternative(WritingStyle.ELABORATE, "Qual é a melhor maneira de carregar a bateria?")) }
+        val response = f.request(multiple = true, text = text)!!
+        assertFalse(response.reused); assertEquals(3, response.value.alternatives.size)
+        f.runner.remember(response); assertTrue(f.request(multiple = true, text = text)!!.reused)
     } }
 }

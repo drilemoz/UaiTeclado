@@ -192,7 +192,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         val pending = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 val response = requests.execute(reuseTicket, requestInstruction, text,
-                    requestedCommand == WritingCommand.IMPROVE, forceFresh) {
+                    requestedCommand == WritingCommand.IMPROVE, forceFresh, requestedCommand) {
                     token == generation && allowed() && store.enabled() && store.writingConsent() && editor.capture() == captured
                 }
                 if (response == null) { if (token == generation) invalidate(); return@launch }

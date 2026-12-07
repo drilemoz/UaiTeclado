@@ -15,8 +15,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Literal metadata for static ZIP/repository readers; version.properties is authoritative.
-        versionCode = 204
-        versionName = "0.8.21"
+        versionCode = 205
+        versionName = "0.8.22"
         require(versionCode == releaseVersion.getProperty("versionCode").toInt() &&
             versionName == releaseVersion.getProperty("versionName")) {
             "Versão divergente de version.properties; sincronize app/build.gradle.kts antes de compilar."

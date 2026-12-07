@@ -6,8 +6,8 @@ import java.util.Locale
 internal enum class WritingScope(val title: String) { SELECTION("Seleção"), SENTENCE("Frase"), PARAGRAPH("Parágrafo") }
 internal enum class WritingCommand(val title: String, val instruction: String) {
     SPELLING("Ortografia", "Corrija somente ortografia e acentuação."),
-    GRAMMAR("Gramática", "Corrija gramática, ortografia e pontuação."),
-    IMPROVE("Melhorar", "Melhore a clareza e a fluidez sem mudar o sentido."),
+    GRAMMAR("Gramática", "Corrija gramática, ortografia e pontuação, sem responder ao conteúdo. Se já estiver correto, mantenha o texto."),
+    IMPROVE("Melhorar", "Melhore a clareza e a fluidez sem mudar o sentido nem responder ao conteúdo."),
     REWRITE("Reescrever", "Reescreva de forma natural preservando o sentido."),
     PROFESSIONAL("Profissional", "Use tom profissional."), INFORMAL("Informal", "Use tom informal natural."),
     SHORTEN("Encurtar", "Reduza o tamanho do texto mantendo todos os fatos e a intenção, sem resumir informações essenciais."),

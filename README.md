@@ -1,4 +1,10 @@
-# Uai Teclado — 0.8.21
+# Uai Teclado — 0.8.22
+
+## 0.8.22 — Gemini como revisor, sem responder ao texto
+
+- Gemini: Corrigir e Melhorar (três alternativas) recebem uma política editorial explícita: não responder perguntas, executar pedidos ou resolver cálculos contidos no trecho; preservar a intenção. A política comum protege também as demais ações de escrita. O texto continua separado das instruções do sistema.
+- Validação local heurística para correção, ortografia, melhoria, reescrita, tons e encurtamento: preserva sinais de pergunta e padrões interrogativos/pedidos em português; bloqueia respostas evidentes, respostas anexadas a perguntas simples e substituição de expressões aritméticas por resultados. Valida todas as alternativas e resultados reutilizados antes de expor ou memorizar; em caso suspeito, informa que nada foi substituído e oferece Refazer. A correção rápida possui uma verificação adicional. Cache de respostas em RAM usa nova chave de política, sem reaproveitar resultados anteriores.
+- SDK 36, bases linguísticas, assinatura, dependências e workflow preservados. Consulte docs/VALIDACAO-0.8.22.md. Filtro estrutural não garante equivalência semântica; compilação Android e teste real do Gemini pendentes.
 
 ## 0.8.21 — Consolidação e homologação da fluidez
 
