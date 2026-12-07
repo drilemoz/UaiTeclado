@@ -561,6 +561,9 @@ class UaiImeService : InputMethodService() {
         ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter, ::emojiAllowed, ::openSettings, ::moveCursor, ::glideAllowed, ::commitGlide, ::touchAllowed, ::commitTouch, { eventTime ->
             if (!privateField && !isPrivateEditor(currentInputEditorInfo))
                 KeyboardDiagnostics.counters.releaseAge(eventTime, SystemClock.uptimeMillis())
+        }, previewTiming = { operation, action ->
+            if (privateField || isPrivateEditor(currentInputEditorInfo)) action()
+            else KeyboardDiagnostics.counters.measureUi(operation, action)
         }) }
     private fun touchAllowed() = BundledLexicons.ready && activeInput && windowVisible && !destroyed && !privateField &&
         !isPrivateEditor(currentInputEditorInfo) && allowsLanguageTools(currentInputEditorInfo) && canSuggest() &&

@@ -154,4 +154,15 @@ class KeyboardDiagnosticsTest {
         assertTrue(counters.snapshot().ui.isEmpty())
     }
 
+    @Test fun previewOpenAndDismissHaveSeparateTimings() {
+        var now = 0L
+        val c = KeyboardDiagnosticCounters { now }
+        c.measureUi(UiDiagnosticOperation.KEY_PREVIEW_SHOW) { now += 18 }
+        c.measureUi(UiDiagnosticOperation.KEY_PREVIEW_DISMISS) { now += 4 }
+        c.measureUi(UiDiagnosticOperation.KEY_PREVIEW_SHOW) { now += 2 }
+        assertEquals(KeyboardDiagnosticCounters.UiTiming(2,20,18,1), c.snapshot().ui[UiDiagnosticOperation.KEY_PREVIEW_SHOW])
+        assertEquals(KeyboardDiagnosticCounters.UiTiming(1,4,4,0), c.snapshot().ui[UiDiagnosticOperation.KEY_PREVIEW_DISMISS])
+        c.measureUi(UiDiagnosticOperation.KEY_PREVIEW_DISMISS) { c.reset(); now += 1 }
+        assertTrue(c.snapshot().ui.isEmpty())
+    }
 }

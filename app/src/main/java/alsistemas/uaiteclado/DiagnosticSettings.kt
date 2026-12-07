@@ -47,6 +47,8 @@ private fun diagnosticReport(): String {
         uiLine(UiDiagnosticOperation.SUGGESTION_RENDER, "Barra de sugestões: atualização de views"),
         uiLine(UiDiagnosticOperation.SELECTION_UPDATE, "Cursor: processamento da notificação de seleção"),
         uiLine(UiDiagnosticOperation.KEY_FEEDBACK, "Teclas: solicitação de som e vibração"),
+        uiLine(UiDiagnosticOperation.KEY_PREVIEW_SHOW, "Prévia da tecla: solicitação de abertura"),
+        uiLine(UiDiagnosticOperation.KEY_PREVIEW_DISMISS, "Prévia da tecla: solicitação de fechamento"),
         uiLine(UiDiagnosticOperation.LEARNING_ENCODE, "Aprendizado: serialização local"),
         uiLine(UiDiagnosticOperation.LEARNING_PUBLISH, "Aprendizado: publicação das preferências (não inclui gravação em disco)"),
         "Falhas notificadas no carregamento de dicionários: ${s.lexiconFailures}",

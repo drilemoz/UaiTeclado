@@ -1,4 +1,9 @@
-# Uai Teclado — 0.8.18
+# Uai Teclado — 0.8.19
+
+## 0.8.19 — Renderização gráfica e prévia mais econômicas
+
+- Renderização: rastro de gestos usa revisão dos pontos visuais; só invalida quando há mudança aceita e reconstrói o Path apenas se a sequência mudou. Preserva amostragem, capacidade, ordem e decodificador. Tecla Enter cria diretamente o fundo final e configura ajuste do texto uma vez; insets são lidos uma vez por tecla, compartilhados entre fundo e padding. Prévia não cria fundo intermediário nem redefine texto idêntico; mantém janela, atraso de 50 ms e cancelamento.
+- Diagnóstico: separa duração das solicitações de abrir/fechar a prévia (não mede quadro efetivo), sem amostras de campos privados. Feedback com força zero evita consulta ao sistema fora do diagnóstico explícito; mantém modo, intensidade, silêncio, compatibilidade API 26–32 e isolamento da API 33. Feedback continua síncrono; sem mudança de animação ou prioridade de threads. SDK 36, bases, dependências, workflow e assinatura preservados. Consulte docs/VALIDACAO-0.8.19.md. Build, perfil de frames/GC e teste físico pendentes. Próxima etapa 0.8.20 (203), memória e armazenamento.
 
 ## 0.8.18 — Motor de sugestões e compatibilidade da vibração
 

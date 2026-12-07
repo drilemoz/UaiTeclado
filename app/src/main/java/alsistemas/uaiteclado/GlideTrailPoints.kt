@@ -7,6 +7,8 @@ internal class GlideTrailPoints(private val capacity: Int = 96, private val minD
     private val minSquared = minDistance * minDistance
     private var first = 0
     var size = 0; private set
+    // Changes only when the visible sample sequence changes.
+    var revision = 0L; private set
     fun x(index: Int) = coordinates[((first + index) % capacity) * 2]
     fun y(index: Int) = coordinates[((first + index) % capacity) * 2 + 1]
     fun add(x: Float, y: Float): Boolean {
@@ -17,8 +19,8 @@ internal class GlideTrailPoints(private val capacity: Int = 96, private val minD
         }
         if (size == capacity) { first = (first + 1) % capacity; size-- }
         val offset = ((first + size) % capacity) * 2
-        coordinates[offset] = x; coordinates[offset + 1] = y; size++
+        coordinates[offset] = x; coordinates[offset + 1] = y; size++; revision++
         return true
     }
-    fun clear() { first = 0; size = 0 }
+    fun clear() { if (size != 0) revision++; first = 0; size = 0 }
 }

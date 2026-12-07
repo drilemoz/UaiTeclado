@@ -20,6 +20,8 @@ internal class GlideTrail(private val host: View, accent: Int, stroke: Float, sa
     private var offsetX = 0f
     private var offsetY = 0f
     private var showing = false
+    private var requestedRevision = -1L
+    private var drawnRevision = -1L
     fun begin(key: View, x: Float, y: Float) {
         clear()
         if (!host.isAttachedToWindow || host.width <= 0 || host.height <= 0) return
@@ -37,19 +39,26 @@ internal class GlideTrail(private val host: View, accent: Int, stroke: Float, sa
     fun show(key: View) {
         if (anchor !== key || points.size < 2 || !host.isAttachedToWindow) return
         if (!showing) { host.overlay.add(this); showing = true }
-        invalidateSelf()
+        if (requestedRevision != points.revision) {
+            requestedRevision = points.revision
+            invalidateSelf()
+        }
     }
     fun clear(key: View? = null) {
         if (key != null && anchor !== key) return
         if (showing) { host.overlay.remove(this); host.invalidate(); showing = false }
         anchor = null; points.clear(); path.rewind()
+        requestedRevision = -1L; drawnRevision = -1L
     }
     override fun draw(canvas: Canvas) {
         if (points.size < 2) return
         val saved = canvas.save()
         canvas.clipRect(bounds)
-        path.rewind(); path.moveTo(points.x(0), points.y(0))
-        for (i in 1 until points.size) path.lineTo(points.x(i), points.y(i))
+        if (drawnRevision != points.revision) {
+            path.rewind(); path.moveTo(points.x(0), points.y(0))
+            for (i in 1 until points.size) path.lineTo(points.x(i), points.y(i))
+            drawnRevision = points.revision
+        }
         paint.style = Paint.Style.STROKE; canvas.drawPath(path, paint)
         paint.style = Paint.Style.FILL
         canvas.drawCircle(points.x(points.size - 1), points.y(points.size - 1), paint.strokeWidth * .7f, paint)

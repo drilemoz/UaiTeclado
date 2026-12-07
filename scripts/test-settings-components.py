@@ -173,7 +173,11 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('ToolPins.MENU_PREF, ToolPins.MENU_UNPINNED_FIRST_PREF', policy)
 
     def test_key_labels_share_fit_with_preview(self):
-        self.assertIn('views.fitKeyLabel(v, size.toInt())', self.source('KeyboardPages'))
+        pages = self.source('KeyboardPages')
+        self.assertIn('fitSize: Int = size.toInt()', pages)
+        self.assertIn('views.fitKeyLabel(v, fitSize)', pages)
+        self.assertIn('fitSize = if (enterKey.action == null) 24 else 13', pages)
+        self.assertNotIn('views.fitKeyLabel(this, if (enterKey.action', pages)
         self.assertIn('styling.fitKeyLabel(view, size)', self.source('KeyboardSettingsPreview'))
         self.assertIn('view.maxLines = 1', self.source('KeyboardViews'))
 
@@ -184,7 +188,12 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('KeyboardGeometry.cellWidthBase(mx)', pages)
         self.assertIn('KeyboardGeometry.cellHeight(heightPx, my)', pages)
         self.assertIn('v.setPadding(insetX, insetY, insetX, insetY)', pages)
-        self.assertIn('dp(prefs.keyInsetX()), dp(prefs.keyInsetY())', self.source('KeyboardViews'))
+        self.assertIn('val insetX = dp(prefs.keyInsetX())', pages)
+        self.assertIn('val insetY = dp(prefs.keyInsetY())', pages)
+        self.assertIn('views.enterBackground(insetX, insetY) else views.keyCellBackground(special, insetX, insetY)', pages)
+        views = self.source('KeyboardViews')
+        self.assertIn('keyBackground(special), insetX, insetY, insetX, insetY)', views)
+        self.assertIn('}, insetX, insetY, insetX, insetY)', views)
         preview = self.source('KeyboardSettingsPreview')
         self.assertIn('g.KEY_INSET_X_PREF -> insetX = prefs.keyInsetX()', preview)
         self.assertIn('g.KEY_INSET_Y_PREF -> insetY = prefs.keyInsetY()', preview)

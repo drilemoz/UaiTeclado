@@ -96,6 +96,8 @@ internal class KeyboardFeedback(private val context: Context, private val prefs:
         val configuredStrength = prefs.vibrationStrength()
         val mode = prefs.hapticMode(configuredStrength)
         val strength = if (mode == FeedbackRules.SYSTEM_MODE) 100 else configuredStrength
+        // A zero-strength request is blocked regardless of the system setting.
+        if (!diagnostic && FeedbackRules.percent(strength) == 0) return FeedbackRules.HapticResult.ZERO
         FeedbackRules.blocked(enabled, strength, systemHaptics(diagnostic))?.let { return it }
         // A key may have been created while vibration was off; use the current preference.
         if (!view.isAttachedToWindow) return FeedbackRules.HapticResult.UNAVAILABLE

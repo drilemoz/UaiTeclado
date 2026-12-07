@@ -20,7 +20,8 @@ internal class KeyboardPages(
     private val onShift: () -> Unit, private val onPage: (Int) -> Unit, private val enter: () -> Unit, private val emojiAllowed: () -> Boolean, private val onSettings: () -> Unit, private val cursor: (Int) -> Unit,
     private val glideAllowed: () -> Boolean, private val glideCommit: (String) -> Unit,
     private val touchAllowed: () -> Boolean, private val touchCommit: (String, AdaptiveTouch.Tap) -> Unit,
-    private val releaseAge: (Long) -> Unit = {}
+    private val releaseAge: (Long) -> Unit = {},
+    private val previewTiming: (UiDiagnosticOperation, () -> Unit) -> Unit = { _, action -> action() }
 ) {
     private val letterViews = mutableListOf<Pair<Char, TextView>>()
     private var shiftKey: TextView? = null
@@ -177,29 +178,28 @@ internal class KeyboardPages(
         }
     }
     private fun enterKey(parent: LinearLayout, enterKey: KeyboardLayoutRules.Enter, weight: Float, heightPx: Int = dp(prefs.height())) {
-        key(parent, enterKey.label, weight, true, if (enterKey.action == null) 22f else 13f, heightPx, commitFirst = true) { enter() }.apply {
-            background = views.enterBackground()
-            setTextColor(views.onAccent)
+        key(parent, enterKey.label, weight, true, if (enterKey.action == null) 22f else 13f, heightPx,
+            commitFirst = true, enterFace = true, fitSize = if (enterKey.action == null) 24 else 13) { enter() }.apply {
             contentDescription = enterKey.description
-            views.fitKeyLabel(this, if (enterKey.action == null) 24 else 13)
             controlTouch(this)
         }
     }
-    private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else prefs.keyTextSize().toFloat(), heightPx: Int = dp(prefs.height()), commitFirst: Boolean = false, action: () -> Unit): TextView {
+    private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else prefs.keyTextSize().toFloat(), heightPx: Int = dp(prefs.height()), commitFirst: Boolean = false, enterFace: Boolean = false, fitSize: Int = size.toInt(), action: () -> Unit): TextView {
         val v = views.label(text, size, if(special) specialColor else keyColor, styledBackground = false)
         if (text.length == 1 && text[0].let { it.isLetterOrDigit() || it in ",." }) {
             v.typeface = mediumTypeface
         }
         // Fit all key labels, including ABC, 123, #+= and espaço, without changing hit targets.
-        views.fitKeyLabel(v, size.toInt())
+        views.fitKeyLabel(v, fitSize)
         v.contentDescription = when(text) { "⌫" -> "Apagar"; "⇧", "⬆" -> "Maiúsculas"; "↵" -> "Enter: nova linha"; "☺" -> "Emojis"; "⚙" -> "Ajustes"; else -> text }
         // Keep the same visible face and weighted geometry, but include the old margins in the hit area.
         // Android dispatches directly to the clickable TextView, including its inset background.
         val mx = dp(KeyboardGeometry.KEY_MARGIN_X)
         val my = dp(KeyboardGeometry.KEY_MARGIN_Y)
-        v.background = views.keyCellBackground(special)
         val insetX = dp(prefs.keyInsetX())
         val insetY = dp(prefs.keyInsetY())
+        v.background = if (enterFace) views.enterBackground(insetX, insetY) else views.keyCellBackground(special, insetX, insetY)
+        if (enterFace) v.setTextColor(views.onAccent)
         v.setPadding(insetX, insetY, insetX, insetY)
         parent.addView(v, LinearLayout.LayoutParams(KeyboardGeometry.cellWidthBase(mx),
             KeyboardGeometry.cellHeight(heightPx, my), weight))
@@ -426,7 +426,8 @@ internal class KeyboardPages(
     private fun cancelPreview() {
         if (previewPending) handler.removeCallbacks(previewTask)
         previewPending = false; previewAnchor = null
-        if (preview?.isShowing == true) preview?.dismiss()
+        val shown = preview
+        if (shown?.isShowing == true) previewTiming(UiDiagnosticOperation.KEY_PREVIEW_DISMISS) { shown.dismiss() }
     }
     private fun schedulePreview(anchor: TextView) {
         cancelPreview()
@@ -436,19 +437,21 @@ internal class KeyboardPages(
     }
     private fun showPreview(anchor: TextView) {
         if (preview?.isShowing == true) return
-        if (preview == null) {
-            val content = label("", 31f, keyColor).apply {
-                background = views.surfaceBackground(views.keyColor, 14); elevation = dp(4).toFloat()
-                isClickable = false; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        previewTiming(UiDiagnosticOperation.KEY_PREVIEW_SHOW) {
+            if (preview == null) {
+                val content = views.label("", 31f, keyColor, styledBackground = false).apply {
+                    background = views.surfaceBackground(views.keyColor, 14); elevation = dp(4).toFloat()
+                    isClickable = false; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+                previewLabel = content
+                preview = PopupWindow(content, dp(52), dp(66), false).apply {
+                    isTouchable = false; elevation = dp(6).toFloat()
+                    enterTransition = null; exitTransition = null
+                }
             }
-            previewLabel = content
-            preview = PopupWindow(content, dp(52), dp(66), false).apply {
-                isTouchable = false; elevation = dp(6).toFloat()
-                enterTransition = null; exitTransition = null
-            }
+            previewLabel?.let { if (it.text != anchor.text) it.text = anchor.text }
+            preview?.showAsDropDown(anchor, (anchor.width-dp(52))/2, -anchor.height-dp(68))
         }
-        previewLabel?.text = anchor.text
-        preview?.showAsDropDown(anchor, (anchor.width-dp(52))/2, -anchor.height-dp(68))
     }
     private fun showChoicesPopup(anchor: View, panel: LinearLayout, desiredWidth: Int, offset: Int, radius: Int) {
         val frame = Rect()
