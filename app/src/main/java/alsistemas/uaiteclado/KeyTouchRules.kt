@@ -29,6 +29,32 @@ internal class KeyPressState {
     }
 }
 
+/** Independent fingers on a single key. Only the first finger owns glide/long press.
+ * Android pointer IDs are stable for a gesture and may be reused after release. */
+internal class KeyPointerState {
+    enum class Release { PRIMARY, SECONDARY, UNKNOWN }
+    var primaryId = -1; private set
+    private var secondaryMask = 0
+    val active get() = primaryId >= 0 || secondaryMask != 0
+    fun start(id: Int) { clear(); if (id in 0..31) primaryId = id }
+    fun add(id: Int): Boolean {
+        if (!active || id !in 0..31 || id == primaryId) return false
+        val bit = 1 shl id
+        if (secondaryMask and bit != 0) return false
+        secondaryMask = secondaryMask or bit
+        return true
+    }
+    fun release(id: Int): Release {
+        if (id !in 0..31) return Release.UNKNOWN
+        if (id == primaryId) { primaryId = -1; return Release.PRIMARY }
+        val bit = 1 shl id
+        if (secondaryMask and bit == 0) return Release.UNKNOWN
+        secondaryMask = secondaryMask and bit.inv()
+        return Release.SECONDARY
+    }
+    fun clear() { primaryId = -1; secondaryMask = 0 }
+}
+
 /** Skip only ordinary cursor acknowledgements, not same-position or composing updates. */
 internal object SelectionRefreshRules {
     fun needsRefresh(trackedStart: Int, trackedEnd: Int, oldStart: Int, oldEnd: Int,

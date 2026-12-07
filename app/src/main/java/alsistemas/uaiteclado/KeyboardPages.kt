@@ -231,27 +231,28 @@ internal class KeyboardPages(
         // Commit on this UP rather than Android's deferred click runnable. Preserve
         // performClick/performLongClick for accessibility and alternate input.
         val press = KeyPressState()
+        val pointers = KeyPointerState()
         var trace: GlideTrace? = null
         var cells = emptyList<GlideCell>()
         var glidePrepared = false
         var downX = 0f; var downY = 0f
-        fun sample(event: MotionEvent) {
+        fun sample(event: MotionEvent, index: Int) {
             val active = trace ?: return
             if (!glideAllowed() || press.longConsumed) { glideTrail?.clear(v); return }
             if (!glidePrepared) {
                 // A normal tap should not allocate the geometry of every key or start a trail.
-                val moved = KeyTouchRules.glideStarted(event.x - downX, event.y - downY, touchSlop) ||
-                    (0 until event.historySize).any { i -> KeyTouchRules.glideStarted(event.getHistoricalX(i) - downX, event.getHistoricalY(i) - downY, touchSlop) }
+                val moved = KeyTouchRules.glideStarted(event.getX(index) - downX, event.getY(index) - downY, touchSlop) ||
+                    (0 until event.historySize).any { i -> KeyTouchRules.glideStarted(event.getHistoricalX(index, i) - downX, event.getHistoricalY(index, i) - downY, touchSlop) }
                 if (!moved) return
                 glidePrepared = true
                 cells = glideCells(v)
                 glideTrail?.begin(v, downX, downY)
             }
             for (i in 0 until event.historySize) {
-                val x = event.getHistoricalX(i); val y = event.getHistoricalY(i)
+                val x = event.getHistoricalX(index, i); val y = event.getHistoricalY(index, i)
                 active.visit(glideHit(x, y, cells)); glideTrail?.sample(v, x, y)
             }
-            active.visit(glideHit(event.x, event.y, cells)); glideTrail?.sample(v, event.x, event.y)
+            active.visit(glideHit(event.getX(index), event.getY(index), cells)); glideTrail?.sample(v, event.getX(index), event.getY(index))
             if (active.moved) glideTrail?.show(v)
         }
 
@@ -269,11 +270,35 @@ internal class KeyboardPages(
             if (trace?.moved == true) handler.removeCallbacks(longTask)
             trace = null; cells = emptyList(); glidePrepared = false; glideTrail?.clear(v)
         }
-        val cancel: () -> Unit = {
+        fun clearPrimary(dismissPreview: Boolean = true) {
             activeGlides.remove(interruptGlide)
             glideTrail?.clear(v)
             trace = null; cells = emptyList(); glidePrepared = false; press.cancel(); handler.removeCallbacks(longTask); v.isPressed = false
-            if (previewAnchor === v) cancelPreview()
+            if (dismissPreview && previewAnchor === v) cancelPreview()
+        }
+        val cancel: () -> Unit = { pointers.clear(); clearPrimary() }
+        fun commitTap(xPx: Float, yPx: Float) {
+            if (letter != null && touchAllowed() && v.width > 0 && v.height > 0) {
+                val x = xPx / v.width; val y = yPx / v.height
+                val hint = if (TouchGeometry.nearEdge(x, y)) {
+                    val originX = row.left + v.left
+                    val originY = row.top + v.top
+                    val centers = letterViews.mapNotNull { (other, view) ->
+                        val otherRow = view.parent as? View
+                        if (other == letter || otherRow == null || otherRow.parent !== row.parent ||
+                            !view.isAttachedToWindow || view.width <= 0 || view.height <= 0) null
+                        else {
+                            val cx = (otherRow.left + view.left - originX + view.width / 2f) / v.width
+                            val cy = (otherRow.top + view.top - originY + view.height / 2f) / v.height
+                            if (kotlin.math.abs(cx - .5f) > 1.25f || kotlin.math.abs(cy - .5f) > 1.25f) null
+                            else TouchGeometry.Center(other, cx, cy)
+                        }
+                    }
+                    TouchGeometry.hint(letter, x, y, centers)
+                } else null
+                physicalTap = AdaptiveTouch.Tap(displayLetter(letter)[0], hint)
+            }
+            try { v.performClick() } finally { physicalTap = null }
         }
         v.setOnTouchListener { _, event ->
             when (event.actionMasked) {
@@ -288,21 +313,37 @@ internal class KeyboardPages(
                         trace = GlideTrace().apply { visit(letter) }
                         activeGlides.add(interruptGlide)
                     }
-                    press.start(); activePresses.add(cancel); v.isPressed = true
-                    if (previewAllowed()) schedulePreview(v)
+                    pointers.start(event.getPointerId(0)); press.start(); activePresses.add(cancel); v.isPressed = true
+                    if (overlapping) cancelPreview() else if (previewAllowed()) schedulePreview(v)
                     if (accents != null) handler.postDelayed(longTask, ViewConfiguration.getLongPressTimeout().toLong())
                     true
                 }
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    if (interactive() && pointers.active) {
+                        // A second pointer outside all child bounds can also be routed here.
+                        // Only a new finger actually starting on this cell qualifies as a tap.
+                        val index = event.actionIndex
+                        if (!press.longConsumed && KeyTouchRules.inside(event.getX(index), event.getY(index), v.width, v.height, 0))
+                            pointers.add(event.getPointerId(index))
+                        cancelGlide()
+                        handler.removeCallbacks(longTask)
+                        if (previewAnchor === v) cancelPreview()
+                    }
+                    true
+                }
                 MotionEvent.ACTION_MOVE -> {
+                    val index = if (pointers.primaryId >= 0) event.findPointerIndex(pointers.primaryId) else -1
+                    if (index < 0) return@setOnTouchListener true
+                    val x = event.getX(index); val y = event.getY(index)
                     if (trace != null && press.active && !press.longConsumed && glideAllowed()) {
-                        sample(event)
-                        if (trace?.moved == true || !KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)) {
-                            handler.removeCallbacks(longTask); v.isPressed = false; cancelPreview()
+                        sample(event, index)
+                        if (trace?.moved == true || !KeyTouchRules.inside(x, y, v.width, v.height, touchSlop)) {
+                            handler.removeCallbacks(longTask); v.isPressed = false; if (previewAnchor === v) cancelPreview()
                         }
                     } else {
                         glideTrail?.clear(v)
                         if (trace != null) { interruptGlide(); activeGlides.remove(interruptGlide) }
-                        val inside = KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)
+                        val inside = KeyTouchRules.inside(x, y, v.width, v.height, touchSlop)
                         if (!inside) {
                             // A small excursion must not permanently discard a tap that returns.
                             handler.removeCallbacks(longTask); v.isPressed = false
@@ -311,46 +352,46 @@ internal class KeyboardPages(
                     }
                     true
                 }
-                MotionEvent.ACTION_UP -> {
-                    if (trace != null && !glideAllowed()) { interruptGlide(); activeGlides.remove(interruptGlide) }
-                    if (press.active && !press.longConsumed) sample(event)
-                    val moved = trace?.moved == true
-                    val word = if (moved && press.active && !press.longConsumed && glideAllowed()) trace?.decode() else null
-                    val click = press.release() && !moved && KeyTouchRules.inside(event.x, event.y, v.width, v.height, touchSlop)
-                    cancel(); activePresses.remove(cancel)
-                    if (interactive() && v.isAttachedToWindow) {
-                        if (word != null && glideAllowed()) {
-                            glideCommit(if (caps) word.uppercase(WordForms.locale) else if (shift) word.replaceFirstChar(Char::uppercaseChar) else word)
-                            feedback(v)
-                        } else if (click) {
-                            if (letter != null && touchAllowed() && v.width > 0 && v.height > 0) {
-                                val x = event.x / v.width; val y = event.y / v.height
-                                val hint = if (TouchGeometry.nearEdge(x, y)) {
-                                    // All letter rows share the same layout parent. Use local layout
-                                    // positions, avoiding per-key screen-coordinate queries or IPC.
-                                    val originX = row.left + v.left
-                                    val originY = row.top + v.top
-                                    val centers = letterViews.mapNotNull { (other, view) ->
-                                        val otherRow = view.parent as? View
-                                        if (other == letter || otherRow == null || otherRow.parent !== row.parent ||
-                                            !view.isAttachedToWindow || view.width <= 0 || view.height <= 0) null
-                                        else {
-                                            val cx = (otherRow.left + view.left - originX + view.width / 2f) / v.width
-                                            val cy = (otherRow.top + view.top - originY + view.height / 2f) / v.height
-                                            if (kotlin.math.abs(cx - .5f) > 1.25f || kotlin.math.abs(cy - .5f) > 1.25f) null
-                                            else TouchGeometry.Center(other, cx, cy)
-                                        }
-                                    }
-                                    TouchGeometry.hint(letter, x, y, centers)
-                                } else null
-                                physicalTap = AdaptiveTouch.Tap(displayLetter(letter)[0], hint)
-                            }
-                            try { v.performClick() } finally { physicalTap = null }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                    val index = event.actionIndex
+                    val x = event.getX(index); val y = event.getY(index)
+                    val valid = (event.flags and MotionEvent.FLAG_CANCELED) == 0
+                    val inside = valid && KeyTouchRules.inside(x, y, v.width, v.height, touchSlop)
+                    val released = pointers.release(event.getPointerId(index))
+                    var word: String? = null
+                    var click = false
+                    when (released) {
+                        KeyPointerState.Release.PRIMARY -> {
+                            if (trace != null && !glideAllowed()) interruptGlide()
+                            if (valid && press.active && !press.longConsumed) sample(event, index)
+                            val moved = trace?.moved == true
+                            if (valid && moved && press.active && !press.longConsumed && glideAllowed()) word = trace?.decode()
+                            click = press.release() && !moved && inside
+                            // Put text insertion before a potentially expensive popup dismissal.
+                            clearPrimary(dismissPreview = !click && word == null)
                         }
+                        KeyPointerState.Release.SECONDARY -> click = inside
+                        KeyPointerState.Release.UNKNOWN -> Unit
+                    }
+                    if (event.actionMasked == MotionEvent.ACTION_UP || !pointers.active) {
+                        pointers.clear()
+                        if (released != KeyPointerState.Release.PRIMARY) clearPrimary()
+                        activePresses.remove(cancel)
+                    }
+                    try {
+                        if (interactive() && v.isAttachedToWindow) {
+                            val decoded = word
+                            if (decoded != null && glideAllowed()) {
+                                glideCommit(if (caps) decoded.uppercase(WordForms.locale) else if (shift) decoded.replaceFirstChar(Char::uppercaseChar) else decoded)
+                                feedback(v)
+                            } else if (click) commitTap(x, y)
+                        }
+                    } finally {
+                        if (released == KeyPointerState.Release.PRIMARY && previewAnchor === v) cancelPreview()
                     }
                     true
                 }
-                MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> {
+                MotionEvent.ACTION_CANCEL -> {
                     cancel(); activePresses.remove(cancel); true
                 }
                 else -> true
@@ -360,7 +401,7 @@ internal class KeyboardPages(
     private fun cancelPreview() {
         pendingPreview?.let { handler.removeCallbacks(it) }
         pendingPreview = null; previewAnchor = null
-        preview?.dismiss()
+        if (preview?.isShowing == true) preview?.dismiss()
     }
     private fun schedulePreview(anchor: TextView) {
         cancelPreview()
@@ -373,9 +414,12 @@ internal class KeyboardPages(
         handler.postDelayed(task, 50L)
     }
     private fun showPreview(anchor: TextView) {
-        preview?.dismiss()
+        if (preview?.isShowing == true) return
         if (preview == null) {
-            val content = label("", 31f, keyColor).apply { background = views.surfaceBackground(views.keyColor, 14); elevation = dp(4).toFloat() }
+            val content = label("", 31f, keyColor).apply {
+                background = views.surfaceBackground(views.keyColor, 14); elevation = dp(4).toFloat()
+                isClickable = false; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
             previewLabel = content
             preview = PopupWindow(content, dp(52), dp(66), false).apply {
                 isTouchable = false; elevation = dp(6).toFloat()

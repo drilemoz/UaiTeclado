@@ -49,4 +49,49 @@ class KeyTouchRulesTest {
         assertTrue(KeyTouchRules.glideStarted(-9f, 0f, 8))
         assertFalse(KeyTouchRules.glideStarted(Float.NaN, 0f, 8))
     }
+    @Test fun sameKeyPointersCanReleaseInEitherOrder() {
+        val p = KeyPointerState()
+        for (primaryFirst in listOf(true, false)) {
+            p.start(7); assertTrue(p.add(19)); assertTrue(p.active)
+            if (primaryFirst) {
+                assertEquals(KeyPointerState.Release.PRIMARY, p.release(7))
+                assertEquals(-1, p.primaryId); assertTrue(p.active)
+                assertEquals(KeyPointerState.Release.SECONDARY, p.release(19))
+            } else {
+                assertEquals(KeyPointerState.Release.SECONDARY, p.release(19))
+                assertEquals(7, p.primaryId); assertTrue(p.active)
+                assertEquals(KeyPointerState.Release.PRIMARY, p.release(7))
+            }
+            assertFalse(p.active)
+            assertEquals(KeyPointerState.Release.UNKNOWN, p.release(7))
+            assertEquals(KeyPointerState.Release.UNKNOWN, p.release(19))
+        }
+    }
+    @Test fun pointerIdsAreBoundedReusableAndNeverCommitTwice() {
+        val p = KeyPointerState(); assertFalse(p.add(1)); p.start(0)
+        assertFalse(p.add(0)); assertFalse(p.add(-1)); assertFalse(p.add(32))
+        assertTrue(p.add(31)); assertFalse(p.add(31))
+        assertEquals(KeyPointerState.Release.PRIMARY, p.release(0))
+        assertTrue(p.add(0))
+        assertEquals(KeyPointerState.Release.SECONDARY, p.release(31))
+        assertEquals(KeyPointerState.Release.SECONDARY, p.release(0))
+        assertFalse(p.active)
+        p.start(12); p.add(9); p.clear()
+        assertFalse(p.active); assertEquals(-1, p.primaryId)
+        assertEquals(KeyPointerState.Release.UNKNOWN, p.release(12))
+        assertEquals(KeyPointerState.Release.UNKNOWN, p.release(9))
+        p.start(32); assertFalse(p.active)
+    }
+    @Test fun overlappingPointersPreserveTapStateAndCancellation() {
+        val p = KeyPointerState(); val press = KeyPressState()
+        repeat(1000) {
+            p.start(0); press.start(); assertTrue(p.add(1))
+            press.interruptGlide(false)
+            assertEquals(KeyPointerState.Release.PRIMARY, p.release(0)); assertTrue(press.release())
+            assertEquals(KeyPointerState.Release.SECONDARY, p.release(1)); assertFalse(p.active)
+        }
+        p.start(0); press.start(); p.add(1); press.interruptGlide(true)
+        assertEquals(KeyPointerState.Release.PRIMARY, p.release(0)); assertFalse(press.release())
+        p.clear(); assertEquals(KeyPointerState.Release.UNKNOWN, p.release(1))
+    }
 }

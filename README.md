@@ -1,4 +1,10 @@
-# Uai Teclado — 0.8.8
+# Uai Teclado — 0.8.9
+
+## 0.8.9 — Resposta dos toques simultâneos e prévia leve
+
+- Fluidez: teclas de letras e símbolos rastreiam ponteiros pelo ID, inclusive dois dedos na mesma célula. Cada soltura válida é processada uma vez; a ordem permanece a de soltura. O primeiro ponteiro conserva a responsabilidade pelo toque longo e deslize; a chegada de outro dedo interrompe o deslize e o toque longo naquela célula. Um segundo dedo só entra se começar dentro da tecla. Solturas canceladas, fora da área tolerada ou após cancelamento de sessão não inserem. Não altera o comportamento de teclas de controle como Apagar/Enter/espaço.
+- Prévia flutuante: evita aberturas durante toques sobrepostos, não fecha prévias de outras teclas em movimentos, evita operações redundantes de fechamento e prioriza inserção antes de fechar a prévia da tecla liberada. A prévia não recebe foco de acessibilidade. Mantém o atraso nominal de 50 ms, o feedback atual e o intervalo de sugestões de 65 ms. Não mede latência ponta a ponta.
+- Preservados os dados linguísticos, SDK 36, minSdk 26, assinatura, workflow, dependências e cinco APKs. Consulte docs/VALIDACAO-0.8.9.md; a compilação e a confirmação física de eventos continuam pendentes. Próximo passo: testar em aparelho e investigar IPC do editor, histórico de edição experimental e ordem de espaço/controles em digitação rápida.
 
 ## 0.8.8 — Fluidez de digitação e resposta ao toque
 
