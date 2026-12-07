@@ -17,6 +17,8 @@ internal class SuggestionStrip(private val context: Context, private val views: 
     private var popup: PopupWindow? = null
     private var extraWords = emptyList<String>()
     private var visibleCount = 0
+    private var shownWords = emptyList<String>()
+    private var shownAdd: String? = null
     private val more = TextView(context).apply {
         text = "⌄"; textSize = 22f; gravity = Gravity.CENTER; setTextColor(views.ink)
         contentDescription = "Mais sugestões"; visibility = View.GONE
@@ -73,11 +75,20 @@ internal class SuggestionStrip(private val context: Context, private val views: 
     }
     fun show(words: List<String>, addWord: String? = null, extra: List<String> = emptyList()) {
         closePopup()
-        extraWords = extra.toList(); visibleCount = words.size
-        more.visibility = if (extra.isEmpty()) View.GONE else View.VISIBLE
+        if (extraWords != extra) extraWords = extra.toList()
+        visibleCount = words.size
+        val moreVisibility = if (extra.isEmpty()) View.GONE else View.VISIBLE
+        if (more.visibility != moreVisibility) more.visibility = moreVisibility
+        // A context change still dismisses the popup, even if its labels match.
+        if (shownWords == words && shownAdd == addWord) return
+        val oldWords = shownWords
+        val oldAdd = shownAdd
+        shownWords = words.toList(); shownAdd = addWord
         suggestionViews.forEachIndexed { index, view ->
             val word = words.getOrNull(index)
             val add = word != null && word == addWord
+            val oldWord = oldWords.getOrNull(index)
+            if (oldWord == word && (oldWord != null && oldWord == oldAdd) == add) return@forEachIndexed
             val label = if (add) "+ $word" else word.orEmpty()
             val description = if (add) "Adicionar $word ao dicionário pessoal" else word
             if (!android.text.TextUtils.equals(view.contentDescription, description)) view.contentDescription = description

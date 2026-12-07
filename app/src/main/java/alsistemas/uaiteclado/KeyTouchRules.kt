@@ -55,6 +55,40 @@ internal class KeyPointerState {
     fun clear() { primaryId = -1; secondaryMask = 0 }
 }
 
+/** Release-driven controls. A hold belongs only to the original finger;
+ * overlapping taps stop the hold without losing either independent short tap. */
+internal class ControlPressState {
+    private val pointers = KeyPointerState()
+    private val press = KeyPressState()
+    private var holdAllowed = false
+    val primaryId get() = pointers.primaryId
+    val active get() = pointers.active
+    val canHold get() = primaryId >= 0 && holdAllowed
+    fun start(id: Int, allowHold: Boolean) {
+        clear(); pointers.start(id)
+        if (active) { press.start(); holdAllowed = allowHold }
+    }
+    fun add(id: Int): Boolean {
+        interruptHold()
+        return pointers.add(id)
+    }
+    fun interruptHold() { holdAllowed = false }
+    /** May be called for successive repeat ticks; the first consumes the short click. */
+    fun beginHold(): Boolean {
+        if (!canHold) return false
+        return press.longConsumed || press.consumeLong()
+    }
+    fun release(id: Int, valid: Boolean): Boolean = when (pointers.release(id)) {
+        KeyPointerState.Release.PRIMARY -> {
+            interruptHold()
+            press.release() && valid
+        }
+        KeyPointerState.Release.SECONDARY -> valid
+        KeyPointerState.Release.UNKNOWN -> false
+    }
+    fun clear() { pointers.clear(); press.cancel(); interruptHold() }
+}
+
 /** Skip only ordinary cursor acknowledgements, not same-position or composing updates. */
 internal object SelectionRefreshRules {
     fun needsRefresh(trackedStart: Int, trackedEnd: Int, oldStart: Int, oldEnd: Int,

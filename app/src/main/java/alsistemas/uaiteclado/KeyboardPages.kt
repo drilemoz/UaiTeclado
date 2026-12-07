@@ -34,7 +34,13 @@ internal class KeyboardPages(
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val activePresses = mutableSetOf<() -> Unit>()
     private val activeGlides = mutableSetOf<() -> Unit>()
-    fun cancelGlide() { activeGlides.toList().forEach { it() }; activeGlides.clear() }
+    private val activeControlHolds = mutableSetOf<() -> Unit>()
+    fun cancelGlide() { if (activeGlides.isNotEmpty()) { activeGlides.toList().forEach { it() }; activeGlides.clear() } }
+    private fun interruptControlHolds() {
+        if (activeControlHolds.isNotEmpty()) {
+            activeControlHolds.toList().forEach { it() }; activeControlHolds.clear()
+        }
+    }
     private val mediumTypeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     private val keyColor get() = views.keyColor
     private val specialColor get() = views.specialColor
@@ -46,7 +52,7 @@ internal class KeyboardPages(
     fun cancelInteractions() {
         activePresses.toList().forEach { it() }; activePresses.clear(); activeGlides.clear()
         glideTrail?.clear()
-        stopDeleteRepeat()
+        interruptControlHolds()
         popup?.dismiss(); popup = null
         cancelPreview(); preview = null; previewLabel = null
     }
@@ -104,8 +110,9 @@ internal class KeyboardPages(
                 "." -> key(bottom, ".", spec.weight, true, prefs.keyTextSize().toFloat()) { commit(".") }.apply {
                     hold(this) { choices(this, listOf("!", "?", ":", ";", "…")) { commit(it) } }
                 }
-                "espaço" -> key(bottom, spec.label, spec.weight, size = 15f) { commit(" ") }.apply {
+                "espaço" -> key(bottom, spec.label, spec.weight, size = 15f, commitFirst = true) { commit(" ") }.apply {
                     hold(this) { choices(this, listOf("←", "→")) { cursor(if (it == "←") -1 else 1) } }
+                    controlTouch(this, longPress = true)
                 }
             }
         }
@@ -153,17 +160,18 @@ internal class KeyboardPages(
                 when (label) {
                     "⌫" -> deleteKey(r, weight = 1f, heightPx = keyHeight)
                     "ENTER" -> enterKey(r, returnKey, 1f, heightPx = keyHeight)
-                    else -> key(r, if (label == " ") "␣" else label, special = true, heightPx = keyHeight) { commit(label) }
+                    else -> key(r, if (label == " ") "␣" else label, special = true, heightPx = keyHeight, commitFirst = true) { commit(label) }.also { controlTouch(it) }
                 }
             }
         }
     }
     private fun enterKey(parent: LinearLayout, enterKey: KeyboardLayoutRules.Enter, weight: Float, heightPx: Int = dp(prefs.height())) {
-        key(parent, enterKey.label, weight, true, if (enterKey.action == null) 22f else 13f, heightPx) { enter() }.apply {
+        key(parent, enterKey.label, weight, true, if (enterKey.action == null) 22f else 13f, heightPx, commitFirst = true) { enter() }.apply {
             background = views.enterBackground()
             setTextColor(views.onAccent)
             contentDescription = enterKey.description
             views.fitKeyLabel(this, if (enterKey.action == null) 24 else 13)
+            controlTouch(this)
         }
     }
     private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else prefs.keyTextSize().toFloat(), heightPx: Int = dp(prefs.height()), commitFirst: Boolean = false, action: () -> Unit): TextView {
@@ -307,7 +315,7 @@ internal class KeyboardPages(
                     cancel(); activePresses.remove(cancel)
                     val overlapping = activePresses.isNotEmpty()
                     // A second finger disables glide only; both ordinary taps remain valid.
-                    if (overlapping) cancelGlide()
+                    if (overlapping) { cancelGlide(); interruptControlHolds() }
                     if (!overlapping && letter != null && glideAllowed()) {
                         downX = event.x; downY = event.y
                         trace = GlideTrace().apply { visit(letter) }
@@ -326,6 +334,7 @@ internal class KeyboardPages(
                         if (!press.longConsumed && KeyTouchRules.inside(event.getX(index), event.getY(index), v.width, v.height, 0))
                             pointers.add(event.getPointerId(index))
                         cancelGlide()
+                        interruptControlHolds()
                         handler.removeCallbacks(longTask)
                         if (previewAnchor === v) cancelPreview()
                     }
@@ -451,23 +460,73 @@ internal class KeyboardPages(
         accents.forEach { c -> val v = label(c.toString(),24f,keyColor).apply { isSoundEffectsEnabled = false; isHapticFeedbackEnabled = prefs.bool("vibration") }; panel.addView(v,LinearLayout.LayoutParams(dp(42),dp(50)).apply { setMargins(dp(3),0,dp(3),0) }); v.setOnClickListener { if (interactive() && anchor.isAttachedToWindow && panel.parent === popup?.contentView) { feedback(v); popup?.dismiss(); commit(c.toString()) } } }
         showChoicesPopup(anchor, panel, accents.length * (dp(42) + 2 * dp(3)) + 2 * dp(6), dp(64), 16)
     }
-    private var deleteRepeat: Runnable? = null
-    private var pressedDelete: TextView? = null
-    private fun stopDeleteRepeat() {
-        deleteRepeat?.let { handler.removeCallbacks(it) }
-        deleteRepeat = null
-        pressedDelete?.isPressed = false; pressedDelete = null
+    /** Explicit pointer handling for space, enter and delete, including cancellation on page/session changes. */
+    private fun controlTouch(v: TextView, longPress: Boolean = false, repeatAction: (() -> Unit)? = null) {
+        val state = ControlPressState()
+        val holdTask = object : Runnable {
+            override fun run() {
+                if (!interactive() || !v.isAttachedToWindow || !state.beginHold()) return
+                if (repeatAction != null) {
+                    repeatAction()
+                    if (state.canHold && interactive() && v.isAttachedToWindow) handler.postDelayed(this, 55L)
+                } else if (longPress) v.performLongClick()
+            }
+        }
+        val interrupt: () -> Unit = { state.interruptHold(); handler.removeCallbacks(holdTask) }
+        fun stopHold() { interrupt(); activeControlHolds.remove(interrupt) }
+        val cancel: () -> Unit = { state.clear(); stopHold(); v.isPressed = false }
+        v.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    if (!interactive() || !v.isAttachedToWindow) return@setOnTouchListener false
+                    cancel(); activePresses.remove(cancel)
+                    val overlapping = activePresses.isNotEmpty()
+                    if (overlapping) { cancelGlide(); interruptControlHolds(); cancelPreview() }
+                    val allowHold = !overlapping && (longPress || repeatAction != null)
+                    state.start(event.getPointerId(0), allowHold)
+                    activePresses.add(cancel); v.isPressed = true
+                    if (state.canHold) {
+                        activeControlHolds.add(interrupt)
+                        handler.postDelayed(holdTask, if (repeatAction != null) 380L else ViewConfiguration.getLongPressTimeout().toLong())
+                    }
+                    true
+                }
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    val index = event.actionIndex
+                    stopHold(); cancelGlide(); interruptControlHolds(); cancelPreview()
+                    if (interactive() && KeyTouchRules.inside(event.getX(index), event.getY(index), v.width, v.height, 0))
+                        state.add(event.getPointerId(index))
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val index = if (state.primaryId >= 0) event.findPointerIndex(state.primaryId) else -1
+                    if (index >= 0) {
+                        val inside = KeyTouchRules.inside(event.getX(index), event.getY(index), v.width, v.height, touchSlop)
+                        if (!inside) stopHold()
+                        v.isPressed = inside
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                    val index = event.actionIndex
+                    val id = event.getPointerId(index)
+                    if (id == state.primaryId) stopHold()
+                    val valid = (event.flags and MotionEvent.FLAG_CANCELED) == 0 &&
+                        KeyTouchRules.inside(event.getX(index), event.getY(index), v.width, v.height, touchSlop)
+                    val click = state.release(id, valid)
+                    if (event.actionMasked == MotionEvent.ACTION_UP || !state.active) {
+                        cancel(); activePresses.remove(cancel)
+                    }
+                    if (click && interactive() && v.isAttachedToWindow) v.performClick()
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> { cancel(); activePresses.remove(cancel); true }
+                else -> true
+            }
+        }
     }
     private fun deleteKey(row: LinearLayout, weight: Float = 1.35f, heightPx: Int = dp(prefs.height())) {
-        val v = key(row,"⌫",weight,true,23f,heightPx) { erase() }
-        var repeated = false
-        val repeat = object : Runnable { override fun run() { if (!interactive() || !v.isAttachedToWindow || deleteRepeat !== this) return; repeated = true; erase(); if (deleteRepeat === this) handler.postDelayed(this, 55) } }
-        v.setOnTouchListener { _, e -> when(e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { if (!interactive()) return@setOnTouchListener false; stopDeleteRepeat(); repeated = false; deleteRepeat = repeat; handler.postDelayed(repeat, 380); pressedDelete = v; v.isPressed = true; true }
-            MotionEvent.ACTION_UP -> { val valid = deleteRepeat === repeat; if (valid) stopDeleteRepeat(); v.isPressed = false; if(valid && !repeated && interactive() && KeyTouchRules.inside(e.x, e.y, v.width, v.height, touchSlop)) v.performClick(); true }
-            MotionEvent.ACTION_MOVE -> { if (deleteRepeat === repeat && !KeyTouchRules.inside(e.x, e.y, v.width, v.height, touchSlop)) stopDeleteRepeat(); true }
-            MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> { if (deleteRepeat === repeat) stopDeleteRepeat(); v.isPressed = false; true }
-            else -> true
-        } }
+        val v = key(row, "⌫", weight, true, 23f, heightPx, commitFirst = true) { erase() }
+        controlTouch(v, repeatAction = erase)
     }
 }

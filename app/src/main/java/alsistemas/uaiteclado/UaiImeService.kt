@@ -51,14 +51,18 @@ class UaiImeService : InputMethodService() {
         compute = { request -> KeyboardDiagnostics.counters.measureSuggestion { SuggestionPipeline.compute(request) } },
         touchRevision = { adaptiveTouch.revision }
     )
-    private val capitalizationRefresh = Runnable {
-        if (activeInput && windowVisible && !destroyed && !clipboardOpen && !writing.panelVisible) updateCapitalization()
-    }
-    private fun cancelCapitalizationRefresh() { handler.removeCallbacks(capitalizationRefresh) }
+    private val capitalizationRefresh = CapitalizationReconcile(
+        now = SystemClock::uptimeMillis,
+        schedule = { task, delay -> handler.postDelayed(task, delay) },
+        unschedule = { handler.removeCallbacks(it) },
+        reconcile = {
+            if (activeInput && windowVisible && !destroyed && !clipboardOpen && !writing.panelVisible) updateCapitalization()
+        })
+    private fun cancelCapitalizationRefresh() { capitalizationRefresh.cancel() }
     private fun deferCapitalizationRefresh() {
-        cancelCapitalizationRefresh()
         if (activeInput && windowVisible && !destroyed && page == KeyboardLayoutRules.LETTERS && !caps && !clipboardOpen && !writing.panelVisible && capitalizationFlags() != 0)
-            handler.postDelayed(capitalizationRefresh, CapitalizationRules.RECONCILE_MS)
+            capitalizationRefresh.defer()
+        else cancelCapitalizationRefresh()
     }
     private var shift = false
     private var caps = false
@@ -502,6 +506,11 @@ class UaiImeService : InputMethodService() {
     }
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        val update = { handleSelectionUpdate(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd) }
+        if (privateField || isPrivateEditor(currentInputEditorInfo)) update()
+        else KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.SELECTION_UPDATE, update)
+    }
+    private fun handleSelectionUpdate(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         val changed = CapitalizationRules.selectionChanged(typing.cursorStart, typing.cursorEnd, newSelStart, newSelEnd)
         val refresh = SelectionRefreshRules.needsRefresh(typing.cursorStart, typing.cursorEnd,
             oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
@@ -522,7 +531,10 @@ class UaiImeService : InputMethodService() {
     }
     private fun shouldCapitalize(): Boolean {
         val requested = capitalizationFlags()
-        return requested != 0 && try { (currentInputConnection?.getCursorCapsMode(requested) ?: 0) != 0 } catch (_: RuntimeException) { false }
+        if (requested == 0) return false
+        val query = { try { (currentInputConnection?.getCursorCapsMode(requested) ?: 0) != 0 } catch (_: RuntimeException) { false } }
+        return if (privateField || isPrivateEditor(currentInputEditorInfo)) query()
+        else KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.CAPITALIZATION, query)
     }
     private val keyFeedback by lazy { KeyboardFeedback(this, prefs) }
     private fun feedback(v: View) = keyFeedback.perform(v)
@@ -688,7 +700,11 @@ class UaiImeService : InputMethodService() {
             WritingPanel(this,views).renderUndo(base,writing::undo, { writing.dismissUndo(); render() })
         } else if(canSuggest() && page == KeyboardLayoutRules.LETTERS) {
             val strip = SuggestionStrip(this, views, row(base).apply { minimumHeight = dp(KeyboardGeometry.SUGGESTION_HEIGHT) }, ::acceptSuggestion)
-            suggestions.attachExpanded(strip::show); suggestions.refresh()
+            suggestions.attachExpanded { words, add, extra ->
+                if (privateField || isPrivateEditor(currentInputEditorInfo)) strip.show(words, add, extra)
+                else KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.SUGGESTION_RENDER) { strip.show(words, add, extra) }
+            }
+            suggestions.refresh()
         }
         pages.render(base, page, shift, caps, KeyboardEditorLayout.enter(currentInputEditorInfo), KeyboardEditorLayout.restrictedRows(currentInputEditorInfo))
     }
@@ -937,8 +953,7 @@ class UaiImeService : InputMethodService() {
         if (shift != next) { shift = next; pages.updateCase(shift, caps) }
     }
     private fun updateCapitalizationAfterCommit(text: String, previousStart: Int, previousEnd: Int) {
-        cancelCapitalizationRefresh()
-        if (page != KeyboardLayoutRules.LETTERS || caps) return
+        if (page != KeyboardLayoutRules.LETTERS || caps) { cancelCapitalizationRefresh(); return }
         val flags = capitalizationFlags()
         if (CapitalizationRules.canInferLowercase(text, previousStart, previousEnd, typing.cursorStart, typing.cursorEnd,
                 flags and (InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_CAP_WORDS) != 0,
@@ -946,7 +961,7 @@ class UaiImeService : InputMethodService() {
             setAutomaticShift(false)
             // The editor remains authoritative: reconcile after a brief pause without retaining text.
             deferCapitalizationRefresh()
-        } else setAutomaticShift(shouldCapitalize())
+        } else updateCapitalization()
     }
     private fun updateCapitalization() {
         cancelCapitalizationRefresh()

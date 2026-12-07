@@ -94,4 +94,48 @@ class KeyTouchRulesTest {
         assertEquals(KeyPointerState.Release.PRIMARY, p.release(0)); assertFalse(press.release())
         p.clear(); assertEquals(KeyPointerState.Release.UNKNOWN, p.release(1))
     }
+    @Test fun controlOverlapStopsHoldButPreservesBothShortTaps() {
+        val state = ControlPressState()
+        for (first in listOf(3, 9)) {
+            state.start(3, true); assertTrue(state.canHold)
+            assertTrue(state.add(9)); assertFalse(state.canHold); assertFalse(state.beginHold())
+            assertTrue(state.release(first, true)); assertTrue(state.active)
+            assertTrue(state.release(if (first == 3) 9 else 3, true)); assertFalse(state.active)
+            assertFalse(state.release(first, true))
+        }
+    }
+    @Test fun controlRepeatNeverAddsAnotherDeleteOnPrimaryRelease() {
+        val state = ControlPressState(); state.start(1, true)
+        repeat(20) { assertTrue(state.beginHold()) }
+        assertTrue(state.add(2)); assertFalse(state.beginHold())
+        assertFalse(state.release(1, true)); assertTrue(state.release(2, true))
+        assertFalse(state.active)
+    }
+    @Test fun controlReleaseRespectsCancellationAndOutsideBounds() {
+        val state = ControlPressState(); state.start(0, false)
+        assertFalse(state.beginHold()); assertFalse(state.release(0, false))
+        state.start(1, true); state.add(2)
+        assertFalse(state.release(2, false)); state.clear()
+        assertFalse(state.release(1, true)); assertFalse(state.beginHold())
+        state.start(1, true); state.interruptHold()
+        assertFalse(state.beginHold()); assertTrue(state.release(1, true))
+    }
+    @Test fun controlAndLetterOverlapsInReleaseOrder() {
+        val control = ControlPressState(); val letter = KeyPressState()
+        repeat(1000) { i ->
+            control.start(0, true); letter.start(); control.interruptHold()
+            assertFalse(control.beginHold())
+            val output = StringBuilder()
+            if (i % 2 == 0) {
+                if (letter.release()) output.append('a')
+                if (control.release(0, true)) output.append(' ')
+                assertEquals("a ", output.toString())
+            } else {
+                if (control.release(0, true)) output.append(' ')
+                if (letter.release()) output.append('a')
+                assertEquals(" a", output.toString())
+            }
+            assertFalse(control.active); assertFalse(control.release(0, true)); assertFalse(letter.release())
+        }
+    }
 }

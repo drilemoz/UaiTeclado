@@ -96,8 +96,10 @@ internal class ImeSuggestionController(
     // Fixed window: a burst does not postpone the first refresh indefinitely.
     fun refresh(typing: Boolean = false) {
         if (closed || !canSchedule() || renderer == null) return
-        worker.invalidate()
+        // The first refresh already invalidated the worker. No new job can be
+        // submitted while this fixed-window task is pending.
         if (pending) return
+        worker.invalidate()
         pending = true
         schedule(refreshTask, if (typing) 65L else 40L)
     }

@@ -1,4 +1,16 @@
-# Uai Teclado — 0.8.10
+# Uai Teclado — 0.8.12
+
+## 0.8.12 — Resposta dos controles e diagnóstico do cursor
+
+- Espaço, Enter e Apagar passam a tratar soltura explicitamente, com IDs independentes dos ponteiros e validação de limites/cancelamento. Preserva a ordem de soltura, ações acessíveis e toque longo do Espaço; Apagar mantém início de repetição em 380 ms e intervalo de 55 ms. Sobreposição entre letras e controles interrompe repetição/toque longo dos controles e traçado de gestos sem cancelar os toques simples; não emite clique extra ao soltar após repetição. Teclas auxiliares do painel numérico também adotam soltura explícita. Inserção/ação ocorre antes do feedback. Não altera o toque longo das letras nem a ordem dos caracteres.
+- Diagnóstico de processamento das notificações de seleção do cursor, sem conteúdo e sem amostras privadas; mantém a política conservadora existente, sem ignorar callbacks divergentes ou de composição. Não mede a fila de entrega dos callbacks. Cancelamento de gestos sem trabalho quando não há traçado ativo.
+- SDK 36, bases linguísticas, dependências, workflow e assinatura preservados. Consulte docs/VALIDACAO-0.8.12.md. Homologação Android e medição física pendentes.
+
+## 0.8.11 — Capitalização e atualização visual mais econômicas
+
+- Capitalização: um único callback pendente com prazo móvel de 120 ms após a última letra; evita remover e recriar mensagens do Handler a cada toque. Cancelamento explícito por mudança de página, sessão, configuração e Shift preservado. Consulta autoritativa nas situações incertas permanece síncrona; nenhuma mudança nas regras de maiúsculas.
+- Barra de sugestões: ignora atualização de posições cujo texto e indicador de adição não mudaram; evita copiar extras idênticos e alterar visibilidade sem necessidade. Mudança de contexto continua fechando o menu expandido. Atualizações agrupadas não repetem a invalidação do worker quando a tarefa de leitura já está pendente. Mantém 65/40 ms, critérios de segurança, dados linguísticos, três posições e até 13 opções. Notificações de seleção potencialmente relevantes continuam sendo processadas.
+- Diagnóstico local separa duração da consulta de capitalização e atualização das views de sugestões, sem conteúdo nem amostras privadas. Não mede o desenho efetivo do quadro nem a latência ponta a ponta. SDK 36, assinatura, workflow, dependências e bases preservados. Consulte docs/VALIDACAO-0.8.11.md; build Android e medição no aparelho pendentes. Próxima etapa: comparar diagnóstico no aparelho, investigar atraso de eventos de seleção e resposta das teclas de controle durante digitação simultânea.
 
 ## 0.8.10 — Menos consultas ao editor e diagnóstico dos controles
 
