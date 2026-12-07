@@ -710,4 +710,34 @@ class TypingControllerTest : LexiconTestBase() {
         c.commit(e,"t",options,noSuggestions,smartPunctuation=true)
         assertEquals("corrigir, t",e.text)
     }
+    @Test fun preliminaryLearningSharesReadsButEditRevalidatesFreshText() {
+        val e = FakeEditor(""); val c = controller(e)
+        for (ch in "energia sol") c.commit(e, ch.toString(), null, noSuggestions, learn = {}, learnContext = { _, _ -> })
+        val ctx = c.snapshot(e)!!.context
+        e.reads = 0
+        val learningEditor = EditorReadCache.scoped(e)
+        assertEquals("sol", c.learningCandidate(learningEditor))
+        assertEquals("energia", c.learningPrevious(learningEditor, ctx))
+        assertEquals(3, e.reads)
+        e.text = "energia sal"
+        assertFalse(c.acceptSuggestion(e, ctx, "solar"))
+        assertEquals("energia sal", e.text)
+        assertEquals(6, e.reads)
+        assertEquals(11, e.commitCalls)
+    }
+    @Test fun correctionWithoutEditableTokenAvoidsRightRead() {
+        for (raw in listOf("", "Olá ", "Olá!", "12")) {
+            val e = FakeEditor(raw); val c = controller(e)
+            var queries = 0
+            c.commit(e, " ", options, { queries++; emptyList() })
+            assertEquals(raw + " ", e.text)
+            assertEquals(2, e.reads)
+            assertEquals(0, queries)
+            assertEquals(1, e.commitCalls)
+        }
+        val e = FakeEditor("nao"); val c = controller(e)
+        c.commit(e, " ", options, noSuggestions)
+        assertEquals("não ", e.text)
+        assertEquals(3, e.reads)
+    }
 }

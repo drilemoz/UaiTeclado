@@ -161,9 +161,11 @@ object KeyboardLogic {
      * Reuse the one-edit enumerator only when a visible candidate is already eligible.
      * Keep at most two distinct measured candidates; do not do fuzzy I/O at the space key.
      */
-    internal fun verifiedAutomaticEvidence(prefix: String, visible: List<String>): List<String> {
+    internal fun verifiedAutomaticEvidence(prefix: String, visible: List<String>, displayed: List<String>? = null): List<String> {
         if (prefix != canonical(prefix.lowercase(locale)) || prefix in CorrectionLexicon.variants) return emptyList()
         val visibleBest = confidentAutomaticTypo(prefix, visible, true) ?: return emptyList()
+        // A hidden leading candidate cannot be applied; skip the competitor search.
+        if (displayed != null && visibleBest !in displayed) return emptyList()
         val index = synchronized(cacheLock) { dictionary }
         var first: Entry? = null
         var second: Entry? = null

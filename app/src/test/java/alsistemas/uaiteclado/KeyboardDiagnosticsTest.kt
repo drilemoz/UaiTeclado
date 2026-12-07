@@ -123,4 +123,35 @@ class KeyboardDiagnosticsTest {
         assertEquals(0L, c.snapshot().editorRefused)
         assertEquals(0L, c.snapshot().editorExceptions)
     }
+    @Test fun editorIpcTimingsIncludeRefusalsExceptionsAndNullReadsWithoutRetry() {
+        var now = 0L
+        val c = KeyboardDiagnosticCounters { now }
+        assertFalse(c.measureEditorCommit { now += 17; false })
+        assertTrue(runCatching { c.measureEditorCommit { now += 3; error("editor") } }.isFailure)
+        assertTrue(c.measureEditorCommit { now += 2; true })
+        assertNull(c.measureUi(UiDiagnosticOperation.EDITOR_SELECTION_READ) { now += 5; null as String? })
+        c.measureUi(UiDiagnosticOperation.EDITOR_BEFORE_READ) { now += 6; "synthetic" }
+        c.measureUi(UiDiagnosticOperation.EDITOR_AFTER_READ) { now += 18; "" }
+        val s = c.snapshot()
+        assertEquals(KeyboardDiagnosticCounters.UiTiming(3,22,17,1), s.ui[UiDiagnosticOperation.EDITOR_COMMIT])
+        assertEquals(KeyboardDiagnosticCounters.UiTiming(1,5,5,0), s.ui[UiDiagnosticOperation.EDITOR_SELECTION_READ])
+        assertEquals(KeyboardDiagnosticCounters.UiTiming(1,6,6,0), s.ui[UiDiagnosticOperation.EDITOR_BEFORE_READ])
+        assertEquals(KeyboardDiagnosticCounters.UiTiming(1,18,18,1), s.ui[UiDiagnosticOperation.EDITOR_AFTER_READ])
+        assertEquals(1L, s.editorRefused); assertEquals(1L, s.editorExceptions)
+        c.measureEditorCommit { c.reset(); now += 20; true }
+        assertTrue(c.snapshot().ui.isEmpty()); assertEquals(0L, c.snapshot().editorCommits)
+    }
+    @Test fun obsoleteAtEndOfCalculationIsCancellationAndTimingDoesNotSurviveReset() {
+        var now = 0L; var obsolete = false
+        val counters = KeyboardDiagnosticCounters { now }
+        assertTrue(runCatching { SuggestionCancellation.scoped({ obsolete }) {
+            counters.measureSuggestion { obsolete = true; now += 5 }
+        } }.isFailure)
+        assertEquals(1L, counters.snapshot().suggestionCancelled)
+        assertEquals(0L, counters.snapshot().samples)
+        val token = counters.startTiming(); counters.reset(); now += 20
+        counters.finishTiming(UiDiagnosticOperation.SUGGESTION_DELIVERY, token)
+        assertTrue(counters.snapshot().ui.isEmpty())
+    }
+
 }

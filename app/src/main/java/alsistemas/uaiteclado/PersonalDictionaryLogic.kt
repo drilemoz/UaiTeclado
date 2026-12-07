@@ -83,6 +83,7 @@ internal class PersonalDictionaryLogic {
             val lower = key(prefix)
             val folded = WordForms.fold(lower)
             return ranked.asSequence().filter { entry ->
+                SuggestionCancellation.checkpoint()
                 (!addressesOnly || entry.type != Kind.WORD) && entry.key != lower &&
                     (entry.key.startsWith(lower) || (entry.type == Kind.WORD && lower == folded && entry.folded.startsWith(folded)))
             }.map { it.text }.distinct().take(2).toList()

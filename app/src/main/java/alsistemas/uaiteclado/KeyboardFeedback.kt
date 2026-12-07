@@ -67,7 +67,12 @@ internal class KeyboardFeedback(private val context: Context, private val prefs:
         }
         return systemSetting
     }
-    private val touchAttributes by lazy { VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH) }
+    // Isolate the API-33 call (including its lazy initializer) from API 26–32.
+    @androidx.annotation.RequiresApi(33)
+    private object TouchVibrationApi33 {
+        private val attributes by lazy { VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH) }
+        fun vibrate(motor: Vibrator, effect: VibrationEffect) = motor.vibrate(effect, attributes)
+    }
     private var lastEffect: VibrationEffect? = null
     private var lastLevel = -1
     private fun effectFor(level: Int): VibrationEffect {
@@ -101,7 +106,7 @@ internal class KeyboardFeedback(private val context: Context, private val prefs:
             val motor = vibrator ?: return@runCatching false
             val level = if (mode == FeedbackRules.SYSTEM_MODE) FeedbackRules.DEFAULT_STRENGTH else strength
             val effect = effectFor(level)
-            if (Build.VERSION.SDK_INT >= 33) motor.vibrate(effect, touchAttributes)
+            if (Build.VERSION.SDK_INT >= 33) TouchVibrationApi33.vibrate(motor, effect)
             else motor.vibrate(effect, attributes)
             true
         }.getOrDefault(false)

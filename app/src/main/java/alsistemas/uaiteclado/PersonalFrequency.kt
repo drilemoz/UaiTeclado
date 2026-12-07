@@ -67,8 +67,9 @@ internal class PersonalFrequency {
                 else buckets.values.asSequence().flatten()
             var winner: Candidate? = null
             for (entry in candidates) {
-                if (!known(entry.word) || entry.word in existing || !entry.folded.startsWith(folded) || entry.word == lower ||
-                    !WordForms.preservesTypedAccents(entry.word, lower, folded)) continue
+                SuggestionCancellation.checkpoint()
+                if (entry.word in existing || !entry.folded.startsWith(folded) || entry.word == lower ||
+                    !WordForms.preservesTypedAccents(entry.word, lower, folded) || !known(entry.word)) continue
                 val old = winner
                 if (old == null || entry.count > old.count || (entry.count == old.count && entry.word < old.word)) winner = entry
             }

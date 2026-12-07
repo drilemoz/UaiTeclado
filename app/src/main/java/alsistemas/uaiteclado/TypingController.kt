@@ -172,10 +172,12 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
     /** Context feedback only for a locally completed word still intact at the cursor. */
     fun learningPrevious(editor: EditorPort?, context: KeyboardLogic.SuggestionContext): String? = editorOperation(null) {
         val previous = lastCompleted ?: return@editorOperation null
-        if (editor == null || cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty() ||
-            context.previous.lastOrNull() != WordForms.canonical(previous.lowercase(WordForms.locale)) ||
-            editor.after(24) != "" || (context.prefix.isNotEmpty() && learningCandidate(editor) != context.prefix)) return@editorOperation null
-        previous.takeIf { editor.before(96)?.endsWith("$it ${context.prefix}") == true }
+        if (editor == null || cursorStart < 0 || cursorStart != cursorEnd ||
+            context.previous.lastOrNull() != WordForms.canonical(previous.lowercase(WordForms.locale))) return@editorOperation null
+        val reads = EditorReadCache.scoped(editor) ?: return@editorOperation null
+        if (!reads.selectedText().isNullOrEmpty() || reads.after(24) != "" ||
+            (context.prefix.isNotEmpty() && learningCandidate(reads) != context.prefix)) return@editorOperation null
+        previous.takeIf { reads.before(96)?.endsWith("$it ${context.prefix}") == true }
     }
     fun rememberLearningChoice(editor: EditorPort?, word: String) = editorOperation(Unit) {
         if (word.isNotEmpty() && word.all(Char::isLetter) && cursorStart >= 0 && cursorStart == cursorEnd &&
@@ -196,6 +198,12 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         if (editor == null || options?.enabled != true || (separator.isNotEmpty() && !AutoCorrection.isBoundary(separator))) return false
         if (cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return false
         val before = editor.before(96) ?: return false
+        // No editable token can end here. Do not query the right side just to reject it.
+        val last = before.lastOrNull()
+        if (last == null || (!last.isLetter() && Character.getType(last) != Character.NON_SPACING_MARK.toInt())) {
+            clearRestoredWord()
+            return false
+        }
         val after = editor.after(24) ?: return false
         val restored = restoredWord
         if (restored != null && cursorStart == restoredSelection && cursorEnd == restoredSelection && restored.matches(before, after, false)) {

@@ -49,7 +49,7 @@ class UaiImeService : InputMethodService() {
         cacheEpoch = KeyboardLogic::suggestionCacheEpoch, clearCache = KeyboardLogic::clearSuggestionCache,
         onContext = ::updateEmojiQuick,
         compute = { request -> KeyboardDiagnostics.counters.measureSuggestion { SuggestionPipeline.compute(request) } },
-        touchRevision = { adaptiveTouch.revision }
+        touchRevision = { adaptiveTouch.revision }, diagnostics = KeyboardDiagnostics.counters
     )
     private val capitalizationRefresh = CapitalizationReconcile(
         now = SystemClock::uptimeMillis,
@@ -1007,12 +1007,16 @@ class UaiImeService : InputMethodService() {
         val quickCancelled = writing.cancelQuick()
         if (canSuggest()) {
             val editor = editorPort()
-            val typed = if (frequencyAllowed() && !context.personalOnly && !addressField())
-                runCatching { typing.learningCandidate(editor) }.getOrNull()?.takeIf { it == context.prefix } else null
+            val learnFrequency = frequencyAllowed()
+            // Share only preliminary learning reads. The actual edit revalidates against
+            // the original port, and post-edit learning reads the editor again.
+            val learningEditor = if (learnFrequency) EditorReadCache.scoped(editor) else null
+            val typed = if (learnFrequency && !context.personalOnly && !addressField())
+                runCatching { typing.learningCandidate(learningEditor) }.getOrNull()?.takeIf { it == context.prefix } else null
             val add = choice.addToDictionary && manualWordAllowed()
-            val learnSelection = frequencyAllowed() && !context.personalOnly && !context.phraseOnly && !choice.spacing && !choice.punctuation && !add &&
+            val learnSelection = learnFrequency && !context.personalOnly && !context.phraseOnly && !choice.spacing && !choice.punctuation && !add &&
                 !personalDictionary.protects(context.prefix) && word.isNotEmpty() && word.all(Char::isLetter)
-            val previous = if (learnSelection && frequency.contextEnabled()) typing.learningPrevious(editor, context) else null
+            val previous = if (learnSelection && frequency.contextEnabled()) typing.learningPrevious(learningEditor, context) else null
             val touchEvidence = if (touchLearningAllowed() && touchAllowed() && !choice.spacing && !choice.punctuation && !add &&
                 !context.personalOnly && !context.phraseOnly && !personalDictionary.protects(context.prefix) &&
                 !KeyboardLogic.hasKnownFoldedWord(context.prefix) && typing.cursorStart == typing.cursorEnd)

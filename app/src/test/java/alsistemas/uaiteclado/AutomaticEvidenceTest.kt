@@ -62,4 +62,22 @@ class AutomaticEvidenceTest : LexiconTestBase() {
             assertTrue(address.automatic.isEmpty())
         } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
     }
+    @Test fun hiddenLeadingCandidateSkipsEnumerationWithoutChangingVisibleEvidence() {
+        try {
+            KeyboardLogic.installFrequencyDictionary("abacate\t90000\nabacste\t80000\n".reader(), 2)
+            val raw = "abacwte"; val linguistic = listOf(raw, "abacate")
+            var checks = 0
+            val hidden = SuggestionCancellation.scoped({ checks++; false }) {
+                KeyboardLogic.verifiedAutomaticEvidence(raw, linguistic, listOf(raw, "outra"))
+            }
+            val hiddenChecks = checks; checks = 0
+            val shown = SuggestionCancellation.scoped({ checks++; false }) {
+                KeyboardLogic.verifiedAutomaticEvidence(raw, linguistic, linguistic)
+            }
+            assertTrue(hidden.isEmpty())
+            assertEquals(listOf("abacate", "abacste"), shown)
+            assertTrue(checks > hiddenChecks)
+        } finally { KeyboardLogic.resetFrequencyDictionaryForTest() }
+    }
+
 }

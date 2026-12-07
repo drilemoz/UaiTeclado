@@ -18,9 +18,10 @@ internal class ImeSuggestionController(
     private val clearCache: () -> Unit,
     private val onContext: (KeyboardLogic.SuggestionContext?) -> Unit,
     compute: (SuggestionRequest) -> SuggestionResult = SuggestionPipeline::compute,
-    private val touchRevision: () -> Long = { 0L }
+    private val touchRevision: () -> Long = { 0L },
+    diagnostics: KeyboardDiagnosticCounters? = null
 ) {
-    private val worker = LatestSuggestionWorker(executor, post, compute)
+    private val worker = LatestSuggestionWorker(executor, post, compute, diagnostics)
     private var renderer: ((List<String>, String?, List<String>) -> Unit)? = null
     private var context: KeyboardLogic.SuggestionContext? = null
     private var words = emptyList<String>()

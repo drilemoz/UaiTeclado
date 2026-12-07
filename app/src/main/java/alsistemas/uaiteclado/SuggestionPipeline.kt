@@ -16,6 +16,7 @@ internal object SuggestionPipeline {
         val context = request.context
         val phrases = context.phrase?.let { request.phrases?.suggest(it, ::knownForPhrasePrediction) }.orEmpty()
         if (context.phraseOnly) return SuggestionResult((listOf(context.prefix) + phrases).distinct().take(3), emptyList())
+        SuggestionCancellation.checkpoint()
         val personal = request.personal?.suggest(context.prefix, context.personalOnly).orEmpty()
         val shortlist = if (context.personalOnly) emptyList() else KeyboardLogic.expandedSuggestions(context, request.cacheEpoch)
         SuggestionCancellation.checkpoint()
@@ -24,6 +25,7 @@ internal object SuggestionPipeline {
             else if (personal.isEmpty()) linguistic
             else (listOf(context.prefix) + personal + linguistic.drop(1)).distinct().take(3)
         val ranked = request.frequency?.rank(context, words, personal, ::knownForPersonalLearning) ?: words
+        SuggestionCancellation.checkpoint()
         val contextual = request.contextual?.rank(context, ranked, personal, ::knownForPersonalLearning) ?: ranked
         val base = LearnedCorrections.prioritize(context.prefix, contextual, personal, request.learned)
         val display = if (phrases.isEmpty() || context.personalOnly || personal.isNotEmpty()) base
@@ -87,8 +89,9 @@ internal object SuggestionPipeline {
         val phraseExtras = if (personal.isEmpty() && manual == null) phrases else emptyList()
         // Never drop a competing automatic candidate: it may block an ambiguous correction.
         // But if the leading verified correction is no longer visible, disable fuzzy evidence.
+        SuggestionCancellation.checkpoint()
         val automatic = if (context.personalOnly) emptyList() else
-            KeyboardLogic.verifiedAutomaticEvidence(context.prefix, linguistic).takeIf { it.firstOrNull() in visible }.orEmpty()
+            KeyboardLogic.verifiedAutomaticEvidence(context.prefix, linguistic, visible)
         SuggestionCancellation.checkpoint()
         return SuggestionResult(visible,
             // Keep unpersonalized linguistic results separate from verified automatic evidence.

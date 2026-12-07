@@ -6,9 +6,14 @@ import android.view.inputmethod.InputConnection
 /** Short-lived adapter: binds one edit to one Android InputConnection. */
 internal class AndroidEditorPort(private val connection: InputConnection,
     private val diagnostics: KeyboardDiagnosticCounters? = null) : EditorPort {
-    override fun selectedText() = connection.getSelectedText(0)?.toString()
-    override fun before(limit: Int) = connection.getTextBeforeCursor(limit, 0)?.toString()
-    override fun after(limit: Int) = connection.getTextAfterCursor(limit, 0)?.toString()
+    // A null result is legitimate: never fall back to a second IPC on null.
+    private inline fun read(operation: UiDiagnosticOperation, crossinline action: () -> String?): String? {
+        val counters = diagnostics ?: return action()
+        return counters.measureUi(operation) { action() }
+    }
+    override fun selectedText() = read(UiDiagnosticOperation.EDITOR_SELECTION_READ) { connection.getSelectedText(0)?.toString() }
+    override fun before(limit: Int) = read(UiDiagnosticOperation.EDITOR_BEFORE_READ) { connection.getTextBeforeCursor(limit, 0)?.toString() }
+    override fun after(limit: Int) = read(UiDiagnosticOperation.EDITOR_AFTER_READ) { connection.getTextAfterCursor(limit, 0)?.toString() }
     override fun beginBatch() { connection.beginBatchEdit() }
     override fun endBatch() { connection.endBatchEdit() }
     override fun deleteBefore(units: Int) = connection.deleteSurroundingText(units, 0)

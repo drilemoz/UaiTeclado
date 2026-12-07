@@ -84,4 +84,18 @@ class PersonalContextTest : LexiconTestBase() {
         assertEquals(listOf("limpa", "solar"), before.rank(context, emptyList(), emptyList(), known))
         assertEquals(listOf("solar"), model.index().rank(context, emptyList(), emptyList(), known))
     }
+    @Test fun sortedBucketsStopAfterThreeEligibleWordsAndIgnoreUnrelatedPrefixes() {
+        val values = linkedMapOf("energia" to "solar" to 5, "energia" to "sólida" to 7,
+            "energia" to "salva" to 8, "energia" to "sombria" to 6,
+            "energia" to "limpa" to 20, "energia" to "sonho" to 4)
+        val index = PersonalContext.Index(values)
+        val seen = mutableListOf<String>()
+        val ctx = KeyboardLogic.SuggestionContext("so", listOf("energia"))
+        assertEquals(listOf("so", "sólida", "sombria"), index.rank(ctx, listOf("so"), emptyList()) { seen.add(it); true })
+        assertEquals(listOf("energia", "sólida", "sombria", "solar"), seen)
+        seen.clear()
+        assertEquals(listOf("so", "sombria", "solar"), index.rank(ctx, listOf("so"), emptyList()) { seen.add(it); it != "sólida" })
+        assertEquals(listOf("energia", "sólida", "sombria", "solar", "sonho"), seen)
+    }
+
 }

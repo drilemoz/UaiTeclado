@@ -58,20 +58,23 @@ internal class PersonalContext {
 
     class Index(counts: Map<Pair<String, String>, Int>) {
         private val snapshot = counts.toMap()
-        private val byPrevious by lazy { snapshot.entries.filter { it.value >= MIN_COUNT }.groupBy { it.key.first } }
+        // Sort each immutable bucket once; the query can stop after three valid matches.
+        private val byPrevious by lazy {
+            snapshot.entries.filter { it.value >= MIN_COUNT }.groupBy { it.key.first }
+                .mapValues { (_, entries) -> entries.sortedWith(compareByDescending<Map.Entry<Pair<String, String>, Int>> { it.value }.thenBy { it.key.second }) }
+        }
         fun rank(context: KeyboardLogic.SuggestionContext, base: List<String>, personal: List<String>, known: (String) -> Boolean): List<String> {
             if (context.personalOnly || context.clause != null || personal.isNotEmpty()) return base
             val previous = context.previous.lastOrNull()?.let(::normalize) ?: return base
-            if (!known(previous)) return base
             val prefix = context.prefix
-            if (prefix.length > 32 || WordForms.allUppercase(prefix)) return base
+            if (prefix.length > 32 || WordForms.allUppercase(prefix) || !known(previous)) return base
             val lower = WordForms.canonical(prefix.lowercase(WordForms.locale))
             val folded = WordForms.fold(lower)
             val matches = byPrevious[previous].orEmpty().asSequence()
                 .filter { entry -> val word = entry.key.second
-                    known(word) && WordForms.fold(word).startsWith(folded) && word != lower &&
-                        WordForms.preservesTypedAccents(word, lower, folded) }
-                .sortedWith(compareByDescending<Map.Entry<Pair<String, String>, Int>> { it.value }.thenBy { it.key.second })
+                    SuggestionCancellation.checkpoint()
+                    word != lower && WordForms.fold(word).startsWith(folded) &&
+                        WordForms.preservesTypedAccents(word, lower, folded) && known(word) }
                 .take(3).toList()
             val candidates = matches.map { it.key.second }
             if (candidates.isEmpty()) return base

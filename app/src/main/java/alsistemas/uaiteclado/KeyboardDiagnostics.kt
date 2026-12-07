@@ -1,6 +1,6 @@
 package alsistemas.uaiteclado
 
-internal enum class UiDiagnosticOperation { COMMIT, SNAPSHOT, ERASE, ENTER_ACTION, HISTORY_CAPTURE, CAPITALIZATION, SUGGESTION_RENDER, SELECTION_UPDATE, KEY_FEEDBACK, LEARNING_ENCODE, LEARNING_PUBLISH, TOUCH_RELEASE_AGE }
+internal enum class UiDiagnosticOperation { COMMIT, SNAPSHOT, ERASE, ENTER_ACTION, HISTORY_CAPTURE, CAPITALIZATION, SUGGESTION_RENDER, SELECTION_UPDATE, KEY_FEEDBACK, LEARNING_ENCODE, LEARNING_PUBLISH, TOUCH_RELEASE_AGE, EDITOR_COMMIT, EDITOR_SELECTION_READ, EDITOR_BEFORE_READ, EDITOR_AFTER_READ, SUGGESTION_QUEUE, SUGGESTION_DELIVERY }
 
 internal enum class VoiceDiagnosticEvent { SESSION, RECOGNIZER_ERROR, RETRY, FALLBACK, REQUEST_TIMEOUT, STOP_TIMEOUT, SESSION_TIMEOUT, PARTIAL_RECOVERED, FAILURE }
 
@@ -42,13 +42,22 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
 
     fun generation(): Long = epoch
 
+    data class TimingStart(val generation: Long, val timeMs: Long)
+    fun startTiming() = TimingStart(generation(), clock())
+    fun finishTiming(operation: UiDiagnosticOperation, start: TimingStart) {
+        val elapsed = (clock() - start.timeMs).coerceAtLeast(0L)
+        synchronized(this) {
+            if (epoch == start.generation) uiTimings.getOrPut(operation) { UiAccumulator() }.add(elapsed)
+        }
+    }
+
     fun <T> measureSuggestion(action: () -> T): T {
         val generation = generation()
         val start = clock()
         var success = false
         var cancelled = false
         try {
-            return action().also { success = true }
+            return action().also { SuggestionCancellation.checkpoint(); success = true }
         } catch (e: SuggestionCancellation.Obsolete) {
             cancelled = true
             throw e
@@ -83,10 +92,13 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
     /** Preserve the return value and exception; never retry a possibly applied commit. */
     fun measureEditorCommit(action: () -> Boolean): Boolean {
         val generation = generation()
+        val start = clock()
         var result: Boolean? = null
         try { return action().also { result = it } } finally {
+            val elapsed = (clock() - start).coerceAtLeast(0L)
             synchronized(this) {
                 if (epoch == generation) {
+                    uiTimings.getOrPut(UiDiagnosticOperation.EDITOR_COMMIT) { UiAccumulator() }.add(elapsed)
                     editorCommits++
                     when (result) { false -> editorRefused++; null -> editorExceptions++; true -> Unit }
                 }

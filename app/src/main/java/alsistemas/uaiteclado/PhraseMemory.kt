@@ -92,7 +92,10 @@ class PhraseMemory {
             val prefixKey = key(prefix)
             for (n in minOf(MAX_CONTEXT, prior.size) downTo 2) {
                 val matches = byContext[prior.takeLast(n)].orEmpty().asSequence()
-                    .filter { it.key != prefixKey && it.folded.startsWith(folded) && WordForms.preservesTypedAccents(it.first, prefix, folded) }
+                    .filter {
+                        SuggestionCancellation.checkpoint()
+                        it.key != prefixKey && it.folded.startsWith(folded) && WordForms.preservesTypedAccents(it.first, prefix, folded)
+                    }
                     .filter { it.text.split(' ').all(known) }
                     .distinctBy { it.key }.take(3).map { it.text }.toList()
                 if (matches.isNotEmpty()) return matches

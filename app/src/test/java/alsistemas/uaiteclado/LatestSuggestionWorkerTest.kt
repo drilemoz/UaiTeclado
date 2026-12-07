@@ -131,4 +131,24 @@ class LatestSuggestionWorkerTest : LexiconTestBase() {
         assertTrue(KeyboardLogic.suggestions("a").isNotEmpty())
         assertTrue(cache.containsKey("a"))
     }
+    @Test fun queueAndDeliveryMeasureOnlyStartedAndCurrentJobs() {
+        val work = ManualExecutor(); val ui = ManualExecutor(); var now = 0L
+        val counters = KeyboardDiagnosticCounters { now }
+        val shown = mutableListOf<Int>()
+        val worker = LatestSuggestionWorker<Int, Int>(work, { ui.execute { it() } }, { now += 3; it }, counters)
+        worker.submit(1) { shown.add(it) }
+        now = 10; worker.submit(2) { shown.add(it) }
+        now = 14; work.drain()
+        now = 34; ui.drain()
+        assertEquals(listOf(2), shown)
+        assertEquals(KeyboardDiagnosticCounters.UiTiming(1,4,4,0), counters.snapshot().ui[UiDiagnosticOperation.SUGGESTION_QUEUE])
+        assertEquals(KeyboardDiagnosticCounters.UiTiming(1,17,17,1), counters.snapshot().ui[UiDiagnosticOperation.SUGGESTION_DELIVERY])
+        worker.submit(3) { shown.add(it) }; work.drain(); worker.invalidate(); ui.drain()
+        assertEquals(2L, counters.snapshot().ui[UiDiagnosticOperation.SUGGESTION_QUEUE]?.count)
+        assertEquals(1L, counters.snapshot().ui[UiDiagnosticOperation.SUGGESTION_DELIVERY]?.count)
+        worker.submit(4) { shown.add(it) }; counters.reset(); work.drain(); ui.drain()
+        assertNull(counters.snapshot().ui[UiDiagnosticOperation.SUGGESTION_QUEUE])
+        assertEquals(listOf(2,4), shown)
+    }
+
 }
