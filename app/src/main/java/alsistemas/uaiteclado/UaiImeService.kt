@@ -78,6 +78,30 @@ class UaiImeService : InputMethodService() {
         clipboardOpen = false; typing.clearCorrectionState(); typing.resetLearning()
         writing.start(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty(), entry, quick)
     }
+    private val voice by lazy { VoiceInputController(this, ::render) }
+    private fun voiceAllowed() = activeInput && !destroyed && !privateField &&
+        !isPrivateEditor(currentInputEditorInfo) && allowsLanguageTools(currentInputEditorInfo) &&
+        prefs.bool("toolbar_voice") && currentInputConnection != null
+    private fun startVoice() {
+        if (!voiceAllowed() || !windowVisible || !isInputViewShown) return
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            try { startActivity(Intent(this, VoicePermissionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            catch (_: RuntimeException) { android.widget.Toast.makeText(this, "Autorize o microfone nos ajustes do Android.", android.widget.Toast.LENGTH_LONG).show() }
+            return
+        }
+        writing.close(); clipboardOpen = false; typing.clearCorrectionState(); typing.resetLearning()
+        voice.start()
+    }
+    private fun cancelVoice() { voice.cancel(); render() }
+    private fun confirmVoice() {
+        val text = voice.text
+        if (!voiceAllowed() || !windowVisible || !isInputViewShown || !voice.ready || text.isBlank()) return
+        voice.cancel()
+        val accepted = typing.paste(editorPort(), text)
+        if (accepted) { updateCapitalization(); suggestions.refresh() }
+        if (!accepted) android.widget.Toast.makeText(this, "Não foi possível inserir o texto.", android.widget.Toast.LENGTH_SHORT).show()
+        render()
+    }
     private fun editorPort() = currentInputConnection?.let(::AndroidEditorPort)
     private fun languageMode(info: EditorInfo? = currentInputEditorInfo) =
         KeyboardEditorLayout.languageMode(info)
@@ -157,6 +181,7 @@ class UaiImeService : InputMethodService() {
         if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardTools.clearHistory()
         if (key == "suggestions" && !prefs.bool("suggestions")) suggestions.invalidateEditor()
         if (ImePreferencePolicy.affectsToolbar(key)) {
+            if (!prefs.bool("toolbar_voice")) voice.cancel()
             if (!prefs.bool("toolbar_clipboard")) clipboardOpen = false
             if (!prefs.bool("toolbar_ai")) { writing.close(); writing.clearReuse() }
             clipboardTools.syncListener()
@@ -168,7 +193,10 @@ class UaiImeService : InputMethodService() {
     private fun canUseClipboard() = activeInput && windowVisible && clipboardEditorReady && isInputViewShown && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard")
     override fun onWindowShown() { super.onWindowShown(); imeLifecycle.windowShown(); clipboardTools.syncListener(); clipboardTools.capture(); updateEmojiQuick(); suggestions.refresh() }
     override fun onWindowHidden() {
+        val hadVoice = voice.open
+        voice.cancel()
         imeLifecycle.windowHidden()
+        if (hadVoice) render()
         writing.clearReuse()
         cancelCapitalizationRefresh()
         pages.cancelInteractions(); emojiTools.releasePanel()
@@ -179,6 +207,7 @@ class UaiImeService : InputMethodService() {
         super.onWindowHidden()
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        voice.cancel()
         cancelCapitalizationRefresh()
         // Evaluate editor privacy even if the IME window will remain hidden.
         writing.close(); writing.clearReuse()
@@ -262,6 +291,7 @@ class UaiImeService : InputMethodService() {
         }
     }
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        voice.cancel()
         super.onStartInputView(info, restarting)
         cancelCapitalizationRefresh()
         writing.close()
@@ -277,6 +307,7 @@ class UaiImeService : InputMethodService() {
         clipboardTools.capture()
     }
     private fun clearInputState() {
+        voice.cancel()
         cancelCapitalizationRefresh()
         writing.close(); writing.clearReuse()
         typing.reset()
@@ -310,6 +341,7 @@ class UaiImeService : InputMethodService() {
         typing.updateSelection(newSelStart, newSelEnd)
         writing.selectionChanged(newSelStart,newSelEnd)
         // Acknowledgements of our own edits do not trigger another capitalization query.
+        if (changed && voice.open) cancelVoice()
         if (changed) deferCapitalizationRefresh()
         if (refresh) suggestions.refresh()
     }
@@ -398,6 +430,11 @@ class UaiImeService : InputMethodService() {
         if (clipboardOpen && !canUseClipboard()) clipboardOpen = false
         val height = KeyboardGeometry.panelHeight(dp(prefs.height()), dp(KeyboardGeometry.KEY_MARGIN_Y),
             if (page == KeyboardLayoutRules.LETTERS && canSuggest()) dp(KeyboardGeometry.SUGGESTION_HEIGHT) else 0)
+        if (voice.open && !voiceAllowed()) voice.cancel()
+        if (voice.open) {
+            VoiceInputPanel(this, views).render(base, height, voice, ::cancelVoice, ::confirmVoice)
+            return
+        }
         if (writing.panelVisible) {
             WritingPanel(this,views).render(base,height,writing,::closeWriting,::openGeminiSettings)
             return
@@ -438,7 +475,8 @@ class UaiImeService : InputMethodService() {
             aiOpen = writing.panelVisible,
             aiBusy = writing.quickActive && writing.busy,
             quickCorrection = prefs.bool(QuickWritingRules.PREF, QuickWritingRules.DEFAULT_ENABLED),
-            showLabels = prefs.bool(KeyboardGeometry.TOOL_LABELS_PREF)
+            showLabels = prefs.bool(KeyboardGeometry.TOOL_LABELS_PREF),
+            voice = voiceAllowed()
         )
         toolbar.render(base, state,
             onAi = ::toggleWriting,
@@ -450,6 +488,7 @@ class UaiImeService : InputMethodService() {
             onClipboard = { if (canUseClipboard()) {
                 writing.close(); typing.clearCorrectionState(); typing.resetLearning(); if (!clipboardOpen) clipboardTools.capture(); clipboardOpen = !clipboardOpen; render()
             } },
+            onVoice = ::startVoice,
             onSettings = { closeWriting(); startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
     }
     private fun erase() {

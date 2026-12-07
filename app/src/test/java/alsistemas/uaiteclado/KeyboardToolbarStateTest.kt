@@ -6,6 +6,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KeyboardToolbarStateTest {
+    @Test fun voiceIsOptionalAndLast() {
+        val state = KeyboardToolbarState(false, false, false, false, false, false, false, false)
+        assertEquals(listOf(KeyboardToolbarState.Tool.VOICE), state.copy(voice = true).visibleTools())
+        assertFalse(state.hasVisibleTools())
+        assertEquals(KeyboardToolbarState.Tool.VOICE, state.copy(ai = true, voice = true).visibleTools().last())
+    }
     @Test fun hidden_when_all_tools_disabled() {
         val state = KeyboardToolbarState(false, false, false, false, false, false, false, false)
         assertFalse(state.hasVisibleTools())

@@ -1,6 +1,6 @@
-0.1.1
+0.1.2
 
-- Compatibilidade com Chrome (estável, beta, dev e Canary) e Gemini (aplicativo e host Google): sugestões, autocorreção e ferramentas manuais de IA em campos de texto comuns mesmo quando o editor declara NO_SUGGESTIONS ou AUTO_COMPLETE.
-- Barra de endereços do Chrome: sugestões manuais de palavras e endereços pessoais, sem autocorreção, pontuação inteligente, IA ou espaço automático ao selecionar uma sugestão.
-- Campos sem aprendizado personalizado: apenas sugestões públicas locais quando elegíveis; sem vocabulário pessoal, aprendizado, IA ou captura de área de transferência. Senhas, PINs, campos não textuais e variações desconhecidas continuam protegidos.
-- Sem mudanças de layout, dependências, identificadores, assinatura ou workflow. Homologação em Chrome/Gemini reais pendente.
+- Ditado por voz em português brasileiro integrado à barra de ferramentas, com resultados parciais e confirmação explícita de inserção.
+- Reconhecimento local quando o Android oferecer serviço compatível; caso contrário usa o serviço padrão, que pode exigir internet. Sem envio ao Gemini pelo teclado.
+- Permissão solicitada no primeiro toque; bloqueio em campos sensíveis, cancelamento ao trocar de editor ou ocultar o teclado, liberação do reconhecedor e limite de sessão.
+- Opção para ocultar o microfone, prévia atualizada; SDK, dependências, assinatura e workflow preservados. Compilação Android e homologação em aparelho pendentes.

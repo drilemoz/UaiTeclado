@@ -7,5 +7,6 @@ internal fun KeyboardToolbarState.Tool.iconResource(): Int = when (this) {
     KeyboardToolbarState.Tool.SETTINGS -> R.drawable.ic_toolbar_settings
     KeyboardToolbarState.Tool.EMOJI -> R.drawable.ic_toolbar_emoji
     KeyboardToolbarState.Tool.CLIPBOARD -> R.drawable.ic_clipboard
+    KeyboardToolbarState.Tool.VOICE -> R.drawable.ic_toolbar_voice
     KeyboardToolbarState.Tool.PASTE -> R.drawable.ic_clip_paste
 }

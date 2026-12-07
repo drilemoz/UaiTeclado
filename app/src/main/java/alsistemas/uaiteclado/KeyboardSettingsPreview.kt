@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     var keyboardTheme by remember(prefs) { mutableStateOf(prefs.keyboardTheme()) }
     var quick by remember(prefs) { mutableStateOf(prefs.bool("emoji_quick", false)) }
+    var voice by remember(prefs) { mutableStateOf(prefs.bool("toolbar_voice")) }
     var ai by remember(prefs) { mutableStateOf(prefs.bool("toolbar_ai")) }
     var emoji by remember(prefs) { mutableStateOf(prefs.bool("toolbar_emoji")) }
     var clipboard by remember(prefs) { mutableStateOf(prefs.bool("toolbar_clipboard")) }
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.sp
             when (key) {
                 KeyboardPaletteDefaults.PREF -> keyboardTheme = prefs.keyboardTheme()
                 "emoji_quick" -> quick = prefs.bool("emoji_quick", false)
+                "toolbar_voice" -> voice = prefs.bool("toolbar_voice")
                 "toolbar_ai" -> ai = prefs.bool("toolbar_ai")
                 "toolbar_emoji" -> emoji = prefs.bool("toolbar_emoji")
                 "toolbar_clipboard" -> clipboard = prefs.bool("toolbar_clipboard")
@@ -53,8 +55,8 @@ import androidx.compose.ui.unit.sp
     val ink = Color(palette.ink)
     androidx.compose.runtime.key(palette) {
         Column(Modifier.fillMaxWidth().background(board,RoundedCornerShape(12.dp))) {
-            if (ai || emoji || clipboard || settings) Row(Modifier.fillMaxWidth().padding(horizontal = g.TOOL_PADDING_X.dp, vertical = g.TOOL_PADDING_Y.dp), verticalAlignment = Alignment.CenterVertically) {
-                val state = KeyboardToolbarState(ai, clipboard, emoji, clipboard, settings, false, false, false)
+            if (voice || ai || emoji || clipboard || settings) Row(Modifier.fillMaxWidth().padding(horizontal = g.TOOL_PADDING_X.dp, vertical = g.TOOL_PADDING_Y.dp), verticalAlignment = Alignment.CenterVertically) {
+                val state = KeyboardToolbarState(ai, clipboard, emoji, clipboard, settings, false, false, false, voice = voice)
                 state.visibleTools().forEach { shortcut ->
                     androidx.compose.runtime.key(shortcut) {
                         androidx.compose.runtime.key(showLabels) {

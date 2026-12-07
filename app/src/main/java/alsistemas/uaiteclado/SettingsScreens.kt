@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
     }
     Panel {
         SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Barra de ferramentas", "Atalhos com ícones maiores acima das teclas.")
+        Toggle(prefs, "toolbar_voice", "Ditado por voz", "Microfone em campos comuns; o serviço de fala do Android pode usar internet.")
         Toggle(prefs, "toolbar_ai", "Assistente de escrita", "Exibir Traduzir, Melhorar e Corrigir; configure Gemini em Inteligência artificial")
         Toggle(prefs, KeyboardGeometry.TOOL_LABELS_PREF, "Nomes dos atalhos", "Mostrar os nomes abaixo dos ícones; desative para usar somente ícones")
         Toggle(prefs, "toolbar_emoji", "Emojis", "Mostrar o painel pesquisável de emojis")
@@ -131,6 +132,8 @@ import androidx.compose.ui.unit.dp
         Spacer(Modifier.height(8.dp))
         PrivacyTopic("7. Controle do usuário", "Você pode desligar os aprendizados opcionais, excluir termos e expressões, limpar o histórico da área de transferência e remover a chave Gemini quando quiser.")
         Spacer(Modifier.height(8.dp))
-        PrivacyTopic("8. Emojis", "Busca, categorias e sugestões de emojis são locais. Se Personalizar emojis estiver ligado, apenas emojis escolhidos, contagens e favoritos são salvos; a pesquisa e as palavras usadas para sugestões não são gravadas pelo painel. Limpe ou desative em Aparência. O painel não é oferecido em campos privados.")
+        PrivacyTopic("8. Ditado por voz", "O microfone é ativado somente por toque. O Uai não salva áudio nem transcrição; o serviço de reconhecimento do Android pode processar áudio pela internet quando não estiver usando reconhecimento local. Evite ditar dados confidenciais.")
+        Spacer(Modifier.height(8.dp))
+        PrivacyTopic("9. Emojis", "Busca, categorias e sugestões de emojis são locais. Se Personalizar emojis estiver ligado, apenas emojis escolhidos, contagens e favoritos são salvos; a pesquisa e as palavras usadas para sugestões não são gravadas pelo painel. Limpe ou desative em Aparência. O painel não é oferecido em campos privados.")
     }
 }

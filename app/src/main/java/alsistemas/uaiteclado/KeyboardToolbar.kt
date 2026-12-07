@@ -15,7 +15,7 @@ import android.widget.TextView
 /** Equal-width vertical icon/label shortcuts, above the suggestions. */
 internal class KeyboardToolbar(private val context: Context, private val views: KeyboardViews) {
     fun render(base: LinearLayout, state: KeyboardToolbarState, onAi: () -> Unit, onAiLong: () -> Unit, onTranslate: () -> Unit, onImprove: () -> Unit, onPaste: () -> Unit,
-        onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit) {
+        onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit, onVoice: () -> Unit) {
         if (!state.hasVisibleTools()) return
         val g = KeyboardGeometry
         val tools = views.row(base, g.TOOL_PADDING_X).apply {
@@ -85,6 +85,7 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                 KeyboardToolbarState.Tool.SETTINGS -> tool(resource, label, "Ajustes", action = onSettings)
                 KeyboardToolbarState.Tool.EMOJI -> tool(resource, label, if (state.emojiOpen) "Voltar às letras" else "Emojis", state.emojiOpen, action = onEmoji)
                 KeyboardToolbarState.Tool.CLIPBOARD -> tool(resource, label, if (state.clipboardOpen) "Voltar ao teclado" else "Área de transferência", state.clipboardOpen, action = onClipboard)
+                KeyboardToolbarState.Tool.VOICE -> tool(resource, label, "Ditado por voz", action = onVoice)
                 KeyboardToolbarState.Tool.PASTE -> tool(resource, label, "Colar conteúdo atual", action = onPaste)
             }
         }

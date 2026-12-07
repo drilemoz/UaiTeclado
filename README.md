@@ -1,4 +1,11 @@
-# Uai Teclado — 0.1.1
+# Uai Teclado — 0.1.2
+
+## 0.1.2 — Ditado por voz
+
+- Ditado por voz em português brasileiro integrado à barra de ferramentas, com resultados parciais e confirmação explícita de inserção.
+- Reconhecimento local quando o Android oferecer serviço compatível; caso contrário usa o serviço padrão, que pode exigir internet. Sem envio ao Gemini pelo teclado.
+- Permissão solicitada no primeiro toque; bloqueio em campos sensíveis, cancelamento ao trocar de editor ou ocultar o teclado, liberação do reconhecedor e limite de sessão.
+- Opção para ocultar o microfone, prévia atualizada; SDK, dependências, assinatura e workflow preservados. Compilação Android e homologação em aparelho pendentes.
 
 ## 0.1.1 — Compatibilidade de sugestões com Chrome e Gemini
 
