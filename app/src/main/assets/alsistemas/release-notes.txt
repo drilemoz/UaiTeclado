@@ -1,5 +1,5 @@
-0.2.8
+0.2.10
 
-- Corrige os oito erros Kotlin do log GitHub Actions Release 97 em FloatingKeyboardBoard.kt: coordenadas percentuais renomeadas para positionX/positionY, evitando colisão com View.x/View.y (Float).
-- Desfazer e Refazer no menu de ferramentas, fixáveis opcionalmente. Delegam ao histórico nativo do aplicativo via InputConnection.performContextMenuAction; sem armazenar textos, sem garantia de suporte ou de profundidade do histórico. Bloqueados em campos sensíveis e sem alterar a ordem padrão da barra.
-- SDK 36, minSdk 26, identidade, assinatura e workflow preservados. Compilação Android e homologação pendentes.
+- Deslizamento: índice compacto, mantendo somente a primeira grafia e o indicador de colisão por assinatura; construção em uma passagem e aproximação ASCII sem normalização Unicode redundante. Preserva prioridade exata e rejeição de ambiguidades.
+- Área de transferência: contadores sem listas intermediárias e atualização de rótulos e estilos somente quando necessário. Sem alterar histórico, filtros ou ordem da barra.
+- SDK 36, minSdk 26, identidade, assinatura e workflow preservados. Ganhos reais de memória e latência ainda não medidos; compilação Android e homologação pendentes.

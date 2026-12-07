@@ -1,0 +1,3 @@
+# Validação 0.2.9 (138)
+
+Base: UaiTeclado-v0.2.8-source.zip (137). Filtros de visualização temporários com contadores, sem mudar retenção ou persistência. O filtro volta a Todos ao reabrir o painel. A ação existente de limpar continua abrangendo todos os itens, inclusive fixados, com confirmação. A linha adicional ocupa 38 dp. Testar em telas pequenas, mudança de filtro, expiração, fixação, exclusão e desfazer. 51 testes Python aprovados; seis verificações Kotlin isoladas do filtro; 35 XML analisados. Novo teste JUnit incluído, não executado pelo Gradle. Sem novo log de CI; compilação Android e teste em aparelho pendentes.

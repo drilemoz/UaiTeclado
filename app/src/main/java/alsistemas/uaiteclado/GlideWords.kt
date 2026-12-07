@@ -7,11 +7,21 @@ internal object GlideWords {
         for (c in WordForms.fold(text)) if (lastOrNull() != c) append(c)
     }
     internal class Index(words: List<String>) {
-        private val entries = words.filter { it.length in 3..32 && it.all(Char::isLetter) }
-            .groupBy(::signature).mapValues { (_, values) -> values.distinct() }
+        // Keep only the first word and whether a different spelling shares its signature.
+        // Exact decoding uses the first word; approximate decoding rejects collisions.
+        private data class Candidate(val first: String, val ambiguous: Boolean = false)
+        private val entries = HashMap<String, Candidate>().apply {
+            for (word in words) {
+                if (word.length !in 3..32 || !word.all(Char::isLetter)) continue
+                val key = signature(word)
+                val previous = get(key)
+                if (previous == null) put(key, Candidate(word))
+                else if (!previous.ambiguous && previous.first != word) put(key, previous.copy(ambiguous = true))
+            }
+        }
         fun decode(path: String): String? {
             if (path.length !in 3..32 || path.any { it !in 'a'..'z' }) return null
-            entries[path]?.let { return it.first() }
+            entries[path]?.let { return it.first }
             // Only tolerate one incidental interior key. Keep endpoints, reject
             // short paths and ambiguous matches (including spelling collisions).
             if (path.length < 5) return null
@@ -19,11 +29,12 @@ internal object GlideWords {
             for (i in 1 until path.lastIndex) {
                 val candidate = path.removeRange(i, i + 1)
                 // Removing an intermediate key can join two identical letters.
-                val folded = signature(candidate)
+                // The path is already ASCII lowercase; only collapse adjacent duplicates.
+                val folded = buildString { for (c in candidate) if (lastOrNull() != c) append(c) }
                 if (folded.length < 4) continue
                 val values = entries[folded] ?: continue
-                if (values.size != 1) return null
-                val word = values.single()
+                if (values.ambiguous) return null
+                val word = values.first
                 if (match != null && match != word) return null
                 match = word
             }

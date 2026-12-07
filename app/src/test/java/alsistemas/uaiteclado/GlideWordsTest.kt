@@ -24,6 +24,11 @@ class GlideWordsTest {
         assertNull(GlideWords.Index(listOf("cato", "cano")).decode("canto"))
         assertNull(GlideWords.Index(listOf("esta", "está")).decode("esxta"))
     }
+    @Test fun duplicateWordsDoNotCreateAmbiguity() {
+        assertEquals("casa", GlideWords.Index(listOf("casa", "casa")).decode("caxsa"))
+        assertEquals("casa", GlideWords.Index(listOf("casa")).decode("casxa"))
+        assertEquals("casa", GlideWords.Index(listOf("casa")).decode("caxasa"))
+    }
     @Test fun spacing() {
         assertEquals("casa ", GlideWords.insertion("casa", "", ""))
         assertEquals(" casa ", GlideWords.insertion("casa", "a", ""))

@@ -3,6 +3,7 @@ package alsistemas.uaiteclado
 /** Bounded, local history. The caller supplies a monotonic clock. */
 internal class ClipboardLogic(private val now: () -> Long) {
     data class Entry(val text: String, val pinned: Boolean)
+    enum class Filter { ALL, PINNED, RECENT }
     data class Removed(val entry: Entry, val index: Int, val time: Long?)
     private data class Recent(val text: String, val time: Long)
     private val recent = mutableListOf<Recent>()
@@ -19,6 +20,11 @@ internal class ClipboardLogic(private val now: () -> Long) {
             if (text.length <= MAX_PREVIEW) return text
             val end = if (Character.isHighSurrogate(text[MAX_PREVIEW - 1])) MAX_PREVIEW - 1 else MAX_PREVIEW
             return text.substring(0, end) + "…"
+        }
+        fun filtered(entries: List<Entry>, filter: Filter): List<Entry> = when (filter) {
+            Filter.ALL -> entries
+            Filter.PINNED -> entries.filter { it.pinned }
+            Filter.RECENT -> entries.filterNot { it.pinned }
         }
         fun acceptable(text: String) = text.length <= MAX_TEXT && text.isNotBlank()
     }

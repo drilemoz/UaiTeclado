@@ -24,6 +24,8 @@ internal class ClipboardPanel(
 ) {
     private var clipboardList: LinearLayout? = null
     private var displayed: Pair<Boolean, List<ClipboardLogic.Entry>>? = null
+    private var filter = ClipboardLogic.Filter.ALL
+    private val filterButtons = mutableMapOf<ClipboardLogic.Filter, TextView>()
     private var clearButton: ImageView? = null
     private var clearArmed = false
     private var undoBar: LinearLayout? = null
@@ -38,6 +40,7 @@ internal class ClipboardPanel(
         handler.removeCallbacks(clipboardExpiry)
         disarmClear(); dismissUndo()
         clearButton = null; undoBar = null
+        filterButtons.clear(); filter = ClipboardLogic.Filter.ALL
         clipboardList?.removeAllViews()
         clipboardList = null; displayed = null
     }
@@ -100,6 +103,22 @@ internal class ClipboardPanel(
             }
             clearButton = icon(header, R.drawable.ic_clip_trash, "Limpar histórico e fixados", ::clearHistory)
         }
+        if (history.enabled()) {
+            val filters = row(panel, 2)
+            for (option in ClipboardLogic.Filter.values()) {
+                val button = TextView(context).apply {
+                    textSize = 12f; gravity = Gravity.CENTER; setTextColor(ink)
+                    maxLines = 1; ellipsize = TextUtils.TruncateAt.END; isFocusable = true
+                    setOnClickListener {
+                        if (usable() && isAttachedToWindow && filter != option) {
+                            disarmClear(); filter = option; displayed = null; refresh()
+                        }
+                    }
+                }
+                filters.addView(button, LinearLayout.LayoutParams(0, dp(38), 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
+                filterButtons[option] = button
+            }
+        }
         val scroll = ScrollView(context).apply { isFillViewport = false }
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(3), 0, dp(3), dp(3)) }
         scroll.addView(list, android.widget.FrameLayout.LayoutParams(-1, -2))
@@ -150,18 +169,45 @@ internal class ClipboardPanel(
         }
         val enabled = history.enabled()
         val entries = if (enabled) history.entries() else emptyList()
+        val pinnedCount = entries.count { it.pinned }
+        for ((option, button) in filterButtons) {
+            val count = when (option) {
+                ClipboardLogic.Filter.ALL -> entries.size
+                ClipboardLogic.Filter.PINNED -> pinnedCount
+                ClipboardLogic.Filter.RECENT -> entries.size - pinnedCount
+            }
+            val label = when (option) {
+                ClipboardLogic.Filter.ALL -> "Todos"
+                ClipboardLogic.Filter.PINNED -> "Fixados"
+                ClipboardLogic.Filter.RECENT -> "Recentes"
+            }
+            val caption = "$label ($count)"
+            val selected = filter == option
+            val firstRender = button.background == null
+            if (button.text.toString() != caption) button.text = caption
+            if (firstRender || button.isSelected != selected) {
+                button.isSelected = selected
+                button.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                button.background = views.surfaceBackground(if (selected) views.specialColor else views.toolbarColor, 8)
+            }
+        }
         val snapshot = enabled to entries
         if (displayed == snapshot) { scheduleExpiry(); return }
         displayed = snapshot; list.removeAllViews()
         if (!enabled) { dismissUndo(); disarmClear(); message("Histórico desativado. Ative em Aparência → Barra de ferramentas, se desejar."); return }
-        if (entries.isEmpty()) message("Sem textos guardados. Copie um texto ou toque em Guardar atual.")
+        val visible = ClipboardLogic.filtered(entries, filter)
+        if (visible.isEmpty()) message(when (filter) {
+            ClipboardLogic.Filter.ALL -> "Sem textos guardados. Copie um texto ou toque em Guardar atual."
+            ClipboardLogic.Filter.PINNED -> "Nenhum texto fixado."
+            ClipboardLogic.Filter.RECENT -> "Nenhum texto recente."
+        })
         for (pinned in listOf(true, false)) {
-            val group = entries.filter { it.pinned == pinned }
+            val group = visible.filter { it.pinned == pinned }
             if (group.isEmpty()) continue
             message(if (pinned) "Fixados" else "Recentes · até 1 hora")
             for (entry in group) addEntry(list, entry)
         }
-        if (entries.isNotEmpty()) message("Arraste para a direita para fixar ou desafixar e para a esquerda para excluir.")
+        if (visible.isNotEmpty()) message("Arraste para a direita para fixar ou desafixar e para a esquerda para excluir.")
         scheduleExpiry()
     }
     private fun addEntry(list: LinearLayout, entry: ClipboardLogic.Entry) {

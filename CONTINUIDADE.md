@@ -1,3 +1,14 @@
+## 0.2.10 — Otimização de memória e desempenho
+
+- Deslizamento: índice compacto, mantendo somente a primeira grafia e o indicador de colisão por assinatura; construção em uma passagem e aproximação ASCII sem normalização Unicode redundante. Preserva prioridade exata e rejeição de ambiguidades.
+- Área de transferência: contadores sem listas intermediárias e atualização de rótulos e estilos somente quando necessário. Sem alterar histórico, filtros ou ordem da barra.
+- SDK 36, minSdk 26, identidade, assinatura e workflow preservados. Ganhos reais de memória e latência ainda não medidos; compilação Android e homologação pendentes.
+
+## 0.2.9 — Filtros da área de transferência
+
+- Área de transferência: filtros Todos, Fixados e Recentes com contadores atualizados, destaque da seleção e mensagens específicas quando vazios. O filtro é temporário e não altera o histórico, a expiração ou os fixados. Mantém colagem, gestos e exclusão existentes.
+- SDK 36, minSdk 26, identidade, assinatura e workflow preservados. Sem novo log recebido; compilação Android e homologação pendentes.
+
 ## 0.2.8 — Desfazer, refazer e correção de compilação
 
 - Corrige os oito erros Kotlin do log GitHub Actions Release 97 em FloatingKeyboardBoard.kt: coordenadas percentuais renomeadas para positionX/positionY, evitando colisão com View.x/View.y (Float).
