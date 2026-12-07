@@ -1,4 +1,26 @@
-# Uai Teclado — 0.6.0
+# Uai Teclado — 0.6.4
+
+## 0.6.4 — Expansão da previsão contextual
+
+- Previsão contextual: 886 contextos editoriais (487 preservados + 399 novos; +81,9%), com 1.187 associações contexto–palavra adicionais. Amplia conversas, rotina, serviços, tecnologia, alimentação e lazer. 374 novos contextos de três palavras e 25 de duas. O mecanismo existente continua offline, com até três sugestões visíveis, sem frequências inventadas nem alteração de código Kotlin de produção.
+- 71 testes Python e 214 métodos Kotlin isolados (1.604 asserções) aprovados; testes de acentos, limites de frase, previsão, evidência automática e modo pessoal. A expansão pode alterar o fallback inferido. Revisão linguística editorial e testes de exemplos não equivalem à medição de precisão no uso real. SDK 36, assinatura, dependências, base principal de 5.103 entradas e workflow preservados. Compilação Android e homologação no aparelho pendentes. Detalhes em docs/VALIDACAO-0.6.4.md. Próxima etapa: precisão da digitação.
+
+## 0.6.3 — Seleção e classificação das sugestões
+
+- Motor de sugestões: shortlist de até 12 alternativas internas (antes duas alternativas retidas), com limite de três posições visíveis. Filtra grafias presentes na tabela editorial de erros antes de classificar completamentos e candidatos de um erro; exclui duplicatas já selecionadas. A busca de dois erros mantém os limites de comprimento e orçamento de nós existentes e só roda se faltarem alternativas visíveis. Cache limitado a 128 entradas, agora com shortlist. Correções explícitas, grafia digitada e precedência de acentos preservadas; contexto pode consultar a shortlist, sem ampliar os resultados enviados à evidência automática.
+- Dicionários e regras de autocorreção/pontuação preservados, sem novas dependências, alteração de layout ou workflow. 71 testes Python e 185 métodos Kotlin isolados (1.448 asserções) aprovados; compilação Android e medições no aparelho pendentes. Detalhes em docs/VALIDACAO-0.6.3.md. Próxima etapa: previsão contextual.
+
+## 0.6.2 — Expansão editorial do dicionário brasileiro
+
+- Dicionário editorial principal: 5.103 entradas distintas (864 preservadas na mesma ordem + 4.239 novas; +490,6%). Vocabulário cotidiano e técnico, substantivos, plurais, adjetivos e formas de verbos regulares e irregulares. As entradas são incorporadas aos índices existentes de sugestões, reconhecimento ortográfico e deslize, sem frequências inventadas, dependências novas ou alterações no código Kotlin de produção.
+- Preservadas as tabelas de correções e contextos, as listas complementares, as regras de pontuação e as prioridades anteriores relativas. Novas entradas podem alterar sugestões e a cobertura de acentuação automática; variantes válidas foram incluídas para reduzir ambiguidades. A barra continua com até três posições.
+- 71 testes Python aprovados; 170 métodos Kotlin isolados e 1.359 asserções com substitutos mínimos do JUnit. Três novos métodos de expansão e um resultado de completamento atualizado (casa, casas, casaco). SDK 36, minSdk 26, identidade, assinatura, cinco variantes e workflow preservados. Compilação Android, desempenho no dispositivo, corpus real gerado pelo CI e homologação pendentes. Próxima etapa: motor de sugestões.
+
+## 0.6.1 — Pontuação inteligente e integração com autocorreção
+
+- Pontuação inteligente: insere espaço antes da próxima letra após reticências (três pontos ou U+2026), até três sinais consecutivos de interrogação/exclamação e dois-pontos após uma lista restrita de expressões (atenção, aviso, exemplo, observação, resumo). Mantém pontos isolados, protocolos, decimais e identificadores; não altera texto com seleção ou texto à direita. Regras somente em campo comum, sem IA.
+- Remoção automática de um a três espaços antes de sinais pode ser desfeita imediatamente com Backspace, sem registrar rejeição de palavra. Reticências Unicode entram na autocorreção de final de palavra. Corrige rastreamento do sinal quando a autocorreção encurta o texto. Não reprocessa palavras já encerradas por espaço; não insere vírgulas gramaticais automaticamente.
+- 71 testes Python e 61 métodos Kotlin isolados (323 asserções com substitutos mínimos do JUnit) aprovados. SDK 36, minSdk 26, identidade, assinatura, cinco variantes, dependências, dicionários, barra e workflow preservados. Homologação Android, compilação Gradle e validação no aparelho pendentes; sem novo log CI. Próxima etapa: expansão editorial do dicionário.
 
 ## 0.6.0 — Consolidação geral e encerramento seguro do ditado
 

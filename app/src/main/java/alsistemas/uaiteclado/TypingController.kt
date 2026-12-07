@@ -61,14 +61,14 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         editorOperation(Unit) {
             val previous = lastPunctuationInput?.takeIf { it.cursor == cursorStart && cursorStart == cursorEnd }
             lastPunctuationInput = null; punctuationUndo = null
-            val inspect = smartPunctuation && ((text.length == 1 && text[0] in ",.;:!?") ||
+            val inspect = smartPunctuation && (SmartPunctuation.tracksMark(text) ||
                 (doubleSpace && text == " " && previous?.text == " ") ||
-                (SmartPunctuation.spacesAfter(previous?.text) && text.length == 1 && text[0].isLetter()))
+                (SmartPunctuation.tracksMark(previous?.text) && text.length == 1 && text[0].isLetter()))
             val scoped = if (editor != null && (inspect || (AutoCorrection.isBoundary(text) && (learn != null || learnPhrase != null)))) EditorReadCache(editor) else editor
             val oldCursor = cursorStart.takeIf { it == cursorEnd } ?: -1
             if (inspect && scoped != null && smartEdit(scoped, text, previous, doubleSpace, learn != null, learnPhrase != null)) return@editorOperation
             commitInternal(scoped, text, options, ready, learn, learnContext, learnPhrase)
-            if (smartPunctuation && cursorStart > oldCursor && oldCursor >= 0 && cursorStart == cursorEnd && (text == " " || SmartPunctuation.spacesAfter(text)))
+            if (smartPunctuation && cursorStart >= 0 && oldCursor >= 0 && cursorStart == cursorEnd && (text == " " || SmartPunctuation.tracksMark(text)))
                 lastPunctuationInput = PunctuationInput(text, cursorStart, nowMs())
         }
     }
@@ -114,7 +114,7 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
                 punctuationUndo = cursorStart to AutoCorrection.Undo(before.takeLast(edit.remove),
                     before.dropLast(edit.remove).takeLast(24) + edit.insert, after, edit.insert.length)
             }
-            if (SmartPunctuation.spacesAfter(input) && cursorStart >= 0) lastPunctuationInput = PunctuationInput(input, cursorStart, nowMs())
+            if (SmartPunctuation.tracksMark(input) && cursorStart >= 0) lastPunctuationInput = PunctuationInput(input, cursorStart, nowMs())
             if (edit.remove == 0 && input.length == 1 && input[0].isLetter()) {
                 if (learnWord) learning.append(input)
                 if (learnPhrase) phraseLearning.append(input)

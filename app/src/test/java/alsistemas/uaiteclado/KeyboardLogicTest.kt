@@ -85,7 +85,8 @@ class KeyboardLogicTest : LexiconTestBase() {
         try {
             val fixture = "casa\t100\ncaso\t90\ncasas\t80\ncausa\t70\ncassa\t60\ncarro\t50\n"
             assertTrue(KeyboardLogic.installFrequencyDictionary(fixture.reader(), 6) > 0)
-            assertEquals(listOf("casa", "casas"), KeyboardLogic.suggestions("casa"))
+            // Editorial expansion supplies casaco as the second completion, after measured casas.
+            assertEquals(listOf("casa", "casas", "casaco"), KeyboardLogic.suggestions("casa"))
             assertEquals(listOf("casx", "casa", "caso"), KeyboardLogic.suggestions("casx"))
             assertEquals(listOf("casx", "casa", "caso"), KeyboardLogic.suggestions("casx"))
             KeyboardLogic.clearSuggestionCache()

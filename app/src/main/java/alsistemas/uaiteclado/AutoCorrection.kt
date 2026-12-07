@@ -30,7 +30,7 @@ object AutoCorrection {
         val words = CorrectionContext.words(left, truncated).takeLast(3)
         return words.size == 3 && words[0] in modalCues && words[1] in infinitiveCues && words[2] == "e"
     }
-    fun isBoundary(text: String) = text.length == 1 && text[0] in " \n\t,.;:!?"
+    fun isBoundary(text: String) = text.length == 1 && text[0] in " \n\t,.;:!?…"
     private fun cased(word: String, raw: String): String? {
         val letters = raw.filter(Char::isLetter)
         return when {

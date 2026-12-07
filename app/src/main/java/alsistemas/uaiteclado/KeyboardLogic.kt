@@ -159,7 +159,10 @@ object KeyboardLogic {
     }
     fun suggestions(prefix: String): List<String> = suggestions(prefix, suggestionCacheEpoch())
 
-    private fun suggestions(prefix: String, requestEpoch: Long): List<String> {
+    private fun suggestions(prefix: String, requestEpoch: Long): List<String> =
+        candidates(prefix, requestEpoch).take(3)
+
+    private fun candidates(prefix: String, requestEpoch: Long): List<String> {
         if (prefix.isBlank()) return listOf("Eu", "Olá", "Tudo")
         if (prefix.length > 32) return listOf(prefix)
         // Capture an immutable dictionary snapshot. The expensive search never holds the cache lock.
@@ -171,9 +174,14 @@ object KeyboardLogic {
         val normalized = fold(p)
         if (normalized.isEmpty()) return listOf(prefix)
         val matches = SuggestionRanking.prefixes(dictionary, p, normalized)
-        val options = LinkedHashSet<String>(2)
+        val options = LinkedHashSet<String>(SuggestionRanking.CANDIDATE_LIMIT)
+        val limit = SuggestionRanking.CANDIDATE_LIMIT
         val editorial = editorialSuggestion(p, normalized)
-        if (editorial != null && editorial != p) options.add(editorial)
+        fun offer(word: String) {
+            if (options.size < limit && word != p &&
+                (word !in CorrectionLexicon.typos || word == editorial)) options.add(word)
+        }
+        if (editorial != null) offer(editorial)
         // A noisy subtitle spelling or rare completion should not hide a much
         // more frequent close correction. Require measured evidence; never
         // override the original text or the trusted editorial vocabulary.
@@ -181,16 +189,18 @@ object KeyboardLogic {
             matches.measuredMatch && !matches.trustedMatch && matches.highestFrequency in 1..999) {
             val strong = nearbyWords(dictionary, normalized, 1) { entry, penalty ->
                 val count = entry.frequency ?: 0L
-                penalty <= 1 && count >= 1000 && count / 20 >= matches.highestFrequency
+                entry.word !in CorrectionLexicon.typos && penalty <= 1 && count >= 1000 && count / 20 >= matches.highestFrequency
             }
-            options.addAll(strong)
+            strong.forEach(::offer)
         }
-        listOfNotNull(matches.first, matches.second).forEach { if (options.size < 2) options.add(it.word) }
+        matches.candidates.forEach { offer(it.word) }
         // Keep ordinary completions and accent corrections ahead of fuzzy guesses.
         if (!matches.knownWord && options.size < 2) {
-            nearbyWords(dictionary, normalized, 2).forEach { if (options.size < 2 && it != p) options.add(it) }
+            nearbyWords(dictionary, normalized, limit) { entry, _ ->
+                entry.word !in CorrectionLexicon.typos && entry.word !in options
+            }.forEach(::offer)
             if (options.size < 2) {
-                search.twoEdits(dictionary, p, normalized, 2 - options.size, options).forEach { options.add(it) }
+                search.twoEdits(dictionary, p, normalized, limit - options.size, options).forEach(::offer)
             }
         }
         val uppercase = allUppercase(prefix)
@@ -225,8 +235,8 @@ object KeyboardLogic {
         val predictions = context.clause?.let { EditorTextRules.predictClause(it, prefix) }
             ?: ContextWords.predict(previous, prefix)
         if (prefix.isEmpty()) return if (predictions.isEmpty()) suggestions(prefix, requestEpoch) else predictions.take(3)
-        val base = suggestions(prefix, requestEpoch)
-        if (predictions.isEmpty() || prefix.length > 32) return base
+        val base = candidates(prefix, requestEpoch)
+        if (predictions.isEmpty() || prefix.length > 32) return base.take(3)
         val normalized = fold(prefix)
         val lower = canonical(prefix.lowercase(locale))
         val editorial = editorialSuggestion(lower, normalized)

@@ -26,12 +26,13 @@ internal object SuggestionRanking {
         }
     }
 
-    data class PrefixMatches(val first: Entry?, val second: Entry?, val knownWord: Boolean,
+    // Retain a small ranked shortlist independently of the visible strip.
+    const val CANDIDATE_LIMIT = 12
+    data class PrefixMatches(val candidates: List<Entry>, val knownWord: Boolean,
         val highestFrequency: Long, val trustedMatch: Boolean, val measuredMatch: Boolean)
 
     fun prefixes(dictionary: List<Entry>, p: String, normalized: String): PrefixMatches {
-        var first: Entry? = null
-        var second: Entry? = null
+        val best = ArrayList<Entry>(CANDIDATE_LIMIT)
         var knownWord = false
         var highestFrequency = 0L
         var trustedMatch = false
@@ -41,7 +42,7 @@ internal object SuggestionRanking {
             e.word.startsWith(p) -> 1
             else -> 2
         }
-        fun better(e: Entry, other: Entry?): Boolean = other == null ||
+        fun better(e: Entry, other: Entry): Boolean =
             score(e) < score(other) || (score(e) == score(other) && e.rank < other.rank)
         var i = lowerBound(dictionary, normalized)
         while (i < dictionary.size) {
@@ -49,15 +50,19 @@ internal object SuggestionRanking {
             if (!entry.folded.startsWith(normalized)) break
             if (entry.folded == normalized) knownWord = true
             if (!preservesTypedAccents(entry.word, p, normalized)) continue
+            // An attested corpus typo is not a useful completion or frequency signal.
+            if (entry.word in CorrectionLexicon.typos) continue
             if (entry.frequency != null) {
                 measuredMatch = true
                 highestFrequency = maxOf(highestFrequency, entry.frequency)
             }
             if (entry.word in LexiconIndex.editorialWords) trustedMatch = true
             if (entry.word == p) continue
-            if (better(entry, first)) { second = first; first = entry }
-            else if (better(entry, second)) second = entry
+            if (best.size == CANDIDATE_LIMIT && !better(entry, best.last())) continue
+            val insertion = best.indexOfFirst { better(entry, it) }.let { if (it < 0) best.size else it }
+            best.add(insertion, entry)
+            if (best.size > CANDIDATE_LIMIT) best.removeAt(best.lastIndex)
         }
-        return PrefixMatches(first, second, knownWord, highestFrequency, trustedMatch, measuredMatch)
+        return PrefixMatches(best, knownWord, highestFrequency, trustedMatch, measuredMatch)
     }
 }

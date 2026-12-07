@@ -5,7 +5,22 @@ internal object SmartPunctuation {
     const val DOUBLE_SPACE_MS = 700L
     const val READ_LIMIT = 96
     data class Edit(val remove: Int, val insert: String, val undo: Boolean = false)
-    fun spacesAfter(text: String?): Boolean = text?.length == 1 && text[0] in ",;!?"
+    // Track the last manually entered mark; eligibility depends on the full suffix.
+    fun tracksMark(text: String?): Boolean = text?.length == 1 && text[0] in ",.;:!?…"
+    private val colonCues = setOf("atenção", "atencao", "aviso", "exemplo", "observação", "observacao", "resumo")
+    private val expressiveSuffix = Regex("[!?]{1,3}\\z")
+    private fun spacingLeft(before: String, previous: String): String? {
+        if (!before.endsWith(previous)) return null
+        return when (previous) {
+            ",", ";", "…" -> before.dropLast(1)
+            "!", "?" -> expressiveSuffix.find(before)?.let { before.substring(0, it.range.first) }
+            "." -> before.takeIf { it.endsWith("...") }?.dropLast(3)
+            ":" -> before.dropLast(1).takeIf { left ->
+                word.find(left)?.value?.lowercase(java.util.Locale.ROOT) in colonCues
+            }
+            else -> null
+        }
+    }
     private val word = Regex("[\\p{L}\\p{M}]{2,32}\\z")
     private fun proseWord(before: String): Boolean {
         val match = word.find(before) ?: return false
@@ -17,17 +32,17 @@ internal object SmartPunctuation {
         // Never change text in the middle of a token or across a selection.
         if (after.isNotEmpty()) return null
         if (input.length != 1) return null
-        if (input[0] in ",.;:!?" && before.endsWith(' ')) {
+        if (tracksMark(input) && before.endsWith(' ')) {
             val left = before.trimEnd(' ')
             val count = before.length - left.length
-            if (count in 1..3 && proseWord(left)) return Edit(count, input)
+            if (count in 1..3 && proseWord(left)) return Edit(count, input, true)
         }
         if (doubleSpace && input == " " && previous == " " && elapsedMs in 0..DOUBLE_SPACE_MS &&
             before.endsWith(' ') && proseWord(before.dropLast(1))) return Edit(1, ". ", true)
-        // Only a supported mark explicitly typed in this session, after a plain word.
-        // Do not infer spacing after periods: domains, abbreviations and versions are common.
-        if (spacesAfter(previous) && input[0].isLetter() && before.endsWith(previous!!) &&
-            proseWord(before.dropLast(1))) return Edit(0, " $input")
+        // A single period is never sufficient: domains, abbreviations and versions are common.
+        // Colon spacing is restricted to a few prose cues, not protocols or identifiers.
+        if (previous != null && tracksMark(previous) && input[0].isLetter() &&
+            spacingLeft(before, previous)?.let(::proseWord) == true) return Edit(0, " $input")
         return null
     }
 }

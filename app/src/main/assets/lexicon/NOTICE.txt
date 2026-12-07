@@ -9,3 +9,7 @@ Municípios: nomes públicos da API de Localidades do IBGE (https://servicodados
 Listas editoriais e tabelas de correção: extraídas do código-fonte da beta.21, sem alteração de conteúdo ou prioridade; ver docs/DICIONARIOS.md.
 
 Contextos editoriais: contextos.tsv extraído integralmente de ContextWords.kt da beta.48, preservando conteúdo e ordem.
+
+Base principal 0.6.2: expansão editorial independente (vocabulário cotidiano e formas flexionadas selecionadas), sem alteração do corpus FrequencyWords nem atribuição de frequências.
+
+Contextos 0.6.4: expansão editorial independente de 399 contextos, sem frequências de corpus.

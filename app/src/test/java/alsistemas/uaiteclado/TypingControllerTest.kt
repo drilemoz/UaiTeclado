@@ -441,4 +441,42 @@ class TypingControllerTest : LexiconTestBase() {
             assertEquals("Olá$mark t",f.text)
         }
     }
+    @Test fun smartPunctuationSpacingAfterSequencesAndColon() {
+        for ((typed,expected) in listOf("Olá...t" to "Olá... t", "Olá!?t" to "Olá!? t",
+            "Olá…t" to "Olá… t", "Exemplo:t" to "Exemplo: t", "mailto:teste" to "mailto:teste",
+            "versao.com" to "versao.com")) {
+            val e = FakeEditor(""); val c = controller(e)
+            for (ch in typed) {
+                c.commit(e,ch.toString(),null,noSuggestions,smartPunctuation=true)
+                c.updateSelection(e.start,e.end)
+            }
+            assertEquals(expected,e.text); assertEquals(e.start,c.cursorStart); assertEquals(0,e.batches)
+        }
+    }
+    @Test fun punctuationTrimUndoRestoresOriginalSpaceWithoutLearningRejection() {
+        val e = FakeEditor("Olá  "); val c = controller(e)
+        c.commit(e,"!",options,noSuggestions,smartPunctuation=true)
+        assertEquals("Olá!",e.text)
+        c.updateSelection(e.start,e.end)
+        var rejected = false
+        c.erase(e,false,true) { rejected = true }
+        assertEquals("Olá  ",e.text); assertFalse(rejected); assertEquals(e.start,c.cursorStart)
+    }
+    @Test fun punctuationStillRunsAutocorrectionAtWordBoundary() {
+        for (mark in listOf(",", "!", "?", "…")) {
+            val e = FakeEditor("nao"); val c = controller(e)
+            c.commit(e,mark,options,noSuggestions,smartPunctuation=true)
+            assertEquals("não$mark",e.text)
+            c.erase(e,false,true)
+            assertEquals("nao",e.text)
+        }
+    }
+    @Test fun punctuationTracksEvenWhenAutocorrectionShortensWord() {
+        val e = FakeEditor("corrigirir"); val c = controller(e)
+        c.commit(e,",",options,noSuggestions,smartPunctuation=true)
+        assertEquals("corrigir,",e.text)
+        c.updateSelection(e.start,e.end)
+        c.commit(e,"t",options,noSuggestions,smartPunctuation=true)
+        assertEquals("corrigir, t",e.text)
+    }
 }

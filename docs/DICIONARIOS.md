@@ -4,14 +4,22 @@ Local: `app/src/main/assets/lexicon/`. Todos os arquivos editoriais estão versi
 
 ## Bases editáveis
 
-- `portugues-base.txt`: 864 palavras da base editorial em minúsculas.
+- `portugues-base.txt`: 5.103 entradas distintas da base editorial em minúsculas (0.6.2; 864 anteriores + 4.239 novas).
 - `municipios-iniciais.txt`: 290 municípios, preservados como na beta.21.
 - `tecnologia.txt`, `futebol.txt`, `nomes.txt`, `siglas.txt`: nomes, marcas e siglas; proteção de nomes simples contra correção aproximada/aprendida, na ordem indicada.
 - `complementar.txt`, `energia-ciclismo.txt`, `cotidiano.txt`, `regionalismos.txt`, `uso-geral.txt`: palavras comuns, na ordem indicada.
 - `correcoes.tsv`: categoria, entrada e saída, separadas por TAB. Categorias `sugestao`, `acento`, `ortografia`, `abreviacao`. As regras gramaticais de autocorreção continuam no Kotlin; não misturar sugestão manual com correção automática.
-- `contextos.tsv`: contexto de uma a três palavras em minúsculas, seguido de um a oito candidatos individuais separados por TAB, em ordem de prioridade. 465 contextos e 1393 candidatos na versão 0.1.9. Chaves únicas; candidatos mantêm caixa e acentuação. A carga inicial exige pelo menos 444 contextos válidos. Alterações passam a valer no próximo APK; os índices de previsão continuam no Kotlin.
+- `contextos.tsv`: contexto de uma a três palavras em minúsculas, seguido de um a oito candidatos individuais separados por TAB, em ordem de prioridade. 886 contextos na versão 0.6.4 (487 preservados e 399 acrescentados, com 1.187 novas associações contexto–palavra). Chaves únicas; candidatos mantêm caixa e acentuação. A carga inicial exige pelo menos 444 contextos válidos. Alterações passam a valer no próximo APK; os índices de previsão continuam no Kotlin.
 
 O total de entradas complementares distintas por grafia, sem distinguir maiúsculas, é 915. A migração preserva todas as 920 linhas anteriores, incluindo duplicatas. Termos compostos mantêm o suporte anterior; números, URLs e pontuação especial não foram introduzidos nesta rodada.
+
+## Expansão editorial 0.6.2
+
+As 864 entradas originais permanecem na mesma ordem; foram acrescentadas 1.335 entradas de vocabulário cotidiano, plurais e adjetivos, 707 formas selecionadas de verbos e variantes válidas e 2.197 entradas de paradigmas regulares selecionados. São entradas distintas da base principal, não lemas nem necessariamente inéditas no corpus de frequência ou nas listas complementares. Não foram atribuídas frequências fictícias. O motor já utiliza a base no índice de prefixos, na busca de grafias e no deslize. A expansão pode alterar a classificação e o reconhecimento de palavras; não muda o algoritmo, os limites de apresentação ou as tabelas de correção. Foram mantidas variantes sem acento que são palavras válidas, como `diagnostico`, `analise`, `calculo` e `deposito`, e evitadas novas entradas coincidentes com chaves de correções automáticas existentes. A lista não é uma cobertura morfológica completa.
+
+## Expansão contextual 0.6.4
+
+Os novos contextos são editoriais, sem frequências de corpus: 110 de conversas e mensagens, 81 de rotina, casa e deslocamento, 63 de trabalho, estudo e serviços, 107 de tecnologia, digitação e projetos e 38 de alimentação, lazer e viagens. São 374 chaves de três palavras e 25 de duas. O motor de previsão existente prioriza a chave mais específica, com fallback e respeito a acentos. A expansão também pode alterar o fallback inferido; não garante melhora em todo contexto. A barra continua limitada a três posições.
 
 ## Arquivos gerados pelo CI
 
