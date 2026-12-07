@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.dp
         SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Digitação e sugestões", "O teclado tenta sugerir e corrigir sem exagerar; alguns campos do Android bloqueiam sugestões por segurança.")
         Toggle(prefs, "suggestions", "Sugestões de palavras", "Dicionário local em português; buscas compatíveis têm sugestões manuais. Alguns formulários, campos de senha ou apps podem suprimir sugestões.")
         Toggle(prefs, GlideWords.PREF, "Digitação por deslizamento (experimental)", "Deslize entre letras para escrever uma palavra do vocabulário local, com trilha visual na cor do tema. Tolera uma letra intermediária extra quando há uma única palavra compatível. Trajetos ambíguos aproximados não inserem texto.", default = false)
+        Toggle(prefs, EditHistory.PREF, "Histórico de edição local (experimental)", "Desfazer e refazer até 20 alterações em campos comuns, usando somente memória temporária. Limite de 2.048 caracteres; pode aumentar a latência. O histórico é apagado ao fechar o teclado ou trocar de campo.", default = false)
         var auto by remember { mutableStateOf(prefs.bool("autocorrect")) }
         Toggle(prefs, "autocorrect", "Correção automática", "Corrigir ao finalizar a palavra com espaço, pontuação ou Enter", onChanged = { auto = it })
         if (auto) {

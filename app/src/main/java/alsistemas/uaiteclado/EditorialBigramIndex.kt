@@ -41,8 +41,12 @@ internal class EditorialBigramIndex(private val rules: Map<String, List<String>>
         val fallback = inferred[last].orEmpty()
         // Preserve explicit editorial ordering. Inferred words fill only unserved cases.
         if (prefix.isEmpty()) return specific.ifEmpty { pair.ifEmpty { general.ifEmpty { fallback } } }.take(3)
-        val normalized = WordForms.fold(prefix)
-        val explicit = (specific + pair + general).distinct().filter { WordForms.fold(it).startsWith(normalized) }
-        return explicit.ifEmpty { fallback.filter { WordForms.fold(it).startsWith(normalized) } }
+        val lower = WordForms.canonical(prefix.lowercase(WordForms.locale))
+        val normalized = WordForms.fold(lower)
+        fun matches(word: String): Boolean = WordForms.fold(word).startsWith(normalized) &&
+            WordForms.preservesTypedAccents(WordForms.canonical(word.lowercase(WordForms.locale)), lower, normalized)
+        // Reject incompatible accents before deciding whether inferred fallback is needed.
+        val explicit = (specific + pair + general).distinct().filter(::matches)
+        return explicit.ifEmpty { fallback.filter(::matches) }
     }
 }

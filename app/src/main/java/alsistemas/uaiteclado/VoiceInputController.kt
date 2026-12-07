@@ -26,6 +26,7 @@ internal class VoiceInputController(private val context: Context, private val ch
     private var ending = false
     private var forceDefault = false
     private var idleRetries = 0
+    private var transientRetries = 0
     var open = false; private set
     var text = ""; private set
     var status = ""; private set
@@ -45,15 +46,15 @@ internal class VoiceInputController(private val context: Context, private val ch
     fun destroy() { destroyed = true; cancel(); scope.cancel() }
     fun start() {
         if (destroyed) return
-        cancel(); open = true; ending = false; forceDefault = false; idleRetries = 0
+        cancel(); open = true; ending = false; forceDefault = false; idleRetries = 0; transientRetries = 0
         handler.postDelayed(sessionTimeout, 300_000L)
         listen()
     }
-    private fun next() {
+    private fun next(delay: Long = 350L, message: String = "Continuando…") {
         release(); text = ""; level = 0f
         if (ending) { cancel(); changed(); return }
-        stopping = false; status = "Continuando…"; changed()
-        handler.postDelayed(restart, 350L)
+        stopping = false; status = message; changed()
+        handler.postDelayed(restart, delay)
     }
     private fun listen() {
         if (!open || ending) return
@@ -68,7 +69,7 @@ internal class VoiceInputController(private val context: Context, private val ch
             engine.setRecognitionListener(object : RecognitionListener {
                 private fun current() = open && generation == token && recognizer === engine
                 override fun onReadyForSpeech(params: Bundle?) { if (current() && !ending) { status = "Ouvindo…"; changed() } }
-                override fun onBeginningOfSpeech() { }
+                override fun onBeginningOfSpeech() { if (current() && !ending && !stopping && status != "Ouvindo…") { status = "Ouvindo…"; changed() } }
                 override fun onRmsChanged(rmsdB: Float) { if (current() && !stopping && rmsdB.isFinite()) {
                     val value = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
                     if (kotlin.math.abs(value - level) >= 0.03f || (value == 0f && level != 0f)) { level = value; changed() }
@@ -81,9 +82,15 @@ internal class VoiceInputController(private val context: Context, private val ch
                     if (local && !forceDefault && error in setOf(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)) {
                         forceDefault = true; next(); return
                     }
+                    if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_SERVER_DISCONNECTED) {
+                        val delay = VoiceRetryPolicy.transientDelay(transientRetries)
+                        if (delay != null) { transientRetries++; next(delay, "Reconectando voz…"); return }
+                    }
                     if (error in setOf(SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT) && idleRetries++ < 2) { next(); return }
                     fail(when (error) {
                         SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Sem fala. Toque para tentar novamente."
+                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Reconhecedor ocupado. Toque para tentar novamente."
+                        SpeechRecognizer.ERROR_SERVER_DISCONNECTED -> "Serviço de voz desconectado. Tente novamente."
                         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microfone não autorizado."
                         SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Falha de conexão do serviço de voz."
                         SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "Português indisponível."
@@ -98,7 +105,7 @@ internal class VoiceInputController(private val context: Context, private val ch
                         else if (idleRetries++ < 2) next() else fail("Nenhum texto reconhecido.")
                         return
                     }
-                    idleRetries = 0
+                    idleRetries = 0; transientRetries = 0
                     release()
                     val ticket = generation
                     stopping = true; status = "Finalizando texto…"; level = 0f; text = result

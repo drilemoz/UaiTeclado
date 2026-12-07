@@ -15,7 +15,7 @@ import android.widget.TextView
 /** Equal-width vertical icon/label shortcuts, above the suggestions. */
 internal class KeyboardToolbar(private val context: Context, private val views: KeyboardViews) {
     fun render(base: LinearLayout, state: KeyboardToolbarState, onAi: () -> Unit, onAiLong: () -> Unit, onTranslate: () -> Unit, onImprove: () -> Unit, onPaste: () -> Unit,
-        onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit, onVoice: () -> Unit, pins: List<KeyboardToolbarState.Tool>, onCustomize: () -> Unit, onVoiceSettings: () -> Unit, onUndo: () -> Unit, onRedo: () -> Unit) {
+        onEmoji: () -> Unit, onClipboard: () -> Unit, onSettings: () -> Unit, onVoice: () -> Unit, pins: List<KeyboardToolbarState.Tool>, onCustomize: () -> Unit, onVoiceSettings: () -> Unit, onUndo: () -> Unit, onRedo: () -> Unit, onCapture: (() -> Unit)? = null) {
         if (!state.hasVisibleTools()) return
         val g = KeyboardGeometry
         val container = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -99,10 +99,11 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
         redraw = {
             container.removeAllViews()
             tools = newRow()
-            tool(R.drawable.ic_toolbar_menu, if (expanded) "Fechar" else "Menu", "Menu de ferramentas", expanded, menuControl = true) { expanded = !expanded; redraw() }
+            tool(R.drawable.ic_toolbar_menu, if (expanded) "Fechar" else "Menu", if (onCapture != null) "Menu de ferramentas; segure para capturar o teclado" else "Menu de ferramentas", expanded, menuControl = true, longAction = onCapture) { expanded = !expanded; redraw() }
             if (!expanded) state.pinnedTools(pins).forEach(::shortcutItem)
             else {
                 if (state.settings) tool(R.drawable.ic_toolbar_settings, "Organizar", "Personalizar atalhos", action = onCustomize)
+                if (onCapture != null) tool(R.drawable.ic_toolbar_capture, "Captura", "Salvar imagem somente do teclado", action = onCapture)
                 val available = state.visibleTools()
                 available.chunked(4).forEach { group ->
                     tools = newRow()

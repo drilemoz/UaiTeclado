@@ -15,6 +15,16 @@ class EditorialBigramIndexTest : LexiconTestBase() {
         assertEquals(listOf("agora"), model.predict(listOf("preciso", "testar"), "ag"))
         assertTrue(model.predict(listOf("testar"), "ho").isEmpty())
     }
+    @Test fun accentCompatibleFallback() {
+        val accentModel = EditorialBigramIndex(linkedMapOf(
+            "um teste" to listOf("maça"),
+            "outro teste" to listOf("máquina"),
+            "novo teste" to listOf("máquina")))
+        assertEquals(listOf("maça"), accentModel.predict(listOf("um", "teste"), "ma"))
+        assertEquals(listOf("máquina"), accentModel.predict(listOf("um", "teste"), "má"))
+        assertEquals(listOf("máquina"), accentModel.predict(listOf("um", "teste"), "MÁ"))
+        assertTrue(accentModel.predict(listOf("um", "teste"), "mã").isEmpty())
+    }
     @Test fun exactContextWins() {
         assertEquals(listOf("isso", "agora", "hoje"), model.predict(listOf("vou", "testar"), ""))
         assertEquals(listOf("se", "como", "onde"), model.predict(listOf("nao", "sei"), ""))

@@ -1,3 +1,21 @@
+## 0.3.5 — Captura do teclado e evolução do ditado
+
+- Captura do próprio teclado pelo menu (Captura) ou ao segurar Menu: fecha o menu, aguarda o layout e salva apenas a View do IME em PNG. Android 10+ salva na galeria em Pictures/UaiTeclado; Android 8–9 abre o compartilhamento de um PNG temporário via FileProvider restrito. Sem permissão de tela, armazenamento ou acessibilidade; sem envio automático. Bloqueada em campos privados e quando a janela do IME está marcada como segura. Não captura o aplicativo de destino, painéis de voz, escrita IA ou área de transferência. Sugestões visíveis podem conter palavras pessoais: revisar antes de enviar.
+- Ditado: duas novas tentativas com espera de 700 e 1.400 ms para serviço ocupado ou desconectado, com mensagem de reconexão. Reinicia o limite após frase final reconhecida; mantém limites de sessão, cancelamento, pontuação, inserção automática e fallback já existentes. Reduz atribuições redundantes na interface de voz.
+- SDK 36, minSdk 26, identidade, assinatura, barra, dependências e workflow preservados. Compilação e homologação Android pendentes; sem novo log de CI.
+
+## 0.3.4 — Histórico independente de edição
+
+- Histórico de edição local experimental em Digitação e sugestões: até 20 alterações confirmadas em campos comuns de até 2.048 unidades UTF-16, somente em memória e desligado por padrão. Cobre digitação, exclusão, autocorreção, atalhos, sugestões, emojis, deslizamento e colagens quando o editor confirma o resultado imediatamente. Usa as ferramentas Desfazer e Refazer já existentes.
+- Reutiliza a captura e a transação verificadas do editor de escrita, substituindo somente a região alterada e restaurando a seleção. Descarta histórico incompatível ou operação não confirmada, sem repetir mutações. Limpa ao ocultar teclado, trocar campo, mudar conexão, desativar opção, mover cursor pelas teclas, iniciar ditado ou escrita IA e executar ação do editor. Sem histórico local em senhas, campos privados, pesquisa, endereço ou próprio app. Com opção desligada, preserva o histórico nativo.
+- SDK 36, minSdk 26, identidade, assinatura, dependências, barra e workflow preservados. Capturas extras podem elevar latência; não inclui ditado, revisão IA, edições externas, campos longos, formatação rica ou alterações assíncronas não confirmadas. Compilação e homologação Android pendentes; sem novo log de CI.
+
+## 0.3.3 — Previsão contextual aprimorada
+
+- Previsão contextual: filtra candidatos incompatíveis com acentos explícitos antes de decidir a recuperação de sugestões inferidas. Preserva a ordem editorial e a separação da autocorreção automática.
+- Amplia o catálogo de 465 para 487 contextos editoriais em português brasileiro, com expressões cotidianas e técnicas. Mantém o processamento local e a janela de até três palavras.
+- SDK 36, minSdk 26, identidade, assinatura, ordem da barra, dependências e workflow preservados. Compilação e homologação Android pendentes; sem novo log de CI.
+
 ## 0.3.2 — Trilha visual do deslizamento
 
 - Deslizamento experimental: trilha visual na cor do tema, desenhada sobre as três filas de letras sem interceptar toques. Aparece após visitar outra letra e desaparece ao soltar, cancelar, abrir acentos ou trocar de campo/página. Mantém o reconhecimento local e as regras de ambiguidade anteriores.

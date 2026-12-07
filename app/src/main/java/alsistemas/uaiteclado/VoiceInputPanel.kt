@@ -17,10 +17,12 @@ internal class VoiceInputPanel(private val context: Context, private val views: 
     private var action: TextView? = null
     fun detach() { status = null; preview = null; meter = null; action = null }
     fun update(voice: VoiceInputController, punctuation: Boolean, mode: String) {
-        status?.text = "${voice.status} · $mode"
-        preview?.text = VoiceTextRules.normalize(voice.text, punctuation).ifBlank { if (voice.failed) "" else if (voice.local) "PT-BR • Local" else "PT-BR • Serviço padrão" }
-        meter?.progress = (voice.level * 100).toInt()
-        action?.text = if (voice.failed) "Repetir" else "Parar"
+        fun updateLabel(view: TextView?, value: String) { if (view != null && view.text.toString() != value) view.text = value }
+        updateLabel(status, "${voice.status} · $mode")
+        updateLabel(preview, VoiceTextRules.normalize(voice.text, punctuation).ifBlank { if (voice.failed) "" else if (voice.local) "PT-BR • Local" else "PT-BR • Serviço padrão" })
+        val progress = (voice.level * 100).toInt()
+        meter?.let { if (it.progress != progress) it.progress = progress }
+        updateLabel(action, if (voice.failed) "Repetir" else "Parar")
     }
     fun render(base: LinearLayout, voice: VoiceInputController, cancel: () -> Unit,
                retry: () -> Unit, punctuation: Boolean, mode: String, togglePunctuation: (Boolean) -> Unit) {

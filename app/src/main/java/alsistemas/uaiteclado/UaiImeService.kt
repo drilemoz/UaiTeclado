@@ -15,6 +15,7 @@ import androidx.core.graphics.Insets as AndroidXInsets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnAttach
+import androidx.core.view.doOnPreDraw
 import kotlinx.coroutines.*
 
 class UaiImeService : InputMethodService() {
@@ -61,6 +62,31 @@ class UaiImeService : InputMethodService() {
     private var lastShift = 0L
     private var page = KeyboardLayoutRules.LETTERS
     private val typing = TypingController()
+    private val editHistory = EditHistory()
+    private var historyConnection: android.view.inputmethod.InputConnection? = null
+    private fun clearEditHistory() { editHistory.clear(); historyConnection = null }
+    private fun localHistoryAllowed() = prefs.bool(EditHistory.PREF, false) && historyAllowed() && isInputViewShown &&
+        currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) &&
+        !voice.open && !writing.panelVisible
+    private fun historyEditor(connection: android.view.inputmethod.InputConnection) = WritingEditor(
+        { currentInputConnection }, { localHistoryAllowed() && currentInputConnection === connection }, EditHistory.MAX_TEXT)
+    private fun <T> recordEdit(action: () -> T): T {
+        if (!localHistoryAllowed()) { clearEditHistory(); return action() }
+        val connection = currentInputConnection ?: return action()
+        if (historyConnection !== connection) { clearEditHistory(); historyConnection = connection }
+        val editor = historyEditor(connection)
+        val before = editor.capture()
+        var completed = false
+        try {
+            val result = action()
+            completed = true
+            return result
+        } finally {
+            if (completed && localHistoryAllowed() && historyConnection === connection && currentInputConnection === connection)
+                editHistory.record(before, editor.capture())
+            else clearEditHistory()
+        }
+    }
     private fun canUseWriting() = activeInput && windowVisible && !destroyed && !privateField &&
         currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai")
     private val writing by lazy { WritingSession(this, WritingEditor({ currentInputConnection }, ::canUseWriting),
@@ -76,6 +102,7 @@ class UaiImeService : InputMethodService() {
         if (!canUseWriting()) return
         if (writing.quickActive) { closeWriting(); return }
         if (writing.open) { closeWriting(); return }
+        clearEditHistory()
         clipboardOpen = false; typing.clearCorrectionState(); typing.resetLearning()
         writing.start(prefs.store.getString(WritingRules.CUSTOM_PREF, "").orEmpty(), entry, quick)
     }
@@ -159,6 +186,7 @@ class UaiImeService : InputMethodService() {
             return
         }
         endVoice()
+        clearEditHistory()
         writing.close(); clipboardOpen = false; typing.clearCorrectionState(); typing.resetLearning()
         page = KeyboardLayoutRules.LETTERS
         voiceConnection = currentInputConnection; voiceLive = true; voiceHasSegment = false
@@ -269,6 +297,7 @@ class UaiImeService : InputMethodService() {
             ImePreferencePolicy.LearningChange.NONE -> Unit
         }
         if ((key == VoiceRevisionMode.PREF || key == "voice_commands") && voice.open) cancelVoice()
+        if (key == EditHistory.PREF) clearEditHistory()
         if (key == GeminiEconomy.REUSE_PREF) writing.clearReuse()
         if (key?.startsWith("autocorrect") == true) typing.clearCorrectionState()
         if (key == "capitalization") {
@@ -293,6 +322,7 @@ class UaiImeService : InputMethodService() {
     private fun canUseClipboard() = activeInput && windowVisible && clipboardEditorReady && isInputViewShown && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard")
     override fun onWindowShown() { super.onWindowShown(); imeLifecycle.windowShown(); clipboardTools.syncListener(); clipboardTools.capture(); updateEmojiQuick(); suggestions.refresh() }
     override fun onWindowHidden() {
+        clearEditHistory()
         val hadVoice = voice.open
         endVoice()
         imeLifecycle.windowHidden()
@@ -307,6 +337,7 @@ class UaiImeService : InputMethodService() {
         super.onWindowHidden()
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        clearEditHistory()
         endVoice()
         cancelCapitalizationRefresh()
         // Evaluate editor privacy even if the IME window will remain hidden.
@@ -391,6 +422,7 @@ class UaiImeService : InputMethodService() {
         }
     }
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        clearEditHistory()
         endVoice()
         super.onStartInputView(info, restarting)
         cancelCapitalizationRefresh()
@@ -407,6 +439,7 @@ class UaiImeService : InputMethodService() {
         clipboardTools.capture()
     }
     private fun clearInputState() {
+        clearEditHistory()
         endVoice()
         cancelCapitalizationRefresh()
         writing.close(); writing.clearReuse()
@@ -469,7 +502,7 @@ class UaiImeService : InputMethodService() {
         if (!emojiAllowed() || !EmojiCatalog.valid(glyph)) return
         if (writing.cancelQuick()) render()
         if (writing.dismissUndo()) render()
-        if (typing.paste(editorPort(), glyph)) emojiTools.record(glyph)
+        if (recordEdit { typing.paste(editorPort(), glyph) }) emojiTools.record(glyph)
         updateEmojiQuick(); updateCapitalization(); suggestions.refresh()
     }
     private val pages by lazy { KeyboardPages(this, prefs, views, handler,
@@ -489,7 +522,7 @@ class UaiImeService : InputMethodService() {
             val after = editor.after(1) ?: return
             GlideWords.insertion(word, before, after)
         }.getOrNull() ?: return
-        typing.paste(editor, text)
+        recordEdit { typing.paste(editor, text) }
         updateCapitalization(); suggestions.refresh()
     }
     private fun openAppearance() {
@@ -500,6 +533,7 @@ class UaiImeService : InputMethodService() {
     private fun moveCursor(direction: Int) {
         if (!activeInput || !windowVisible || destroyed) return
         if (voice.open) cancelVoice()
+        clearEditHistory()
         typing.reset(); suggestions.invalidateVisible()
         sendDownUpKeyEvents(if (direction < 0) android.view.KeyEvent.KEYCODE_DPAD_LEFT else android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
         updateCapitalization(); suggestions.refresh()
@@ -517,7 +551,7 @@ class UaiImeService : InputMethodService() {
         if (!canUseClipboard() || destroyed) return false
         val connection = currentInputConnection ?: return false
         suggestions.invalidateVisible()
-        return typing.pasteCurrent { connection.performContextMenuAction(android.R.id.paste) }
+        return recordEdit { typing.pasteCurrent { connection.performContextMenuAction(android.R.id.paste) } }
     }
     private fun quickPaste() {
         if (!canUseClipboard() || destroyed) return
@@ -591,7 +625,7 @@ class UaiImeService : InputMethodService() {
         }
         if (clipboardOpen) {
             clipboardTools.render(base, height, views, ::closeClipboard, ::pasteCurrent,
-                { typing.paste(editorPort(), it) })
+                { recordEdit { typing.paste(editorPort(), it) } })
             return
         }
         renderTools(base)
@@ -677,14 +711,55 @@ class UaiImeService : InputMethodService() {
             } },
             onVoice = ::startVoice,
             onSettings = { openAppearance() }, pins = ToolPins.decode(prefs.store.getString(ToolPins.PREF, null)), onCustomize = { openAppearance() }, onVoiceSettings = { openAppearance() },
-            onUndo = { requestHistory(false) }, onRedo = { requestHistory(true) })
+            onUndo = { requestHistory(false) }, onRedo = { requestHistory(true) },
+            onCapture = if (keyboardCaptureAllowed()) ::captureKeyboard else null)
+    }
+    private var captureBusy = false
+    private fun keyboardCaptureAllowed(): Boolean {
+        val flags = window?.window?.attributes?.flags ?: 0
+        return activeInput && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) &&
+            !voice.open && !clipboardOpen && !writing.panelVisible &&
+            flags and android.view.WindowManager.LayoutParams.FLAG_SECURE == 0
+    }
+    private fun captureKeyboard() {
+        val outer = root ?: return
+        val connection = currentInputConnection ?: return
+        if (!keyboardCaptureAllowed() || captureBusy || !windowVisible || !isInputViewShown) return
+        // The expanded menu collapses before this action. Wait for its new layout.
+        outer.doOnPreDraw {
+            if (captureBusy || root !== outer || currentInputConnection !== connection ||
+                !windowVisible || !isInputViewShown || !keyboardCaptureAllowed()) return@doOnPreDraw
+            val bitmap = KeyboardCapture.render(outer)
+            if (bitmap == null) {
+                android.widget.Toast.makeText(this, "Não foi possível capturar o teclado.", android.widget.Toast.LENGTH_SHORT).show()
+                return@doOnPreDraw
+            }
+            captureBusy = true
+            val app = applicationContext
+            Thread({
+                val saved = try { KeyboardCapture.save(app, bitmap) } catch (_: Exception) { null }
+                finally { bitmap.recycle() }
+                handler.post {
+                    captureBusy = false
+                    if (!destroyed) {
+                        if (saved == null) android.widget.Toast.makeText(this, "Não foi possível salvar a captura.", android.widget.Toast.LENGTH_LONG).show()
+                        else if (android.os.Build.VERSION.SDK_INT >= 29) android.widget.Toast.makeText(this, "Captura salva em Imagens / UaiTeclado.", android.widget.Toast.LENGTH_LONG).show()
+                        else {
+                            try { startActivity(KeyboardCapture.shareIntent(saved)) }
+                            catch (_: RuntimeException) { android.widget.Toast.makeText(this, "Não foi possível abrir o compartilhamento.", android.widget.Toast.LENGTH_LONG).show() }
+                        }
+                    }
+                }
+            }, "uai-capture").start()
+        }
+        outer.invalidate()
     }
     private fun historyAllowed() = activeInput && windowVisible && !destroyed && !privateField &&
         !isPrivateEditor(currentInputEditorInfo) &&
         KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT &&
         currentInputConnection != null
 
-    // Delegate to the host's undo stack; never retain field contents or replay edits ourselves.
+    // Optional local history for verified plain-text edits; native history remains the default.
     private fun requestHistory(redo: Boolean) {
         if (!historyAllowed() || !isInputViewShown) return
         val connection = currentInputConnection ?: return
@@ -693,25 +768,40 @@ class UaiImeService : InputMethodService() {
         if (!historyAllowed() || currentInputConnection !== connection) return
         typing.clearCorrectionState(); typing.resetLearning()
         suggestions.invalidateVisible()
-        val accepted = runCatching {
-            connection.performContextMenuAction(if (redo) android.R.id.redo else android.R.id.undo)
-        }.getOrDefault(false)
+        val local = localHistoryAllowed()
+        val accepted = if (local) {
+            val editor = historyEditor(connection)
+            val plan = if (historyConnection === connection) editHistory.plan(editor.capture(), redo) else null
+            if (plan == null) false else {
+                val result = editor.replace(plan.expected, plan.span, plan.replacement, plan.desired.selection)
+                val confirmed = (result as? WritingEditResult.Confirmed)?.snapshot
+                val ok = editHistory.complete(plan, confirmed)
+                if (ok) typing.reset(plan.desired.selection.start, plan.desired.selection.end) else typing.reset()
+                ok
+            }
+        } else {
+            clearEditHistory()
+            runCatching { connection.performContextMenuAction(if (redo) android.R.id.redo else android.R.id.undo) }.getOrDefault(false)
+        }
         render(); updateCapitalization(); suggestions.refresh()
         if (!accepted) android.widget.Toast.makeText(this,
-            "O campo não aceitou a solicitação de edição.", android.widget.Toast.LENGTH_SHORT).show()
+            if (local) "Nenhuma alteração local confirmada disponível." else "O campo não aceitou a solicitação de edição.", android.widget.Toast.LENGTH_SHORT).show()
     }
     private fun erase() {
         if (voice.open) cancelVoice()
         if (writing.cancelQuick()) render()
         if (writing.dismissUndo()) render()
-        typing.erase(editorPort(), privateField, canAutoCorrect(),
-            rejected = if (frequencyAllowed()) frequency::reject else null)
+        recordEdit { typing.erase(editorPort(), privateField, canAutoCorrect(),
+            rejected = if (frequencyAllowed()) frequency::reject else null) }
         updateCapitalization(); suggestions.refresh()
     }
     private fun commit(text: String) {
         if (voice.open) cancelVoice()
         if (writing.cancelQuick()) render()
         if (writing.dismissUndo()) render()
+        recordEdit { commitRecorded(text) }
+    }
+    private fun commitRecorded(text: String) {
         val previousStart = typing.cursorStart
         val previousEnd = typing.cursorEnd
         if (text == " " && activeInput && windowVisible && !destroyed && !privateField &&
@@ -770,7 +860,7 @@ class UaiImeService : InputMethodService() {
             val typed = if (frequencyAllowed() && !context.personalOnly && !addressField())
                 runCatching { typing.learningCandidate(editor) }.getOrNull()?.takeIf { it == context.prefix } else null
             val add = choice.addToDictionary && manualWordAllowed()
-            if (typing.acceptSuggestion(editor, context, word, personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed())) {
+            if (recordEdit { typing.acceptSuggestion(editor, context, word, personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed()) }) {
                 if (add && manualWordAllowed()) {
                     val saved = personalDictionary.add(word)
                     android.widget.Toast.makeText(this, if (saved) "Palavra adicionada ao dicionário" else "Palavra já salva ou limite do dicionário atingido", android.widget.Toast.LENGTH_SHORT).show()
@@ -795,6 +885,7 @@ class UaiImeService : InputMethodService() {
         typing.clearCorrectionUndo()
         val action = KeyboardEditorLayout.enter(currentInputEditorInfo).action
         if (action != null) {
+            clearEditHistory()
             val candidate = if (canLearnWord()) typing.learningCandidate(editorPort()) else null
             val phrase = if (phraseAllowed()) typing.phraseCandidate(editorPort()) else null
             var replacement = phrase?.lastOrNull()

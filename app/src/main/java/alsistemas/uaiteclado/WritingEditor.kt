@@ -5,26 +5,27 @@ import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 
 /** Fail closed when the host cannot prove the entire bounded snapshot and its selection. */
-internal class WritingEditor(private val connection: () -> InputConnection?, private val allowed: () -> Boolean) {
+internal class WritingEditor(private val connection: () -> InputConnection?, private val allowed: () -> Boolean,
+                             private val maxEditor: Int = WritingRules.MAX_EDITOR) {
     fun capture(): WritingSnapshot? = connection()?.let(::captureBound)
     private fun captureBound(c: InputConnection): WritingSnapshot? = runCatching {
         if (!allowed() || connection() !== c) return null
-        val x = c.getExtractedText(ExtractedTextRequest().apply { hintMaxChars = WritingRules.MAX_EDITOR + 1; hintMaxLines = 0 }, 0) ?: return null
+        val x = c.getExtractedText(ExtractedTextRequest().apply { hintMaxChars = maxEditor + 1; hintMaxLines = 0 }, 0) ?: return null
         val text = x.text?.toString() ?: return null
-        if (x.startOffset != 0 || x.partialStartOffset >= 0 || text.length > WritingRules.MAX_EDITOR) return null
+        if (x.startOffset != 0 || x.partialStartOffset >= 0 || text.length > maxEditor) return null
         // ExtractedText may have an older selection even when its text is current.
         // Prefer the coherent surrounding snapshot (API 31+) if it covers the whole text.
         // Keep every access to SurroundingText inside the SDK guard, not just its creation.
         val coherent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             runCatching {
-                c.getSurroundingText(WritingRules.MAX_EDITOR + 1, WritingRules.MAX_EDITOR + 1, 0)?.let {
+                c.getSurroundingText(maxEditor + 1, maxEditor + 1, 0)?.let {
                     WritingRules.snapshotFromSurrounding(text, it.text.toString(), it.offset, it.selectionStart, it.selectionEnd)
                 }
             }.getOrNull()
         } else null
         val snapshot = coherent ?: run {
-            val before = c.getTextBeforeCursor(WritingRules.MAX_EDITOR + 1,0)?.toString() ?: return null
-            val after = c.getTextAfterCursor(WritingRules.MAX_EDITOR + 1,0)?.toString() ?: return null
+            val before = c.getTextBeforeCursor(maxEditor + 1,0)?.toString() ?: return null
+            val after = c.getTextAfterCursor(maxEditor + 1,0)?.toString() ?: return null
             val selected = c.getSelectedText(0)?.toString().orEmpty()
             // Derive selection from live fragments only when they reconstruct the entire text exactly.
             WritingRules.snapshotFromFragments(text, before, selected, after) ?: return null
