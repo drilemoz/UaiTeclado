@@ -10,9 +10,11 @@ internal data class SuggestionResult(val words: List<String>, val linguistic: Li
 internal object SuggestionPipeline {
     private fun knownForPersonalLearning(word: String) = KeyboardLogic.isKnownWord(word) &&
         !PersonalDictionaryLogic.isEditorialError(word) && !PhraseMemory.sensitive(word)
+    internal fun knownForPhrasePrediction(word: String) = word.all(Char::isDigit) ||
+        (PhraseArchive.eligible(word) && (KeyboardLogic.isKnownWord(word) || VocabularyLexicon.recognizesExact(word)) && !PersonalDictionaryLogic.isEditorialError(word))
     fun compute(request: SuggestionRequest): SuggestionResult {
         val context = request.context
-        val phrases = context.phrase?.let { request.phrases?.suggest(it) { word -> word.all(Char::isDigit) || (KeyboardLogic.isKnownWord(word) && !PersonalDictionaryLogic.isEditorialError(word)) } }.orEmpty()
+        val phrases = context.phrase?.let { request.phrases?.suggest(it, ::knownForPhrasePrediction) }.orEmpty()
         if (context.phraseOnly) return SuggestionResult((listOf(context.prefix) + phrases).distinct().take(3), emptyList())
         val personal = request.personal?.suggest(context.prefix, context.personalOnly).orEmpty()
         val shortlist = if (context.personalOnly) emptyList() else KeyboardLogic.expandedSuggestions(context, request.cacheEpoch)
@@ -25,7 +27,7 @@ internal object SuggestionPipeline {
         val contextual = request.contextual?.rank(context, ranked, personal, ::knownForPersonalLearning) ?: ranked
         val base = LearnedCorrections.prioritize(context.prefix, contextual, personal, request.learned)
         val display = if (phrases.isEmpty() || context.personalOnly || personal.isNotEmpty()) base
-            else if (context.prefix.isEmpty()) (phrases + base).distinct().take(3)
+            else if (context.prefix.isEmpty()) (phrases.take(1) + base.take(1) + phrases.drop(1) + base).distinct().take(3)
             else (listOf(context.prefix) + base.drop(1).take(1) + phrases + base.drop(1)).distinct().take(3)
         // Places are explicit suggestions only, never inputs for autocorrection.
         SuggestionCancellation.checkpoint()
@@ -77,13 +79,23 @@ internal object SuggestionPipeline {
         val editorialPhrases = if (!context.personalOnly && context.clause == null && personal.isEmpty() &&
             request.learned == null && manual == null)
             ContextWords.predictPhrases(context.previous, context.prefix) else emptyList()
+        // More editorial continuations are manual only. Do not fill the visible strip
+        // with less-specific contexts or alter the linguistic evidence used for Space.
+        val moreNext = if (!context.personalOnly && context.prefix.isEmpty() && context.clause == null && manual == null && personal.isEmpty())
+            ContextWords.expandedNext(context.previous).filterNot { it in visible || it in shortlist || PersonalDictionaryLogic.isEditorialError(it) }.take(4)
+            else emptyList()
+        val phraseExtras = if (personal.isEmpty() && manual == null) phrases else emptyList()
+        // Never drop a competing automatic candidate: it may block an ambiguous correction.
+        // But if the leading verified correction is no longer visible, disable fuzzy evidence.
+        val automatic = if (context.personalOnly) emptyList() else
+            KeyboardLogic.verifiedAutomaticEvidence(context.prefix, linguistic).takeIf { it.firstOrNull() in visible }.orEmpty()
         SuggestionCancellation.checkpoint()
         return SuggestionResult(visible,
             // Keep unpersonalized linguistic results separate from verified automatic evidence.
             words.filterNot { it in personal }, addWord,
-            if (context.personalOnly) emptyList() else KeyboardLogic.verifiedAutomaticEvidence(context.prefix, linguistic),
+            automatic,
             // Extra candidates are manual only; they do not affect the existing three slots or automatic evidence.
-            if (context.personalOnly) emptyList() else (listOfNotNull(punctuation) + touch + editorialPhrases + withVocabulary + shortlist + personal).filterNot { it in visible }
+            if (context.personalOnly) emptyList() else (listOfNotNull(punctuation) + touch + phraseExtras + editorialPhrases + moreNext + withVocabulary + shortlist + personal).filterNot { it in visible }
                 .distinct().take((SuggestionRanking.CANDIDATE_LIMIT + 1 - visible.size).coerceAtLeast(0)), spacing, punctuation)
     }
 }

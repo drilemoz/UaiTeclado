@@ -30,14 +30,21 @@ internal object LexiconIndex {
                 val fields = line.split('\t', limit = 2)
                 if (fields.size == 2 && validWord.matches(fields[0])) {
                     val count = fields[1].toLongOrNull() ?: 0L
-                    if (count > 0) frequencies[fields[0]] = maxOf(count, frequencies[fields[0]] ?: 0L)
+                    if (count > 0) {
+                        frequencies[fields[0]] = maxOf(count, frequencies[fields[0]] ?: 0L)
+                        // Distinct keys only grow; reject immediately instead of
+                        // building an unbounded map for an invalid corpus.
+                        if (frequencies.size > 50000) return null
+                    }
                 }
             }
         }
-        if (frequencies.size < minimumEntries || frequencies.size > 50000) return null
+        if (frequencies.size < minimumEntries) return null
         val ranked = frequencies.entries.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key })
-            .map { it.key } + words.filterNot { frequencies.containsKey(it) }
-        val index = ranked.mapIndexed { rank, word -> Entry(word, fold(word), rank, frequencies[word]) }.sortedBy { it.folded }
+        val index = ArrayList<Entry>(ranked.size + words.size)
+        for ((word, count) in ranked) index.add(Entry(word, fold(word), index.size, count))
+        for (word in words) if (word !in frequencies) index.add(Entry(word, fold(word), index.size))
+        index.sortBy { it.folded }
         return index
     }
 

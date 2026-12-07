@@ -4,7 +4,7 @@ Local: `app/src/main/assets/lexicon/`. Todos os arquivos editoriais estão versi
 
 ## Bases editáveis
 
-- `portugues-base.txt`: 11.223 entradas distintas da base editorial em minúsculas (0.7.1; 5.103 anteriores + 6.120 novas).
+- `portugues-base.txt`: 11.224 entradas distintas da base editorial em minúsculas (11.223 na 0.7.1; 0.8.7 acrescenta `sem`, ausente da base principal).
 - `municipios-iniciais.txt`: 290 municípios, preservados como na beta.21.
 - `tecnologia.txt`, `futebol.txt`, `nomes.txt`, `siglas.txt`: nomes, marcas e siglas; proteção de nomes simples contra correção aproximada/aprendida, na ordem indicada.
 - `complementar.txt`, `energia-ciclismo.txt`, `cotidiano.txt`, `regionalismos.txt`, `uso-geral.txt`: palavras comuns, na ordem indicada.
@@ -50,3 +50,7 @@ São 1.964 contextos novos de três palavras, gerados com 131 infinitivos e 15 e
 ## Previsão de frases 0.8.1
 
 Meta quantitativa de 5 mil chaves atingida: 5.135 distintas, 2.285 novas chaves de três palavras, sem colisões novas na forma sem acento. As 2.850 linhas de 0.8.0 são preservadas byte a byte. A expansão usa 1.566 contextos de 12 estruturas adicionais sobre 131 infinitivos anteriores, 680 contextos de 71 verbos com complementos selecionados em até 10 estruturas e 39 contextos de cotidiano, mensagens, tempo e objetos. As combinações repetem complementos deliberadamente quando a regência é a mesma; não são frequências de corpus nem 2.285 frases semanticamente independentes. Agora há 497 continuações compostas distintas, 12.799 associações e 4.290 chaves com continuações. Todas as novas chaves têm três palavras: não acrescentam votos à inferência editorial de bigramas. Mantêm-se os limites de 20 mil linhas, 256 caracteres por linha, três sugestões principais e até 13 totais, incluindo até três continuações manuais no menu expandido. O corpus oficial do CI permanece separado. A qualidade das previsões em texto real e o impacto de memória e latência precisam de avaliação independente e em aparelho.
+
+## Otimização 0.8.6
+
+Candidatos editoriais idênticos compartilham objetos de texto durante a preparação e aliases são mantidos apenas quando únicos e utilizáveis. Arquivos e prioridades não mudam. O corpus ampliado é rejeitado ao ultrapassar 50 mil chaves distintas válidas, sem concluir a leitura do arquivo inválido. Consulte VALIDACAO-0.8.6.md.

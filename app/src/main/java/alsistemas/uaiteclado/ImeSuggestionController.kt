@@ -67,6 +67,8 @@ internal class ImeSuggestionController(
         unschedule(refreshTask)
         stopHold()
         pending = false
+        // Cancellation also revokes previously rendered choices and automatic evidence.
+        renderedEpoch = null; renderedTouchRevision = null; evidence = emptyList()
         worker.invalidate()
     }
 

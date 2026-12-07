@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
     var size by remember(frequency) { mutableIntStateOf(frequency.size) }
     var corrections by remember(frequency) { mutableIntStateOf(frequency.correctionSize) }
     var pairs by remember(frequency) { mutableIntStateOf(frequency.contextSize) }
+    var confirmTouchClear by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var pendingImport by remember { mutableStateOf<LearningArchive.Data?>(null) }
@@ -69,6 +70,9 @@ import androidx.compose.ui.unit.dp
             "Após três escolhas explícitas iguais, pode corrigir automaticamente em minúsculas. Escolher o original ou desfazer elimina o aprendizado daquela correção.", false)
         Toggle(prefs, PersonalFrequencyStore.LEARN_CONTEXT, "Aprender palavras consecutivas",
             "Registra pares de palavras conhecidas e ajusta previsões após escolhas explícitas. Opcional.", false)
+        Toggle(prefs, AdaptiveTouch.PERSIST, "Manter aprendizado dos toques",
+            "Opcional. Requer frequência e correções recorrentes ativadas. Guarda somente contagens de pares de teclas; desativar pausa a persistência.", false)
+        OutlinedButton(onClick = { confirmTouchClear = true }, modifier = Modifier.fillMaxWidth()) { Text("Limpar aprendizado dos toques") }
         Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("$pairs de ${PersonalContext.LIMIT} pares de contexto", style = MaterialTheme.typography.bodySmall)
@@ -100,6 +104,14 @@ import androidx.compose.ui.unit.dp
             }) { Text("Substituir") } },
             dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("Cancelar") } })
     }
+    if (confirmTouchClear) AlertDialog(onDismissRequest = { confirmTouchClear = false }, title = { Text("Limpar aprendizado dos toques?") },
+        text = { Text("Apaga as contagens de teclas vizinhas, sem alterar o dicionário ou as outras opções.") },
+        confirmButton = { TextButton(onClick = {
+            LearningPersistence.get(context).discard(AdaptiveTouch.PROFILE)
+            prefs.store.edit().remove(AdaptiveTouch.PROFILE)
+                .putBoolean(AdaptiveTouch.CLEARED, !prefs.bool(AdaptiveTouch.CLEARED, false)).apply()
+            confirmTouchClear = false
+        }) { Text("Limpar") } }, dismissButton = { TextButton(onClick = { confirmTouchClear = false }) { Text("Cancelar") } })
     PhraseMemorySettings(prefs)
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Limpar aprendizado pessoal?") },
         text = { Text("Apaga contagens, pares de contexto e correções aprendidas. Seu dicionário pessoal e as demais configurações continuam intactos.") },

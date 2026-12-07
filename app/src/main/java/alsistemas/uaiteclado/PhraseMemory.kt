@@ -23,10 +23,10 @@ class PhraseMemory {
         return changed
     }
     /** Feedback only adjusts existing entries matching the displayed context. */
-    fun feedback(query: Query, selected: String, offered: List<String>): Boolean {
+    fun feedback(query: Query, selected: String, offered: List<String>, known: (String) -> Boolean = { true }): Boolean {
         val prior = query.previous.map(::key)
         val chosen = key(selected)
-        val visible = offered.map(::key).toSet().intersect(index().suggest(query).map(::key).toSet())
+        val visible = (offered + selected).map(::key).toSet().intersect(index().suggest(query, known).map(::key).toSet())
         var changed = false
         for ((id, entry) in entries.toMap()) {
             val tokens = id.split(' ')

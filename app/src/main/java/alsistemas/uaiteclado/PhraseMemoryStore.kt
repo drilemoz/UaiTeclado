@@ -9,9 +9,9 @@ internal class PhraseMemoryStore private constructor(context: Context) {
     fun enabled() = prefs.bool(ENABLED, false)
     fun entries() = memory.entries()
     fun index() = if (enabled()) memory.index() else null
-    fun observe(sequence: List<String>) { if (enabled() && sequence.all { it.all(Char::isDigit) || (PhraseArchive.eligible(it) && KeyboardLogic.isKnownWord(it) && !PersonalDictionaryLogic.isEditorialError(it)) } && memory.observe(sequence)) persistence.mark(DATA, memory::encode) }
+    fun observe(sequence: List<String>) { if (enabled() && sequence.all(SuggestionPipeline::knownForPhrasePrediction) && memory.observe(sequence)) persistence.mark(DATA, memory::encode) }
     fun feedback(query: PhraseMemory.Query, selected: String, offered: List<String>) {
-        if (enabled() && memory.feedback(query, selected, offered)) persistence.mark(DATA, memory::encode)
+        if (enabled() && memory.feedback(query, selected, offered, SuggestionPipeline::knownForPhrasePrediction)) persistence.mark(DATA, memory::encode)
     }
     fun exportArchive() = PhraseArchive.encode(memory.encode())
     fun importArchive(data: String): Boolean {

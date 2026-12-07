@@ -3,13 +3,22 @@ package alsistemas.uaiteclado
 /** Immutable editorial backoff. Weights are rule ranks, not measured corpus frequencies. */
 internal class EditorialBigramIndex(private val rules: Map<String, List<String>>,
     private val phrases: Map<String, List<String>> = emptyMap()) {
-    private val aliases = rules.keys.groupBy(WordForms::fold).filterValues { it.size == 1 }
-        .mapValues { (_, keys) -> keys.single() }
-    // A valid unaccented spelling must not be treated as an accented word without context.
-    private val ambiguousAliases = setOf("esta", "e", "tem", "vem", "pais", "nos", "avo", "avos", "da", "por", "pode", "la", "as", "a", "o", "so", "sai")
-    private fun lookup(key: String, source: Map<String, List<String>> = rules): List<String> = source[key]
-        ?: if (key !in rules && key == WordForms.fold(key) && key !in ambiguousAliases)
-            aliases[key]?.let(source::get).orEmpty() else emptyList()
+    // Only unique nontrivial folded aliases can ever be consulted. Direct
+    // keys win even if they have no phrase; collisions must remain blocked.
+    private val aliases: Map<String, String> = buildMap {
+        val ambiguous = setOf("esta", "e", "tem", "vem", "pais", "nos", "avo", "avos", "da", "por", "pode", "la", "as", "a", "o", "so", "sai")
+        val collisions = HashSet<String>()
+        for (key in rules.keys) {
+            val folded = WordForms.fold(key)
+            if (folded == key || folded in rules || folded in ambiguous || folded in collisions) continue
+            if (put(folded, key) != null) {
+                remove(folded)
+                collisions.add(folded)
+            }
+        }
+    }
+    private fun lookup(key: String, source: Map<String, List<String>> = rules): List<String> =
+        source[key] ?: aliases[key]?.let(source::get).orEmpty()
 
     /** Phrase completions are explicit, bounded and never feed inferred word votes. */
     fun predictPhrases(previous: List<String>, prefix: String): List<String> {
@@ -55,6 +64,16 @@ internal class EditorialBigramIndex(private val rules: Map<String, List<String>>
         }
     }
     internal val inferredCount get() = inferred.size
+
+    /** Additional explicit words for the expanded menu only, in specificity order.
+     * Inference remains a fallback when no explicit context exists. */
+    fun expandedNext(previous: List<String>): List<String> {
+        val last = previous.lastOrNull() ?: return emptyList()
+        val explicit = (minOf(previous.size, 3) downTo 1).flatMap { n ->
+            lookup(previous.takeLast(n).joinToString(" "))
+        }.distinct()
+        return explicit.ifEmpty { inferred[last].orEmpty() }.take(SuggestionRanking.CANDIDATE_LIMIT)
+    }
 
     fun predict(previous: List<String>, prefix: String): List<String> {
         val last = previous.lastOrNull() ?: return emptyList()

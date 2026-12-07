@@ -203,4 +203,12 @@ class ImeSuggestionControllerTest {
         h.tick(); assertTrue(h.rendered.last().isEmpty()); assertNull(h.controller.choice(0))
         h.work(); h.deliver(); assertEquals("testesse", h.controller.choice(0)?.word)
     }
+    @Test fun cancellationRevokesRenderedAuthorityEvenWithUnchangedContext() {
+        val h = Harness(); h.refresh()
+        assertNotNull(h.controller.choice(0)); assertFalse(h.controller.readySuggestions("teste").isEmpty())
+        h.controller.cancel()
+        assertNull(h.controller.choice(0)); assertTrue(h.controller.readySuggestions("teste").isEmpty())
+        h.refresh()
+        assertEquals(2, h.computations); assertNotNull(h.controller.choice(0))
+    }
 }

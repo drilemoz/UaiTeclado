@@ -71,7 +71,13 @@ internal class PersonalContext {
                 .take(3).toList()
             val candidates = matches.map { it.key.second }
             if (candidates.isEmpty()) return base
-            if (prefix.isEmpty()) return (candidates + base).distinct().take(3)
+            if (prefix.isEmpty()) {
+                // Weak local counts may promote one word; reserve a linguistic alternative
+                // even when multiple strong personal candidates are available.
+                val limit = if (matches.take(2).count { it.value >= STRONG_COUNT } >= 2) 2 else 1
+                return if (base.isEmpty()) candidates.take(3)
+                    else (candidates.take(limit) + base + candidates).distinct().take(3)
+            }
             // Keep both slots if they are spelling/accents rather than completions.
             val protected = base.drop(1).filter { !WordForms.fold(it).startsWith(folded) || WordForms.fold(it) == folded }
             val cased = candidates.map { if (prefix.first().isUpperCase()) it.replaceFirstChar(Char::uppercaseChar) else it }

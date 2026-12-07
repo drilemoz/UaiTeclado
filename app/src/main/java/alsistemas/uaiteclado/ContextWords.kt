@@ -16,6 +16,10 @@ internal object ContextWords {
         if (lines.isEmpty() || lines.size > 20000) throw IOException("Tabela de contextos inválida")
         val rules = linkedMapOf<String, List<String>>()
         val phrases = linkedMapOf<String, List<String>>()
+        // Reuse equal candidate strings across rules; the temporary pool is released
+        // after preparation and never includes typed or learned user text.
+        val pool = HashMap<String, String>()
+        fun shared(value: String): String = pool.getOrPut(value) { value }
         for (line in lines) {
             val fields = line.split('\t')
             val key = fields.first()
@@ -25,11 +29,11 @@ internal object ContextWords {
             val candidates = fields.drop(1)
             val singles = candidates.filterNot { it.startsWith('+') }
             if (singles.isEmpty()) throw IOException("Contexto sem candidato individual")
-            rules[key] = singles
+            rules[key] = singles.map(::shared)
             val tails = candidates.filter { it.startsWith('+') }.map { it.drop(1) }
             if (tails.isNotEmpty()) {
                 if (tails.size != tails.distinct().size) throw IOException("Continuação duplicada")
-                phrases[key] = tails
+                phrases[key] = tails.map(::shared)
             }
         }
         return Snapshot(rules.size, EditorialBigramIndex(rules, phrases))
@@ -38,5 +42,6 @@ internal object ContextWords {
     internal val count: Int get() = snapshot.count
     internal val inferredCount: Int get() = snapshot.model.inferredCount
     fun predictPhrases(previous: List<String>, prefix: String): List<String> = snapshot.model.predictPhrases(previous, prefix)
+    fun expandedNext(previous: List<String>): List<String> = snapshot.model.expandedNext(previous)
     fun predict(previous: List<String>, prefix: String): List<String> = snapshot.model.predict(previous, prefix)
 }

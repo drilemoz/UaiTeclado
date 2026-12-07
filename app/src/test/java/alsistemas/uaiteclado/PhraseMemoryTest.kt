@@ -70,4 +70,26 @@ class PhraseMemoryTest : LexiconTestBase() {
         assertEquals(before, index.suggest(query))
         assertEquals("descrição curta", memory.index().suggest(query).first { it.contains(' ') })
     }
+    @Test fun feedbackUsesFilteredPredictionsAndExplicitExpandedChoice() {
+        val memory = PhraseMemory().apply { restore("vou comprar bateria\t4\nvou comprar bicicleta\t4\nvou comprar desconhecida\t30\nvou comprar carro\t4\nvou comprar roupa\t4") }
+        val q = PhraseMemory.Query(listOf("vou", "comprar"), "")
+        val known: (String) -> Boolean = { it != "desconhecida" }
+        val shown = memory.index().suggest(q, known)
+        assertEquals(listOf("roupa", "carro", "bicicleta"), shown)
+        // The selected expansion is explicit evidence; other unshown completions are not.
+        assertTrue(memory.feedback(q, "bicicleta", listOf("roupa"), known))
+        val counts = memory.entries().associate { it.text to it.count }
+        assertEquals(5, counts["vou comprar bicicleta"])
+        assertEquals(3, counts["vou comprar roupa"])
+        assertEquals(4, counts["vou comprar carro"])
+        assertEquals(4, counts["vou comprar bateria"])
+        assertEquals(30, counts["vou comprar desconhecida"])
+        assertFalse(memory.feedback(q, "desconhecida", listOf("desconhecida"), known))
+    }
+    @Test fun phraseEligibilityIncludesExactComplementaryTermsButNotUnknownOrMisspelledWords() {
+        for (word in listOf("caracteres", "pro", "GitHub", "sem", "300"))
+            assertTrue(word, SuggestionPipeline.knownForPhrasePrediction(word))
+        for (word in listOf("Zorvexina", "refatoracao", "senha", "nao"))
+            assertFalse(word, SuggestionPipeline.knownForPhrasePrediction(word))
+    }
 }

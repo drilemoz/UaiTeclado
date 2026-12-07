@@ -28,7 +28,7 @@ internal object TouchGeometry {
     }
 }
 
-/** Main-thread, editor-session-only model. No coordinates or text are persisted. */
+/** Main-thread model. Only bounded letter-pair counts may be persisted; never coordinates or words. */
 internal class AdaptiveTouch {
     data class Tap(val letter: Char, val hint: TouchGeometry.Hint?)
     data class Alternative(val index: Int, val neighbor: Char, val priority: Int)
@@ -40,6 +40,30 @@ internal class AdaptiveTouch {
 
     fun clearWord() { if (taps.isNotEmpty()) revision++; taps.clear(); end = -1 }
     fun reset() { clearWord(); counts.fill(0) }
+    /** Strict versioned profile: only letter pairs and counts, no words or geometry. */
+    fun encode(): String = buildString {
+        append("UAI-TOUCH-1\n")
+        counts.forEachIndexed { index, count ->
+            if (count > 0) append(('a'.code + index / 26).toChar()).append(('a'.code + index % 26).toChar())
+                .append('\t').append(count).append('\n')
+        }
+    }
+    fun restore(data: String): Boolean {
+        reset()
+        if (data.isEmpty()) return true
+        if (data.length > 3400 || !data.startsWith("UAI-TOUCH-1\n") || !data.endsWith('\n')) return false
+        val restored = IntArray(counts.size)
+        for (line in data.removePrefix("UAI-TOUCH-1\n").dropLast(1).split('\n')) {
+            if (data == "UAI-TOUCH-1\n") break
+            if (line.length != 4 || line[0] !in 'a'..'z' || line[1] !in 'a'..'z' || line[0] == line[1] ||
+                line[2] != '\t' || line[3] !in '1'..'4') return false
+            val key = pair(line[0], line[1])
+            if (restored[key] != 0) return false
+            restored[key] = line[3].digitToInt()
+        }
+        restored.copyInto(counts)
+        return true
+    }
     fun append(tap: Tap, start: Int, finish: Int) {
         if (start < 0 || finish != start + 1 || tap.letter.lowercaseChar() !in 'a'..'z') { clearWord(); return }
         if (end != start || taps.size >= 32) clearWord()
@@ -58,23 +82,31 @@ internal class AdaptiveTouch {
         return Evidence(prefix, alternatives).takeIf { alternatives.isNotEmpty() }
     }
     /** Only a confirmed explicit choice, differing by one observed neighbor, trains a pair. */
-    fun observe(evidence: Evidence?, selected: String) {
-        val e = evidence ?: return
+    fun observe(evidence: Evidence?, selected: String): Boolean {
+        val e = evidence ?: return false
+        if (e.prefix.length !in 3..32 || e.prefix.any { it.lowercaseChar() !in 'a'..'z' }) return false
+        val alternatives = e.alternatives.take(4).filter { it.index in e.prefix.indices &&
+            it.neighbor in 'a'..'z' && it.neighbor != e.prefix[it.index].lowercaseChar() }
         if (selected == e.prefix) {
-            for (a in e.alternatives) {
-                val key = pair(e.prefix[a.index], a.neighbor)
-                counts[key] = (counts[key] - 1).coerceAtLeast(0)
+            var changed = false
+            for (key in alternatives.map { pair(e.prefix[it.index], it.neighbor) }.distinct()) {
+                if (counts[key] > 0) { counts[key]--; changed = true }
             }
-            return
+            return changed
         }
-        if (selected.length != e.prefix.length) return
+        if (selected.length != e.prefix.length) return false
         val differences = selected.indices.filter { selected[it] != e.prefix[it] }
-        val i = differences.singleOrNull() ?: return
-        val a = e.alternatives.firstOrNull { it.index == i && selected[i].lowercaseChar() == it.neighbor } ?: return
+        val i = differences.singleOrNull() ?: return false
+        val a = alternatives.firstOrNull { it.index == i && selected[i].lowercaseChar() == it.neighbor } ?: return false
         val key = pair(e.prefix[i], a.neighbor)
-        counts[key] = (counts[key] + 1).coerceAtMost(4)
+        if (counts[key] >= 4) return false
+        counts[key]++
+        return true
     }
     companion object {
+        const val PERSIST = "touch_profile_enabled"
+        const val PROFILE = "touch_profile_counts"
+        const val CLEARED = "touch_profile_cleared"
         /** At most four exact dictionary lookups; no fuzzy scan or automatic evidence. */
         fun candidates(prefix: String, evidence: Evidence?, known: (String) -> Boolean,
                        protected: (String) -> Boolean): List<String> {

@@ -1,4 +1,25 @@
-# Uai Teclado — 0.8.3
+# Uai Teclado — 0.8.7
+
+## 0.8.7 — Consolidação e preparação para homologação
+
+- Consolidação do ciclo complementar: feedback de expressões usa o mesmo filtro de elegibilidade linguística da previsão, inclui a escolha explícita do menu expandido e não penaliza alternativas expandidas não escolhidas. Cancelar uma sessão revoga escolhas e evidência automática anteriormente renderizadas, exigindo nova consulta mesmo com texto idêntico. Sem mudança de permissões, dependências, assinatura, workflow, SDK 36; acrescentada somente a palavra comum `sem` à base editorial, preservando todas as entradas anteriores. O filtro de expressões agora reconhece também grafias exatas do vocabulário complementar.
+- Base editorial: 11.224 palavras; mantidos 5.135 contextos, 3.000 registros de correção, 214 construções gramaticais, 126 padrões de espaçamento, três sugestões visíveis e até 13 totais. Consulte docs/VALIDACAO-0.8.7.md e docs/HOMOLOGACAO-0.8.7.md. O planejamento complementar foi implementado no código; Gradle/SDK Android, validação do APK, corpus oficial gerado no CI, precisão em uso real e perfil de desempenho continuam pendentes. Priorizar logs e testes no aparelho antes de novas expansões.
+
+## 0.8.6 — Otimização de memória e carregamento linguístico
+
+- Otimização dos índices linguísticos: reutiliza objetos de texto idênticos nos candidatos editoriais sem alterar ordem, conteúdo ou aprendizado; aliases sem acento armazenados somente quando únicos, não triviais e permitidos. Na base atual: 25.965 referências a candidatos preservadas, objetos String distintos 25.965 → 1.176; aliases 5.135 → 2.390. Essas contagens não são medidas de RAM total.
+- Sugestões de cidades e vocabulário complementar evitam renderização, normalização e ordenação de candidatos que não podem melhorar a lista; cancelamento cooperativo periódico também nessas buscas. Carregamento de frequência rejeita imediatamente mais de 50.000 chaves distintas e evita lista intermediária de palavras classificadas. Cache de 128 entradas e critérios linguísticos mantidos. Nenhuma mudança em assets, dependências, assinatura, workflow ou SDK 36.
+- Comparação JVM com a 0.8.5: checksum 1740491840 igual, abrangendo todos os 5.135 contextos e 7.459 prefixos auxiliares; 21 verificações anteriores de classificação e 71 testes Python aprovados. Consulte docs/VALIDACAO-0.8.6.md para medidas, escopo e limitações. Suíte Kotlin/JUnit completa, compilação Android, perfil de heap, CPU/bateria e investigação de vazamentos no aparelho pendentes. Próxima etapa 0.8.7 (190), consolidação e preparação para homologação.
+
+## 0.8.5 — Qualidade e classificação das sugestões
+
+- Classificação contextual: escolhas pessoais de confiança inicial ocupam no máximo uma promoção após espaço; confiança forte pode promover duas, mantendo uma opção linguística quando disponível. Expressões aprendidas mantêm uma opção linguística na barra e alternativas deslocadas aparecem no menu expandido. Até quatro novas opções explícitas de contexto no menu após espaço, ordenadas da chave mais específica para a menos específica; inferência somente quando não há regra explícita. Sem alteração da ordem editorial básica ou dos limites de 3/13.
+- Evidência automática aproximada deixa de ser fornecida quando seu melhor candidato não está na barra; concorrentes verificados continuam intactos para bloquear ambiguidades. Não cria novas correções automáticas. SDK 36, workflow, assinatura e bases preservados. Consulte docs/VALIDACAO-0.8.5.md. Próxima etapa 0.8.6 (189), memória, CPU e carregamento.
+
+## 0.8.4 — Persistência adaptativa dos toques
+
+- Persistência opcional de pares de teclas vizinhas em perfil versionado, até 650 pares direcionais com contagens de 1 a 4, sem palavras, coordenadas ou identificação de aplicativos. Mantém geometria atual e exige evidência física nova; não altera autocorreção automática. Usa a autorização existente de frequência/correções e opção adicional desativada por padrão. Desativar pausa persistência; limpar apaga o perfil e invalida a sessão. Sem mudança no backup textual de aprendizado.
+- SDK 36, workflow, assinatura e bases linguísticas preservados. Consulte docs/VALIDACAO-0.8.4.md. Próxima etapa 0.8.5 (188), qualidade e classificação de sugestões.
 
 ## 0.8.3 — Aprendizado contextual e portabilidade
 

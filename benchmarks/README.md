@@ -26,3 +26,7 @@ Compile `TypingPrimitivesBenchmark.kt` com `kotlinc -cp <jar-de-testes> -Xfriend
 ## Motor de sugestões (0.7.9)
 
 Compile `SuggestionPerformance079.kt` com `kotlinc -cp <jar-0.7.8> -Xfriend-paths=<jar-0.7.8> benchmarks/SuggestionPerformance079.kt -d <jar-benchmark>`. Execute a partir da raiz de cada projeto com `java -Xmx512m -cp <jar-da-versão>:<jar-benchmark>:<kotlin-stdlib.jar> alsistemas.uaiteclado.SuggestionPerformance079Kt`. Use as mesmas bases e consultas, sem compilações concorrentes. Consulte docs/VALIDACAO-0.7.9.md para medições, checksums e limitações. Não é benchmark de dispositivo Android.
+
+## Índices linguísticos (0.8.6)
+
+Compile LexiconPerformance086.kt no módulo JVM (ou com friend paths) e execute a partir da raiz do projeto, com os JARs de cada versão no classpath antes do JAR do benchmark e -Xmx512m. Mesmos assets e consultas; veja docs/VALIDACAO-0.8.6.md. Contagens de identidade não equivalem a RAM.

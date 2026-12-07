@@ -65,7 +65,15 @@ class UaiImeService : InputMethodService() {
     private var lastShift = 0L
     private var page = KeyboardLayoutRules.LETTERS
     private val typing = TypingController()
-    private val adaptiveTouch = AdaptiveTouch()
+    private val adaptiveTouch by lazy { AdaptiveTouch().apply {
+        if (prefs.bool(AdaptiveTouch.PERSIST, false)) restore(prefs.store.getString(AdaptiveTouch.PROFILE, "").orEmpty())
+    } }
+    private fun resetTouchSession() {
+        if (prefs.bool(AdaptiveTouch.PERSIST, false)) adaptiveTouch.clearWord() else adaptiveTouch.reset()
+    }
+    private fun reloadTouchProfile() {
+        adaptiveTouch.restore(if (prefs.bool(AdaptiveTouch.PERSIST, false)) prefs.store.getString(AdaptiveTouch.PROFILE, "").orEmpty() else "")
+    }
     private val editHistory = EditHistory()
     private var historyConnection: android.view.inputmethod.InputConnection? = null
     private fun clearEditHistory() { editHistory.clear(); historyConnection = null }
@@ -285,7 +293,10 @@ class UaiImeService : InputMethodService() {
     private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         // Automatic persistence is not an external edit: do not reset a word being typed.
         if (LearningPersistence.isAutomaticNotification(key)) return@OnSharedPreferenceChangeListener
-        if (ImePreferencePolicy.learningChange(key) in setOf(ImePreferencePolicy.LearningChange.FREQUENCY_DATA, ImePreferencePolicy.LearningChange.FREQUENCY_OPTION) || key == "suggestions") adaptiveTouch.reset()
+        if (ImePreferencePolicy.learningChange(key) in setOf(ImePreferencePolicy.LearningChange.FREQUENCY_DATA, ImePreferencePolicy.LearningChange.FREQUENCY_OPTION) || key == "suggestions") resetTouchSession()
+        if (key in setOf(AdaptiveTouch.PERSIST, AdaptiveTouch.PROFILE, AdaptiveTouch.CLEARED)) {
+            reloadTouchProfile(); suggestions.invalidateVisible(); suggestions.refresh()
+        }
         when (ImePreferencePolicy.learningChange(key)) {
             ImePreferencePolicy.LearningChange.PHRASE -> {
                 typing.resetLearning()
@@ -334,7 +345,7 @@ class UaiImeService : InputMethodService() {
     override fun onWindowShown() { super.onWindowShown(); imeLifecycle.windowShown(); clipboardTools.syncListener(); clipboardTools.capture(); updateEmojiQuick(); suggestions.refresh() }
     override fun onWindowHidden() {
         cancelPendingCapture()
-        adaptiveTouch.reset()
+        resetTouchSession()
         clearEditHistory()
         val hadVoice = voice.open
         endVoice()
@@ -351,7 +362,7 @@ class UaiImeService : InputMethodService() {
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         cancelPendingCapture()
-        adaptiveTouch.reset()
+        resetTouchSession()
         clearEditHistory()
         endVoice()
         cancelCapitalizationRefresh()
@@ -459,7 +470,7 @@ class UaiImeService : InputMethodService() {
     }
     private fun clearInputState() {
         cancelPendingCapture()
-        adaptiveTouch.reset()
+        resetTouchSession()
         clearEditHistory()
         endVoice()
         cancelCapitalizationRefresh()
@@ -966,11 +977,17 @@ class UaiImeService : InputMethodService() {
             if (recordEdit { typing.acceptSuggestion(editor, context, word, personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed(), choice.spacing, choice.punctuation, smartPunctuationAllowed()) }) {
                 if (phraseAllowed() && !choice.spacing && !choice.punctuation && !add && !context.personalOnly) {
                     context.phrase?.let { query ->
-                        if (word != context.prefix && word.split(' ').all { PhraseArchive.eligible(it) && KeyboardLogic.isKnownWord(it) && !PersonalDictionaryLogic.isEditorialError(it) })
+                        if (word != context.prefix && word.split(' ').all { PhraseArchive.eligible(it) && SuggestionPipeline.knownForPhrasePrediction(it) })
                             phrases.feedback(query, word, choice.offered)
                     }
                 }
-                if (touchEvidence != null && (word == context.prefix || KeyboardLogic.isKnownWord(word))) adaptiveTouch.observe(touchEvidence, word)
+                if (touchEvidence != null && (word == context.prefix || (KeyboardLogic.isKnownWord(word) && !PersonalDictionaryLogic.isEditorialError(word))) &&
+                    adaptiveTouch.observe(touchEvidence, word) && prefs.bool(AdaptiveTouch.PERSIST, false)) {
+                    // Explicit choices are infrequent; flush with the existing local persistence gate.
+                    val persistence = LearningPersistence.get(this)
+                    persistence.mark(AdaptiveTouch.PROFILE, adaptiveTouch::encode)
+                    persistence.flush()
+                }
                 if (add && manualWordAllowed()) {
                     val saved = personalDictionary.add(word)
                     android.widget.Toast.makeText(this, if (saved) "Palavra adicionada ao dicionário" else "Palavra já salva ou limite do dicionário atingido", android.widget.Toast.LENGTH_SHORT).show()

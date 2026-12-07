@@ -7,7 +7,7 @@ internal object CityLexicon {
         private data class Entry(val name: String, val folded: String, val rank: Int)
         private val entries = names.distinct().mapIndexed { i, name -> Entry(name, WordForms.fold(name), i) }
             .sortedBy { it.folded }
-        private val exact = entries.filter { !it.name.contains(' ') && !it.name.contains('-') }.map { it.folded }.toHashSet()
+        private val exact = entries.asSequence().filter { !it.name.contains(' ') && !it.name.contains('-') }.map { it.folded }.toHashSet()
         fun contains(word: String) = WordForms.fold(word) in exact
         fun suggest(prefix: String, known: Boolean): List<String> {
             if (prefix.length !in 3..32 || !prefix.all { it.isLetter() || Character.getType(it) == Character.NON_SPACING_MARK.toInt() }) return emptyList()
@@ -18,18 +18,23 @@ internal object CityLexicon {
             if (known && folded.length < 4 && !prefix.first().isUpperCase()) return emptyList()
             var lo = 0; var hi = entries.size
             while (lo < hi) { val mid = (lo + hi) ushr 1; if (entries[mid].folded < folded) lo = mid + 1 else hi = mid }
+            val uppercase = WordForms.allUppercase(prefix)
             var best: Entry? = null
             var i = lo
             while (i < entries.size && entries[i].folded.startsWith(folded)) {
+                if ((i and 63) == 0) SuggestionCancellation.checkpoint()
                 val e = entries[i++]
-                if (!WordForms.preservesTypedAccents(e.name.lowercase(WordForms.locale), typed, folded)) continue
-                val rendered = if (WordForms.allUppercase(prefix)) e.name.uppercase(WordForms.locale) else e.name
-                if (rendered == prefix) continue
                 val old = best
-                if (old == null || (e.folded == folded && old.folded != folded) ||
-                    ((e.folded == folded) == (old.folded == folded) && e.rank < old.rank)) best = e
+                // A candidate that cannot improve the shortlist needs no casing
+                // or accent work. Rank and exact-match preference are unchanged.
+                if (old != null && !(e.folded == folded && old.folded != folded) &&
+                    !((e.folded == folded) == (old.folded == folded) && e.rank < old.rank)) continue
+                if (typed != folded && !WordForms.preservesTypedAccents(e.name.lowercase(WordForms.locale), typed, folded)) continue
+                val rendered = if (uppercase) e.name.uppercase(WordForms.locale) else e.name
+                if (rendered == prefix) continue
+                best = e
             }
-            return best?.let { listOf(if (WordForms.allUppercase(prefix)) it.name.uppercase(WordForms.locale) else it.name) }.orEmpty()
+            return best?.let { listOf(if (uppercase) it.name.uppercase(WordForms.locale) else it.name) }.orEmpty()
         }
     }
     @Volatile private var index = Index(emptyList())
