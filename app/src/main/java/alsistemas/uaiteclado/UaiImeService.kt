@@ -104,13 +104,13 @@ class UaiImeService : InputMethodService() {
         if (voicePanelAttached) voicePanel.update(voice, prefs.bool("voice_punctuation", false)) else render()
     }
     private fun voiceChunk(result: String): String {
-        val text = VoiceTextRules.normalize(result, prefs.bool("voice_punctuation", false))
-        if (text.isBlank()) return ""
+        val text = VoiceTextRules.convert(result, prefs.bool("voice_punctuation", false), prefs.bool("voice_commands", false))
+        if (text.isEmpty()) return ""
         val before = if (voiceComposing) null else runCatching { voiceConnection?.getTextBeforeCursor(1, 0)?.toString() }.getOrNull()
         return VoiceTextRules.chunk(text, voiceHasSegment, before, if (voiceComposing) voicePartial else null)
     }
     private fun updateVoicePartial(result: String) {
-        if (!voiceLive) return
+        if (!voiceLive || prefs.bool("voice_commands", false)) return
         val text = voiceChunk(result)
         if (text.isBlank() || text == voicePartial) return
         val connection = voiceConnection ?: return
@@ -147,9 +147,21 @@ class UaiImeService : InputMethodService() {
     private fun cancelVoice() { endVoice(); render() }
     private fun commitVoice(result: String): Boolean {
         if (!voiceAllowed() || !windowVisible || !isInputViewShown) { cancelVoice(); return false }
-        val text = voiceChunk(result)
-        if (text.isBlank()) { finishVoiceComposition(); return true }
         val connection = voiceConnection ?: return false
+        if (VoiceTextRules.deleteCommand(result, prefs.bool("voice_commands", false))) {
+            if (voiceComposing || typing.cursorStart < 0 || typing.cursorStart != typing.cursorEnd) return false
+            val before = runCatching { connection.getTextBeforeCursor(512, 0)?.toString() }.getOrNull() ?: return false
+            val count = VoiceTextRules.deleteLength(before)
+            if (count == 0) return true
+            // Do not delete a potentially truncated word at the retrieval boundary.
+            if (count == before.length && before.length == 512) return false
+            val cursor = typing.cursorStart
+            val ok = runCatching { connection.deleteSurroundingText(count, 0) }.getOrDefault(false)
+            if (ok) { typing.reset(cursor - count, cursor - count); updateCapitalization() }
+            return ok
+        }
+        val text = voiceChunk(result)
+        if (text.isEmpty()) { finishVoiceComposition(); return true }
         val accepted = if (voiceComposing) {
             val anchor = voiceAnchor
             val ok = runCatching { connection.commitText(text, 1) }.getOrDefault(false)

@@ -1,3 +1,9 @@
+## 0.1.5 — Comandos de voz e pontuação
+
+- Comandos opcionais com prefixo “comando”: vírgula, ponto final, ponto de interrogação, ponto de exclamação, dois pontos, ponto e vírgula, nova linha e novo parágrafo. Funcionam mesmo com pontuação automática desativada.
+- Comando apagar última palavra em frase isolada, apenas com cursor conhecido e sem seleção. Modo de comandos desativado por padrão; quando ativo, insere resultados finais por frase para evitar executar hipóteses parciais.
+- Ditado contínuo, proteção de campos, SDK 36, assinatura e workflow preservados. Compilação Android e teste em aparelho pendentes.
+
 ## 0.1.4 — Ditado contínuo e painel compacto
 
 - Ditado contínuo por sessões sucessivas do reconhecedor, com pausa de 350 ms entre pedidos, limite total de cinco minutos e até duas novas tentativas por ausência de fala.
