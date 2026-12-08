@@ -284,20 +284,24 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         }
     }
     data class EditorSnapshot(val context: KeyboardLogic.SuggestionContext, val after: String)
-    fun snapshot(editor: EditorPort?, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false, contextualPunctuation: Boolean = false): EditorSnapshot? =
-        editorOperation(null) { snapshotInternal(editor, personal, addressField, search, phrases, contextualPunctuation) }
-    private fun snapshotInternal(editor: EditorPort?, personal: Boolean, addressField: Boolean, search: Boolean, phrases: Boolean, contextualPunctuation: Boolean): EditorSnapshot? {
+    fun snapshot(editor: EditorPort?, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false, contextualPunctuation: Boolean = false, phoneOnly: Boolean = false): EditorSnapshot? =
+        editorOperation(null) { snapshotInternal(editor, personal, addressField, search, phrases, contextualPunctuation, phoneOnly) }
+    private fun snapshotInternal(editor: EditorPort?, personal: Boolean, addressField: Boolean, search: Boolean, phrases: Boolean, contextualPunctuation: Boolean, phoneOnly: Boolean): EditorSnapshot? {
         if (editor == null || (cursorStart >= 0 && cursorEnd >= 0 && cursorStart != cursorEnd) ||
             !editor.selectedText().isNullOrEmpty()) return null
         val after = editor.after(24) ?: return null
         // The phrase window contains the shorter spelling window. Reuse it when
         // available; a host that rejects the larger read still gets normal suggestions.
-        val phraseBefore = if (phrases && !addressField && !search && EditorTextRules.safeSuggestionRight(after))
+        val phraseBefore = if (phrases && !addressField && EditorTextRules.safeSuggestionRight(after))
             editor.before(PhraseMemory.READ_LIMIT) else null
         val before = phraseBefore?.takeLast(96) ?: editor.before(96) ?: return null
+        if (phoneOnly) {
+            if (!personal || after.isNotEmpty() || before.length !in 5..11 || !before.all(Char::isDigit)) return null
+            return EditorSnapshot(KeyboardLogic.SuggestionContext(before, emptyList(), personalOnly = true, phoneOnly = true), after)
+        }
         val phrase = phraseBefore?.let(PhraseMemory::query)
-        // Numeric prefixes in ordinary prose are eligible only for the phrase memory.
-        if (phrase != null && phrase.prefix.isNotEmpty() && phrase.prefix.all(Char::isDigit))
+        // Numeric and model prefixes in ordinary prose are eligible only for the phrase memory.
+        if (phrase != null && phrase.prefix.isNotEmpty() && phrase.prefix.any(Char::isDigit))
             return EditorSnapshot(KeyboardLogic.SuggestionContext(phrase.prefix, emptyList(), phrase = phrase, phraseOnly = true), after)
         // The browser omnibox is both an address and a search field: prefer saved
         // structured addresses, otherwise offer local word suggestions for search.
@@ -307,11 +311,11 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
             punctuation = if (contextualPunctuation && !addressField && !search && after.isEmpty() && cursorStart >= 0 && cursorStart == cursorEnd) (ContextualGrammar.span(before) ?: ContextualPunctuation.span(before)) else null) ?: return null
         return EditorSnapshot(if (search) EditorLanguagePolicy.searchContext(context) ?: return null else context, after)
     }
-    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false, spacing: Boolean = false, punctuation: Boolean = false, contextualPunctuation: Boolean = false): Boolean =
-        editorOperation(false) { acceptSuggestionInternal(editor, context, word, personal, addressField, search, phrases, spacing, punctuation, contextualPunctuation) }
-    private fun acceptSuggestionInternal(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean, addressField: Boolean, search: Boolean, phrases: Boolean, spacing: Boolean, punctuation: Boolean, contextualPunctuation: Boolean): Boolean {
+    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false, spacing: Boolean = false, punctuation: Boolean = false, contextualPunctuation: Boolean = false, phoneOnly: Boolean = false): Boolean =
+        editorOperation(false) { acceptSuggestionInternal(editor, context, word, personal, addressField, search, phrases, spacing, punctuation, contextualPunctuation, phoneOnly) }
+    private fun acceptSuggestionInternal(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean, addressField: Boolean, search: Boolean, phrases: Boolean, spacing: Boolean, punctuation: Boolean, contextualPunctuation: Boolean, phoneOnly: Boolean): Boolean {
         if (editor == null) return false
-        val snapshot = snapshot(editor, personal, addressField, search, phrases, contextualPunctuation) ?: return false
+        val snapshot = snapshot(editor, personal, addressField, search, phrases, contextualPunctuation, phoneOnly) ?: return false
         if (snapshot.context != context) return false
         clearCorrectionState()
         if (spacing && punctuation) return false

@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.dp
             prefs,
             PhraseMemoryStore.ENABLED,
             "Aprender frases recorrentes",
-            "Aprende trechos digitados e, após três repetições, pode sugerir até três palavras juntas.",
+            "Aprende trechos digitados e, após três repetições, sugere inícios e continuações de frases, inclusive modelos de aparelhos.",
             false
         )
         Text("${entries.size} de ${PhraseMemory.LIMIT} sequências locais • ${entries.count { it.count >= PhraseMemory.MIN_COUNT }} prontas para sugerir", style = MaterialTheme.typography.bodySmall)

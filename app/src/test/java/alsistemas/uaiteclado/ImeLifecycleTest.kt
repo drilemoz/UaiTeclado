@@ -81,6 +81,26 @@ class ImeLifecycleTest {
         assertFalse(state.clipboardEditorReady)
         assertEquals(true, state.clipboardPrivateEditor)
     }
+    @Test fun visibleSessionForSearchExpiresOnHideRestartOrDestroy() {
+        val state = ImeLifecycle()
+        assertNull(state.visibleSession())
+        state.startInputView(true)
+        assertNull(state.visibleSession())
+        state.windowShown()
+        val original = requireNotNull(state.visibleSession())
+        assertNull(state.captureSession()) // privacy of capture remains unchanged
+        assertTrue(state.isVisibleSessionCurrent(original))
+        state.windowHidden()
+        state.windowShown()
+        assertFalse(state.isVisibleSessionCurrent(original))
+        val reopened = requireNotNull(state.visibleSession())
+        state.beginEditor(false)
+        state.startInputView(false)
+        assertFalse(state.isVisibleSessionCurrent(reopened))
+        val next = requireNotNull(state.visibleSession())
+        state.destroy()
+        assertFalse(state.isVisibleSessionCurrent(next))
+    }
     @Test fun captureRequiresVisiblePublicEditor() {
         val state = ImeLifecycle()
         assertNull(state.captureSession())

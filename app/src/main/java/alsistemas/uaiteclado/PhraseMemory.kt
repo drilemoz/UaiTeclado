@@ -11,7 +11,8 @@ class PhraseMemory {
         if (sequence.any { !valid(it) } || sequence.any(::sensitive)) return false
         var changed = false
         var rankingChanged = false
-        for (length in 3..minOf(MAX_WORDS, sequence.size)) {
+        val minimum = if (sequence.size >= 2 && DeviceCompletions.modelToken(sequence.last()) && DeviceCompletions.suggest(sequence[sequence.lastIndex - 1]).any { it.equals(sequence.takeLast(2).joinToString(" "), true) }) 2 else 3
+        for (length in minimum..minOf(MAX_WORDS, sequence.size)) {
             val text = sequence.takeLast(length).joinToString(" ")
             val key = key(text)
             val old = entries[key]
@@ -36,7 +37,7 @@ class PhraseMemory {
             val id = record.key
             val entry = record.value
             val tokens = id.split(' ')
-            val match = (minOf(MAX_CONTEXT, prior.size, tokens.size - 1) downTo maxOf(2, tokens.size - MAX_COMPLETION)).firstOrNull { n -> tokens.take(n) == prior.takeLast(n) && tokens.drop(n).joinToString(" ") in visible } ?: continue
+            val match = if (prior.isEmpty() && id in visible) 0 else (minOf(MAX_CONTEXT, prior.size, tokens.size - 1) downTo maxOf(1, tokens.size - MAX_COMPLETION)).firstOrNull { n -> tokens.take(n) == prior.takeLast(n) && tokens.drop(n).joinToString(" ") in visible } ?: continue
             val tail = tokens.drop(match).joinToString(" ")
             if (entry.count < MIN_COUNT) continue
             val count = (entry.count + if (tail == chosen) 1 else -1).coerceIn(1, MAX_COUNT)
@@ -68,12 +69,12 @@ class PhraseMemory {
         data.lineSequence().take(LIMIT).forEach { line ->
             val parts = line.split('\t'); val text = parts.first(); val tokens = text.split(' ')
             val count = parts.getOrNull(1)?.toIntOrNull()
-            if (parts.size == 2 && count != null && count in 1..MAX_COUNT && tokens.size in 3..MAX_WORDS && tokens.all(::valid) && tokens.none(::sensitive))
+            if (parts.size == 2 && count != null && count in 1..MAX_COUNT && tokens.size in 2..MAX_WORDS && (tokens.size > 2 || DeviceCompletions.suggest(tokens.first()).any { it.equals(text, true) }) && tokens.all(::valid) && tokens.none(::sensitive))
                 entries[key(text)] = Entry(text, count)
         }
     }
     fun index(): Index = cached ?: Index(entries.values.filter { it.count >= MIN_COUNT }).also { cached = it }
-    class Index(entries: List<Entry>) {
+    class Index(private val entries: List<Entry>) {
         private data class Completion(val text: String, val key: String, val first: String, val folded: String, val count: Int, val words: Int)
         // Construct the lookup lazily on the suggestion worker, never while preparing a request on the IME thread.
         private val byContext by lazy {
@@ -82,7 +83,7 @@ class PhraseMemory {
                 if (entry.count < MIN_COUNT) continue
                 val tokens = entry.text.split(' ')
                 val keys = tokens.map(::key)
-                for (n in maxOf(2, tokens.size - MAX_COMPLETION)..minOf(MAX_CONTEXT, tokens.size - 1)) {
+                for (n in maxOf(1, tokens.size - MAX_COMPLETION)..minOf(MAX_CONTEXT, tokens.size - 1)) {
                     val tail = tokens.drop(n)
                     val completion = tail.joinToString(" ")
                     val first = tail.first().lowercase(WordForms.locale)
@@ -99,7 +100,7 @@ class PhraseMemory {
             val prior = query.previous.map(::key)
             val folded = WordForms.fold(prefix)
             val prefixKey = key(prefix)
-            for (n in minOf(MAX_CONTEXT, prior.size) downTo 2) {
+            for (n in minOf(MAX_CONTEXT, prior.size) downTo 1) {
                 val matches = byContext[prior.takeLast(n)].orEmpty().asSequence()
                     .filter {
                         SuggestionCancellation.checkpoint()
@@ -109,12 +110,18 @@ class PhraseMemory {
                     .distinctBy { it.key }.take(3).map { it.text }.toList()
                 if (matches.isNotEmpty()) return matches
             }
+            // Beginning of a phrase: replace the current prefix with a confirmed sequence.
+            if (prior.isEmpty() && prefix.length >= 3) return entries.asReversed().asSequence()
+                .filter { SuggestionCancellation.checkpoint(); it.count >= MIN_COUNT && WordForms.fold(it.text).startsWith(folded) && it.text.split(' ').all(known) &&
+                    WordForms.preservesTypedAccents(it.text.substringBefore(' ').lowercase(WordForms.locale), prefix, folded) }
+                .sortedWith(compareByDescending<Entry> { it.count }.thenByDescending { it.text.length })
+                .map { it.text }.distinct().take(3).toList()
             return emptyList()
         }
     }
 
     companion object {
-        const val LIMIT = 600
+        const val LIMIT = 1500
         const val MAX_CONTEXT = 5
         const val MAX_COMPLETION = 3
         const val MAX_WORDS = MAX_CONTEXT + MAX_COMPLETION
@@ -123,17 +130,17 @@ class PhraseMemory {
         const val READ_LIMIT = 256
         private val word = Regex("[\\p{L}][\\p{L}\\p{M}]{0,31}")
         private val number = Regex("[0-9]{1,3}")
-        private val secrets = setOf("senha", "password", "pin", "cpf", "rg", "token", "codigo", "otp", "cartao", "cvv", "pix")
-        fun valid(token: String) = word.matches(token) || number.matches(token)
+        private val secrets = setOf("senha", "password", "pin", "cpf", "rg", "token", "codigo", "otp", "cartao", "cvv", "pix", "telefone", "celular", "conta", "agencia")
+        fun valid(token: String) = word.matches(token) || number.matches(token) || DeviceCompletions.modelToken(token)
         fun sensitive(token: String) = WordForms.fold(token) in secrets
         private fun key(text: String) = WordForms.canonical(text.lowercase(WordForms.locale))
         fun query(before: String): Query? {
             val parts = before.split(' ')
             val prefix = parts.last()
-            if (prefix.isNotEmpty() && (!valid(prefix) || sensitive(prefix))) return null
+            if (prefix.isNotEmpty() && ((!valid(prefix) && !DeviceCompletions.modelPrefix(parts.dropLast(1).lastOrNull(), prefix)) || sensitive(prefix))) return null
             val previous = parts.dropLast(1).asReversed().takeWhile(::valid).take(MAX_CONTEXT).asReversed()
                 .let { if (before.length >= READ_LIMIT && it.size == parts.size - 1) it.drop(1) else it }
-            if (previous.size < 2 || previous.any(::sensitive)) return null
+            if (previous.any(::sensitive) || (previous.isEmpty() && prefix.length < 3)) return null
             return Query(previous, prefix)
         }
     }

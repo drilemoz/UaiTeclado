@@ -48,13 +48,13 @@ import androidx.compose.ui.unit.dp
             }
             if (learn) Toggle(prefs, "personal_addresses", "Aprender e-mails e sites", "Aprende endereços simples após duas digitações completas, sem caminhos ou parâmetros. Não salve dados sensíveis.", false) { dictionary.clearPending() }
         }
-        Text("Memória local e sem sincronização. Senhas e campos que proíbem aprendizado são ignorados.", style=MaterialTheme.typography.bodySmall)
+        Text("Celulares cadastrados manualmente só aparecem no campo de telefone, após cinco dígitos. Memória local e sem sincronização. Senhas e campos que proíbem aprendizado são ignorados.", style=MaterialTheme.typography.bodySmall)
     }
     PersonalFrequencySettings(prefs)
     Panel {
         Text("Adicionar termo", fontWeight=FontWeight.SemiBold)
         OutlinedTextField(text, { if (it.length <= PersonalDictionaryLogic.MAX_TOKEN) { text = it; message = "" } else message = "Termo acima de 80 unidades de texto." }, Modifier.fillMaxWidth(), singleLine=true,
-            label={ Text("Palavra, e-mail ou site") })
+            label={ Text("Palavra, e-mail, site ou celular (DDD + 9 dígitos)") })
         Button(onClick={
             if (dictionary.add(text)) { text = ""; entries = dictionary.entries(); page = 0; message = "Salvo." }
             else message = "Termo inválido, já cadastrado ou limite atingido."

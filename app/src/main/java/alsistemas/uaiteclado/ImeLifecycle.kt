@@ -5,7 +5,9 @@ internal class ImeLifecycle {
     // A delayed UI action belongs to one visible editor session only.
     private var sessionEpoch = 0L
 
-    fun captureSession(): Long? = sessionEpoch.takeIf { activeInput && windowVisible && !destroyed && !privateField }
+    fun visibleSession(): Long? = sessionEpoch.takeIf { activeInput && windowVisible && !destroyed }
+    fun isVisibleSessionCurrent(epoch: Long): Boolean = visibleSession() == epoch
+    fun captureSession(): Long? = visibleSession()?.takeUnless { privateField }
     fun isCaptureSessionCurrent(epoch: Long): Boolean = captureSession() == epoch
 
     var activeInput = false

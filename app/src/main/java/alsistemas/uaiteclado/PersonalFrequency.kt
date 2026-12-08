@@ -89,7 +89,7 @@ internal class PersonalFrequency {
         private fun score(word: String) = counts[WordForms.canonical(word.lowercase(WordForms.locale))]?.takeIf { it >= MIN_COUNT } ?: 0
     }
     companion object {
-        const val LIMIT = 300
+        const val LIMIT = 1200
         const val MAX_COUNT = 100
         const val MIN_COUNT = 3
         private val shape = Regex("[\\p{L}]{2,32}")

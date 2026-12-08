@@ -10,14 +10,16 @@ internal data class SuggestionResult(val words: List<String>, val linguistic: Li
 internal object SuggestionPipeline {
     private fun knownForPersonalLearning(word: String) = KeyboardLogic.isKnownWord(word) &&
         !PersonalDictionaryLogic.isEditorialError(word) && !PhraseMemory.sensitive(word)
-    internal fun knownForPhrasePrediction(word: String) = word.all(Char::isDigit) ||
+    internal fun knownForPhrasePrediction(word: String) = word.all(Char::isDigit) || DeviceCompletions.modelToken(word) ||
         (PhraseArchive.eligible(word) && (KeyboardLogic.isKnownWord(word) || VocabularyLexicon.recognizesExact(word)) && !PersonalDictionaryLogic.isEditorialError(word))
     fun compute(request: SuggestionRequest): SuggestionResult {
         val context = request.context
         val phrases = context.phrase?.let { request.phrases?.suggest(it, ::knownForPhrasePrediction) }.orEmpty()
         if (context.phraseOnly) return SuggestionResult((listOf(context.prefix) + phrases).distinct().take(3), emptyList())
         SuggestionCancellation.checkpoint()
-        val personal = request.personal?.suggest(context.prefix, context.personalOnly).orEmpty()
+        val personal = request.personal?.suggest(context.prefix, context.personalOnly, context.phoneOnly).orEmpty()
+        if (context.phoneOnly) return SuggestionResult(personal, emptyList())
+        if (context.personalOnly) return SuggestionResult((personal + DeviceCompletions.emailDomains(context.prefix)).distinct().take(3), emptyList())
         val shortlist = if (context.personalOnly) emptyList() else KeyboardLogic.expandedSuggestions(context, request.cacheEpoch)
         SuggestionCancellation.checkpoint()
         val linguistic = shortlist.take(3)
@@ -69,7 +71,10 @@ internal object SuggestionPipeline {
         // Retain the original and best existing alternative. Touch evidence is manual only.
         val touchDisplay = if (touch.isEmpty()) withVocabulary else
             (listOf(context.prefix) + withVocabulary.filterNot { it == context.prefix }.take(1) + touch + withVocabulary).distinct().take(3)
-        val visible = if (manual == null) touchDisplay else
+        val devices = DeviceCompletions.suggest(context.prefix)
+        val explicit = if (personal.isEmpty() && manual == null && (devices.isNotEmpty() || phrases.isNotEmpty()) && !context.personalOnly)
+            (listOf(context.prefix).filter(String::isNotEmpty) + phrases + devices + touchDisplay).distinct().take(3) else touchDisplay
+        val visible = if (manual == null) explicit else
             (listOf(context.prefix).filter(String::isNotEmpty) + manual + withVocabulary).filter(String::isNotEmpty).distinct().take(3)
         val addWord = context.prefix.takeIf { raw ->
             request.allowAddWord && !context.personalOnly && request.personal != null &&
@@ -98,7 +103,7 @@ internal object SuggestionPipeline {
             words.filterNot { it in personal }, addWord,
             automatic,
             // Extra candidates are manual only; they do not affect the existing three slots or automatic evidence.
-            if (context.personalOnly) emptyList() else (listOfNotNull(punctuation) + touch + phraseExtras + editorialPhrases + moreNext + withVocabulary + shortlist + personal).filterNot { it in visible }
+            if (context.personalOnly) emptyList() else (listOfNotNull(punctuation) + touch + phraseExtras + devices + editorialPhrases + moreNext + withVocabulary + shortlist + personal).filterNot { it in visible }
                 .distinct().take((SuggestionRanking.CANDIDATE_LIMIT + 1 - visible.size).coerceAtLeast(0)), spacing, punctuation)
     }
 }

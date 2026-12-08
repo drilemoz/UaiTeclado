@@ -2,7 +2,7 @@ package alsistemas.uaiteclado
 
 /** Language assistance is independent of keyboard layout and editor privacy. */
 internal object EditorLanguagePolicy {
-    enum class Mode { BLOCKED, LANGUAGE, SEARCH, ADDRESS, BROWSER_ADDRESS, LOCAL_LANGUAGE, LOCAL_SEARCH, LOCAL_BROWSER_ADDRESS }
+    enum class Mode { BLOCKED, LANGUAGE, SEARCH, ADDRESS, BROWSER_ADDRESS, LOCAL_LANGUAGE, LOCAL_SEARCH, LOCAL_BROWSER_ADDRESS, PHONE }
     enum class Variation { LANGUAGE, FILTER, ADDRESS, OTHER }
 
     private val chromePackages = setOf("com.android.chrome", "com.chrome.beta", "com.chrome.dev", "com.chrome.canary")
@@ -15,7 +15,11 @@ internal object EditorLanguagePolicy {
         browserUri: Boolean = false, noPersonalizedLearning: Boolean = false): Mode {
         // Passwords, non-text and unknown variations never get a compatibility override.
         if (privateEditor || !text || variation == Variation.OTHER) return Mode.BLOCKED
-        if ((noSuggestions || appCompletes) && !compatible) return Mode.BLOCKED
+        if (appCompletes && !compatible) return Mode.BLOCKED
+        if (noSuggestions && !compatible) {
+            if (variation == Variation.FILTER || (variation == Variation.LANGUAGE && searchAction)) return Mode.LOCAL_SEARCH
+            return Mode.BLOCKED
+        }
         val normal = when (variation) {
             Variation.ADDRESS -> if (browserUri && compatible) Mode.BROWSER_ADDRESS else Mode.ADDRESS
             Variation.FILTER -> Mode.SEARCH
@@ -32,15 +36,15 @@ internal object EditorLanguagePolicy {
         }
     }
     fun localOnly(mode: Mode) = mode == Mode.LOCAL_LANGUAGE || mode == Mode.LOCAL_SEARCH || mode == Mode.LOCAL_BROWSER_ADDRESS
-    fun addressField(mode: Mode) = mode == Mode.ADDRESS || mode == Mode.BROWSER_ADDRESS || mode == Mode.LOCAL_BROWSER_ADDRESS
+    fun addressField(mode: Mode) = mode == Mode.ADDRESS || mode == Mode.BROWSER_ADDRESS || mode == Mode.LOCAL_BROWSER_ADDRESS || mode == Mode.PHONE
     fun searchField(mode: Mode) = mode == Mode.SEARCH || mode == Mode.LOCAL_SEARCH || mode == Mode.BROWSER_ADDRESS || mode == Mode.LOCAL_BROWSER_ADDRESS
     fun allowsSuggestions(mode: Mode, personal: Boolean) = when (mode) {
         Mode.BLOCKED -> false
-        Mode.ADDRESS -> personal
+        Mode.ADDRESS, Mode.PHONE -> personal
         else -> true
     }
-    fun allowsPersonalSuggestions(mode: Mode) = mode == Mode.LANGUAGE || mode == Mode.ADDRESS || mode == Mode.BROWSER_ADDRESS
+    fun allowsPersonalSuggestions(mode: Mode) = mode == Mode.LANGUAGE || mode == Mode.SEARCH || mode == Mode.ADDRESS || mode == Mode.BROWSER_ADDRESS || mode == Mode.PHONE
     fun searchContext(context: KeyboardLogic.SuggestionContext): KeyboardLogic.SuggestionContext? =
-        context.takeIf { it.prefix.isNotEmpty() && !it.personalOnly }
+        context.takeIf { (it.prefix.isNotEmpty() || it.phrase != null) && !it.personalOnly }
             ?.copy(previous = emptyList(), clause = null, spacing = null, punctuation = null)
 }

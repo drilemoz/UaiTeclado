@@ -1,4 +1,17 @@
-# Uai Teclado — 0.8.22
+# Uai Teclado — 0.8.24
+
+## 0.8.24 — Aprendizado preditivo e pesquisa
+
+- Corrige Enter em pesquisas explicitamente identificadas, inclusive quando o editor também declara múltiplas linhas; em campos de linha única sem ação usa evento Enter, não nova linha literal. Mantém a flag NO_ENTER_ACTION.
+- Adiciona vocabulário de cicloviagem e tecnologia, modelos de aparelhos e domínios de e-mail. Campos de pesquisa com NO_SUGGESTIONS recebem apenas vocabulário público local; autocompletar do aplicativo continua respeitado.
+- Amplia memória opcional de frequência para 1.200 palavras e expressões para 1.500 sequências; sugere inícios e continuações de expressões e aprende pares de modelos conhecidos, com ordenação por repetição.
+- Permite cadastrar manualmente celular brasileiro de 11 dígitos; sugere somente no campo de telefone após cinco dígitos, nunca aprende números automaticamente. Barra de sugestões disponível na página numérica. E-mails seguem o consentimento existente; domínios públicos completam o prefixo após @.
+- Preserva configurações opt-in e bloqueios de privacidade, assinatura, SDK e workflow. Teste físico e compilação Android ainda necessários.
+
+## 0.8.23 — Fechamento do teclado após Buscar
+
+- Buscar: após uma ação de pesquisa padrão aceita pelo editor, solicita o fechamento do teclado ao Android, sem alterar a posição da janela, repetir a pesquisa ou inserir nova linha. A solicitação exige a mesma sessão visível e conexão. Ações personalizadas, Enviar, Próximo, OK e Enter multilinha preservam o comportamento anterior.
+- Corrige preventivamente a permanência do teclado durante a transição para resultados, relatada no Mercado Livre no Android 12. A origem exata do deslocamento da janela ainda não foi reproduzida; validação física e compilação Android pendentes. SDK 36, assinatura, dependências e workflow preservados. Consulte docs/VALIDACAO-0.8.23.md.
 
 ## 0.8.22 — Gemini como revisor, sem responder ao texto
 

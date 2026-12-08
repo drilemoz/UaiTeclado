@@ -52,11 +52,26 @@ class KeyboardLayoutRulesTest {
         assertEquals(42,rules.enter(false,false,0,"Publicar",42).action)
         assertEquals("Publicar",rules.enter(false,false,0,"Publicar",42).label)
     }
+    @Test fun onlyAcceptedStandardSearchClosesKeyboard() {
+        for (action in 0..7) {
+            val enter = rules.enter(false, false, action)
+            assertEquals(action == 3, rules.closeAfterSearch(enter, null, true))
+            assertFalse(rules.closeAfterSearch(enter, null, false))
+        }
+        assertFalse(rules.closeAfterSearch(rules.enter(false, false, 3, "Custom", 3), "Custom", true))
+        assertFalse(rules.closeAfterSearch(rules.enter(true, false, 3), null, true))
+        assertTrue(rules.closeAfterSearch(rules.enter(false, true, 3), null, true))
+    }
     @Test fun newlineOverridesAction() {
         for (action in 0..7) {
             assertNull(rules.enter(true,false,action,"Enviar",42).action)
-            assertNull(rules.enter(false,true,action).action)
-            assertEquals("↵",rules.enter(false,true,action).label)
+            if (action == 3) {
+                assertEquals(3, rules.enter(false,true,action).action)
+                assertEquals("buscar", rules.enter(false,true,action).label)
+            } else {
+                assertNull(rules.enter(false,true,action).action)
+                assertEquals("↵",rules.enter(false,true,action).label)
+            }
         }
         assertNull(rules.enter(false,false,0).action)
         assertNull(rules.enter(false,false,1).action)

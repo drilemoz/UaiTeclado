@@ -7,6 +7,7 @@ import android.view.inputmethod.EditorInfo
 internal object KeyboardEditorLayout {
     fun languageMode(info: EditorInfo?): EditorLanguagePolicy.Mode {
         val type = info?.inputType ?: 0
+        if (type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_PHONE && !isSensitive(info) && !noPersonalizedLearning(info)) return EditorLanguagePolicy.Mode.PHONE
         val variation = when (type and InputType.TYPE_MASK_VARIATION) {
             InputType.TYPE_TEXT_VARIATION_NORMAL, InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE,
             InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE, InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT,
@@ -58,6 +59,10 @@ internal object KeyboardEditorLayout {
         val password = type and InputType.TYPE_MASK_VARIATION == InputType.TYPE_NUMBER_VARIATION_PASSWORD
         return KeyboardLayoutRules.restrictedRows(field(info), !password && type and InputType.TYPE_NUMBER_FLAG_SIGNED != 0,
             !password && type and InputType.TYPE_NUMBER_FLAG_DECIMAL != 0)
+    }
+    fun multiline(info: EditorInfo?): Boolean {
+        val type = info?.inputType ?: 0
+        return type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT && type and InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0
     }
     fun enter(info: EditorInfo?): KeyboardLayoutRules.Enter {
         val options = info?.imeOptions ?: 0

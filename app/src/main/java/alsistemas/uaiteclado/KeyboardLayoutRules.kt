@@ -64,8 +64,11 @@ internal object KeyboardLayoutRules {
         else -> requested
     }
     data class Enter(val label: String, val description: String, val action: Int?)
+    // Standard IME_ACTION_SEARCH (3) completes a search; custom IDs can collide.
+    fun closeAfterSearch(enter: Enter, customLabel: String?, handled: Boolean): Boolean =
+        handled && enter.action == 3 && customLabel.isNullOrBlank()
     fun enter(noAction: Boolean, multiline: Boolean, action: Int, customLabel: String? = null, customId: Int = 0): Enter {
-        if (noAction || multiline) return Enter("↵", "Enter: nova linha", null)
+        if (noAction || (multiline && action != 3)) return Enter("↵", "Enter: nova linha", null)
         if (!customLabel.isNullOrBlank()) return Enter(customLabel, customLabel, customId)
         // Stable Android EditorInfo IME_ACTION_* values; unknown actions fall back to Enter.
         val label = when (action) { 2 -> "ir"; 3 -> "buscar"; 4 -> "enviar"; 5 -> "próximo"; 6 -> "OK"; 7 -> "anterior"; else -> null }

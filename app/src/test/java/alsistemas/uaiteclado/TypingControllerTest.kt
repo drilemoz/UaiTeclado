@@ -524,7 +524,7 @@ class TypingControllerTest : LexiconTestBase() {
         assertTrue(memory.entries().isEmpty())
         c.reset(e.start,e.end); type("uma descrição curta ",false)
         assertTrue(memory.entries().isEmpty())
-        assertNull(c.snapshot(FakeEditor("uma descrição 30"), search = true, phrases = true))
+        assertTrue(c.snapshot(FakeEditor("uma descrição 30"), search = true, phrases = true)?.context?.phraseOnly == true)
     }
     @Test fun phraseCompletionChecksActualEditorAndLearnsVerifiedAccent() {
         val memory = PhraseMemory(); val e = FakeEditor(""); val c = controller(e)

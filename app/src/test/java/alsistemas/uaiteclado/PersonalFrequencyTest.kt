@@ -38,7 +38,7 @@ class PersonalFrequencyTest : LexiconTestBase() {
     @Test fun boundedCountsRecencyAndPersistence() {
         val f = PersonalFrequency(); repeat(150) { f.observe("primeiro") { true } }
         assertEquals("primeiro\t100", f.encode())
-        for (i in 0 until PersonalFrequency.LIMIT) learn(f, "termo" + ('a' + i / 26) + ('a' + i % 26), 1)
+        for (i in 0 until PersonalFrequency.LIMIT) learn(f, "termo" + ('a' + i / 676) + ('a' + (i / 26) % 26) + ('a' + i % 26), 1)
         assertEquals(PersonalFrequency.LIMIT, f.size); assertFalse(f.encode().contains("primeiro"))
         val other = PersonalFrequency(); other.restore(f.encode()); assertEquals(f.encode(), other.encode())
         other.restore("palavra\t3\ninvalid1\t4\ncontagem\t101\nfrase inteira\t4"); assertEquals("palavra\t3", other.encode())

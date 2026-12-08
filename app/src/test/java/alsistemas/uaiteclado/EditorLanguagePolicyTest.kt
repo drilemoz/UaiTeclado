@@ -16,7 +16,7 @@ class EditorLanguagePolicyTest : LexiconTestBase() {
         for (v in Variation.values()) {
             assertEquals(Mode.BLOCKED, mode(v, true, privateEditor = true))
             assertEquals(Mode.BLOCKED, mode(v, true, text = false))
-            assertEquals(Mode.BLOCKED, mode(v, true, noSuggestions = true))
+            assertEquals(if (v == Variation.LANGUAGE || v == Variation.FILTER) Mode.LOCAL_SEARCH else Mode.BLOCKED, mode(v, true, noSuggestions = true))
             assertEquals(Mode.BLOCKED, mode(v, true, completes = true))
         }
     }

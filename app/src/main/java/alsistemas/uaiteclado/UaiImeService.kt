@@ -259,6 +259,7 @@ class UaiImeService : InputMethodService() {
         KeyboardEditorLayout.languageMode(info)
     private fun allowsLanguageTools(info: EditorInfo?) = languageMode(info) == EditorLanguagePolicy.Mode.LANGUAGE
     private val personalDictionary by lazy { PersonalDictionaryStore.get(this) }
+    private fun phoneField() = languageMode() == EditorLanguagePolicy.Mode.PHONE
     private fun addressField() = EditorLanguagePolicy.addressField(languageMode())
     private fun searchField() = EditorLanguagePolicy.searchField(languageMode())
     private fun personalEnabled() = prefs.bool("personal_dictionary")
@@ -268,13 +269,13 @@ class UaiImeService : InputMethodService() {
         allowsLanguageTools(currentInputEditorInfo)
     private fun learningAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && personalEnabled() &&
         prefs.bool("personal_learning", false) && currentInputEditorInfo?.packageName != packageName &&
-        (allowsLanguageTools(currentInputEditorInfo) || (addressField() && prefs.bool("personal_addresses", false)))
+        (allowsLanguageTools(currentInputEditorInfo) || languageMode() == EditorLanguagePolicy.Mode.SEARCH || (addressField() && prefs.bool("personal_addresses", false)))
     private val frequency by lazy { PersonalFrequencyStore.get(this) }
     private fun frequencyAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && prefs.bool(PersonalFrequencyStore.ENABLED, false) &&
-        currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo)
+        currentInputEditorInfo?.packageName != packageName && (allowsLanguageTools(currentInputEditorInfo) || languageMode() == EditorLanguagePolicy.Mode.SEARCH)
     private val phrases by lazy { PhraseMemoryStore.get(this) }
     private fun phraseAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && prefs.bool(PhraseMemoryStore.ENABLED, false) &&
-        currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo)
+        currentInputEditorInfo?.packageName != packageName && (allowsLanguageTools(currentInputEditorInfo) || languageMode() == EditorLanguagePolicy.Mode.SEARCH)
     private fun observeTypedWord(word: String) {
         if (learningAllowed()) personalDictionary.observe(word)
         if (frequencyAllowed()) frequency.observe(word)
@@ -669,7 +670,7 @@ class UaiImeService : InputMethodService() {
         if ((writing.open || writing.applied) && !canUseWriting()) writing.close()
         if (clipboardOpen && !canUseClipboard()) clipboardOpen = false
         val height = KeyboardGeometry.panelHeight(dp(prefs.height()), dp(KeyboardGeometry.KEY_MARGIN_Y),
-            if (page == KeyboardLayoutRules.LETTERS && canSuggest()) dp(KeyboardGeometry.SUGGESTION_HEIGHT) else 0)
+            if ((page == KeyboardLayoutRules.LETTERS || page == KeyboardLayoutRules.NUMBERS) && canSuggest()) dp(KeyboardGeometry.SUGGESTION_HEIGHT) else 0)
         if (voice.open && !voiceAllowed()) endVoice()
         if (page == KeyboardLayoutRules.EMOJI && (privateField || isPrivateEditor(currentInputEditorInfo))) page = KeyboardLayoutRules.LETTERS
         val mode = prefs.oneHandMode()
@@ -709,7 +710,7 @@ class UaiImeService : InputMethodService() {
         }
         if(writing.applied) {
             WritingPanel(this,views).renderUndo(base,writing::undo, { writing.dismissUndo(); render() })
-        } else if(canSuggest() && page == KeyboardLayoutRules.LETTERS) {
+        } else if(canSuggest() && (page == KeyboardLayoutRules.LETTERS || page == KeyboardLayoutRules.NUMBERS)) {
             val strip = SuggestionStrip(this, views, row(base).apply { minimumHeight = dp(KeyboardGeometry.SUGGESTION_HEIGHT) }, ::acceptSuggestion)
             suggestions.attachExpanded { words, add, extra ->
                 if (privateField || isPrivateEditor(currentInputEditorInfo)) strip.show(words, add, extra)
@@ -982,7 +983,7 @@ class UaiImeService : InputMethodService() {
     private fun smartPunctuationAllowed() = activeInput && !privateField && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("smart_punctuation")
     private fun readEditorSnapshot(): TypingController.EditorSnapshot? {
         if (!canSuggest()) return null
-        val read = { typing.snapshot(editorPort(), personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed(), smartPunctuationAllowed()) }
+        val read = { typing.snapshot(editorPort(), personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed(), smartPunctuationAllowed(), phoneField()) }
         return if (privateField || isPrivateEditor(currentInputEditorInfo)) read()
         else KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.SNAPSHOT, read)
     }
@@ -1024,10 +1025,11 @@ class UaiImeService : InputMethodService() {
                 !context.personalOnly && !context.phraseOnly && !personalDictionary.protects(context.prefix) &&
                 !KeyboardLogic.hasKnownFoldedWord(context.prefix) && typing.cursorStart == typing.cursorEnd)
                 adaptiveTouch.evidence(context.prefix, typing.cursorStart, true) else null
-            if (recordEdit { typing.acceptSuggestion(editor, context, word, personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed(), choice.spacing, choice.punctuation, smartPunctuationAllowed()) }) {
+            if (recordEdit { typing.acceptSuggestion(editor, context, word, personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed(), choice.spacing, choice.punctuation, smartPunctuationAllowed(), phoneField()) }) {
                 if (phraseAllowed() && !choice.spacing && !choice.punctuation && !add && !context.personalOnly) {
+                    if (DeviceCompletions.suggest(context.prefix).any { it.equals(word, true) }) phrases.observe(word.split(' '))
                     context.phrase?.let { query ->
-                        if (word != context.prefix && word.split(' ').all { PhraseArchive.eligible(it) && SuggestionPipeline.knownForPhrasePrediction(it) })
+                        if (word != context.prefix && word.split(' ').all { SuggestionPipeline.knownForPhrasePrediction(it) })
                             phrases.feedback(query, word, choice.offered)
                     }
                 }
@@ -1066,8 +1068,12 @@ class UaiImeService : InputMethodService() {
     }
     private fun enterInternal() {
         typing.clearCorrectionUndo()
-        val action = KeyboardEditorLayout.enter(currentInputEditorInfo).action
+        val info = currentInputEditorInfo
+        val enter = KeyboardEditorLayout.enter(info)
+        val action = enter.action
         if (action != null) {
+            val connection = currentInputConnection ?: return
+            val session = imeLifecycle.visibleSession()
             clearEditHistory()
             val editor = EditorReadCache.scoped(editorPort())
             val phrase = if (phraseAllowed()) typing.phraseCandidate(editor) else null
@@ -1078,16 +1084,23 @@ class UaiImeService : InputMethodService() {
             }
             val completedPhrase = if (phrase != null) typing.finishPhraseForAction(editor, phrase, replacement) else null
             if (corrected) typing.resetLearning()
-            val handled = if (privateField || isPrivateEditor(currentInputEditorInfo)) currentInputConnection?.performEditorAction(action) == true
-                else KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.ENTER_ACTION) { currentInputConnection?.performEditorAction(action) == true }
+            val handled = if (privateField || isPrivateEditor(info)) connection.performEditorAction(action)
+                else KeyboardDiagnostics.counters.measureUi(UiDiagnosticOperation.ENTER_ACTION) { connection.performEditorAction(action) }
             typing.clearCorrectionState(); typing.resetLearning()
             if (handled && !corrected && candidate != null) observeTypedWord(candidate)
             if (handled && completedPhrase != null && phraseAllowed()) phrases.observe(completedPhrase)
+            // Ask Android to close the IME after a submitted search. Do not manipulate
+            // the IME window position or hide a different editor that has since opened.
+            if (KeyboardLayoutRules.closeAfterSearch(enter, info?.actionLabel?.toString(), handled) &&
+                session != null && imeLifecycle.isVisibleSessionCurrent(session) &&
+                currentInputConnection === connection && isInputViewShown) {
+                requestHideSelf(0)
+            }
             if (!handled) suggestions.refresh()
             return // Do not insert a newline or retry an explicitly requested action.
         }
-        if (KeyboardEditorLayout.field(currentInputEditorInfo) != KeyboardLayoutRules.Field.TEXT) {
-            // Restricted fields cannot accept a literal newline; let the editor handle Enter.
+        if (KeyboardEditorLayout.field(currentInputEditorInfo) != KeyboardLayoutRules.Field.TEXT || !KeyboardEditorLayout.multiline(currentInputEditorInfo)) {
+            // Single-line and restricted fields must dispatch an actual key, not insert a literal newline.
             sendDownUpKeyEvents(android.view.KeyEvent.KEYCODE_ENTER)
         } else commit("\n")
     }

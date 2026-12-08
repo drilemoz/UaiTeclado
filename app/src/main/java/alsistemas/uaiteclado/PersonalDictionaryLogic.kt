@@ -4,7 +4,7 @@ import java.util.Locale
 
 /** Bounded local vocabulary. Never stores sentences, paths, query strings or numeric codes. */
 internal class PersonalDictionaryLogic {
-    enum class Kind { WORD, EMAIL, SITE }
+    enum class Kind { WORD, EMAIL, SITE, PHONE }
     data class Entry(val text: String, val manual: Boolean)
     private val items = LinkedHashMap<String, Entry>()
     private val pending = LinkedHashMap<String, Int>()
@@ -16,7 +16,8 @@ internal class PersonalDictionaryLogic {
     fun restore(values: List<Entry>) { items.clear(); pending.clear(); cachedSnapshot = null; values.forEach { insert(it) } }
     fun add(text: String): Boolean = insert(Entry(text.trim(), true))
     private fun insert(entry: Entry): Boolean {
-        if (kind(entry.text) == null) return false
+        val type = kind(entry.text) ?: return false
+        if (type == Kind.PHONE && !entry.manual) return false
         val key = key(entry.text)
         val old = items[key]
         if (old == entry || (old?.manual == true && !entry.manual)) return false
@@ -40,6 +41,7 @@ internal class PersonalDictionaryLogic {
     }
     fun observe(text: String, allowAddresses: Boolean, knownWord: Boolean, wordObservations: Int = WORD_OBSERVATIONS, renewAutomatic: Boolean = false): Boolean {
         val kind = kind(text) ?: return false
+        if (kind == Kind.PHONE) return false
         if ((kind == Kind.WORD && (knownWord || text.length < 3 || isEditorialError(text))) ||
             (kind != Kind.WORD && !allowAddresses)) {
             pending.remove(key(text)); return false
@@ -78,13 +80,13 @@ internal class PersonalDictionaryLogic {
             val lower = key(text)
             return ranked.any { it.type == Kind.WORD && it.key == lower }
         }
-        fun suggest(prefix: String, addressesOnly: Boolean): List<String> {
-            if (prefix.length < 2 || ranked.isEmpty()) return emptyList()
+        fun suggest(prefix: String, addressesOnly: Boolean, phoneOnly: Boolean = false): List<String> {
+            if (prefix.length < 2 || ranked.isEmpty() || (phoneOnly && (prefix.length < 5 || !prefix.all(Char::isDigit)))) return emptyList()
             val lower = key(prefix)
             val folded = WordForms.fold(lower)
             return ranked.asSequence().filter { entry ->
                 SuggestionCancellation.checkpoint()
-                (!addressesOnly || entry.type != Kind.WORD) && entry.key != lower &&
+                (if (phoneOnly) entry.type == Kind.PHONE else entry.type != Kind.PHONE && (!addressesOnly || entry.type != Kind.WORD)) && entry.key != lower &&
                     (entry.key.startsWith(lower) || (entry.type == Kind.WORD && lower == folded && entry.folded.startsWith(folded)))
             }.map { it.text }.distinct().take(2).toList()
         }
@@ -109,6 +111,7 @@ internal class PersonalDictionaryLogic {
                 CorrectionLexicon.accents[raw]?.let { it != raw } == true ||
                 (CorrectionLexicon.abbreviations.containsKey(raw) && !WordForms.allUppercase(text))
         }
+        private val mobile = Regex("[1-9][0-9]9[0-9]{8}")
         private val word = Regex("[\\p{L}][\\p{L}\\p{M}]{1,31}")
         private val domain = "(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,24}"
         private val email = Regex("[A-Za-z0-9](?:[A-Za-z0-9._+%-]{0,62}[A-Za-z0-9])?@$domain")
@@ -116,6 +119,7 @@ internal class PersonalDictionaryLogic {
         private val partial = Regex("[\\p{L}\\p{M}\\p{N}@._+%:/-]{1,80}")
         fun kind(text: String): Kind? = when {
             text.length > MAX_TOKEN -> null
+            mobile.matches(text) -> Kind.PHONE
             email.matches(text) && !text.substringBefore('@').contains("..") -> Kind.EMAIL
             site.matches(text) -> Kind.SITE
             word.matches(text) -> Kind.WORD

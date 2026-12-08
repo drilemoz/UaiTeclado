@@ -1,5 +1,7 @@
-0.8.22
+0.8.24
 
-- Gemini: Corrigir e Melhorar (três alternativas) recebem uma política editorial explícita: não responder perguntas, executar pedidos ou resolver cálculos contidos no trecho; preservar a intenção. A política comum protege também as demais ações de escrita. O texto continua separado das instruções do sistema.
-- Validação local heurística para correção, ortografia, melhoria, reescrita, tons e encurtamento: preserva sinais de pergunta e padrões interrogativos/pedidos em português; bloqueia respostas evidentes, respostas anexadas a perguntas simples e substituição de expressões aritméticas por resultados. Valida todas as alternativas e resultados reutilizados antes de expor ou memorizar; em caso suspeito, informa que nada foi substituído e oferece Refazer. A correção rápida possui uma verificação adicional. Cache de respostas em RAM usa nova chave de política, sem reaproveitar resultados anteriores.
-- SDK 36, bases linguísticas, assinatura, dependências e workflow preservados. Consulte docs/VALIDACAO-0.8.22.md. Filtro estrutural não garante equivalência semântica; compilação Android e teste real do Gemini pendentes.
+- Corrige Enter em pesquisas explicitamente identificadas, inclusive quando o editor também declara múltiplas linhas; em campos de linha única sem ação usa evento Enter, não nova linha literal. Mantém a flag NO_ENTER_ACTION.
+- Adiciona vocabulário de cicloviagem e tecnologia, modelos de aparelhos e domínios de e-mail. Campos de pesquisa com NO_SUGGESTIONS recebem apenas vocabulário público local; autocompletar do aplicativo continua respeitado.
+- Amplia memória opcional de frequência para 1.200 palavras e expressões para 1.500 sequências; sugere inícios e continuações de expressões e aprende pares de modelos conhecidos, com ordenação por repetição.
+- Permite cadastrar manualmente celular brasileiro de 11 dígitos; sugere somente no campo de telefone após cinco dígitos, nunca aprende números automaticamente. Barra de sugestões disponível na página numérica. E-mails seguem o consentimento existente; domínios públicos completam o prefixo após @.
+- Preserva configurações opt-in e bloqueios de privacidade, assinatura, SDK e workflow. Teste físico e compilação Android ainda necessários.
