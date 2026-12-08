@@ -12,12 +12,16 @@ class PhraseMemory {
         var changed = false
         var rankingChanged = false
         val minimum = if (sequence.size >= 2 && DeviceCompletions.modelToken(sequence.last()) && DeviceCompletions.suggest(sequence[sequence.lastIndex - 1]).any { it.equals(sequence.takeLast(2).joinToString(" "), true) }) 2 else 3
-        for (length in minimum..minOf(MAX_WORDS, sequence.size)) {
+        // Keep short n-grams plus the longest verified span, avoiding every overlapping long suffix.
+        val longest = minOf(MAX_WORDS, sequence.size)
+        val lengths = (minimum..minOf(8, longest)).toList() +
+            (if (longest > 8) listOf(longest) else emptyList())
+        for (length in lengths) {
             val text = sequence.takeLast(length).joinToString(" ")
             val key = key(text)
             val old = entries[key]
             entries.remove(key)
-            val evicted = if (entries.size >= LIMIT) entries.remove(entries.keys.first()) else null
+            val evicted = if (entries.size >= LIMIT) AdaptiveRetention.evictOldestWeakest(entries) { it.count } else null
             val next = ((old?.count ?: 0) + 1).coerceAtMost(MAX_COUNT)
             entries[key] = Entry(text, next)
             // Confirmed phrases can change rank through recency, even at saturation.
@@ -65,7 +69,7 @@ class PhraseMemory {
     }
     fun restore(data: String) {
         clear()
-        if (data.length > LIMIT * 270) return
+        if (data.length > LIMIT * (MAX_WORDS * 33 + 4)) return
         data.lineSequence().take(LIMIT).forEach { line ->
             val parts = line.split('\t'); val text = parts.first(); val tokens = text.split(' ')
             val count = parts.getOrNull(1)?.toIntOrNull()
@@ -80,6 +84,7 @@ class PhraseMemory {
         private val byContext by lazy {
             val result = HashMap<List<String>, MutableList<Completion>>()
             for (entry in entries.asReversed()) {
+                SuggestionCancellation.checkpoint()
                 if (entry.count < MIN_COUNT) continue
                 val tokens = entry.text.split(' ')
                 val keys = tokens.map(::key)
@@ -127,12 +132,12 @@ class PhraseMemory {
 
     companion object {
         const val LIMIT = 4000
-        const val MAX_CONTEXT = 5
-        const val MAX_COMPLETION = 3
-        const val MAX_WORDS = MAX_CONTEXT + MAX_COMPLETION
+        const val MAX_CONTEXT = 8
+        const val MAX_COMPLETION = 8
+        const val MAX_WORDS = 14
         const val MIN_COUNT = 3
         const val MAX_COUNT = 30
-        const val READ_LIMIT = 256
+        const val READ_LIMIT = 512
         private val word = Regex("[\\p{L}][\\p{L}\\p{M}]{0,31}")
         private val number = Regex("[0-9]{1,3}")
         private val secrets = setOf("senha", "password", "pin", "cpf", "rg", "token", "codigo", "otp", "cartao", "cvv", "pix", "telefone", "celular", "conta", "agencia")

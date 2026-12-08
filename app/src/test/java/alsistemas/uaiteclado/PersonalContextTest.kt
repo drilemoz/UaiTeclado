@@ -58,19 +58,20 @@ class PersonalContextTest : LexiconTestBase() {
         restored.restore("energia\tsolar\t999\nenergia\t123\t3\nenergia\tlimpa\t3")
         assertEquals(1, restored.size)
     }
-    @Test fun saturatedPairRefreshesRecencyWithoutRebuildingRankingSnapshot() {
+    @Test fun saturatedPairRefreshesRecencyAndRebuildsRankingSnapshot() {
         val model = PersonalContext()
         repeat(PersonalContext.MAX_COUNT) { model.observe("energia", "solar", known) }
         model.observe("energia", "limpa", known)
         val prior = model.index()
         assertTrue(model.observe("energia", "solar", known))
-        assertSame(prior, model.index())
+        assertFalse(prior === model.index())
+        val refreshed = model.index()
         assertTrue(model.encode().endsWith("energia\tsolar\t${PersonalContext.MAX_COUNT}"))
         assertFalse(model.observe("energia", "solar", known))
         model.observe("energia", "limpa", known)
-        assertSame(prior, model.index()) // still below the ranking threshold
+        assertSame(refreshed, model.index()) // still below the ranking threshold
         model.observe("energia", "limpa", known)
-        assertFalse(prior === model.index())
+        assertFalse(refreshed === model.index())
     }
     @Test fun explicitChoiceValidatesEachWordOnlyOnceAndPreservesFeedback() {
         val model = trained()

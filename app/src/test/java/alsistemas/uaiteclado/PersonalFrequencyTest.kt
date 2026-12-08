@@ -39,7 +39,7 @@ class PersonalFrequencyTest : LexiconTestBase() {
         val f = PersonalFrequency(); repeat(150) { f.observe("primeiro") { true } }
         assertEquals("primeiro\t100", f.encode())
         for (i in 0 until PersonalFrequency.LIMIT) learn(f, "termo" + ('a' + i / 676) + ('a' + (i / 26) % 26) + ('a' + i % 26), 1)
-        assertEquals(PersonalFrequency.LIMIT, f.size); assertFalse(f.encode().contains("primeiro"))
+        assertEquals(PersonalFrequency.LIMIT, f.size); assertTrue(f.encode().contains("primeiro\t100"))
         val other = PersonalFrequency(); other.restore(f.encode()); assertEquals(f.encode(), other.encode())
         other.restore("palavra\t3\ninvalid1\t4\ncontagem\t101\nfrase inteira\t4"); assertEquals("palavra\t3", other.encode())
     }
@@ -59,11 +59,11 @@ class PersonalFrequencyTest : LexiconTestBase() {
         val both = f.index()
         assertTrue(f.observe("primeiro") { true })
         assertEquals("segundo\t100\nprimeiro\t100", f.encode())
-        assertTrue(both === f.index())
+        assertFalse(both === f.index())
         val restored = PersonalFrequency().apply { restore(f.encode()) }
         assertFalse(restored.observe("primeiro") { true })
     }
-    @Test fun indexedRankingPreservesCountAndLexicalTieBreak() {
+    @Test fun indexedRankingPreservesCountAndRecentTieBreak() {
         val f = PersonalFrequency(); learn(f, "bicudo", 4); learn(f, "bicarbonato", 4)
         learn(f, "bicampeão", 5); learn(f, "abacate", 20)
         val base = listOf("bic", "bicicleta")

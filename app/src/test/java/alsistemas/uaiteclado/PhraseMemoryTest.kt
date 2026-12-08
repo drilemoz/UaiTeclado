@@ -16,10 +16,10 @@ class PhraseMemoryTest : LexiconTestBase() {
         val memory = PhraseMemory(); train(memory, 2)
         assertTrue(suggest(memory,"Uma descrição de ").isEmpty())
         train(memory,1)
-        assertEquals("300 caracteres pro", suggest(memory,"Uma descrição de ").first())
+        assertEquals("300 caracteres pro GitHub sem falar tecnologia", suggest(memory,"Uma descrição de ").first())
         assertTrue(suggest(memory,"Uma descrição de 300 ").any { it.startsWith("caracteres") })
         assertEquals("sem falar tecnologia", suggest(memory,"Uma descrição de 300 caracteres pro GitHub ").first())
-        assertEquals("GitHub sem falar", suggest(memory,"300 caracteres pro Git").first())
+        assertEquals("GitHub sem falar tecnologia", suggest(memory,"300 caracteres pro Git").first())
     }
     @Test fun longestContextWinsAndTypedAccentsArePreserved() {
         val memory = PhraseMemory()
@@ -55,7 +55,7 @@ class PhraseMemoryTest : LexiconTestBase() {
         val q = PhraseMemory.query("Uma descrição de 30")!!
         val context = KeyboardLogic.SuggestionContext(q.prefix, emptyList(), phrase = q, phraseOnly = true)
         val result = SuggestionPipeline.compute(SuggestionRequest(context,KeyboardLogic.suggestionCacheEpoch(),null,null,null,null,memory.index()))
-        assertTrue(result.words.contains("300 caracteres pro")); assertTrue(result.linguistic.isEmpty())
+        assertTrue(result.words.contains("300 caracteres pro GitHub sem falar tecnologia")); assertTrue(result.linguistic.isEmpty())
     }
 
     @Test fun cachedIndexPreservesRankingAndSnapshotIsolation() {

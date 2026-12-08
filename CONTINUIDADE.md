@@ -1,3 +1,20 @@
+## 0.8.27 — Motor adaptativo — etapa 3/10
+
+Etapa 3 de 10 da fila adaptativa: previsão de frases longas e contexto.
+- Expressões aprendidas passam de 8 para 14 palavras, contexto pessoal de 5 para 8 palavras e continuação de 3 para 8 palavras. A busca privilegia o contexto exato mais longo, depois frequência, comprimento e recência; não concatena previsões independentes. Mantém três ocorrências para habilitar a sugestão e exige escolha explícita, sem usar frases como evidência de autocorreção.
+- Preserva os registros curtos e acrescenta somente o maior trecho verificado a cada fronteira de palavra, limitando a pressão sobre os 4.000 registros existentes. Janela máxima de leitura de expressões passa de 256 para 512 caracteres; a janela linguística continua em 96. Índice cancelável durante a construção no worker. Mantém consentimento, filtros de palavras, exclusão de campos privados e verificação do editor.
+- Menu de mais sugestões mostra expressões em múltiplas linhas, inclusive as já oferecidas na barra, com os índices de seleção originais. A barra mantém a altura. Arquivo separado de expressões amplia o limite a 8 MiB e aceita registros antigos; continua excluindo números e marcadores sensíveis da exportação. Não há mudança de formato, assinatura, SDK ou workflow; versões antigas não restauram registros acima de seus limites.
+- Inclui as grafias comuns cem, juntos e canal no vocabulário complementar, para não bloquear expressões válidas.
+- Fila: 3/10 (30% de implementação). Próxima etapa: aprendizado por aplicativo. Compilação Android e teste físico pendentes; medir latência e legibilidade do menu em aparelhos reais.
+
+## 0.8.26 — Motor adaptativo — etapa 2/10
+
+Etapa 2 de 10 da fila adaptativa: retenção por frequência e recência.
+- Palavras, pares de contexto e expressões deixam de descartar exclusivamente o registro mais antigo. Em capacidade máxima, o motor considera a metade menos recente, remove o registro de menor frequência e desempata pelo mais antigo. Assim preserva hábitos recorrentes e dá espaço para novos hábitos.
+- Palavras e pares de contexto com mesma frequência priorizam o uso mais recente; frequência maior continua vencendo. Expressões mantêm a ordenação anterior por frequência, comprimento e recência. Contagens saturadas podem atualizar a ordem e invalidar o índice; repetições consecutivas saturadas continuam evitando gravações redundantes para palavras e pares.
+- Mantém os limites de 3.000 palavras, 1.000 pares, 4.000 expressões, critérios de confirmação e formato de persistência/backup. A recência é a ordem dos registros, sem armazenar datas, horários ou identificadores. Não altera proteção de campos sensíveis, correção automática, permissões, assinatura ou workflow.
+- Testes de retenção, lotação, desempate e restauração atualizados. Fila: 2/10 (20% de implementação desta rodada). Próxima etapa: previsão de frases e contexto mais longo. Compilação Android completa e homologação no aparelho pendentes.
+
 ## 0.8.25 — Motor adaptativo — etapa 1/10
 
 Etapa 1 de 10 da fila de aprendizado adaptativo: ampliação da memória local e indexação inicial.

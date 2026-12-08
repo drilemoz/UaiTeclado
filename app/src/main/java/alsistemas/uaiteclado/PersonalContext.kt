@@ -17,11 +17,11 @@ internal class PersonalContext {
         val old = counts[key] ?: 0
         if (old == MAX_COUNT && counts.keys.lastOrNull() == key) return false
         counts.remove(key)
-        val evicted = if (counts.size >= LIMIT) counts.remove(counts.keys.first()) else null
+        val evicted = if (counts.size >= LIMIT) AdaptiveRetention.evictOldestWeakest(counts) { it } else null
         val next = (old + 1).coerceAtMost(MAX_COUNT)
         counts[key] = next
-        // Ranking ignores unconfirmed pairs and LRU order, but not confirmed evictions.
-        if ((next >= MIN_COUNT && next != old) || (evicted ?: 0) >= MIN_COUNT) cached = null
+        // Ranking ignores unconfirmed pairs; confirmed last-use order resolves ties.
+        if (next >= MIN_COUNT || (evicted ?: 0) >= MIN_COUNT) cached = null
         return true
     }
     /** Explicit choice: reinforce the accepted pair, reduce only offered competing learned pairs. */
@@ -66,8 +66,8 @@ internal class PersonalContext {
         private val snapshot = counts.filterValues { it >= MIN_COUNT }
         // Sort each immutable bucket once; the query can stop after three valid matches.
         private val byPrevious by lazy {
-            snapshot.entries.groupBy { it.key.first }
-                .mapValues { (_, entries) -> entries.sortedWith(compareByDescending<Map.Entry<Pair<String, String>, Int>> { it.value }.thenBy { it.key.second }) }
+            snapshot.entries.toList().asReversed().groupBy { it.key.first }
+                .mapValues { (_, entries) -> entries.sortedWith(compareByDescending<Map.Entry<Pair<String, String>, Int>> { it.value }) }
         }
         fun rank(context: KeyboardLogic.SuggestionContext, base: List<String>, personal: List<String>, known: (String) -> Boolean): List<String> {
             if (context.personalOnly || context.clause != null || personal.isNotEmpty()) return base

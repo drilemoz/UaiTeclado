@@ -1,6 +1,6 @@
 package alsistemas.uaiteclado
 
-/** Local, bounded counts of single known words. No context, timestamps or identifiers. */
+/** Local, bounded counts of single known words. Last-use order, without timestamps or identifiers. */
 internal class PersonalFrequency {
     private val counts = LinkedHashMap<String, Int>()
     private var cached: Index? = null
@@ -13,12 +13,12 @@ internal class PersonalFrequency {
         val previous = counts[word] ?: 0
         if (previous == MAX_COUNT && lastObserved == word) return false
         counts.remove(word)
-        val evicted = if (counts.size >= LIMIT) counts.remove(counts.keys.first()) else null
+        val evicted = if (counts.size >= LIMIT) AdaptiveRetention.evictOldestWeakest(counts) { it } else null
         val next = (previous + 1).coerceAtMost(MAX_COUNT)
         counts[word] = next
         lastObserved = word
         // Unconfirmed counts cannot influence ranking; a confirmed eviction can.
-        if ((next >= MIN_COUNT && next != previous) || (evicted ?: 0) >= MIN_COUNT) cached = null
+        if (next >= MIN_COUNT || (evicted ?: 0) >= MIN_COUNT) cached = null
         return true
     }
     fun clear() { counts.clear(); cached = null; lastObserved = null }
@@ -45,6 +45,7 @@ internal class PersonalFrequency {
 
     class Index(private val counts: Map<String, Int>) {
         private data class Candidate(val word: String, val folded: String, val count: Int)
+        private val recency by lazy { counts.keys.withIndex().associate { it.value to it.index } }
         // Lazy immutable index; built on the suggestion worker in production.
         private val buckets by lazy {
             counts.entries.asSequence().filter { it.value >= MIN_COUNT }.map {
@@ -57,7 +58,7 @@ internal class PersonalFrequency {
             val prefix = context.prefix
             if (prefix.isEmpty()) {
                 // Only reorder existing contextual predictions, never inject an unrelated word.
-                return if (context.previous.isEmpty()) base else base.sortedByDescending { if (known(it)) score(it) else 0 }
+                return if (context.previous.isEmpty()) base else base.sortedWith(compareByDescending<String> { if (known(it)) score(it) else 0 })
             }
             if (prefix.length !in 2..32 || personal.isNotEmpty() || WordForms.allUppercase(prefix)) return base
             val lower = WordForms.canonical(prefix.lowercase(WordForms.locale))
@@ -78,15 +79,20 @@ internal class PersonalFrequency {
                 if (entry.word in existing || !entry.folded.startsWith(folded) || entry.word == lower ||
                     !WordForms.preservesTypedAccents(entry.word, lower, folded) || !known(entry.word)) continue
                 val old = winner
-                if (old == null || entry.count > old.count || (entry.count == old.count && entry.word < old.word)) winner = entry
+                if (old == null || entry.count > old.count || (entry.count == old.count && score(entry.word) > score(old.word))) winner = entry
             }
             val best = winner?.word
             val candidate = best?.let { if (prefix.first().isUpperCase()) it.replaceFirstChar(Char::uppercaseChar) else it }
             val selected = listOfNotNull(second, candidate).maxByOrNull { score(it) }
-            if (selected == null || score(selected) < MIN_COUNT) return base
+            if (selected == null || score(selected) == 0) return base
             return (listOf(prefix) + listOfNotNull(first, selected)).distinct().take(3)
         }
-        private fun score(word: String) = counts[WordForms.canonical(word.lowercase(WordForms.locale))]?.takeIf { it >= MIN_COUNT } ?: 0
+        // Frequency wins; last-use order resolves ties, even after restore.
+        private fun score(word: String): Int {
+            val key = WordForms.canonical(word.lowercase(WordForms.locale))
+            val count = counts[key]?.takeIf { it >= MIN_COUNT } ?: return 0
+            return count * (LIMIT + 1) + (recency[key] ?: 0)
+        }
     }
     companion object {
         const val LIMIT = 3000

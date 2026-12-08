@@ -5,7 +5,7 @@ import org.junit.Test
 
 class LearningAllocationTest {
     private fun word(i: Int) = "termo" + ('a' + i / 676) + ('a' + (i / 26) % 26) + ('a' + i % 26)
-    @Test fun frequencyWeakEvidenceReusesIndexButConfirmationAndEvictionInvalidate() {
+    @Test fun frequencyWeakEvidenceReusesIndexAndRetainsConfirmedWord() {
         val model = PersonalFrequency()
         val initial = model.index()
         repeat(2) { assertTrue(model.observe("bicicleta") { true }); assertSame(initial, model.index()) }
@@ -17,12 +17,12 @@ class LearningAllocationTest {
         assertEquals(listOf("bicicleta", "casa"), confirmed.rank(ctx, base, emptyList()))
         for (i in 0 until PersonalFrequency.LIMIT - 1) { model.observe(word(i)) { true }; assertSame(confirmed, model.index()) }
         model.observe(word(PersonalFrequency.LIMIT - 1)) { true }
-        assertFalse(confirmed === model.index())
-        assertEquals(base, model.index().rank(ctx, base, emptyList()))
+        assertSame(confirmed, model.index())
+        assertEquals(listOf("bicicleta", "casa"), model.index().rank(ctx, base, emptyList()))
         assertEquals(listOf("bicicleta", "casa"), confirmed.rank(ctx, base, emptyList()))
         assertEquals(PersonalFrequency.LIMIT, model.size)
     }
-    @Test fun contextualWeakPairsKeepSnapshotUntilThresholdOrConfirmedEviction() {
+    @Test fun contextualWeakPairsKeepSnapshotAndRetainConfirmedPair() {
         val model = PersonalContext()
         val initial = model.index()
         repeat(2) { model.observe("energia", "solar") { true }; assertSame(initial, model.index()) }
@@ -33,11 +33,11 @@ class LearningAllocationTest {
         assertEquals(listOf("solar"), confirmed.rank(ctx, emptyList(), emptyList()) { true })
         for (i in 0 until PersonalContext.LIMIT - 1) { model.observe("energia", word(i)) { true }; assertSame(confirmed, model.index()) }
         model.observe("energia", word(PersonalContext.LIMIT - 1)) { true }
-        assertFalse(confirmed === model.index())
-        assertTrue(model.index().rank(ctx, emptyList(), emptyList()) { true }.isEmpty())
+        assertSame(confirmed, model.index())
+        assertEquals(listOf("solar"), model.index().rank(ctx, emptyList(), emptyList()) { true })
         assertEquals(listOf("solar"), confirmed.rank(ctx, emptyList(), emptyList()) { true })
     }
-    @Test fun phraseWeakRecordsStayPersistedAndConfirmedEvictionInvalidatesSnapshot() {
+    @Test fun phraseWeakRecordsStayPersistedAndRetainConfirmedPhrase() {
         val model = PhraseMemory()
         val initial = model.index()
         repeat(2) { model.observe(listOf("vou", "comprar", "bicicleta")); assertSame(initial, model.index()) }
@@ -48,8 +48,8 @@ class LearningAllocationTest {
         assertEquals(listOf("bicicleta"), confirmed.suggest(query))
         for (i in 0 until PhraseMemory.LIMIT - 1) { model.observe(listOf("vou", "comprar", word(i))); assertSame(confirmed, model.index()) }
         model.observe(listOf("vou", "comprar", word(PhraseMemory.LIMIT - 1)))
-        assertFalse(confirmed === model.index())
-        assertTrue(model.index().suggest(query).isEmpty())
+        assertSame(confirmed, model.index())
+        assertEquals(listOf("bicicleta"), model.index().suggest(query))
         assertEquals(listOf("bicicleta"), confirmed.suggest(query))
         assertEquals(PhraseMemory.LIMIT, model.entries().size)
     }

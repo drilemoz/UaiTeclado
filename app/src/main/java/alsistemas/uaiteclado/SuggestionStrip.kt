@@ -48,25 +48,34 @@ internal class SuggestionStrip(private val context: Context, private val views: 
     }
     private fun closePopup() { val old = popup; popup = null; old?.dismiss() }
     private fun openPopup() {
-        if (extraWords.isEmpty() || !bar.isAttachedToWindow || bar.width <= 0) return
-        val items = extraWords.toList()
-        val first = visibleCount
+        if (!bar.isAttachedToWindow || bar.width <= 0) return
+        // Preview expressions already in the compact strip, preserving choice indices.
+        val items = shownWords.mapIndexedNotNull { index, word ->
+            if (word.contains(' ')) index to word else null
+        } + extraWords.mapIndexed { index, word -> visibleCount + index to word }
+        if (items.isEmpty()) return
         val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(context).apply { addView(content) }
         val width = bar.width
-        val height = views.dp(44 * items.size.coerceAtMost(4))
+        val height = views.dp(44 * maxOf(items.size.coerceAtMost(4), if (items.any { it.second.length > 40 && it.second.contains(' ') }) 3 else 1))
         val window = PopupWindow(scroll, width, height, false).apply {
             setBackgroundDrawable(views.surfaceBackground()); isOutsideTouchable = true
             elevation = views.dp(6).toFloat(); inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
         }
-        items.forEachIndexed { index, word ->
+        items.forEach { (index, word) ->
             val item = views.label(word, 16f, views.panelColor).apply {
-                contentDescription = word; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                contentDescription = word
+                if (word.contains(' ')) {
+                    minHeight = views.dp(44)
+                    setPadding(views.dp(8), views.dp(6), views.dp(8), views.dp(6))
+                } else {
+                    maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                }
                 setOnClickListener {
-                    if (popup === window) { closePopup(); onAccept(first + index) }
+                    if (popup === window) { closePopup(); onAccept(index) }
                 }
             }
-            content.addView(item, LinearLayout.LayoutParams(-1, views.dp(44)))
+            content.addView(item, LinearLayout.LayoutParams(-1, if (word.contains(' ')) -2 else views.dp(44)))
         }
         popup = window
         window.setOnDismissListener { if (popup === window) popup = null }
@@ -77,7 +86,7 @@ internal class SuggestionStrip(private val context: Context, private val views: 
         closePopup()
         if (extraWords != extra) extraWords = extra.toList()
         visibleCount = words.size
-        val moreVisibility = if (extra.isEmpty()) View.GONE else View.VISIBLE
+        val moreVisibility = if (extra.isEmpty() && words.none { it.contains(' ') }) View.GONE else View.VISIBLE
         if (more.visibility != moreVisibility) more.visibility = moreVisibility
         // A context change still dismisses the popup, even if its labels match.
         if (shownWords == words && shownAdd == addWord) return
