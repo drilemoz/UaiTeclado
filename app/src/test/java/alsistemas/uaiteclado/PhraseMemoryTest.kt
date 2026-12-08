@@ -45,7 +45,7 @@ class PhraseMemoryTest : LexiconTestBase() {
         assertNull(PhraseMemory.query("minha senha "))
         assertNull(PhraseMemory.query("meu numero 123456"))
         assertNull(PhraseMemory.query("acesse meu site.com"))
-        repeat(PhraseMemory.LIMIT + 100) { memory.observe(listOf("uma", if (it < 1000) "descrição" else "lista", (it % 1000).toString())) }
+        repeat(PhraseMemory.LIMIT + 100) { memory.observe(listOf("uma", "termo" + ('a' + it / 1000), (it % 1000).toString())) }
         assertEquals(PhraseMemory.LIMIT, memory.entries().size)
         val restored = PhraseMemory().apply { restore("uma senha teste\t3\ntexto inválido 9999\t5\ntexto válido aqui\t3") }
         assertEquals(1,restored.entries().size)

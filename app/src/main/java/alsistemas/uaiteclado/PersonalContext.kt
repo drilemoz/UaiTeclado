@@ -101,7 +101,7 @@ internal class PersonalContext {
         }
     }
     companion object {
-        const val LIMIT = 200
+        const val LIMIT = 1000
         const val MIN_COUNT = 3
         const val STRONG_COUNT = 5
         const val MAX_COUNT = 30

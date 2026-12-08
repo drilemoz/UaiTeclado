@@ -4,7 +4,8 @@ import java.io.InputStream
 
 /** Separate opt-in archive; legacy learning backups remain unchanged. */
 internal object PhraseArchive {
-    const val MAX_BYTES = 700_000
+    // Supports all bounded phrase records even with multibyte Unicode letters.
+    const val MAX_BYTES = 4_194_304
     private const val HEADER = "UAI-TECLADO-EXPRESSOES\t1\n"
     fun eligible(token: String) = PhraseMemory.valid(token) && token.all { it.isLetter() || Character.getType(it) == Character.NON_SPACING_MARK.toInt() } && !PhraseMemory.sensitive(token)
     fun portable(data: String): String = data.lineSequence().filter { line -> line.substringBeforeLast('\t').split(' ').all(::eligible) }.joinToString("\n")

@@ -8,7 +8,7 @@ internal data class SuggestionRequest(val context: KeyboardLogic.SuggestionConte
 internal data class SuggestionResult(val words: List<String>, val linguistic: List<String>, val addWord: String? = null, val automatic: List<String> = emptyList(), val extra: List<String> = emptyList(), val spacingChoice: String? = null, val punctuationChoice: String? = null)
 
 internal object SuggestionPipeline {
-    private fun knownForPersonalLearning(word: String) = KeyboardLogic.isKnownWord(word) &&
+    internal fun knownForPersonalLearning(word: String) = (KeyboardLogic.isKnownWord(word) || VocabularyLexicon.recognizesExact(word)) &&
         !PersonalDictionaryLogic.isEditorialError(word) && !PhraseMemory.sensitive(word)
     internal fun knownForPhrasePrediction(word: String) = word.all(Char::isDigit) || DeviceCompletions.modelToken(word) ||
         (PhraseArchive.eligible(word) && (KeyboardLogic.isKnownWord(word) || VocabularyLexicon.recognizesExact(word)) && !PersonalDictionaryLogic.isEditorialError(word))

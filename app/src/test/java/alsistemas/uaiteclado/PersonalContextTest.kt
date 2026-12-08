@@ -51,7 +51,7 @@ class PersonalContextTest : LexiconTestBase() {
         model.clear(); assertEquals(0, model.size)
         assertEquals(listOf("solar"), snapshot.rank(ctx, emptyList(), emptyList(), known))
         for (i in 0..PersonalContext.LIMIT) {
-            val word = "a" + ('a' + i / 26) + ('a' + i % 26)
+            val word = "a" + ('a' + i / 676) + ('a' + (i / 26) % 26) + ('a' + i % 26)
             restored.observe(word, "solar", { true })
         }
         assertEquals(PersonalContext.LIMIT, restored.size)

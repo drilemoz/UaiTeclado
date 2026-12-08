@@ -9,7 +9,7 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
     private val logic = PersonalFrequency().apply { restore(prefs.store.getString(KEY, "").orEmpty()) }
     private val corrections = LearnedCorrections().apply { restore(prefs.store.getString(CORRECTIONS, "").orEmpty()) }
     private val contextCounts = PersonalContext().apply { restore(prefs.store.getString(CONTEXT_COUNTS, "").orEmpty()) }
-    private fun knownForLearning(word: String) = KeyboardLogic.isKnownWord(word) && !PersonalDictionaryLogic.isEditorialError(word) && !PhraseMemory.sensitive(word)
+    private fun knownForLearning(word: String) = SuggestionPipeline.knownForPersonalLearning(word)
     val contextSize get() = contextCounts.size
     fun contextEnabled() = enabled() && prefs.bool(LEARN_CONTEXT, false)
     fun contextIndex() = if (contextEnabled()) contextCounts.index() else null

@@ -7,7 +7,8 @@ import java.nio.charset.CodingErrorAction
 
 /** Explicit, bounded, versioned portable backup. No settings, phrases or identifiers. */
 internal object LearningArchive {
-    const val MAX_BYTES = 196608
+    // Enough for the maximum bounded UTF-8 frequency, context and correction records.
+    const val MAX_BYTES = 1_048_576
     private const val HEADER = "UAI-TECLADO-APRENDIZADO\t1"
     data class Data(val frequency: String, val context: String, val corrections: String)
     fun encode(data: Data): String = listOf(HEADER, "[frequencia]", data.frequency, "[contexto]", data.context,

@@ -1,3 +1,13 @@
+## 0.8.25 — Motor adaptativo — etapa 1/10
+
+Etapa 1 de 10 da fila de aprendizado adaptativo: ampliação da memória local e indexação inicial.
+- Memória de frequência: 3.000 palavras; contexto: 1.000 pares; expressões: 4.000 sequências. As estruturas crescem conforme o uso, sem pré-alocar todos os registros; mantêm limites de segurança e formato de persistência anterior.
+- Busca de começo de frases por índice de três caracteres normalizados, com ordenação por frequência, comprimento e recência em empates. Preserva acentos e snapshots imutáveis.
+- Inclui vocabulário complementar de grafia exata no aprendizado de palavras e pares, sem alterar o corretor automático ou a proteção de campos privados.
+- Limites de importação/exportação ampliados para suportar a memória; preservadas restrições de conteúdo sensível e o formato de arquivos anterior.
+- Corrige os geradores de termos dos testes de capacidade do log 132 (dois caracteres variáveis eram insuficientes) e acrescenta testes de capacidade, arquivo, busca e termos técnicos.
+- Fila: 1/10 (10% de implementação desta nova rodada; não mede conclusão global do aplicativo). Próximas etapas: 2. retenção por frequência e recência; 3. previsão de frases e contexto mais longo; 4. aprendizado por aplicativo; 5. reforço e rejeição de sugestões; 6. vocabulário novo personalizado e abreviações; 7. preenchimento autorizado de contatos; 8. importação de textos; 9. central de aprendizado e backup integrado; 10. armazenamento/indexação e desempenho em aparelho, revisão final de privacidade e regressões. Funcionalidades já existentes serão reaproveitadas e aprimoradas.
+
 ## 0.8.24 — Aprendizado preditivo e pesquisa
 
 - Corrige Enter em pesquisas explicitamente identificadas, inclusive quando o editor também declara múltiplas linhas; em campos de linha única sem ação usa evento Enter, não nova linha literal. Mantém a flag NO_ENTER_ACTION.

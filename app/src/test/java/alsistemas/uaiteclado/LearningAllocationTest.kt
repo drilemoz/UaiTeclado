@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LearningAllocationTest {
-    private fun word(i: Int) = "termo" + ('a' + i / 26) + ('a' + i % 26)
+    private fun word(i: Int) = "termo" + ('a' + i / 676) + ('a' + (i / 26) % 26) + ('a' + i % 26)
     @Test fun frequencyWeakEvidenceReusesIndexButConfirmationAndEvictionInvalidate() {
         val model = PersonalFrequency()
         val initial = model.index()

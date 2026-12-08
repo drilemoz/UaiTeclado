@@ -95,6 +95,11 @@ class PhraseMemory {
             result.values.forEach { it.sortWith(compareByDescending<Completion> { it.count }.thenByDescending { it.words }) }
             result
         }
+        private val byPrefix by lazy {
+            entries.asReversed().filter { it.count >= MIN_COUNT }
+                .groupBy { WordForms.fold(it.text).take(3) }
+                .mapValues { (_, bucket) -> bucket.sortedWith(compareByDescending<Entry> { it.count }.thenByDescending { it.text.length }) }
+        }
         fun suggest(query: Query, known: (String) -> Boolean = { true }): List<String> {
             val prefix = query.prefix.lowercase(WordForms.locale)
             val prior = query.previous.map(::key)
@@ -111,17 +116,17 @@ class PhraseMemory {
                 if (matches.isNotEmpty()) return matches
             }
             // Beginning of a phrase: replace the current prefix with a confirmed sequence.
-            if (prior.isEmpty() && prefix.length >= 3) return entries.asReversed().asSequence()
+            if (prior.isEmpty() && prefix.length >= 3) return (if (folded.length >= 3) byPrefix[folded.take(3)].orEmpty() else
+                entries.asReversed().sortedWith(compareByDescending<Entry> { it.count }.thenByDescending { it.text.length })).asSequence()
                 .filter { SuggestionCancellation.checkpoint(); it.count >= MIN_COUNT && WordForms.fold(it.text).startsWith(folded) && it.text.split(' ').all(known) &&
                     WordForms.preservesTypedAccents(it.text.substringBefore(' ').lowercase(WordForms.locale), prefix, folded) }
-                .sortedWith(compareByDescending<Entry> { it.count }.thenByDescending { it.text.length })
                 .map { it.text }.distinct().take(3).toList()
             return emptyList()
         }
     }
 
     companion object {
-        const val LIMIT = 1500
+        const val LIMIT = 4000
         const val MAX_CONTEXT = 5
         const val MAX_COMPLETION = 3
         const val MAX_WORDS = MAX_CONTEXT + MAX_COMPLETION
