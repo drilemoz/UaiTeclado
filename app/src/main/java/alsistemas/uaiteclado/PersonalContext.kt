@@ -1,7 +1,7 @@
 package alsistemas.uaiteclado
 
 /** Bounded local counts of adjacent known words, independent of autocorrection. */
-internal class PersonalContext {
+internal class PersonalContext(private val capacity: Int = LIMIT) {
     private val counts = LinkedHashMap<Pair<String, String>, Int>()
     private var cached: Index? = null
     val size get() = counts.size
@@ -17,7 +17,7 @@ internal class PersonalContext {
         val old = counts[key] ?: 0
         if (old == MAX_COUNT && counts.keys.lastOrNull() == key) return false
         counts.remove(key)
-        val evicted = if (counts.size >= LIMIT) AdaptiveRetention.evictOldestWeakest(counts) { it } else null
+        val evicted = if (counts.size >= capacity) AdaptiveRetention.evictOldestWeakest(counts) { it } else null
         val next = (old + 1).coerceAtMost(MAX_COUNT)
         counts[key] = next
         // Ranking ignores unconfirmed pairs; confirmed last-use order resolves ties.
@@ -51,8 +51,8 @@ internal class PersonalContext {
     }
     fun restore(data: String) {
         clear()
-        if (data.length > LIMIT * 70) return
-        data.lineSequence().take(LIMIT).forEach { line ->
+        if (data.length > capacity * 70) return
+        data.lineSequence().take(capacity).forEach { line ->
             val p = line.split('\t')
             if (p.size == 3 && normalize(p[0]) == p[0] && normalize(p[1]) == p[1]) {
                 val count = p[2].toIntOrNull()

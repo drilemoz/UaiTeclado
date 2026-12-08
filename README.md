@@ -1,4 +1,28 @@
-# Uai Teclado — 0.8.27
+# Uai Teclado — 0.8.32
+
+## 0.8.32 — Motor adaptativo — etapas 7 e 8/10
+
+Etapas 7 e 8 de 10 da fila adaptativa, reunidas na entrega 0.8.32.
+- Seletor individual de e-mail ou celular do Android na tela Dicionário pessoal: consulta apenas o detalhe escolhido, sem permissão READ_CONTACTS ou varredura da agenda. Exige conferir e salvar manualmente. Aceita formatação brasileira e prefixo +55, normalizando para DDD + nove dígitos. Telefones continuam exclusivos de campos de telefone, após cinco dígitos; não há aprendizado automático de números. Mantém as sugestões de domínios de e-mail e os bloqueios em campos privados.
+- Opção Priorizar contatos utilizados, desativada por padrão: conta escolhas explícitas bem-sucedidas de e-mails e celulares já salvos, com frequência e recência locais. Desligar pausa novas contagens, sem apagar as anteriores. Não registra nomes de contatos nem importa a agenda em massa. Cadastros e contagens permanecem locais, sem criptografia adicional.
+- Importação explícita de texto UTF-8 de até 512 KiB pelo seletor de arquivos, com processamento fora da thread principal, prévia de até 100 palavras ordenadas por ocorrências, seleção individual e confirmação. Ignora linhas com números, e-mails, URLs e marcadores sensíveis, além de erros editoriais conhecidos. Filtros não garantem anonimização; revisar a prévia. Guarda apenas palavras selecionadas e suas contagens (até 100), não o arquivo nem frases completas. Mescla como termos aprendidos, sem substituir termos existentes ou expulsar registros; respeita os limites atuais de 500 termos totais e 300 automáticos. Permite limpar ou fixar os termos importados como antes.
+- Fila: 8/10 (80% de implementação). Próxima entrega 0.8.34, central de inteligência/backup e otimização/revisão final. SDK, assinatura, workflow e formato de armazenamento preservados. Compilação Android completa, seletor nativo, interface e desempenho no aparelho ainda pendentes.
+
+## 0.8.30 — Motor adaptativo — etapas 5 e 6/10
+
+Etapas 5 e 6 de 10 da fila adaptativa, reunidas nesta entrega 0.8.30 (avanço de duas versões solicitado).
+- Escolhas explícitas de palavras conhecidas reforçam o termo escolhido e reduzem a contagem de alternativas aprendidas oferecidas que completam o mesmo prefixo; não penalizam palavras de outro prefixo nem substituições ortográficas. Mantém a proteção de alternativas linguísticas e as regras anteriores de desfazer correções. O mesmo feedback passa a atuar nos perfis por aplicativo, inclusive pares e expressões, quando suas opções estão habilitadas.
+- O dicionário pessoal registra usos de palavras salvas (até 100), com ordenação por frequência e recência dentro de cada grupo, mantendo prioridade dos termos manuais. A renovação opcional preserva termos fixados, endereços e abreviações intencionais, e remove uma palavra automática menos usada. Campos de endereço e telefone não recebem contagens de uso.
+- Nova opção Aprender siglas e abreviações, desativada por padrão: siglas inéditas em maiúsculas de 2 a 8 letras exigem cinco observações completas; abreviações reconhecidas como vc exigem três escolhas explícitas do original. Não aprende automaticamente códigos alfanuméricos arbitrários, senhas, telefones ou texto colado; mantém as verificações de editor e consentimento anteriores. Termos intencionais podem ser apagados ou fixados no dicionário. Dados antigos de dicionário são restaurados com uso inicial 1; campos novos são locais e não integram o backup de frequência atual.
+- Fila: 6/10 (60% de implementação); próxima entrega 0.8.32, etapas 7 e 8: preenchimento autorizado de contatos e aprendizado por arquivos TXT. SDK, assinatura e workflow preservados. Compilação Android completa, interação real com aplicativos e desempenho no aparelho ainda pendentes.
+
+## 0.8.28 — Motor adaptativo — etapa 4/10
+
+Etapa 4 de 10 da fila adaptativa: aprendizado por aplicativo.
+- Adiciona perfis locais de frequência, pares de contexto e expressões por identificador do aplicativo informado pelo editor Android. A memória geral continua funcionando como antes e serve de fallback; as expressões confirmadas do perfil atual têm prioridade. Palavras e pares locais respeitam os filtros e reservas de alternativas do motor existente.
+- Até oito perfis, com 300 palavras, 100 pares e 200 expressões cada (4.800 registros adicionais no total). Perfis menos recentemente atualizados cedem espaço a novos aplicativos; registros dentro dos perfis seguem a retenção adaptativa. Os índices permanecem imutáveis para o worker. Não há captura externa, envio de dados nem nova permissão.
+- Opção Aprender por aplicativo, desativada por padrão, na seção Sugestões pessoais. Requer as respectivas opções de frequência, contexto e/ou expressões; mantém proteção de editores privados. Perfis são locais, sem criptografia adicional e ainda não integram os arquivos de backup. Desativar pausa; botão separado apaga os perfis, sem apagar a memória geral. Limpar ou substituir as bases gerais também limpa a categoria correspondente dos perfis; excluir expressão remove seus trechos nos perfis.
+- Fila: 4/10 (40% de implementação). Próxima etapa: aprendizado com aceitação e rejeição. Compilação Android completa e teste de troca de aplicativos no aparelho pendentes.
 
 ## 0.8.27 — Motor adaptativo — etapa 3/10
 

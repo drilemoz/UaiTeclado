@@ -271,6 +271,20 @@ class UaiImeService : InputMethodService() {
         prefs.bool("personal_learning", false) && currentInputEditorInfo?.packageName != packageName &&
         (allowsLanguageTools(currentInputEditorInfo) || languageMode() == EditorLanguagePolicy.Mode.SEARCH || (addressField() && prefs.bool("personal_addresses", false)))
     private val frequency by lazy { PersonalFrequencyStore.get(this) }
+    private val appLearning by lazy { AppLearningStore.get(this) }
+    private fun learningApp() = currentInputEditorInfo?.packageName?.takeUnless { it == packageName || isPrivateEditor(currentInputEditorInfo) }
+    private fun observeContext(previous: String, next: String) {
+        if (frequencyAllowed() && frequency.contextEnabled()) {
+            frequency.observeContext(previous, next)
+            appLearning.pair(learningApp(), previous, next)
+        }
+    }
+    private fun observePhrase(sequence: List<String>) {
+        if (phraseAllowed()) {
+            phrases.observe(sequence)
+            appLearning.phrase(learningApp(), sequence)
+        }
+    }
     private fun frequencyAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && prefs.bool(PersonalFrequencyStore.ENABLED, false) &&
         currentInputEditorInfo?.packageName != packageName && (allowsLanguageTools(currentInputEditorInfo) || languageMode() == EditorLanguagePolicy.Mode.SEARCH)
     private val phrases by lazy { PhraseMemoryStore.get(this) }
@@ -278,7 +292,7 @@ class UaiImeService : InputMethodService() {
         currentInputEditorInfo?.packageName != packageName && (allowsLanguageTools(currentInputEditorInfo) || languageMode() == EditorLanguagePolicy.Mode.SEARCH)
     private fun observeTypedWord(word: String) {
         if (learningAllowed()) personalDictionary.observe(word)
-        if (frequencyAllowed()) frequency.observe(word)
+        if (frequencyAllowed()) { frequency.observe(word); appLearning.word(learningApp(), word) }
     }
     private fun canLearnWord() = learningAllowed() || frequencyAllowed()
     private fun canAutoCorrect() = BundledLexicons.ready && activeInput && !privateField && prefs.bool("autocorrect") && allowsLanguageTools(currentInputEditorInfo)
@@ -301,6 +315,9 @@ class UaiImeService : InputMethodService() {
     private val toolPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         // Automatic persistence is not an external edit: do not reset a word being typed.
         if (LearningPersistence.isAutomaticNotification(key)) return@OnSharedPreferenceChangeListener
+        if (key == AppLearning.ENABLED || key == AppLearning.DATA) {
+            typing.resetLearning(); suggestions.invalidateVisible(); suggestions.refresh()
+        }
         if (ImePreferencePolicy.learningChange(key) in setOf(ImePreferencePolicy.LearningChange.FREQUENCY_DATA, ImePreferencePolicy.LearningChange.FREQUENCY_OPTION) || key == "suggestions") resetTouchSession()
         if (key in setOf(AdaptiveTouch.PERSIST, AdaptiveTouch.PROFILE, AdaptiveTouch.CLEARED)) {
             reloadTouchProfile(); suggestions.invalidateVisible(); suggestions.refresh()
@@ -954,8 +971,8 @@ class UaiImeService : InputMethodService() {
         }
         typing.commit(editor, text, if (AutoCorrection.isBoundary(text)) activeCorrectionOptions() else null, suggestions::readySuggestions,
             learn = if (canLearnWord()) ::observeTypedWord else null,
-            learnContext = if (frequencyAllowed() && frequency.contextEnabled()) frequency::observeContext else null,
-            learnPhrase = if (phraseAllowed()) phrases::observe else null,
+            learnContext = if (frequencyAllowed() && frequency.contextEnabled()) ::observeContext else null,
+            learnPhrase = if (phraseAllowed()) ::observePhrase else null,
             smartPunctuation = smartPunctuationAllowed(),
             doubleSpace = prefs.bool("double_space_period"))
         updateCapitalizationAfterCommit(text, previousStart, previousEnd)
@@ -1002,7 +1019,9 @@ class UaiImeService : InputMethodService() {
             if (learnFrequency) frequency.contextIndex() else null,
             if (phraseAllowed()) phrases.index() else null, allowAddWord = manualWordAllowed(),
             touch = if (canUseTouch && !protectedPrefix)
-                adaptiveTouch.evidence(context.prefix, typing.cursorStart, learnFrequency && frequency.correctionsEnabled()) else null)
+                adaptiveTouch.evidence(context.prefix, typing.cursorStart, learnFrequency && frequency.correctionsEnabled()) else null,
+            app = if (!context.personalOnly && (learnFrequency || phraseAllowed()))
+                appLearning.index(learningApp(), learnFrequency, learnFrequency && frequency.contextEnabled(), phraseAllowed()) else null)
     }
     private fun acceptSuggestion(index: Int) {
         val choice = suggestions.choice(index) ?: return
@@ -1014,8 +1033,8 @@ class UaiImeService : InputMethodService() {
             val learnFrequency = frequencyAllowed()
             // Share only preliminary learning reads. The actual edit revalidates against
             // the original port, and post-edit learning reads the editor again.
-            val learningEditor = if (learnFrequency) EditorReadCache.scoped(editor) else null
-            val typed = if (learnFrequency && !context.personalOnly && !addressField())
+            val learningEditor = if (learnFrequency || learningAllowed()) EditorReadCache.scoped(editor) else null
+            val typed = if ((learnFrequency || learningAllowed()) && !context.personalOnly && !addressField())
                 runCatching { typing.learningCandidate(learningEditor) }.getOrNull()?.takeIf { it == context.prefix } else null
             val add = choice.addToDictionary && manualWordAllowed()
             val learnSelection = learnFrequency && !context.personalOnly && !context.phraseOnly && !choice.spacing && !choice.punctuation && !add &&
@@ -1026,11 +1045,15 @@ class UaiImeService : InputMethodService() {
                 !KeyboardLogic.hasKnownFoldedWord(context.prefix) && typing.cursorStart == typing.cursorEnd)
                 adaptiveTouch.evidence(context.prefix, typing.cursorStart, true) else null
             if (recordEdit { typing.acceptSuggestion(editor, context, word, personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed(), choice.spacing, choice.punctuation, smartPunctuationAllowed(), phoneField()) }) {
+                if (personalSuggestionsAllowed() && !choice.spacing && !choice.punctuation && !add)
+                    personalDictionary.observeContactChoice(word)
                 if (phraseAllowed() && !choice.spacing && !choice.punctuation && !add && !context.personalOnly) {
-                    if (DeviceCompletions.suggest(context.prefix).any { it.equals(word, true) }) phrases.observe(word.split(' '))
+                    if (DeviceCompletions.suggest(context.prefix).any { it.equals(word, true) }) observePhrase(word.split(' '))
                     context.phrase?.let { query ->
-                        if (word != context.prefix && word.split(' ').all { SuggestionPipeline.knownForPhrasePrediction(it) })
+                        if (word != context.prefix && word.split(' ').all { SuggestionPipeline.knownForPhrasePrediction(it) }) {
                             phrases.feedback(query, word, choice.offered)
+                            appLearning.phraseChoice(learningApp(), query, word, choice.offered)
+                        }
                     }
                 }
                 if (touchEvidence != null && (word == context.prefix || (KeyboardLogic.isKnownWord(word) && !PersonalDictionaryLogic.isEditorialError(word))) &&
@@ -1040,12 +1063,23 @@ class UaiImeService : InputMethodService() {
                     persistence.mark(AdaptiveTouch.PROFILE, adaptiveTouch::encode)
                     persistence.flushKey(AdaptiveTouch.PROFILE)
                 }
+                if (learningAllowed() && typed != null && !add && !choice.spacing && !choice.punctuation && !context.phraseOnly)
+                    personalDictionary.observeChoice(word, typed == word)
                 if (add && manualWordAllowed()) {
                     val saved = personalDictionary.add(word)
                     android.widget.Toast.makeText(this, if (saved) "Palavra adicionada ao dicionário" else "Palavra já salva ou limite do dicionário atingido", android.widget.Toast.LENGTH_SHORT).show()
                 } else if (learnSelection && frequencyAllowed() && (typed != null || previous != null)) {
-                    if (typed != null) frequency.observeChoice(typed, word) else frequency.observe(word)
-                    if (previous != null) frequency.observeContextChoice(previous, word, choice.offered)
+                    if (typed != null) {
+                        frequency.observeChoice(typed, word, choice.offered)
+                        appLearning.wordChoice(learningApp(), typed, word, choice.offered)
+                    } else {
+                        frequency.observe(word)
+                        appLearning.word(learningApp(), word)
+                    }
+                    if (previous != null) {
+                        frequency.observeContextChoice(previous, word, choice.offered)
+                        appLearning.pairChoice(learningApp(), previous, word, choice.offered)
+                    }
                     if (frequency.contextEnabled() && KeyboardLogic.isKnownWord(word) && !PersonalDictionaryLogic.isEditorialError(word) && !PhraseMemory.sensitive(word))
                         typing.rememberLearningChoice(editor, word)
                 }

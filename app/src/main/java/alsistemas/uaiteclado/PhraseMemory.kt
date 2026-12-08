@@ -1,7 +1,7 @@
 package alsistemas.uaiteclado
 
 /** Optional bounded memory of repeated, locally typed sequences; never used by autocorrection. */
-class PhraseMemory {
+class PhraseMemory(private val capacity: Int = LIMIT) {
     data class Entry(val text: String, val count: Int)
     data class Query(val previous: List<String>, val prefix: String)
     private val entries = LinkedHashMap<String, Entry>()
@@ -21,7 +21,7 @@ class PhraseMemory {
             val key = key(text)
             val old = entries[key]
             entries.remove(key)
-            val evicted = if (entries.size >= LIMIT) AdaptiveRetention.evictOldestWeakest(entries) { it.count } else null
+            val evicted = if (entries.size >= capacity) AdaptiveRetention.evictOldestWeakest(entries) { it.count } else null
             val next = ((old?.count ?: 0) + 1).coerceAtMost(MAX_COUNT)
             entries[key] = Entry(text, next)
             // Confirmed phrases can change rank through recency, even at saturation.
@@ -69,8 +69,8 @@ class PhraseMemory {
     }
     fun restore(data: String) {
         clear()
-        if (data.length > LIMIT * (MAX_WORDS * 33 + 4)) return
-        data.lineSequence().take(LIMIT).forEach { line ->
+        if (data.length > capacity * (MAX_WORDS * 33 + 4)) return
+        data.lineSequence().take(capacity).forEach { line ->
             val parts = line.split('\t'); val text = parts.first(); val tokens = text.split(' ')
             val count = parts.getOrNull(1)?.toIntOrNull()
             if (parts.size == 2 && count != null && count in 1..MAX_COUNT && tokens.size in 2..MAX_WORDS && (tokens.size > 2 || DeviceCompletions.suggest(tokens.first()).any { it.equals(text, true) }) && tokens.all(::valid) && tokens.none(::sensitive))

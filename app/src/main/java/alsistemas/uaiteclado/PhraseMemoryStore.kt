@@ -3,6 +3,7 @@ package alsistemas.uaiteclado
 import android.content.Context
 
 internal class PhraseMemoryStore private constructor(context: Context) {
+    private val appLearning by lazy { AppLearningStore.get(context) }
     private val prefs = Prefs(context.applicationContext)
     private val persistence = LearningPersistence.get(context)
     private val memory = PhraseMemory().apply { restore(prefs.store.getString(DATA, "").orEmpty()) }
@@ -18,11 +19,12 @@ internal class PhraseMemoryStore private constructor(context: Context) {
         if (PhraseArchive.decode(PhraseArchive.encode(data)) != data) return false
         persistence.discard(DATA)
         memory.restore(data)
+        appLearning.clearPhrases()
         save()
         return true
     }
-    fun remove(text: String) { if (memory.remove(text)) save() }
-    fun clear() { persistence.discard(DATA); memory.clear(); prefs.store.edit().remove(DATA).apply() }
+    fun remove(text: String) { appLearning.removePhrase(text); if (memory.remove(text)) save() }
+    fun clear() { persistence.discard(DATA); memory.clear(); appLearning.clearPhrases(); prefs.store.edit().remove(DATA).apply() }
     private fun save() { persistence.discard(DATA); prefs.put(DATA, memory.encode()) }
     companion object {
         const val ENABLED = ImePreferencePolicy.PHRASE_ENABLED

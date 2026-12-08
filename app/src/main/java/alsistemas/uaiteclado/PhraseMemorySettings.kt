@@ -92,12 +92,12 @@ import androidx.compose.ui.unit.dp
         dismissButton = { TextButton(onClick = { exportConfirm = false }) { Text("Cancelar") } })
     pending?.let { data ->
         AlertDialog(onDismissRequest = { pending = null }, title = { Text("Substituir expressões?") },
-            text = { Text("Substitui apenas a memória de expressões. Palavras desconhecidas ou erros editoriais não são oferecidos pelo motor. Não ativa o aprendizado nem altera outras configurações.") },
+            text = { Text("Substitui a memória de expressões e limpa os perfis de expressões por aplicativo. Palavras desconhecidas ou erros editoriais não são oferecidos pelo motor. Não ativa o aprendizado nem altera outras configurações.") },
             confirmButton = { TextButton(onClick = { val ok = memory.importArchive(data); entries = memory.entries(); pending = null; message = if (ok) "Expressões importadas." else "Importação rejeitada." }) { Text("Substituir") } },
             dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancelar") } })
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Limpar expressões?") },
-        text = { Text("Exclui todas as sequências e contagens, inclusive as que ainda não atingiram três ocorrências. As outras formas de aprendizado permanecem.") },
+        text = { Text("Exclui todas as sequências e contagens, inclusive as que ainda não atingiram três ocorrências. Também apaga as expressões por aplicativo. As outras formas de aprendizado permanecem.") },
         confirmButton = { TextButton(onClick = { memory.clear(); entries = emptyList(); confirm = false }) { Text("Limpar") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancelar") } })
 }

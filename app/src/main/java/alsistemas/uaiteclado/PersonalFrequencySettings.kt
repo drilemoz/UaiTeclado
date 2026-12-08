@@ -17,6 +17,9 @@ import androidx.compose.ui.unit.dp
 @Composable internal fun PersonalFrequencySettings(prefs: Prefs) {
     val context = LocalContext.current
     val frequency = remember(context) { PersonalFrequencyStore.get(context) }
+    val appLearning = remember(context) { AppLearningStore.get(context) }
+    var appCount by remember(appLearning) { mutableIntStateOf(appLearning.size) }
+    var confirmAppClear by remember { mutableStateOf(false) }
     var size by remember(frequency) { mutableIntStateOf(frequency.size) }
     var corrections by remember(frequency) { mutableIntStateOf(frequency.correctionSize) }
     var pairs by remember(frequency) { mutableIntStateOf(frequency.contextSize) }
@@ -55,6 +58,7 @@ import androidx.compose.ui.unit.dp
     }
     DisposableEffect(frequency, prefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == AppLearning.DATA) appCount = appLearning.size
             if (key == PersonalFrequencyStore.KEY) size = frequency.size
             if (key == PersonalFrequencyStore.CONTEXT_COUNTS) pairs = frequency.contextSize
             if (key == PersonalFrequencyStore.CORRECTIONS) corrections = frequency.correctionSize
@@ -65,11 +69,15 @@ import androidx.compose.ui.unit.dp
     Panel {
         Text("Sugestões pessoais", fontWeight = FontWeight.SemiBold)
         Toggle(prefs, PersonalFrequencyStore.ENABLED, "Aprender frequência de palavras",
-            "Prioriza palavras conhecidas que você digita ou escolhe. Desativado por padrão.", false)
+            "Prioriza palavras conhecidas que você digita ou escolhe. Escolhas explícitas reforçam a palavra e reduzem o peso de alternativas aprendidas do mesmo prefixo. Desativado por padrão.", false)
         Toggle(prefs, PersonalFrequencyStore.LEARN_CORRECTIONS, "Aprender correções recorrentes",
             "Após três escolhas explícitas iguais, pode corrigir automaticamente em minúsculas. Escolher o original ou desfazer elimina o aprendizado daquela correção.", false)
         Toggle(prefs, PersonalFrequencyStore.LEARN_CONTEXT, "Aprender palavras consecutivas",
             "Registra pares de palavras conhecidas e ajusta previsões após escolhas explícitas. Opcional.", false)
+        Toggle(prefs, AppLearning.ENABLED, "Aprender por aplicativo",
+            "Prioriza hábitos do aplicativo atual. Requer as opções de aprendizado correspondentes. Guarda o identificador do app e contagens locais, sem enviar dados. Desligar pausa, mas não apaga.", false)
+        Text("$appCount de ${AppLearning.APPS} perfis locais • não incluídos nos backups atuais", style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = { confirmAppClear = true }, modifier = Modifier.fillMaxWidth()) { Text("Limpar perfis por aplicativo") }
         Toggle(prefs, AdaptiveTouch.PERSIST, "Manter aprendizado dos toques",
             "Opcional. Requer frequência e correções recorrentes ativadas. Guarda somente contagens de pares de teclas; desativar pausa a persistência.", false)
         OutlinedButton(onClick = { confirmTouchClear = true }, modifier = Modifier.fillMaxWidth()) { Text("Limpar aprendizado dos toques") }
@@ -89,13 +97,17 @@ import androidx.compose.ui.unit.dp
         if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         if (message.isNotEmpty()) Text(message, style = MaterialTheme.typography.bodySmall)
     }
+    if (confirmAppClear) AlertDialog(onDismissRequest = { confirmAppClear = false }, title = { Text("Limpar perfis por aplicativo?") },
+        text = { Text("Apaga o aprendizado separado por aplicativo. A memória geral permanece.") },
+        confirmButton = { TextButton(onClick = { appLearning.clear(); appCount = 0; confirmAppClear = false }) { Text("Limpar") } },
+        dismissButton = { TextButton(onClick = { confirmAppClear = false }) { Text("Cancelar") } })
     if (confirmExport) AlertDialog(onDismissRequest = { confirmExport = false }, title = { Text("Exportar aprendizado?") },
         text = { Text("O arquivo contém palavras, pares e correções do seu uso. Não é criptografado; o destino escolhido pode sincronizar arquivos. O teclado não envia esses dados automaticamente.") },
         confirmButton = { TextButton(onClick = { confirmExport = false; exportFile.launch("uai-aprendizado.txt") }) { Text("Escolher destino") } },
         dismissButton = { TextButton(onClick = { confirmExport = false }) { Text("Cancelar") } })
     pendingImport?.let { data ->
         AlertDialog(onDismissRequest = { pendingImport = null }, title = { Text("Substituir aprendizado pessoal?") },
-            text = { Text("Substitui as três bases de aprendizado atuais. Correções importadas precisarão de novas confirmações locais antes de corrigir automaticamente. Não altera opções nem a memória de expressões.") },
+            text = { Text("Substitui as três bases de aprendizado atuais. Correções importadas precisarão de novas confirmações locais antes de corrigir automaticamente. Limpa também os perfis de palavras e pares por aplicativo. Não altera opções nem a memória de expressões.") },
             confirmButton = { TextButton(onClick = {
                 val ok = frequency.importLearning(data)
                 size = frequency.size; pairs = frequency.contextSize; corrections = frequency.correctionSize
@@ -114,7 +126,7 @@ import androidx.compose.ui.unit.dp
         }) { Text("Limpar") } }, dismissButton = { TextButton(onClick = { confirmTouchClear = false }) { Text("Cancelar") } })
     PhraseMemorySettings(prefs)
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Limpar aprendizado pessoal?") },
-        text = { Text("Apaga contagens, pares de contexto e correções aprendidas. Seu dicionário pessoal e as demais configurações continuam intactos.") },
+        text = { Text("Apaga contagens, pares de contexto, correções e perfis de palavras e pares por aplicativo. Seu dicionário pessoal e as demais configurações continuam intactos.") },
         confirmButton = { TextButton(onClick = { frequency.clear(); size = 0; corrections = 0; pairs = 0; confirm = false }) { Text("Limpar") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancelar") } })
 }

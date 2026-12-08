@@ -4,7 +4,7 @@ package alsistemas.uaiteclado
 internal data class SuggestionRequest(val context: KeyboardLogic.SuggestionContext, val cacheEpoch: Long,
     val personal: PersonalDictionaryLogic.SuggestionIndex?, val frequency: PersonalFrequency.Index?,
     val learned: String?, val contextual: PersonalContext.Index?, val phrases: PhraseMemory.Index? = null, val allowAddWord: Boolean = false,
-    val touch: AdaptiveTouch.Evidence? = null)
+    val touch: AdaptiveTouch.Evidence? = null, val app: AppLearning.Index? = null)
 internal data class SuggestionResult(val words: List<String>, val linguistic: List<String>, val addWord: String? = null, val automatic: List<String> = emptyList(), val extra: List<String> = emptyList(), val spacingChoice: String? = null, val punctuationChoice: String? = null)
 
 internal object SuggestionPipeline {
@@ -14,7 +14,10 @@ internal object SuggestionPipeline {
         (PhraseArchive.eligible(word) && (KeyboardLogic.isKnownWord(word) || VocabularyLexicon.recognizesExact(word)) && !PersonalDictionaryLogic.isEditorialError(word))
     fun compute(request: SuggestionRequest): SuggestionResult {
         val context = request.context
-        val phrases = context.phrase?.let { request.phrases?.suggest(it, ::knownForPhrasePrediction) }.orEmpty()
+        val phrases = context.phrase?.let {
+            (request.app?.phrases?.suggest(it, ::knownForPhrasePrediction).orEmpty() +
+                request.phrases?.suggest(it, ::knownForPhrasePrediction).orEmpty()).distinct().take(3)
+        }.orEmpty()
         if (context.phraseOnly) return SuggestionResult((listOf(context.prefix) + phrases).distinct().take(3), emptyList())
         SuggestionCancellation.checkpoint()
         val personal = request.personal?.suggest(context.prefix, context.personalOnly, context.phoneOnly).orEmpty()
@@ -29,7 +32,9 @@ internal object SuggestionPipeline {
         val ranked = request.frequency?.rank(context, words, personal, ::knownForPersonalLearning) ?: words
         SuggestionCancellation.checkpoint()
         val contextual = request.contextual?.rank(context, ranked, personal, ::knownForPersonalLearning) ?: ranked
-        val base = LearnedCorrections.prioritize(context.prefix, contextual, personal, request.learned)
+        val localWords = request.app?.words?.rank(context, contextual, personal, ::knownForPersonalLearning) ?: contextual
+        val localContext = request.app?.context?.rank(context, localWords, personal, ::knownForPersonalLearning) ?: localWords
+        val base = LearnedCorrections.prioritize(context.prefix, localContext, personal, request.learned)
         val display = if (phrases.isEmpty() || context.personalOnly || personal.isNotEmpty()) base
             else if (context.prefix.isEmpty()) (phrases.take(1) + base.take(1) + phrases.drop(1) + base).distinct().take(3)
             else (listOf(context.prefix) + base.drop(1).take(1) + phrases + base.drop(1)).distinct().take(3)

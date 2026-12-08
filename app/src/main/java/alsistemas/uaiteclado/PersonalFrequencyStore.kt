@@ -4,6 +4,7 @@ import android.content.Context
 
 /** Main-thread mutations; immutable indexes may be used by the suggestion worker. */
 internal class PersonalFrequencyStore private constructor(context: Context) {
+    private val appLearning by lazy { AppLearningStore.get(context) }
     private val prefs = Prefs(context.applicationContext)
     private val persistence = LearningPersistence.get(context)
     private val logic = PersonalFrequency().apply { restore(prefs.store.getString(KEY, "").orEmpty()) }
@@ -24,9 +25,9 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
     fun observe(text: String) {
         if (enabled() && logic.observe(text, ::knownForLearning)) persistence.mark(KEY, logic::encode)
     }
-    fun observeChoice(raw: String, target: String) {
+    fun observeChoice(raw: String, target: String, offered: List<String> = emptyList()) {
         if (!enabled()) return
-        observe(target)
+        if (logic.observeChoice(raw, target, offered, ::knownForLearning)) persistence.mark(KEY, logic::encode)
         if (correctionsEnabled() && !PhraseMemory.sensitive(raw) && !PhraseMemory.sensitive(target) && corrections.observe(raw, target, KeyboardLogic::isKnownWord)) {
             persistence.mark(CORRECTIONS, corrections::encode)
             // Keeping the original is an explicit rejection, just like undo.
@@ -43,6 +44,7 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
         val validated = LearningArchive.decode(LearningArchive.encode(data)) ?: return false
         val manualCorrections = LearningArchive.manualCorrections(validated.corrections)
         persistence.discard(KEY, CORRECTIONS, CONTEXT_COUNTS)
+        appLearning.clearWords()
         logic.restore(validated.frequency); contextCounts.restore(validated.context); corrections.restore(manualCorrections)
         prefs.store.edit().putString(KEY, logic.encode()).putString(CONTEXT_COUNTS, contextCounts.encode())
             .putString(CORRECTIONS, corrections.encode()).putBoolean(ImePreferencePolicy.FREQUENCY_REPLACED, !prefs.bool(ImePreferencePolicy.FREQUENCY_REPLACED, false)).apply()
@@ -59,6 +61,7 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
     fun clear() {
         persistence.discard(KEY, CORRECTIONS, CONTEXT_COUNTS)
         logic.clear(); corrections.clear(); contextCounts.clear()
+        appLearning.clearWords()
         prefs.store.edit().remove(KEY).remove(CORRECTIONS).remove(CONTEXT_COUNTS)
             .putBoolean(ImePreferencePolicy.FREQUENCY_REPLACED, !prefs.bool(ImePreferencePolicy.FREQUENCY_REPLACED, false)).apply()
     }

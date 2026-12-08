@@ -12,12 +12,18 @@ internal class PersonalDictionaryStore private constructor(context: Context) {
     init {
         val saved = runCatching { JSONArray(prefs.store.getString(KEY, "[]") ?: "[]") }.getOrNull()
         if (saved != null) logic.restore((0 until minOf(saved.length(), PersonalDictionaryLogic.MAX_ENTRIES)).mapNotNull { i ->
-            saved.optJSONObject(i)?.let { PersonalDictionaryLogic.Entry(it.optString("text"), it.optBoolean("manual")) }
+            saved.optJSONObject(i)?.let { PersonalDictionaryLogic.Entry(it.optString("text"), it.optBoolean("manual"),
+                it.optInt("uses", 1).coerceIn(1, PersonalDictionaryLogic.MAX_USES), it.optBoolean("intentional", false)) }
         })
     }
     fun entries() = logic.entries()
     fun suggestionIndex() = logic.suggestionIndex()
     fun add(text: String) = logic.add(text).also { if (it) save() }
+    fun importVocabulary(values: List<VocabularyTextImport.Candidate>): Int = logic.importVocabulary(values).also { if (it > 0) save() }
+    fun observeContactChoice(text: String) {
+        if (prefs.bool("personal_dictionary") && prefs.bool(PersonalDictionaryLogic.CONTACT_RANK_PREF, false) && logic.reinforceContact(text))
+            persistence.mark(KEY, ::encode)
+    }
     fun remove(text: String) = logic.remove(text).also { if (it) save() }
     fun clear() { logic.clear(); save() }
     fun clearPending() = logic.clearPending()
@@ -29,13 +35,19 @@ internal class PersonalDictionaryStore private constructor(context: Context) {
         if (!prefs.bool("personal_dictionary") || !prefs.bool("personal_learning", false)) return
         if (logic.observe(text, prefs.bool("personal_addresses", false), KeyboardLogic.isKnownWord(text) || VocabularyLexicon.recognizes(text) || CityLexicon.contains(text),
                 prefs.store.getInt(PersonalDictionaryLogic.THRESHOLD_PREF, PersonalDictionaryLogic.WORD_OBSERVATIONS),
-                prefs.bool(PersonalDictionaryLogic.RENEW_PREF, false))) persistence.mark(KEY, ::encode)
+                prefs.bool(PersonalDictionaryLogic.RENEW_PREF, false), prefs.bool(PersonalDictionaryLogic.ABBREVIATIONS_PREF, false))) persistence.mark(KEY, ::encode)
+    }
+    fun observeChoice(text: String, keptOriginal: Boolean) {
+        if (!prefs.bool("personal_dictionary") || !prefs.bool("personal_learning", false)) return
+        val changed = if (keptOriginal && prefs.bool(PersonalDictionaryLogic.ABBREVIATIONS_PREF, false))
+            logic.observeKeptAbbreviation(text) || logic.reinforce(text) else logic.reinforce(text)
+        if (changed) persistence.mark(KEY, ::encode)
     }
     fun protects(token: String) = prefs.bool("personal_dictionary") && logic.protects(token)
     private fun save() { persistence.discard(KEY); prefs.put(KEY, encode()) }
     private fun encode(): String {
         val json = JSONArray()
-        logic.entries().forEach { json.put(JSONObject().put("text", it.text).put("manual", it.manual)) }
+        logic.entries().forEach { json.put(JSONObject().put("text", it.text).put("manual", it.manual).put("uses", it.uses).put("intentional", it.intentional)) }
         return json.toString()
     }
     companion object {

@@ -5,7 +5,7 @@ import java.util.Locale
 /** Bounded local vocabulary. Never stores sentences, paths, query strings or numeric codes. */
 internal class PersonalDictionaryLogic {
     enum class Kind { WORD, EMAIL, SITE, PHONE }
-    data class Entry(val text: String, val manual: Boolean)
+    data class Entry(val text: String, val manual: Boolean, val uses: Int = 1, val intentional: Boolean = false)
     private val items = LinkedHashMap<String, Entry>()
     private val pending = LinkedHashMap<String, Int>()
     private var cachedSnapshot: SuggestionIndex? = null
@@ -14,9 +14,56 @@ internal class PersonalDictionaryLogic {
     fun entries(): List<Entry> = items.values.toList()
     fun protects(token: String): Boolean = items[key(token)]?.let { kind(it.text) == Kind.WORD } == true
     fun restore(values: List<Entry>) { items.clear(); pending.clear(); cachedSnapshot = null; values.forEach { insert(it) } }
-    fun add(text: String): Boolean = insert(Entry(text.trim(), true))
+    fun add(text: String): Boolean {
+        val trimmed = text.trim()
+        val old = items[key(trimmed)]
+        return insert(Entry(trimmed, true, old?.uses ?: 1))
+    }
+    fun reinforce(text: String): Boolean {
+        val k = key(text)
+        val old = items[k] ?: return false
+        if (kind(old.text) != Kind.WORD) return false // contacts only via explicit opt-in feedback
+        val next = (old.uses + 1).coerceAtMost(MAX_USES)
+        if (next == old.uses && items.keys.lastOrNull() == k) return false
+        items.remove(k); items[k] = old.copy(uses = next); cachedSnapshot = null
+        return true
+    }
+    /** Only an explicit contact selection may update contact priority. */
+    fun reinforceContact(text: String): Boolean {
+        val k = key(text)
+        val old = items[k] ?: return false
+        if (kind(old.text) !in setOf(Kind.EMAIL, Kind.PHONE)) return false
+        val next = (old.uses + 1).coerceAtMost(MAX_USES)
+        if (next == old.uses && items.keys.lastOrNull() == k) return false
+        items.remove(k); items[k] = old.copy(uses = next); cachedSnapshot = null
+        return true
+    }
+    /** Merge reviewed vocabulary; do not replace existing records or evict other terms. */
+    fun importVocabulary(values: List<VocabularyTextImport.Candidate>): Int {
+        var added = 0
+        for (entry in values.take(VocabularyTextImport.MAX_CANDIDATES)) {
+            if (!VocabularyTextImport.eligible(entry.word) || key(entry.word) in items || entry.count !in 1..MAX_USES) continue
+            if (insert(Entry(entry.word, false, entry.count))) added++
+        }
+        return added
+    }
+    /** Only explicit, verified choices to keep a recognized abbreviation count as intent. */
+    fun observeKeptAbbreviation(text: String): Boolean {
+        val raw = key(text)
+        if (text != raw || raw.length !in 2..5 || kind(raw) != Kind.WORD ||
+            raw !in CorrectionLexicon.abbreviations || PhraseMemory.sensitive(raw)) return false
+        if (raw in items) return reinforce(raw)
+        val evidence = "keep:$raw"
+        val count = (pending.remove(evidence) ?: 0) + 1
+        if (count >= WORD_OBSERVATIONS) return insert(Entry(raw, false, count, intentional = true))
+        if (pending.size >= MAX_PENDING) pending.remove(pending.keys.first())
+        pending[evidence] = count
+        return false
+    }
     private fun insert(entry: Entry): Boolean {
         val type = kind(entry.text) ?: return false
+        if (entry.uses !in 1..MAX_USES || (entry.intentional && (type != Kind.WORD || entry.manual ||
+                entry.text != key(entry.text) || entry.text.length !in 2..5 || PhraseMemory.sensitive(entry.text)))) return false
         if (type == Kind.PHONE && !entry.manual) return false
         val key = key(entry.text)
         val old = items[key]
@@ -25,7 +72,7 @@ internal class PersonalDictionaryLogic {
         if (old == null && items.size >= MAX_ENTRIES) return false
         items[key] = entry; pending.remove(key); cachedSnapshot = null; return true
     }
-    fun remove(text: String): Boolean { pending.remove(key(text)); return (items.remove(key(text)) != null).also { if (it) cachedSnapshot = null } }
+    fun remove(text: String): Boolean { pending.remove(key(text)); pending.remove("keep:${key(text)}"); return (items.remove(key(text)) != null).also { if (it) cachedSnapshot = null } }
     fun clear() { items.clear(); pending.clear(); cachedSnapshot = null }
     fun clearPending() { pending.clear() }
     fun removeAutomatic(): Boolean {
@@ -35,14 +82,16 @@ internal class PersonalDictionaryLogic {
         return changed
     }
     fun removeAutomaticErrors(): Boolean {
-        val changed = items.entries.removeAll { !it.value.manual && isEditorialError(it.value.text) }
+        val changed = items.entries.removeAll { !it.value.manual && (if (it.value.intentional) it.value.text !in CorrectionLexicon.abbreviations else isEditorialError(it.value.text)) }
         if (changed) cachedSnapshot = null
         return changed
     }
-    fun observe(text: String, allowAddresses: Boolean, knownWord: Boolean, wordObservations: Int = WORD_OBSERVATIONS, renewAutomatic: Boolean = false): Boolean {
+    fun observe(text: String, allowAddresses: Boolean, knownWord: Boolean, wordObservations: Int = WORD_OBSERVATIONS, renewAutomatic: Boolean = false, learnAbbreviations: Boolean = false): Boolean {
         val kind = kind(text) ?: return false
         if (kind == Kind.PHONE) return false
-        if ((kind == Kind.WORD && (knownWord || text.length < 3 || isEditorialError(text))) ||
+        if (kind == Kind.WORD && key(text) in items) return reinforce(text)
+        val acronym = learnAbbreviations && text.length in 2..8 && text.all { it in 'A'..'Z' } && !PhraseMemory.sensitive(text)
+        if ((kind == Kind.WORD && (PhraseMemory.sensitive(text) || knownWord || (text.length < 3 && !acronym) || isEditorialError(text))) ||
             (kind != Kind.WORD && !allowAddresses)) {
             pending.remove(key(text)); return false
         }
@@ -50,12 +99,13 @@ internal class PersonalDictionaryLogic {
         if (key in items) return false
         // Bounded RAM-only evidence; addresses have separate consent.
         val count = (pending.remove(key) ?: 0) + 1
-        val threshold = if (kind == Kind.WORD) normalizeThreshold(wordObservations) else ADDRESS_OBSERVATIONS
+        val threshold = if (acronym) maxOf(5, normalizeThreshold(wordObservations)) else if (kind == Kind.WORD) normalizeThreshold(wordObservations) else ADDRESS_OBSERVATIONS
         if (count >= threshold) {
             // Only a verified new word can replace an old automatic word; never remove addresses or manual terms.
             if (renewAutomatic && kind == Kind.WORD &&
                 (items.size >= MAX_ENTRIES || items.values.count { !it.manual } >= MAX_AUTO)) {
-                val oldest = items.entries.firstOrNull { !it.value.manual && kind(it.value.text) == Kind.WORD }
+                val oldest = items.entries.filter { !it.value.manual && !it.value.intentional && kind(it.value.text) == Kind.WORD }
+                    .minByOrNull { it.value.uses }
                 if (oldest != null) { items.remove(oldest.key); cachedSnapshot = null }
             }
             return insert(Entry(text, false))
@@ -70,7 +120,7 @@ internal class PersonalDictionaryLogic {
         private val snapshot = values.toList()
         private val ranked by lazy {
             val newest = snapshot.asReversed()
-            (newest.filter { it.manual } + newest.filterNot { it.manual }).mapNotNull { entry ->
+            (newest.filter { it.manual }.sortedByDescending { it.uses } + newest.filterNot { it.manual }.sortedByDescending { it.uses }).mapNotNull { entry ->
                 kind(entry.text)?.let { type ->
                     Indexed(entry.text, type, key(entry.text), if (type == Kind.WORD) WordForms.fold(entry.text) else "")
                 }
@@ -99,6 +149,9 @@ internal class PersonalDictionaryLogic {
         const val WORD_OBSERVATIONS = 3
         const val THRESHOLD_PREF = "personal_learning_threshold"
         const val RENEW_PREF = "personal_learning_renew"
+        const val ABBREVIATIONS_PREF = "personal_learning_abbreviations"
+        const val CONTACT_RANK_PREF = "personal_contact_rank"
+        const val MAX_USES = 100
         val THRESHOLDS = listOf(2, 3, 5)
         fun normalizeThreshold(value: Int): Int = value.takeIf { it in THRESHOLDS } ?: WORD_OBSERVATIONS
         const val ADDRESS_OBSERVATIONS = 2

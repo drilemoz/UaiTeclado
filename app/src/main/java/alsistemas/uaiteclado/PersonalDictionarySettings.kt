@@ -1,6 +1,16 @@
 package alsistemas.uaiteclado
 
+import android.app.Activity
+import android.content.Intent
 import android.content.SharedPreferences
+import android.provider.ContactsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +33,40 @@ import androidx.compose.ui.unit.dp
     var page by remember { mutableIntStateOf(0) }
     var confirm by remember { mutableStateOf(false) }
     var confirmAutomatic by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<List<VocabularyTextImport.Candidate>?>(null) }
+    var selectedWords by remember { mutableStateOf(emptySet<String>()) }
+    val scope = rememberCoroutineScope()
+    val pickContact = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data
+        if (result.resultCode == Activity.RESULT_OK && uri != null && uri.scheme == "content") {
+            val value = runCatching {
+                context.contentResolver.query(uri, arrayOf(ContactsContract.Data.DATA1), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+            }.getOrNull()?.let { ContactCompletion.normalizeEmail(it) ?: ContactCompletion.normalizePhone(it) }
+            if (value != null) { text = value; message = "Contato selecionado. Confira e toque em Salvar." }
+            else message = "Contato indisponível ou número fora do padrão celular brasileiro."
+        }
+    }
+    val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            importing = true
+            scope.launch {
+                val candidates = withContext(Dispatchers.IO) {
+                    runCatching { context.contentResolver.openInputStream(uri)?.use(VocabularyTextImport::read) }.getOrNull()
+                }
+                importing = false
+                if (candidates == null) message = "TXT inválido, ilegível ou maior que 512 KiB. Nada foi salvo."
+                else {
+                    val existing = dictionary.entries().map { WordForms.canonical(it.text.lowercase(java.util.Locale.ROOT)) }.toSet()
+                    val newWords = candidates.filterNot { WordForms.canonical(it.word.lowercase(java.util.Locale.ROOT)) in existing }
+                    if (newWords.isEmpty()) message = "Nenhuma palavra nova elegível encontrada."
+                    else { selectedWords = newWords.map { it.word }.toSet(); preview = newWords }
+                }
+            }
+        }
+    }
     DisposableEffect(dictionary, prefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == PersonalDictionaryStore.KEY) entries = dictionary.entries()
@@ -44,10 +88,12 @@ import androidx.compose.ui.unit.dp
                         Text(when(count) { 2 -> "Rápido · 2 repetições"; 5 -> "Cauteloso · 5 repetições"; else -> "Equilibrado · 3 repetições" })
                     }
                 }
-                Toggle(prefs, PersonalDictionaryLogic.RENEW_PREF, "Renovar palavras aprendidas", "Ao atingir o limite, substitui a palavra automática mais antiga por uma nova confirmada. Termos manuais e endereços são preservados.", false)
+                Toggle(prefs, PersonalDictionaryLogic.RENEW_PREF, "Renovar palavras aprendidas", "Ao atingir o limite, substitui a palavra automática menos usada por uma nova confirmada. Termos fixados, abreviações intencionais e endereços são preservados.", false)
+                Toggle(prefs, PersonalDictionaryLogic.ABBREVIATIONS_PREF, "Aprender siglas e abreviações", "Siglas novas em maiúsculas após cinco usos. Abreviações conhecidas só são preservadas após três escolhas explícitas de manter o original.", false) { dictionary.clearPending() }
             }
             if (learn) Toggle(prefs, "personal_addresses", "Aprender e-mails e sites", "Aprende endereços simples após duas digitações completas, sem caminhos ou parâmetros. Não salve dados sensíveis.", false) { dictionary.clearPending() }
         }
+        if (enabled) Toggle(prefs, PersonalDictionaryLogic.CONTACT_RANK_PREF, "Priorizar contatos utilizados", "Conta somente a escolha explícita de e-mails ou celulares já salvos, neste aparelho. Desativado por padrão; desligar pausa novas contagens.", false)
         Text("Celulares cadastrados manualmente só aparecem no campo de telefone, após cinco dígitos. Memória local e sem sincronização. Senhas e campos que proíbem aprendizado são ignorados.", style=MaterialTheme.typography.bodySmall)
     }
     PersonalFrequencySettings(prefs)
@@ -56,9 +102,22 @@ import androidx.compose.ui.unit.dp
         OutlinedTextField(text, { if (it.length <= PersonalDictionaryLogic.MAX_TOKEN) { text = it; message = "" } else message = "Termo acima de 80 unidades de texto." }, Modifier.fillMaxWidth(), singleLine=true,
             label={ Text("Palavra, e-mail, site ou celular (DDD + 9 dígitos)") })
         Button(onClick={
-            if (dictionary.add(text)) { text = ""; entries = dictionary.entries(); page = 0; message = "Salvo." }
+            if (dictionary.add(ContactCompletion.normalizePhone(text) ?: text)) { text = ""; entries = dictionary.entries(); page = 0; message = "Salvo." }
             else message = "Termo inválido, já cadastrado ou limite atingido."
         }, enabled=text.isNotBlank(), modifier=Modifier.fillMaxWidth()) { Text("Salvar") }
+        OutlinedButton(onClick={
+            runCatching { pickContact.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Email.CONTENT_URI)) }
+                .onFailure { message = "Seletor de e-mail indisponível. Cadastre manualmente." }
+        }, modifier=Modifier.fillMaxWidth()) { Text("Escolher e-mail de um contato") }
+        OutlinedButton(onClick={
+            runCatching { pickContact.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
+                .onFailure { message = "Seletor de telefone indisponível. Cadastre manualmente." }
+        }, modifier=Modifier.fillMaxWidth()) { Text("Escolher celular de um contato") }
+        HorizontalDivider()
+        Text("Aprender vocabulário de TXT", fontWeight=FontWeight.SemiBold)
+        Text("Arquivo UTF-8 de até 512 KiB. Até 100 palavras por importação. Não importa frases, números ou endereços; revise a prévia para evitar dados privados. Não apaga termos existentes.", style=MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick={ importFile.launch(arrayOf("text/plain", "application/octet-stream")) }, enabled=!importing, modifier=Modifier.fillMaxWidth()) { Text("Importar vocabulário TXT") }
+        if (importing) LinearProgressIndicator(modifier=Modifier.fillMaxWidth())
         if (message.isNotEmpty()) Text(message, style=MaterialTheme.typography.bodySmall)
     }
     Panel {
@@ -73,7 +132,7 @@ import androidx.compose.ui.unit.dp
             Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(entry.text)
-                    Text(if (entry.manual) "Manual" else "Aprendido", style=MaterialTheme.typography.labelSmall)
+                    Text((if (entry.manual) "Manual" else if (entry.intentional) "Abreviação confirmada" else "Aprendido") + if (PersonalDictionaryLogic.kind(entry.text) == PersonalDictionaryLogic.Kind.WORD || entry.uses > 1) " · ${entry.uses} usos" else "", style=MaterialTheme.typography.labelSmall)
                 }
                 if (!entry.manual) TextButton(onClick={ dictionary.add(entry.text); entries = dictionary.entries() }) { Text("Fixar") }
                 TextButton(onClick={ dictionary.remove(entry.text); entries = dictionary.entries() }) { Text("Excluir") }
@@ -87,6 +146,29 @@ import androidx.compose.ui.unit.dp
         }
         OutlinedButton(onClick={confirmAutomatic=true}, modifier=Modifier.fillMaxWidth(), enabled=entries.any { !it.manual }) { Text("Limpar aprendidos") }
         OutlinedButton(onClick={confirm=true}, modifier=Modifier.fillMaxWidth(), enabled=entries.isNotEmpty()) { Text("Limpar dicionário") }
+    }
+    preview?.let { candidates ->
+        AlertDialog(onDismissRequest={preview=null}, title={Text("Revisar vocabulário TXT")},
+            text={Column {
+                Text("${selectedWords.size} selecionadas. Remova termos privados ou indesejados antes de importar.")
+                TextButton(onClick={selectedWords=if (selectedWords.isEmpty()) candidates.map { it.word }.toSet() else emptySet()}) { Text(if (selectedWords.isEmpty()) "Selecionar todas" else "Desmarcar todas") }
+                Column(Modifier.heightIn(max=280.dp).verticalScroll(rememberScrollState())) {
+                    candidates.forEach { candidate ->
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Checkbox(checked=candidate.word in selectedWords, onCheckedChange={ checked ->
+                                selectedWords=if (checked) selectedWords + candidate.word else selectedWords - candidate.word
+                            })
+                            Text("${candidate.word} · ${candidate.count} ocorrências")
+                        }
+                    }
+                }
+            }},
+            confirmButton={TextButton(enabled=selectedWords.isNotEmpty(), onClick={
+                val count=dictionary.importVocabulary(candidates.filter { it.word in selectedWords })
+                entries=dictionary.entries(); page=0; preview=null
+                message="${count} palavras importadas. Duplicatas e termos acima do limite foram ignorados."
+            }) { Text("Importar") }},
+            dismissButton={TextButton(onClick={preview=null}) { Text("Cancelar") }})
     }
     if (confirmAutomatic) AlertDialog(onDismissRequest={confirmAutomatic=false}, title={Text("Limpar termos aprendidos?")},
         text={Text("Remove somente termos aprendidos automaticamente e observações temporárias. Termos manuais e fixados serão mantidos.")},

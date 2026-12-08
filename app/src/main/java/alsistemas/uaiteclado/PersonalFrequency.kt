@@ -1,7 +1,7 @@
 package alsistemas.uaiteclado
 
 /** Local, bounded counts of single known words. Last-use order, without timestamps or identifiers. */
-internal class PersonalFrequency {
+internal class PersonalFrequency(private val capacity: Int = LIMIT) {
     private val counts = LinkedHashMap<String, Int>()
     private var cached: Index? = null
     private var lastObserved: String? = null
@@ -13,13 +13,31 @@ internal class PersonalFrequency {
         val previous = counts[word] ?: 0
         if (previous == MAX_COUNT && lastObserved == word) return false
         counts.remove(word)
-        val evicted = if (counts.size >= LIMIT) AdaptiveRetention.evictOldestWeakest(counts) { it } else null
+        val evicted = if (counts.size >= capacity) AdaptiveRetention.evictOldestWeakest(counts) { it } else null
         val next = (previous + 1).coerceAtMost(MAX_COUNT)
         counts[word] = next
         lastObserved = word
         // Unconfirmed counts cannot influence ranking; a confirmed eviction can.
         if (next >= MIN_COUNT || (evicted ?: 0) >= MIN_COUNT) cached = null
         return true
+    }
+    fun observeChoice(prefix: String, chosen: String, offered: List<String>, known: (String) -> Boolean): Boolean {
+        val target = normalize(chosen) ?: return false
+        if (!known(target)) return false
+        var changed = observe(target, known)
+        val raw = normalize(prefix) ?: return changed
+        val folded = WordForms.fold(raw)
+        if (!WordForms.fold(target).startsWith(folded)) return changed
+        for (other in offered.take(13).mapNotNull(::normalize).distinct()) {
+            if (other == target || other == raw || !known(other) ||
+                WordForms.fold(other) == folded || !WordForms.fold(other).startsWith(folded)) continue
+            val count = counts[other] ?: continue
+            if (count < MIN_COUNT) continue
+            counts[other] = count - 1
+            cached = null
+            changed = true
+        }
+        return changed
     }
     fun clear() { counts.clear(); cached = null; lastObserved = null }
     fun encode() = buildString {
@@ -30,8 +48,8 @@ internal class PersonalFrequency {
     }
     fun restore(data: String) {
         clear()
-        if (data.length > LIMIT * 40) return
-        data.lineSequence().take(LIMIT).forEach { line ->
+        if (data.length > capacity * 40) return
+        data.lineSequence().take(capacity).forEach { line ->
             val parts = line.split('\t')
             if (parts.size == 2) {
                 val word = normalize(parts[0])
