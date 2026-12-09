@@ -69,7 +69,10 @@ class SettingsComponentsTest(unittest.TestCase):
         service = self.source('UaiImeService')
         self.assertIn('if (voicePanelDelegate.isInitialized()) voicePanel.detach()', service)
         self.assertEqual(service.count('voicePanel.detach()'), 1)
-        self.assertEqual(service.count('detachVoicePanel()'), 3)
+        # The panel is also retired when Android creates a replacement root.
+        for signature in ('override fun onCreateInputView()', 'override fun onDestroy()', 'private fun renderBoard('):
+            body = service.split(signature, 1)[1].split('\n    }', 1)[0]
+            self.assertIn('detachVoicePanel()', body)
 
     def test_unconfirmed_voice_is_literal_and_not_sent_to_ai(self):
         service = self.source('UaiImeService')
@@ -113,7 +116,26 @@ class SettingsComponentsTest(unittest.TestCase):
         for signature in ('override fun onWindowHidden() {', 'override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {',
                           'override fun onCreateInputView(): View = LinearLayout(this).apply {',
                           'override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {', 'private fun clearInputState() {'):
-            self.assertIn(signature + '\n        cancelPendingCapture()', service)
+            body = service.split(signature, 1)[1].split('\n    }', 1)[0]
+            self.assertIn('cancelPendingCapture()', body)
+
+    def test_ime_board_suspension_precedes_teardown_and_render_is_guarded(self):
+        service = self.source('UaiImeService')
+        hidden = service.split('override fun onWindowHidden() {', 1)[1].split('\n    }', 1)[0]
+        self.assertLess(hidden.index('imeLifecycle.windowHidden()'), hidden.index('suspendBoard()'))
+        self.assertLess(hidden.index('suspendBoard()'), hidden.index('endVoice()'))
+        self.assertNotIn('render()', hidden)
+        clear = service.split('private fun clearInputState() {', 1)[1].split('\n    }', 1)[0]
+        self.assertLess(clear.index('imeLifecycle.finishInput()'), clear.index('suspendBoard()'))
+        suspend = service.split('private fun suspendBoard() {', 1)[1].split('\n    }', 1)[0]
+        for statement in ('handler.removeCallbacks(renderTask)', 'renderGate.cancelPending()', 'root?.visibility = View.INVISIBLE', 'suggestions.detach()', 'pages.cancelInteractions()'):
+            self.assertIn(statement, suspend)
+        render = service.split('private fun render() {', 1)[1].split('private fun renderBoard(', 1)[0]
+        self.assertIn('renderGate.begin(activeInput && windowVisible)', render)
+        self.assertIn('root === outer && activeInput && windowVisible && !destroyed', render)
+        self.assertIn('renderGate.finish()', render)
+        self.assertIn('root?.let(::retireBoard)', service)
+        self.assertIn('if (root === view && !destroyed)', service)
 
     def test_capture_is_not_hidden_by_initial_editor_state(self):
         service = self.source('UaiImeService')

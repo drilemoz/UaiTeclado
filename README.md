@@ -1,4 +1,21 @@
-# Uai Teclado — 0.8.32
+# Uai Teclado — 0.8.35
+
+## 0.8.35 — Correção emergencial — janela duplicada
+
+Correção emergencial de estabilidade após captura mostrando duas cópias do teclado no Android 12.
+- Bloqueia reconstruções da interface quando não existe sessão ativa e visível. Agrupa pedidos reentrantes em uma única atualização posterior e cancela essa atualização ao encerrar a sessão.
+- Oculta a raiz anterior antes de cancelar voz, sugestões e interações de teclas na troca de editor/fechamento. Ao reabrir, reconstrói a interface atual. Ao substituir a raiz, remove os filhos e o listener de insets antigos; callbacks de insets só atuam na raiz atual. Não altera gravidade, posição ou flags da janela gerenciada pelo Android.
+- Diagnóstico local de janela: contadores de aberturas, fechamentos, raízes criadas/aposentadas, sessões de interface e reconstruções concluídas, bloqueadas ou agrupadas. Sem texto digitado, conteúdo do editor ou identificação do aplicativo. Disponível em Ajustes > Diagnóstico, com reset e compartilhamento existentes.
+- Mantém o motor adaptativo da versão 0.8.34 (10/10 etapas de implementação), backups, configurações, SDK 36, workflow e identidade de assinatura. Versão corretiva isolada, sem nova etapa da fila adaptativa.
+- Cinco cenários Kotlin/JVM do estado de renderização aprovados em harness local e 72 testes Python aprovados. Testes JUnit novos incluídos para CI; compilação Android completa, validação física e causa de eventual superfície residual do compositor ainda pendentes.
+
+## 0.8.34 — Motor adaptativo — etapas 9 e 10/10
+
+Etapas 9 e 10 de 10 da fila adaptativa, reunidas na entrega 0.8.34.
+- Central de inteligência em Sugestões pessoais, com contagens reais de palavras, pares, correções, expressões, perfis, registros dos perfis e dicionário pessoal. Atualiza após persistência do aprendizado.
+- Backup integrado explícito de até 16 MiB em UTF-8, com frequência, pares, correções, expressões portáveis e perfis por aplicativo. Valida integralmente o arquivo antes de pedir confirmação; restaura perfis por último e exige novas confirmações locais para autocorreções importadas. Substitui as bases correspondentes, não mescla. Preserva os backups individuais antigos. Exclui números nas expressões, marcadores sensíveis, dicionário pessoal (incluindo contatos), configurações, toques e clipboard; não é criptografado, contém identificadores de aplicativos e os filtros não garantem anonimização. Exportação e leitura de arquivos em dispatcher IO; as cópias das bases e restauração permanecem no thread proprietário das memórias.
+- Otimização: feedback de expressões calcula chaves candidatas diretamente em vez de percorrer todos os registros. Mantém as regras de contexto e reforço. Contagens de expressões e perfis evitam cópias de listas apenas para consultar tamanhos. Mantém limites de memória, índices imutáveis e gravação agrupada anteriores.
+- Fila: 10/10 etapas com implementação em código; homologação pendente. SDK 36, assinatura e workflow preservados. Compilação Android completa, restauração real no dispositivo e medições de latência/RAM pendentes. O problema de remoção de ícones da tela inicial pertence à investigação do Uai Sentinela, não foi alterado neste projeto.
 
 ## 0.8.32 — Motor adaptativo — etapas 7 e 8/10
 

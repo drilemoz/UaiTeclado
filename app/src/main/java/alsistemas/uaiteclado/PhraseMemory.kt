@@ -6,6 +6,7 @@ class PhraseMemory(private val capacity: Int = LIMIT) {
     data class Query(val previous: List<String>, val prefix: String)
     private val entries = LinkedHashMap<String, Entry>()
     private var cached: Index? = null
+    val size get() = entries.size
     fun entries() = entries.values.toList().asReversed()
     fun observe(sequence: List<String>): Boolean {
         if (sequence.any { !valid(it) } || sequence.any(::sensitive)) return false
@@ -37,15 +38,23 @@ class PhraseMemory(private val capacity: Int = LIMIT) {
         val chosen = key(selected)
         val visible = (offered + selected).map(::key).toSet().intersect(index().suggest(query, known).map(::key).toSet())
         var changed = false
-        for (record in entries.entries) {
-            val id = record.key
-            val entry = record.value
+        // Direct lookup of possible matching phrases instead of scanning up to 4,000 entries.
+        val candidates = linkedSetOf<String>()
+        if (prior.isEmpty()) candidates.addAll(visible)
+        else for (tail in visible) {
+            val words = tail.split(' ').size
+            if (words > MAX_COMPLETION) continue
+            for (n in 1..minOf(MAX_CONTEXT, prior.size, MAX_WORDS - words))
+                candidates.add((prior.takeLast(n) + tail).joinToString(" "))
+        }
+        for (id in candidates) {
+            val entry = entries[id] ?: continue
             val tokens = id.split(' ')
             val match = if (prior.isEmpty() && id in visible) 0 else (minOf(MAX_CONTEXT, prior.size, tokens.size - 1) downTo maxOf(1, tokens.size - MAX_COMPLETION)).firstOrNull { n -> tokens.take(n) == prior.takeLast(n) && tokens.drop(n).joinToString(" ") in visible } ?: continue
             val tail = tokens.drop(match).joinToString(" ")
             if (entry.count < MIN_COUNT) continue
             val count = (entry.count + if (tail == chosen) 1 else -1).coerceIn(1, MAX_COUNT)
-            if (count != entry.count) { record.setValue(entry.copy(count = count)); changed = true }
+            if (count != entry.count) { entries[id] = entry.copy(count = count); changed = true }
         }
         if (changed) cached = null
         return changed

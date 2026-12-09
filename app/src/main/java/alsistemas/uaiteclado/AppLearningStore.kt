@@ -8,6 +8,10 @@ internal class AppLearningStore private constructor(context: Context) {
     private val persistence = LearningPersistence.get(context)
     private val memory = AppLearning().apply { restore(prefs.store.getString(AppLearning.DATA, "").orEmpty()) }
     val size get() = memory.size
+    val recordCount get() = memory.recordCount
+    fun exportProfiles() = memory.encode()
+    /** Called only with a prevalidated integrated archive, after general stores are restored. */
+    fun restoreProfiles(data: String) { memory.restore(data); save() }
     fun enabled() = prefs.bool(AppLearning.ENABLED, false)
     fun index(app: String?, words: Boolean, pairs: Boolean, phrases: Boolean) =
         if (enabled()) memory.index(app, words, pairs, phrases) else null

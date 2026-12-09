@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
         prefs.store.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.store.unregisterOnSharedPreferenceChangeListener(listener) }
     }
+    LearningCenter(prefs)
     Panel {
         Text("Sugestões pessoais", fontWeight = FontWeight.SemiBold)
         Toggle(prefs, PersonalFrequencyStore.ENABLED, "Aprender frequência de palavras",
@@ -76,7 +77,7 @@ import androidx.compose.ui.unit.dp
             "Registra pares de palavras conhecidas e ajusta previsões após escolhas explícitas. Opcional.", false)
         Toggle(prefs, AppLearning.ENABLED, "Aprender por aplicativo",
             "Prioriza hábitos do aplicativo atual. Requer as opções de aprendizado correspondentes. Guarda o identificador do app e contagens locais, sem enviar dados. Desligar pausa, mas não apaga.", false)
-        Text("$appCount de ${AppLearning.APPS} perfis locais • não incluídos nos backups atuais", style = MaterialTheme.typography.bodySmall)
+        Text("$appCount de ${AppLearning.APPS} perfis locais • incluídos no backup integrado", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { confirmAppClear = true }, modifier = Modifier.fillMaxWidth()) { Text("Limpar perfis por aplicativo") }
         Toggle(prefs, AdaptiveTouch.PERSIST, "Manter aprendizado dos toques",
             "Opcional. Requer frequência e correções recorrentes ativadas. Guarda somente contagens de pares de teclas; desativar pausa a persistência.", false)

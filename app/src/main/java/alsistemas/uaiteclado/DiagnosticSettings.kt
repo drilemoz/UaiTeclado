@@ -11,6 +11,7 @@ import java.util.Locale
 
 private fun diagnosticReport(): String {
     val s = KeyboardDiagnostics.counters.snapshot()
+    val window = ImeWindowDiagnostics.snapshot()
     val runtime = Runtime.getRuntime()
     val mib = 1024L * 1024L
     val used = (runtime.totalMemory() - runtime.freeMemory()) / mib
@@ -27,6 +28,10 @@ private fun diagnosticReport(): String {
     return listOf(
         "Uai Teclado ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
         "Android API ${Build.VERSION.SDK_INT}",
+        "Janelas IME mostradas: ${window[ImeWindowEvent.WINDOW_SHOWN]}; ocultadas: ${window[ImeWindowEvent.WINDOW_HIDDEN]}",
+        "Raízes criadas: ${window[ImeWindowEvent.ROOT_CREATED]}; aposentadas: ${window[ImeWindowEvent.ROOT_RETIRED]}",
+        "Sessões de interface iniciadas: ${window[ImeWindowEvent.INPUT_VIEW_STARTED]}; encerradas: ${window[ImeWindowEvent.INPUT_VIEW_FINISHED]}",
+        "Desenhos concluídos: ${window[ImeWindowEvent.RENDER_COMPLETED]}; bloqueados enquanto oculto: ${window[ImeWindowEvent.RENDER_HIDDEN]}; agrupados: ${window[ImeWindowEvent.RENDER_COALESCED]}",
         "Heap Java/Kotlin: $used MiB usados / $max MiB de limite",
         "Sugestões processadas: ${s.samples}",
         "Tempo médio de processamento: $average",
@@ -82,7 +87,7 @@ private fun diagnosticReport(): String {
         Text(report, style = MaterialTheme.typography.bodyMedium)
         Text("Os tempos separam cálculo de sugestões no executor, inserção e leitura/análise do editor na thread principal. A idade da soltura usa o relógio uptime do Android e inclui a espera e o tratamento anterior à ação; não inclui o tempo com o dedo pressionado. A contagem de inserções mede chamadas ao editor, não caracteres exibidos. Cancelamentos cooperativos não são falhas. A fila de sugestões mede apenas solicitações que começam o cálculo; a entrega mede resultados ainda atuais no worker, não garante renderização. Não inclui a janela de agrupamento. O percentil 95 da soltura usa contadores agregados de 0 a 64 ms e um intervalo a partir de 65 ms; não guarda eventos individuais. São durações internas, não a latência completa do toque até a tela; operações de 16 ms ou mais são destacadas. Campos privados não geram amostras de inserção ou leitura. O heap não representa toda a RAM do aplicativo. Os contadores são zerados quando o processo termina. Operações iniciadas antes de zerar não entram no novo relatório. Os eventos de voz são agregados por sessão; uma sessão pode ter vários erros e reconexões. Pedidos sem novo desenho expiram após dois segundos e são contabilizados como descartados.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { report = diagnosticReport() }, modifier = Modifier.fillMaxWidth()) { Text("Atualizar diagnóstico") }
-        OutlinedButton(onClick = { KeyboardDiagnostics.counters.reset(); report = diagnosticReport() }, modifier = Modifier.fillMaxWidth()) { Text("Zerar contadores") }
+        OutlinedButton(onClick = { KeyboardDiagnostics.counters.reset(); ImeWindowDiagnostics.reset(); report = diagnosticReport() }, modifier = Modifier.fillMaxWidth()) { Text("Zerar contadores") }
         Button(onClick = {
             val current = diagnosticReport()
             report = current

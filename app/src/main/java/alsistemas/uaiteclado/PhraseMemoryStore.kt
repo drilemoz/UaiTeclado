@@ -8,7 +8,9 @@ internal class PhraseMemoryStore private constructor(context: Context) {
     private val persistence = LearningPersistence.get(context)
     private val memory = PhraseMemory().apply { restore(prefs.store.getString(DATA, "").orEmpty()) }
     fun enabled() = prefs.bool(ENABLED, false)
+    val size get() = memory.size
     fun entries() = memory.entries()
+    fun exportData() = memory.encode()
     fun index() = if (enabled()) memory.index() else null
     fun observe(sequence: List<String>) { if (sequence.size >= 2 && enabled() && sequence.all(SuggestionPipeline::knownForPhrasePrediction) && memory.observe(sequence)) persistence.mark(DATA, memory::encode) }
     fun feedback(query: PhraseMemory.Query, selected: String, offered: List<String>) {

@@ -24,6 +24,23 @@ class UaiImeService : InputMethodService() {
     private val handler = Handler(Looper.getMainLooper())
     private val callbackGate = ImeCallbackGate { handler.post(it) }
     private var root: LinearLayout? = null
+    private val renderGate = ImeViewRenderGate()
+    private val renderTask = Runnable { render() }
+    private fun suspendBoard() {
+        handler.removeCallbacks(renderTask)
+        renderGate.cancelPending()
+        // Keep the measured size during the platform's hide animation, but stop drawing
+        // and accepting touches on the old board before any teardown callbacks run.
+        root?.visibility = View.INVISIBLE
+        suggestions.detach()
+        pages.cancelInteractions()
+    }
+    private fun retireBoard(view: LinearLayout) {
+        view.visibility = View.INVISIBLE
+        ViewCompat.setOnApplyWindowInsetsListener(view, null)
+        view.removeAllViews()
+        ImeWindowDiagnostics.record(ImeWindowEvent.ROOT_RETIRED)
+    }
     // InputMethodService has its own nested Insets class; use the AndroidX alias explicitly.
     private var safeInsets: AndroidXInsets = AndroidXInsets.of(0, 0, 0, 0)
     private val imeLifecycle = ImeLifecycle()
@@ -367,25 +384,34 @@ class UaiImeService : InputMethodService() {
     private fun isPrivateEditor(info: EditorInfo?) =
         KeyboardEditorLayout.isSensitive(info) || KeyboardEditorLayout.noPersonalizedLearning(info)
     private fun canUseClipboard() = activeInput && windowVisible && clipboardEditorReady && isInputViewShown && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard")
-    override fun onWindowShown() { super.onWindowShown(); imeLifecycle.windowShown(); clipboardTools.syncListener(); clipboardTools.capture(); updateEmojiQuick(); suggestions.refresh() }
+    override fun onWindowShown() {
+        super.onWindowShown()
+        imeLifecycle.windowShown()
+        ImeWindowDiagnostics.record(ImeWindowEvent.WINDOW_SHOWN)
+        if (activeInput && root?.visibility != View.VISIBLE) render()
+        clipboardTools.syncListener(); clipboardTools.capture(); updateEmojiQuick(); suggestions.refresh()
+    }
     override fun onWindowHidden() {
+        imeLifecycle.windowHidden()
+        ImeWindowDiagnostics.record(ImeWindowEvent.WINDOW_HIDDEN)
+        suspendBoard()
         cancelPendingCapture()
         resetTouchSession()
         clearEditHistory()
-        val hadVoice = voice.open
         endVoice()
-        imeLifecycle.windowHidden()
-        if (hadVoice) render()
         writing.clearReuse()
         cancelCapitalizationRefresh()
         pages.cancelInteractions(); emojiTools.releasePanel()
         typing.clearCorrectionState(); typing.resetLearning()
-        if (clipboardOpen || writing.open || writing.applied || page == KeyboardLayoutRules.EMOJI) { writing.close(); clipboardOpen = false; page = KeyboardLayoutRules.LETTERS; render() }
+        if (clipboardOpen || writing.open || writing.applied || page == KeyboardLayoutRules.EMOJI) { writing.close(); clipboardOpen = false; page = KeyboardLayoutRules.LETTERS }
         suggestions.invalidateEditor()
         LearningPersistence.flushPending()
         super.onWindowHidden()
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        // Revoke the old session before cancelling tools that can request a redraw.
+        imeLifecycle.beginEditor(isPrivateEditor(attribute))
+        suspendBoard()
         cancelPendingCapture()
         resetTouchSession()
         clearEditHistory()
@@ -394,7 +420,6 @@ class UaiImeService : InputMethodService() {
         // Evaluate editor privacy even if the IME window will remain hidden.
         writing.close(); writing.clearReuse()
         typing.reset(attribute?.initialSelStart ?: -1, attribute?.initialSelEnd ?: -1)
-        imeLifecycle.beginEditor(isPrivateEditor(attribute))
         pages.cancelInteractions(); emojiTools.releasePanel(); suggestions.invalidateEditor()
         clipboardOpen = false
         clipboardTools.releasePanel()
@@ -453,17 +478,25 @@ class UaiImeService : InputMethodService() {
         cancelPendingCapture()
         orientation = LinearLayout.VERTICAL
         isMotionEventSplittingEnabled = true
-        root?.let { ViewCompat.setOnApplyWindowInsetsListener(it, null); it.removeAllViews() }
+        handler.removeCallbacks(renderTask)
+        renderGate.cancelPending()
+        suggestions.detach()
+        pages.release(); detachVoicePanel(); emojiTools.releasePanel(); clipboardTools.releasePanel()
+        root?.let(::retireBoard)
+        visibility = View.INVISIBLE
         root = this
+        ImeWindowDiagnostics.record(ImeWindowEvent.ROOT_CREATED)
         safeInsets = AndroidXInsets.of(0, 0, 0, 0)
         ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
             // Use the insets delivered to this IME view, not a fixed navbar height
             // or the host application's IME inset (which includes this keyboard).
-            safeInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout())
-            applyBoardPadding(view)
+            if (root === view && !destroyed) {
+                safeInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout())
+                applyBoardPadding(view)
+            }
             insets
         }
-        doOnAttach { ViewCompat.requestApplyInsets(it) }
+        doOnAttach { if (root === it && !destroyed) ViewCompat.requestApplyInsets(it) }
         render()
     }
     private fun applyBoardPadding(view: View) {
@@ -476,6 +509,9 @@ class UaiImeService : InputMethodService() {
         }
     }
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        imeLifecycle.finishInput()
+        suspendBoard()
+        ImeWindowDiagnostics.record(ImeWindowEvent.INPUT_VIEW_STARTED)
         cancelPendingCapture()
         clearEditHistory()
         endVoice()
@@ -494,6 +530,8 @@ class UaiImeService : InputMethodService() {
         clipboardTools.capture()
     }
     private fun clearInputState() {
+        imeLifecycle.finishInput()
+        suspendBoard()
         cancelPendingCapture()
         resetTouchSession()
         clearEditHistory()
@@ -501,13 +539,15 @@ class UaiImeService : InputMethodService() {
         cancelCapitalizationRefresh()
         writing.close(); writing.clearReuse()
         typing.reset()
-        imeLifecycle.finishInput()
         clipboardOpen = false; clipboardTools.releasePanel()
         pages.cancelInteractions(); emojiTools.releasePanel()
         suggestions.invalidateEditor()
         LearningPersistence.flushPending()
     }
-    override fun onFinishInputView(finishingInput: Boolean) { clearInputState(); super.onFinishInputView(finishingInput) }
+    override fun onFinishInputView(finishingInput: Boolean) {
+        ImeWindowDiagnostics.record(ImeWindowEvent.INPUT_VIEW_FINISHED)
+        clearInputState(); super.onFinishInputView(finishingInput)
+    }
     override fun onFinishInput() { clearInputState(); super.onFinishInput() }
     override fun onDestroy() {
         imeLifecycle.destroy()
@@ -519,7 +559,7 @@ class UaiImeService : InputMethodService() {
         writing.destroy()
         suggestions.close(); suggestionExecutor.shutdownNow()
         handler.removeCallbacksAndMessages(null)
-        root?.let { ViewCompat.setOnApplyWindowInsetsListener(it, null); it.removeAllViews() }
+        root?.let(::retireBoard)
         root = null; detachVoicePanel(); emojiTools.resetQuick(); pages.release()
         keyFeedback.release()
         super.onDestroy()
@@ -663,9 +703,34 @@ class UaiImeService : InputMethodService() {
         render()
     }
     private fun render() {
-        adaptiveTouch.clearWord()
         if (destroyed) return
         val outer = root ?: return
+        // Android owns the IME window. Only build its content for a current visible
+        // session, and never append a second board during a nested redraw.
+        when (renderGate.begin(activeInput && windowVisible)) {
+            ImeViewRenderGate.Decision.HIDDEN -> {
+                ImeWindowDiagnostics.record(ImeWindowEvent.RENDER_HIDDEN)
+                return
+            }
+            ImeViewRenderGate.Decision.COALESCED -> {
+                ImeWindowDiagnostics.record(ImeWindowEvent.RENDER_COALESCED)
+                return
+            }
+            ImeViewRenderGate.Decision.START -> Unit
+        }
+        handler.removeCallbacks(renderTask)
+        try {
+            renderBoard(outer)
+            if (root === outer && activeInput && windowVisible && !destroyed) {
+                outer.visibility = View.VISIBLE
+                ImeWindowDiagnostics.record(ImeWindowEvent.RENDER_COMPLETED)
+            } else outer.visibility = View.INVISIBLE
+        } finally {
+            if (renderGate.finish() && activeInput && windowVisible && !destroyed) handler.post(renderTask)
+        }
+    }
+    private fun renderBoard(outer: LinearLayout) {
+        adaptiveTouch.clearWord()
         views.refreshPalette()
         // The IME owns this window; Android may override the color in edge-to-edge mode.
         window?.window?.let { w ->

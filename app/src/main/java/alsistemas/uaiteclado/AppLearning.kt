@@ -6,11 +6,12 @@ internal class AppLearning {
         val words = PersonalFrequency(WORDS)
         val context = PersonalContext(PAIRS)
         val phrases = PhraseMemory(PHRASES)
-        fun empty() = words.size == 0 && context.size == 0 && phrases.entries().isEmpty()
+        fun empty() = words.size == 0 && context.size == 0 && phrases.size == 0
     }
     data class Index(val words: PersonalFrequency.Index?, val context: PersonalContext.Index?, val phrases: PhraseMemory.Index?)
     private val profiles = linkedMapOf<String, Profile>()
     val size get() = profiles.size
+    val recordCount get() = profiles.values.sumOf { it.words.size + it.context.size + it.phrases.size }
     fun index(app: String?, words: Boolean, pairs: Boolean, phrases: Boolean): Index? {
         val p = profiles[app] ?: return null
         return Index(if (words) p.words.index() else null, if (pairs) p.context.index() else null, if (phrases) p.phrases.index() else null)
