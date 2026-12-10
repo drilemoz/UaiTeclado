@@ -21,6 +21,27 @@ class VocabularyLexiconTest : LexiconTestBase() {
         }
         assertTrue(VocabularyLexicon.size >= 600)
     }
+    @Test fun expandedShoppingAndTechnicalTerms() {
+        for ((raw, term) in listOf("aliex" to "AliExpress", "aliexpress" to "AliExpress", "shein" to "Shein", "accub" to "AccuBattery", "gboard" to "Gboard", "perplex" to "Perplexity", "cloudinary" to "Cloudinary")) {
+            val r = result(raw)
+            assertTrue("$term missing: ${r.words}", term in r.words)
+        }
+        assertTrue(VocabularyLexicon.protects("aliexpress"))
+        assertNull(AutoCorrection.decide("aliexpress", "", AutoCorrection.Options(learnedWord = { "expressão" })))
+        for (raw in listOf("aliexpres", "aliexprees", "aliexress")) {
+            assertTrue(raw, "AliExpress" in KeyboardLogic.suggestions(raw))
+            assertNull(raw, AutoCorrection.decide(raw, "", AutoCorrection.Options()))
+        }
+        for ((raw, target) in mapOf("alcace" to "alcance", "atualmete" to "atualmente", "meljoria" to "melhoria", "tecladp" to "teclado")) {
+            assertTrue(raw, target in KeyboardLogic.suggestions(raw))
+            assertEquals(raw, target, AutoCorrection.decide(raw, "", AutoCorrection.Options())?.replacement)
+            assertNull(raw, AutoCorrection.decide(raw, "", AutoCorrection.Options(level = "safe")))
+        }
+        for ((raw, target) in mapOf("difito" to "digito", "rapidss" to "rápidas", "nso" to "não", "porqie" to "porque", "prompr" to "prompt")) {
+            assertTrue(raw, target in KeyboardLogic.suggestions(raw))
+            assertNull(raw, AutoCorrection.decide(raw, "", AutoCorrection.Options()))
+        }
+    }
     @Test fun dictionarySaveIsImmediateAndPreventsRepeatedOffer() {
         val dictionary = PersonalDictionaryLogic()
         val term = "Zorvexina"

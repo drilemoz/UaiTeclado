@@ -1,6 +1,8 @@
-0.8.41
+0.8.42
 
-- Menu expandido substitui rolagem horizontal por grade de até seis colunas, calculadas pela largura disponível e quantidade de ferramentas. Ícones de 17 dp, rótulos de 9 sp e células de 44 dp; barra principal mantém dimensões anteriores. Mantém ferramentas habilitadas, ordem personalizada, Captura, Organizar e Fechar. A última linha conserva o alinhamento das colunas.
-- Página de 26 caracteres especiais: ordinais, graus, sobrescritos de 0 a 9, frações, operadores matemáticos, marcas comerciais e outros. Navegação 123 > #+= > ºª° > 123, com ABC sempre disponível. Mantém os símbolos anteriores e o rodapé da 0.8.40.
-- Pressão longa nas teclas numéricas da página 123 oferece sobrescritos, graus, ordinais e frações, usando o mesmo mecanismo de toque longo dos acentos. Campos estritamente numéricos, telefone e data mantêm o teclado restrito.
-- Mantém sensibilidade, motor de sugestões, coletor de erros, SDK 36, assinatura e workflow. 74 testes Python e 39 métodos de teste Kotlin/JVM isolados (harness local com substituto de JUnit) aprovados. Compilação Android completa e validação visual e de toque no aparelho pendentes.
+Expansão do vocabulário offline, inspirada em erros de digitação observados em conversas e complementada por revisão editorial independente. Não contém mensagens completas, dados de contato nem frequências atribuídas ao usuário.
+- 254 novos termos de tecnologia, comércio, marcas, ferramentas, aplicativos e projetos, incluindo AliExpress, Temu, Gboard, AccuBattery, Google Drive e YouTube Studio. A grafia oficial é oferecida na barra de sugestões; marcas não são forçadas como autocorreção.
+- 263 novas palavras e flexões da base editorial portuguesa, relacionadas a digitação, desenvolvimento, vídeo, eletrônica, energia e ciclismo.
+- 138 novos pares de correção: 105 erros revisados e 33 sugestões manuais (por exemplo, alcace → alcance, atualmete → atualmente, meljoria → melhoria; difito → digito, porqie → porque, aliexpres → AliExpress). Erros ambíguos ficam como alternativas, sem nova regra de substituição automática. Preserva as proteções existentes para palavras conhecidas, campos sensíveis, abreviações intencionais e preferências de correção.
+- As tabelas usam o carregador e os índices offline existentes. Sem alteração do corpus FrequencyWords, da interface, da sensibilidade, do coletor de erros, do SDK 36, da identidade ou do workflow.
+- Validação isolada Kotlin/JVM do carregamento real e do motor: 132 pares revisados (incluindo os 27 anteriores), sete sugestões de marcas e oito sugestões manuais aprovados. Testes de regressão adicionados ao conjunto JUnit. Compilação Android completa e teste físico pendentes.

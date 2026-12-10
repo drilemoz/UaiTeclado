@@ -360,3 +360,257 @@ TWRP
 Xposed
 HyperOS
 OneUI
+AliExpress
+Alibaba
+Amazon
+Temu
+Shein
+Magalu
+Magazine Luiza
+Casas Bahia
+Americanas
+KaBuM
+Pichau
+TerabyteShop
+OLX
+Enjoei
+Webmotors
+Buscapé
+Zoom
+Reclame Aqui
+Correios
+Jadlog
+Loggi
+Mercado Pago
+PicPay
+Caixa Tem
+Banco do Brasil
+Santander
+Bradesco
+Itaú
+Sicredi
+Sicoob
+Neon
+Wise
+Binance
+Coinbase
+Gboard
+SwiftKey
+AccuBattery
+Nova Launcher
+Tasker
+MacroDroid
+Shizuku
+Aptoide
+Aurora Store
+APKMirror
+APKPure
+Google Drive
+Google Fotos
+Google Maps
+Google Tradutor
+Google Chrome
+Google Play
+Google Cloud
+Google Keep
+Google Calendar
+YouTube Studio
+YouTube Shorts
+Meta Business Suite
+Reels
+Messenger
+WhatsApp Business
+Signal
+Snapchat
+Pinterest
+LinkedIn
+Bluesky
+Mastodon
+Vimeo
+Dailymotion
+Deezer
+SoundCloud
+Prime Video
+Disney Plus
+Crunchyroll
+Globoplay
+Tidal
+Shazam
+OpenRouter
+Perplexity
+NotebookLM
+DeepL
+HuggingFace
+ElevenLabs
+Runway
+Kling
+Veo
+Sora
+Flow
+Midjourney
+Leonardo AI
+Stable Diffusion
+ComfyUI
+LM Studio
+Replicate
+Hailuo
+PixVerse
+Luma
+Pika
+Seedance
+ByteDance
+Blackmagic
+DaVinci Resolve
+Kdenlive
+Shotcut
+Inkscape
+GIMP
+Krita
+Photopea
+VN
+InShot
+Filmora
+KineMaster
+HandBrake
+VLC
+AviUtl
+LosslessCut
+Scrcpy
+Termius
+JuiceSSH
+PuTTY
+WinSCP
+FileZilla
+Cyberduck
+OpenSSH
+GitHub Actions
+GitHub Copilot
+GitHub Pages
+GitHub Desktop
+Visual Studio Code
+VSCode
+Android Studio
+IntelliJ
+JetBrains
+Eclipse
+NodeJS
+Bun
+Deno
+npm
+pnpm
+yarn
+Vite
+NextJS
+Nuxt
+Svelte
+Tailwind
+Bootstrap
+Electron
+Tauri
+Cloudinary
+Render
+Railway
+DigitalOcean
+Hetzner
+Oracle
+Azure
+Amazon Web Services
+Alpine
+Arch Linux
+Manjaro
+Pop OS
+Mint
+OpenWrt
+Proxmox
+Grafana
+Prometheus
+Certbot
+Caddy
+Traefik
+WireGuard
+Tailscale
+ZeroTier
+OpenVPN
+Bitwarden
+KeePass
+Logitech
+Corsair
+Kingston
+SanDisk
+Crucial
+Seagate
+Western Digital
+TP Link
+Ubiquiti
+MikroTik
+Anker
+Baseus
+Ugreen
+Essager
+BlitzWolf
+Romoss
+Geonav
+Havit
+Haylou
+Amazfit
+Huawei
+Honor
+Oppo
+Infinix
+Tecno
+Lenovo
+ASUS
+Acer
+Dell
+HP
+LG
+Sony
+Philips
+Multilaser
+Positivo Tecnologia
+JBL
+Edifier
+QCY
+Sennheiser
+Soundcore
+Spigen
+Corning
+Gorilla Glass
+Steam
+Epic Games
+GOG
+Xbox
+PlayStation
+Nintendo
+Minecraft
+Roblox
+Fortnite
+Free Fire
+Valorant
+Counter Strike
+Rockstar
+Ubisoft
+EA
+Godot
+GameMaker
+Uai Sentinela
+Uai Glass
+Uai Termux
+Uai Tática Manager
+AL Studio
+ALStudio
+Uai Não Parece Real
+OpenStreetMap
+Komoot
+Strava
+Wikiloc
+Garmin
+Decathlon
+Microshift
+Absolute
+Tektro
+Continental
+Pirelli
+Schwalbe
+Kenda
+Chaoyang

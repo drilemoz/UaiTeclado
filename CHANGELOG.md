@@ -1,3 +1,12 @@
+## 0.8.42 — Expansão do dicionário e correções de digitação
+
+Expansão do vocabulário offline, inspirada em erros de digitação observados em conversas e complementada por revisão editorial independente. Não contém mensagens completas, dados de contato nem frequências atribuídas ao usuário.
+- 254 novos termos de tecnologia, comércio, marcas, ferramentas, aplicativos e projetos, incluindo AliExpress, Temu, Gboard, AccuBattery, Google Drive e YouTube Studio. A grafia oficial é oferecida na barra de sugestões; marcas não são forçadas como autocorreção.
+- 263 novas palavras e flexões da base editorial portuguesa, relacionadas a digitação, desenvolvimento, vídeo, eletrônica, energia e ciclismo.
+- 138 novos pares de correção: 105 erros revisados e 33 sugestões manuais (por exemplo, alcace → alcance, atualmete → atualmente, meljoria → melhoria; difito → digito, porqie → porque, aliexpres → AliExpress). Erros ambíguos ficam como alternativas, sem nova regra de substituição automática. Preserva as proteções existentes para palavras conhecidas, campos sensíveis, abreviações intencionais e preferências de correção.
+- As tabelas usam o carregador e os índices offline existentes. Sem alteração do corpus FrequencyWords, da interface, da sensibilidade, do coletor de erros, do SDK 36, da identidade ou do workflow.
+- Validação isolada Kotlin/JVM do carregamento real e do motor: 132 pares revisados (incluindo os 27 anteriores), sete sugestões de marcas e oito sugestões manuais aprovados. Testes de regressão adicionados ao conjunto JUnit. Compilação Android completa e teste físico pendentes.
+
 ## 0.8.41 — Menu compacto e caracteres especiais
 
 - Menu expandido substitui rolagem horizontal por grade de até seis colunas, calculadas pela largura disponível e quantidade de ferramentas. Ícones de 17 dp, rótulos de 9 sp e células de 44 dp; barra principal mantém dimensões anteriores. Mantém ferramentas habilitadas, ordem personalizada, Captura, Organizar e Fechar. A última linha conserva o alinhamento das colunas.

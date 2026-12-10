@@ -21,3 +21,5 @@ Correções 0.7.4: 2.571 novos registros independentes, incluindo variantes gera
 Contextos 0.7.6: expansão editorial independente de 1.964 chaves e continuações compostas; combinações de estruturas gramaticais e complementos selecionados, sem corpus externo nem frequências atribuídas.
 
 Contextos 0.8.1: expansão editorial independente de 2.285 chaves de três palavras; complementos selecionados e recombinados, sem novo corpus externo ou frequências atribuídas.
+
+Expansão 0.8.42: 254 termos complementares, 263 palavras editoriais e 138 pares revisados/manuais, selecionados a partir de padrões de digitação e revisão independente; não constitui corpus de conversas nem contém frequências atribuídas ao usuário.

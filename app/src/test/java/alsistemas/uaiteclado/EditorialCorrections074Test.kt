@@ -11,7 +11,7 @@ class EditorialCorrections074Test : LexiconTestBase() {
         val manual = CorrectionLexicon.variants
         val reviewed = CorrectionLexicon.reviewedTypos
         assertEquals(2544, manual.size)
-        assertEquals(27, reviewed.size)
+        assertEquals(132, reviewed.size)
         val old = CorrectionLexicon.commonCorrections.keys + CorrectionLexicon.accents.keys +
             CorrectionLexicon.typos.keys + CorrectionLexicon.abbreviations.keys
         for ((key, target) in manual + reviewed) {
