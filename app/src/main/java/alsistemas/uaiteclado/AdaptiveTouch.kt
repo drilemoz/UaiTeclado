@@ -6,8 +6,8 @@ import kotlin.math.abs
 internal object TouchGeometry {
     data class Center(val letter: Char, val x: Float, val y: Float)
     data class Hint(val neighbor: Char, val strong: Boolean)
-    fun nearEdge(x: Float, y: Float): Boolean = x.isFinite() && y.isFinite() &&
-        x in -0.25f..1.25f && y in -0.25f..1.25f && (abs(x - .5f) >= .28f || abs(y - .5f) >= .28f)
+    fun nearEdge(x: Float, y: Float, sensitivity: Int = 50): Boolean = x.isFinite() && y.isFinite() &&
+        x in -0.25f..1.25f && y in -0.25f..1.25f && (abs(x - .5f) >= TypingTouchPolicy.edgeThreshold(sensitivity) || abs(y - .5f) >= TypingTouchPolicy.edgeThreshold(sensitivity))
 
     /** Reusable streaming selection: no list or Center allocation on each edge tap. */
     class Selector {
@@ -15,11 +15,12 @@ internal object TouchGeometry {
         private var x = 0f
         private var y = 0f
         private var enabled = false
+        private var sensitivity = 50
         private var best = ' '
         private var distance = Float.POSITIVE_INFINITY
-        fun begin(letter: Char, x: Float, y: Float) {
-            this.letter = letter; this.x = x; this.y = y
-            enabled = nearEdge(x, y); best = ' '; distance = Float.POSITIVE_INFINITY
+        fun begin(letter: Char, x: Float, y: Float, sensitivity: Int = 50) {
+            this.letter = letter; this.x = x; this.y = y; this.sensitivity = sensitivity
+            enabled = nearEdge(x, y, sensitivity); best = ' '; distance = Float.POSITIVE_INFINITY
         }
         fun consider(other: Char, cx: Float, cy: Float) {
             if (!enabled || other == letter || other !in 'a'..'z') return
@@ -31,7 +32,7 @@ internal object TouchGeometry {
         fun finish(): Hint? {
             val own = (x - .5f) * (x - .5f) + (y - .5f) * (y - .5f)
             val result = if (enabled && best != ' ' && distance <= .85f && distance - own <= .55f)
-                Hint(best, distance - own <= .22f) else null
+                Hint(best, distance - own <= TypingTouchPolicy.strongDifference(sensitivity)) else null
             // Never retain the coordinates between taps.
             begin(' ', 0f, 0f); enabled = false
             return result
@@ -47,7 +48,7 @@ internal object TouchGeometry {
 /** Main-thread model. Only bounded letter-pair counts may be persisted; never coordinates or words. */
 internal class AdaptiveTouch {
     data class Tap(val letter: Char, val hint: TouchGeometry.Hint?)
-    data class Alternative(val index: Int, val neighbor: Char, val priority: Int)
+    data class Alternative(val index: Int, val neighbor: Char, val priority: Int, val strong: Boolean = false)
     data class Evidence(val prefix: String, val alternatives: List<Alternative>)
     private val taps = ArrayList<Tap>(32)
     private val counts = IntArray(26 * 26)
@@ -93,7 +94,7 @@ internal class AdaptiveTouch {
             val hint = tap.hint ?: return@mapIndexedNotNull null
             if (hint.neighbor !in 'a'..'z' || hint.neighbor == tap.letter.lowercaseChar()) return@mapIndexedNotNull null
             val learned = if (adaptive) counts[pair(tap.letter, hint.neighbor)] else 0
-            Alternative(i, hint.neighbor, (if (hint.strong) 3 else 0) + learned)
+            Alternative(i, hint.neighbor, (if (hint.strong) 3 else 0) + learned, hint.strong)
         }.sortedByDescending { it.priority }.take(4)
         return Evidence(prefix, alternatives).takeIf { alternatives.isNotEmpty() }
     }
@@ -123,7 +124,16 @@ internal class AdaptiveTouch {
         const val PERSIST = "touch_profile_enabled"
         const val PROFILE = "touch_profile_counts"
         const val CLEARED = "touch_profile_cleared"
-        /** At most four exact dictionary lookups; no fuzzy scan or automatic evidence. */
+        /** Unique, strong geometric alternative; ordinary spelling rules still take precedence. */
+        fun uniqueStrongCandidate(prefix: String, evidence: Evidence?, known: (String) -> Boolean,
+                                  protected: (String) -> Boolean): String? {
+            if (prefix.length !in 5..20 || prefix.any { it !in 'a'..'z' } || evidence?.prefix != prefix || protected(prefix)) return null
+            val alternatives = evidence.alternatives.take(4).filter { it.index in prefix.indices && it.neighbor in 'a'..'z' && it.neighbor != prefix[it.index] }
+            val candidates = alternatives.groupBy { prefix.replaceRange(it.index, it.index + 1, it.neighbor.toString()) }
+            val winner = candidates.keys.filter(known).singleOrNull() ?: return null
+            return winner.takeIf { candidates[winner]?.any { it.strong } == true }
+        }
+        /** At most four exact dictionary lookups; no fuzzy scan for manual alternatives. */
         fun candidates(prefix: String, evidence: Evidence?, known: (String) -> Boolean,
                        protected: (String) -> Boolean): List<String> {
             if (evidence?.prefix != prefix || prefix.length !in 3..32 || protected(prefix)) return emptyList()

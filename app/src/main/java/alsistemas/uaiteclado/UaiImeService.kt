@@ -323,7 +323,8 @@ class UaiImeService : InputMethodService() {
         prefs.bool("autocorrect_accents"), prefs.bool("autocorrect_spelling"),
         prefs.store.getString("autocorrect_level", "balanced") ?: "balanced",
         protectedWord = { personalDictionary.protects(it) },
-        learnedWord = { if (frequencyAllowed()) frequency.replacement(it) else null })
+        learnedWord = { if (frequencyAllowed()) frequency.replacement(it) else null },
+        touchWord = ::touchCorrection)
     private fun activeCorrectionOptions() = if (canAutoCorrect()) correctionOptions() else null
     private val clipboardTools by lazy { ImeClipboardController(this, prefs, mainHandler,
         { destroyed }, { clipboardPrivateEditor }, ::canUseClipboard) }
@@ -373,6 +374,12 @@ class UaiImeService : InputMethodService() {
             if (activeInput && isInputViewShown) render()
         }
         if (key == "clipboard_history" && !prefs.bool("clipboard_history", false)) clipboardTools.clearHistory()
+        if (key in setOf(TypingTouchPolicy.SENSITIVITY, TypingTouchPolicy.ADAPTIVE, TypingTouchPolicy.FAST, TypingTouchPolicy.COMPENSATE)) {
+            adaptiveTouch.clearWord(); suggestions.invalidateVisible()
+            if (key == TypingTouchPolicy.SENSITIVITY || key == TypingTouchPolicy.FAST) {
+                if (activeInput && isInputViewShown) render()
+            } else suggestions.refresh()
+        }
         if (key == "suggestions" && !prefs.bool("suggestions")) suggestions.invalidateEditor()
         if (ImePreferencePolicy.affectsToolbar(key)) {
             if (!prefs.bool("toolbar_voice")) endVoice()
@@ -643,12 +650,23 @@ class UaiImeService : InputMethodService() {
         }, previewTiming = { operation, action ->
             if (privateField || isPrivateEditor(currentInputEditorInfo)) action()
             else KeyboardDiagnostics.counters.measureUi(operation, action)
+        }, touchDiagnostic = { event ->
+            if (!privateField && !isPrivateEditor(currentInputEditorInfo)) KeyboardDiagnostics.counters.touchEvent(event)
         }) }
-    private fun touchAllowed() = BundledLexicons.ready && activeInput && windowVisible && !destroyed && !privateField &&
+    private fun touchAllowed() = prefs.bool(TypingTouchPolicy.ADAPTIVE) && BundledLexicons.ready && activeInput && windowVisible && !destroyed && !privateField &&
         !isPrivateEditor(currentInputEditorInfo) && allowsLanguageTools(currentInputEditorInfo) && canSuggest() &&
         currentInputEditorInfo?.packageName != packageName && page == KeyboardLayoutRules.LETTERS &&
         !voice.open && !clipboardOpen && !writing.open && !writing.applied
-    private fun touchLearningAllowed() = frequencyAllowed() && frequency.correctionsEnabled()
+    private fun touchCorrection(raw: String): String? {
+        if (!prefs.bool(TypingTouchPolicy.COMPENSATE) || !touchAllowed() || typing.cursorStart != typing.cursorEnd) return null
+        val evidence = adaptiveTouch.evidence(raw, typing.cursorStart, touchLearningAllowed())
+        val candidate = AdaptiveTouch.uniqueStrongCandidate(raw, evidence, KeyboardLogic::isKnownWord) {
+            personalDictionary.protects(it) || KeyboardLogic.hasKnownFoldedWord(it) || VocabularyLexicon.recognizes(it) || CityLexicon.contains(it)
+        } ?: return null
+        // Reuse the existing frequency and ambiguity safety gate, without a fuzzy scan.
+        return KeyboardLogic.confidentAutomaticTypo(raw, listOf(candidate), prefs.store.getString("autocorrect_level", "balanced") == "strong")
+    }
+    private fun touchLearningAllowed() = prefs.bool(AdaptiveTouch.PERSIST, false) || (frequencyAllowed() && frequency.correctionsEnabled())
     private fun commitTouch(text: String, tap: AdaptiveTouch.Tap) = commitWithTouch(text, tap)
     private fun glideAllowed() = prefs.bool(GlideWords.PREF, false) && BundledLexicons.ready &&
         activeInput && windowVisible && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) &&
@@ -1048,7 +1066,8 @@ class UaiImeService : InputMethodService() {
         if (writing.dismissUndo()) render()
         val start = typing.cursorStart.takeIf { it == typing.cursorEnd } ?: -1
         val sample = tap?.takeIf { touchAllowed() && text == it.letter.toString() }
-        recordEdit(preserveTouch = sample != null) { commitRecorded(text) }
+        // Keep geometry until the validated boundary edit has consulted it, then discard it.
+        recordEdit(preserveTouch = sample != null || (AutoCorrection.isBoundary(text) && touchAllowed())) { commitRecorded(text) }
         if (sample != null && typing.cursorStart == typing.cursorEnd && touchAllowed())
             adaptiveTouch.append(sample, start, typing.cursorStart)
         else adaptiveTouch.clearWord()
@@ -1113,7 +1132,7 @@ class UaiImeService : InputMethodService() {
             if (learnFrequency) frequency.contextIndex() else null,
             if (phraseAllowed()) phrases.index() else null, allowAddWord = manualWordAllowed(),
             touch = if (canUseTouch && !protectedPrefix)
-                adaptiveTouch.evidence(context.prefix, typing.cursorStart, learnFrequency && frequency.correctionsEnabled()) else null,
+                adaptiveTouch.evidence(context.prefix, typing.cursorStart, touchLearningAllowed()) else null,
             app = if (!context.personalOnly && (learnFrequency || phraseAllowed()))
                 appLearning.index(learningApp(), learnFrequency, learnFrequency && frequency.contextEnabled(), phraseAllowed()) else null)
     }
@@ -1184,7 +1203,6 @@ class UaiImeService : InputMethodService() {
         updateCapitalization(); suggestions.refresh()
     }
     private fun enter() {
-        adaptiveTouch.clearWord()
         if (voice.open) cancelVoice()
         if (writing.cancelQuick()) render()
         cancelCapitalizationRefresh()
@@ -1192,7 +1210,7 @@ class UaiImeService : InputMethodService() {
         try { enterInternal() } catch (_: RuntimeException) {
             // The editor may already have consumed part of the operation. Do not retry.
             typing.reset(); suggestions.refresh()
-        }
+        } finally { adaptiveTouch.clearWord() }
     }
     private fun enterInternal() {
         typing.clearCorrectionUndo()

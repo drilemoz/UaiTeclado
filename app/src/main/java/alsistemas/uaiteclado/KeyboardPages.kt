@@ -21,7 +21,8 @@ internal class KeyboardPages(
     private val glideAllowed: () -> Boolean, private val glideCommit: (String) -> Unit,
     private val touchAllowed: () -> Boolean, private val touchCommit: (String, AdaptiveTouch.Tap) -> Unit,
     private val releaseAge: (Long) -> Unit = {},
-    private val previewTiming: (UiDiagnosticOperation, () -> Unit) -> Unit = { _, action -> action() }
+    private val previewTiming: (UiDiagnosticOperation, () -> Unit) -> Unit = { _, action -> action() },
+    private val touchDiagnostic: (TouchDiagnosticEvent) -> Unit = {}
 ) {
     private val letterViews = mutableListOf<Pair<Char, TextView>>()
     private var shiftKey: TextView? = null
@@ -33,6 +34,7 @@ internal class KeyboardPages(
     private var previewLabel: TextView? = null
     private var previewAnchor: TextView? = null
     private var previewPending = false
+    private var lastKeyDown = Long.MIN_VALUE
     private val previewTask = Runnable {
         previewPending = false
         val anchor = previewAnchor
@@ -64,7 +66,7 @@ internal class KeyboardPages(
         popup?.dismiss(); popup = null
         cancelPreview(); preview = null; previewLabel = null
     }
-    fun release() { cancelInteractions(); glideTrail = null; letterViews.clear(); shiftKey = null }
+    fun release() { cancelInteractions(); glideTrail = null; letterViews.clear(); shiftKey = null; lastKeyDown = Long.MIN_VALUE }
     fun render(base: LinearLayout, page: Int, shift: Boolean, caps: Boolean, returnKey: KeyboardLayoutRules.Enter, restrictedRows: List<String>) {
         release()
         this.shift = shift; this.caps = caps
@@ -239,12 +241,16 @@ internal class KeyboardPages(
     }
     private fun letterKey(row: LinearLayout, text: String, letter: Char?) {
         var physicalTap: AdaptiveTouch.Tap? = null
+        val sensitivity = prefs.touchSensitivity()
+        val fast = prefs.bool(TypingTouchPolicy.FAST)
+        fun letterDiagnostic(event: TouchDiagnosticEvent) { if (letter != null) touchDiagnostic(event) }
         val v = key(row, text, commitFirst = true) {
             val output = letter?.let { displayLetter(it) } ?: text
             val tap = physicalTap
             if (tap != null && touchAllowed()) touchCommit(output, tap) else commit(output)
         }
         if (letter != null) letterViews.add(letter to v)
+        fun releaseSlop() = if (letter == null) touchSlop else TypingTouchPolicy.releaseSlop(touchSlop, v.width, v.height, sensitivity)
         val accents = letter?.let { KeyboardLogic.accents[it] }
         if(accents != null) v.setOnLongClickListener { if (!interactive() || !v.isAttachedToWindow) false else { cancelPreview(); showAccents(v, if(shift || caps) accents.uppercase() else accents); true } }
         // Commit on this UP rather than Android's deferred click runnable. Preserve
@@ -302,10 +308,10 @@ internal class KeyboardPages(
         fun commitTap(xPx: Float, yPx: Float) {
             if (letter != null && touchAllowed() && v.width > 0 && v.height > 0) {
                 val x = xPx / v.width; val y = yPx / v.height
-                val hint = if (TouchGeometry.nearEdge(x, y)) {
+                val hint = if (TouchGeometry.nearEdge(x, y, sensitivity)) {
                     val originX = row.left + v.left
                     val originY = row.top + v.top
-                    touchSelector.begin(letter, x, y)
+                    touchSelector.begin(letter, x, y, sensitivity)
                     for ((other, view) in letterViews) {
                         val otherRow = view.parent as? View
                         if (other == letter || otherRow == null || otherRow.parent !== row.parent ||
@@ -316,6 +322,7 @@ internal class KeyboardPages(
                     }
                     touchSelector.finish()
                 } else null
+                if (hint != null) letterDiagnostic(TouchDiagnosticEvent.HINT)
                 physicalTap = AdaptiveTouch.Tap(displayLetter(letter)[0], hint)
             }
             try { v.performClick() } finally { physicalTap = null }
@@ -334,7 +341,10 @@ internal class KeyboardPages(
                         activeGlides.add(interruptGlide)
                     }
                     pointers.start(event.getPointerId(0)); press.start(); activePresses.add(cancel); v.isPressed = true
-                    if (overlapping) cancelPreview() else if (previewAllowed()) schedulePreview(v)
+                    val gap = if (lastKeyDown == Long.MIN_VALUE) Long.MAX_VALUE else event.eventTime - lastKeyDown
+                    lastKeyDown = event.eventTime
+                    if (overlapping || !TypingTouchPolicy.previewDuringBurst(fast, gap)) cancelPreview()
+                    else if (previewAllowed()) schedulePreview(v, fast)
                     if (overlapping) press.interruptHold()
                     else if (accents != null) {
                         activeHolds.add(interruptHold)
@@ -368,12 +378,14 @@ internal class KeyboardPages(
                     } else {
                         glideTrail?.clear(v)
                         if (glideArmed) { interruptGlide(); activeGlides.remove(interruptGlide) }
-                        val inside = KeyTouchRules.inside(x, y, v.width, v.height, touchSlop)
-                        if (!inside) {
-                            // A small excursion must not permanently discard a tap that returns.
-                            stopHold(); v.isPressed = false
+                        val inside = KeyTouchRules.inside(x, y, v.width, v.height, releaseSlop())
+                        // Extra tolerance applies to the short tap, not to accents/long holds.
+                        if (!KeyTouchRules.inside(x, y, v.width, v.height, touchSlop)) {
+                            stopHold()
                             if (previewAnchor === v) cancelPreview()
-                        } else if (press.active && !press.longConsumed) v.isPressed = true
+                        }
+                        if (!inside) v.isPressed = false
+                        else if (press.active && !press.longConsumed) v.isPressed = true
                     }
                     true
                 }
@@ -381,7 +393,9 @@ internal class KeyboardPages(
                     val index = event.actionIndex
                     val x = event.getX(index); val y = event.getY(index)
                     val valid = (event.flags and MotionEvent.FLAG_CANCELED) == 0
-                    val inside = valid && KeyTouchRules.inside(x, y, v.width, v.height, touchSlop)
+                    val inside = valid && KeyTouchRules.inside(x, y, v.width, v.height, releaseSlop())
+                    val standardInside = valid && KeyTouchRules.inside(x, y, v.width, v.height, touchSlop)
+                    letterDiagnostic(TouchDiagnosticEvent.RELEASE)
                     val released = pointers.release(event.getPointerId(index))
                     var word: String? = null
                     var click = false
@@ -403,8 +417,19 @@ internal class KeyboardPages(
                         if (released != KeyPointerState.Release.PRIMARY) clearPrimary()
                         activePresses.remove(cancel)
                     }
+                    val available = interactive() && v.isAttachedToWindow
+                    val decodedWord = word
+                    val classified = when {
+                        !valid || !available || released == KeyPointerState.Release.UNKNOWN -> TouchDiagnosticEvent.IGNORED
+                        click -> TouchDiagnosticEvent.ACCEPTED
+                        decodedWord != null -> TouchDiagnosticEvent.GLIDE_OR_HOLD
+                        !inside -> TouchDiagnosticEvent.OUTSIDE
+                        else -> TouchDiagnosticEvent.GLIDE_OR_HOLD
+                    }
+                    letterDiagnostic(classified)
+                    if (classified == TouchDiagnosticEvent.ACCEPTED && !standardInside) letterDiagnostic(TouchDiagnosticEvent.RECOVERED)
                     try {
-                        if (interactive() && v.isAttachedToWindow) {
+                        if (available) {
                             val decoded = word
                             if (decoded != null && glideAllowed()) {
                                 glideCommit(if (caps) decoded.uppercase(WordForms.locale) else if (shift) decoded.replaceFirstChar(Char::uppercaseChar) else decoded)
@@ -417,6 +442,7 @@ internal class KeyboardPages(
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> {
+                    letterDiagnostic(TouchDiagnosticEvent.CANCELED)
                     cancel(); activePresses.remove(cancel); true
                 }
                 else -> true
@@ -429,11 +455,11 @@ internal class KeyboardPages(
         val shown = preview
         if (shown?.isShowing == true) previewTiming(UiDiagnosticOperation.KEY_PREVIEW_DISMISS) { shown.dismiss() }
     }
-    private fun schedulePreview(anchor: TextView) {
+    private fun schedulePreview(anchor: TextView, fast: Boolean) {
         cancelPreview()
         previewAnchor = anchor
         previewPending = true
-        handler.postDelayed(previewTask, 50L)
+        handler.postDelayed(previewTask, TypingTouchPolicy.previewDelay(fast))
     }
     private fun showPreview(anchor: TextView) {
         if (preview?.isShowing == true) return

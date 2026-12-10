@@ -106,6 +106,17 @@ import androidx.compose.ui.unit.dp
 @Composable internal fun TypingSettings(prefs: Prefs, onDictionary: () -> Unit) {
     Panel {
         SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Digitação e sugestões", "O teclado tenta sugerir e corrigir sem exagerar; alguns campos do Android bloqueiam sugestões por segurança.")
+        Text("Sensibilidade e digitação rápida", fontWeight = FontWeight.SemiBold)
+        var sensitivity by remember(prefs) { mutableFloatStateOf(prefs.touchSensitivity().toFloat()) }
+        Text("Tolerância ao toque: ${sensitivity.toInt()}%")
+        Slider(value = sensitivity, onValueChange = { value -> sensitivity = value },
+            onValueChangeFinished = { prefs.put(TypingTouchPolicy.SENSITIVITY, sensitivity.toInt()) }, valueRange = 0f..100f, steps = 19)
+        Text("Maior tolerância a pequenos movimentos após tocar uma letra, sem aumentar as teclas visuais. Zero mantém a tolerância padrão do Android.", style = MaterialTheme.typography.bodySmall)
+        Toggle(prefs, TypingTouchPolicy.ADAPTIVE, "Área de toque adaptativa", "Considera letras vizinhas próximas das bordas em campos de texto comuns.")
+        Toggle(prefs, TypingTouchPolicy.FAST, "Priorizar digitação rápida", "Evita abrir a prévia ampliada durante sequências rápidas de toques; mantém os acentos ao segurar.")
+        Toggle(prefs, TypingTouchPolicy.COMPENSATE, "Compensar erros de teclas vizinhas", "Com autocorreção ativa no nível equilibrado ou agressivo, corrige ao finalizar uma palavra quando houver evidência forte e uma alternativa confiável. Apagar desfaz.")
+        Toggle(prefs, AdaptiveTouch.PERSIST, "Aprender com meus erros de digitação", "Guarda apenas contagens locais de pares de letras após escolhas explícitas de sugestões. Não guarda coordenadas ou palavras completas. Pode limpar em Sugestões pessoais.", false)
+        HorizontalDivider()
         Toggle(prefs, "suggestions", "Sugestões de palavras", "Dicionário local em português; buscas compatíveis têm sugestões manuais. Alguns formulários, campos de senha ou apps podem suprimir sugestões.")
         Toggle(prefs, GlideWords.PREF, "Digitação por deslizamento (experimental)", "Deslize entre letras para escrever uma palavra do vocabulário local, com trilha visual na cor do tema. Tolera uma letra intermediária extra quando há uma única palavra compatível. Trajetos ambíguos aproximados não inserem texto.", default = false)
         Toggle(prefs, EditHistory.PREF, "Histórico de edição local (experimental)", "Desfazer e refazer até 20 alterações em campos comuns, usando somente memória temporária. Limite de 2.048 caracteres; pode aumentar a latência. O histórico é apagado ao fechar o teclado ou trocar de campo.", default = false)

@@ -80,7 +80,7 @@ import androidx.compose.ui.unit.dp
         Text("$appCount de ${AppLearning.APPS} perfis locais • incluídos no backup integrado", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { confirmAppClear = true }, modifier = Modifier.fillMaxWidth()) { Text("Limpar perfis por aplicativo") }
         Toggle(prefs, AdaptiveTouch.PERSIST, "Manter aprendizado dos toques",
-            "Opcional. Requer frequência e correções recorrentes ativadas. Guarda somente contagens de pares de teclas; desativar pausa a persistência.", false)
+            "Opcional e independente do aprendizado de frequência. Guarda somente contagens de pares de teclas após escolhas explícitas; desativar pausa a persistência.", false)
         OutlinedButton(onClick = { confirmTouchClear = true }, modifier = Modifier.fillMaxWidth()) { Text("Limpar aprendizado dos toques") }
         Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

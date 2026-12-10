@@ -19,6 +19,7 @@ class Prefs(private val context: Context) {
     internal fun hapticMode(strength: Int = vibrationStrength()) = FeedbackRules.hapticMode(store.getString("haptic_mode", null), strength)
     fun theme() = store.getString("theme", "auto") ?: "auto"
     internal fun keyboardTheme() = store.getString(KeyboardPaletteDefaults.PREF, "auto") ?: "auto"
+    internal fun touchSensitivity() = TypingTouchPolicy.sensitivity(store.getInt(TypingTouchPolicy.SENSITIVITY, TypingTouchPolicy.DEFAULT))
     fun height() = KeyboardGeometry.keyHeight(store.getInt("height", KeyboardGeometry.DEFAULT_KEY_HEIGHT))
     fun keyTextSize() = KeyboardGeometry.keyText(store.getInt("key_text_size", KeyboardGeometry.DEFAULT_KEY_TEXT))
     internal fun oneHandMode() = OneHandMode.parse(store.getString(OneHandMode.PREF, null))

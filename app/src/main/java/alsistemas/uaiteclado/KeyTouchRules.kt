@@ -10,6 +10,27 @@ internal object KeyTouchRules {
         dx.isFinite() && dy.isFinite() && dx * dx + dy * dy > slop.toFloat() * slop
 }
 
+/** Local settings for release tolerance and lightweight feedback during bursts. */
+internal object TypingTouchPolicy {
+    const val SENSITIVITY = "touch_sensitivity"
+    const val ADAPTIVE = "touch_adaptive"
+    const val FAST = "touch_fast"
+    const val COMPENSATE = "touch_compensate"
+    const val DEFAULT = 70
+    fun sensitivity(value: Int) = value.coerceIn(0, 100)
+    fun releaseSlop(system: Int, width: Int, height: Int, sensitivity: Int): Int {
+        val base = system.coerceAtLeast(0)
+        val cell = minOf(width, height).coerceAtLeast(0)
+        val extra = (cell * .24f * sensitivity(sensitivity) / 100f).toInt()
+        return base + extra.coerceAtMost((cell / 3 - base).coerceAtLeast(0))
+    }
+    fun previewDelay(fast: Boolean) = if (fast) 110L else 50L
+    fun previewDuringBurst(fast: Boolean, intervalMs: Long) = !fast || intervalMs !in 0..180L
+    // Existing default geometry remains identical at 50; user sensitivity controls edge evidence.
+    fun edgeThreshold(value: Int) = if (value == 50) .28f else .38f - .20f * sensitivity(value) / 100f
+    fun strongDifference(value: Int) = if (value == 50) .22f else .12f + .20f * sensitivity(value) / 100f
+}
+
 /** One gesture can produce either a short click or a long action, never both. */
 internal class KeyPressState {
     var active = false; private set

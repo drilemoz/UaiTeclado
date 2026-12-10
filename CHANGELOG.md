@@ -1,3 +1,12 @@
+## 0.8.40 — Precisão e velocidade de digitação
+
+Melhora da tolerância ao toque e da fluidez de digitação, preservando layout e correções de estabilidade da 0.8.39.
+- Ajustes > Digitação e sugestões > Sensibilidade e digitação rápida: tolerância de 0–100% (70% inicial), área de toque adaptativa, priorização de digitação rápida, compensação de erros de teclas vizinhas e aprendizado opcional dos toques. A tolerância adicional atua na soltura de letras, limitada pelo tamanho da célula; não altera dimensões visuais nem teclas de ação. A prévia ampliada aguarda 110 ms no modo rápido e é suprimida em sequências de até 180 ms entre toques; acentos por pressão longa continuam disponíveis.
+- Ajusta os indícios geométricos de letras vizinhas. Com autocorreção ortográfica ativa em nível equilibrado/agressivo, campo de texto comum, palavra desconhecida em minúsculas de 5–20 letras, cursor consistente e alternativa única com indício forte, reutiliza a validação lexical e de frequência existente no fechamento da palavra. Preserva palavras conhecidas, dicionário pessoal, nomes/locais protegidos, campos privados, correções editoriais anteriores e desfazer via Apagar. Não faz busca difusa nova durante a inserção. A compensação não é garantia de corrigir todo erro; demais alternativas continuam manuais.
+- Aprendizado de toques opcional (desativado inicialmente), a partir de escolhas explícitas de sugestões, sem guardar texto completo ou coordenadas. Usa o perfil local existente, agora também habilitável diretamente em Digitação; limpar perfil continua disponível em Sugestões pessoais.
+- Diagnóstico: contadores de solturas de letras recebidas, aceitas, fora da área, ignoradas, recuperadas, com indício vizinho, gestos cancelados e deslizamento/longa pressão. Contadores agregados em memória, não coletados em campos privados. Aceitação de toque não implica sucesso do editor; consultar também commitText e latências existentes.
+- Mantém SDK 36, assinatura, workflow, layout e coletor persistente de erros. 73 testes Python e 47 métodos de teste Kotlin/JVM executados localmente (harness isolado com substituto de JUnit; inclui regras de toque, diagnóstico e motor lexical com os assets reais). Compilação Android completa, comparação de latência com Gboard e homologação física pendentes.
+
 ## 0.8.39 — Correção do teste de layout no GitHub
 
 - Corrige o teste JVM KeyboardLayoutRulesTest.punctuationConsistentAndOnlyOneReturn, que ainda exigia vírgula no modo ABC e interrompeu a execução 139 do GitHub (826 testes, uma falha).

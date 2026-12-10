@@ -2,6 +2,8 @@ package alsistemas.uaiteclado
 
 internal enum class UiDiagnosticOperation { COMMIT, SNAPSHOT, ERASE, ENTER_ACTION, HISTORY_CAPTURE, CAPITALIZATION, SUGGESTION_RENDER, SELECTION_UPDATE, KEY_FEEDBACK, LEARNING_ENCODE, LEARNING_PUBLISH, TOUCH_RELEASE_AGE, EDITOR_COMMIT, EDITOR_SELECTION_READ, EDITOR_BEFORE_READ, EDITOR_AFTER_READ, SUGGESTION_QUEUE, SUGGESTION_DELIVERY, KEY_PREVIEW_SHOW, KEY_PREVIEW_DISMISS }
 
+internal enum class TouchDiagnosticEvent { RELEASE, ACCEPTED, OUTSIDE, RECOVERED, CANCELED, HINT, GLIDE_OR_HOLD, IGNORED }
+
 internal enum class VoiceDiagnosticEvent { SESSION, RECOGNIZER_ERROR, RETRY, FALLBACK, REQUEST_TIMEOUT, STOP_TIMEOUT, SESSION_TIMEOUT, PARTIAL_RECOVERED, FAILURE }
 
 /** Process-local aggregate counters; no text, editor identity, exceptions or event history. */
@@ -13,7 +15,8 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
         val ui: Map<UiDiagnosticOperation, UiTiming> = emptyMap(),
         val suggestionCancelled: Long = 0, val editorCommits: Long = 0,
         val editorRefused: Long = 0, val editorExceptions: Long = 0,
-        val releaseP95: LatencyPercentile? = null) {
+        val releaseP95: LatencyPercentile? = null, val touch: Map<TouchDiagnosticEvent, Long> = emptyMap()) {
+        fun touchCount(event: TouchDiagnosticEvent): Long = touch[event] ?: 0L
         fun voiceCount(event: VoiceDiagnosticEvent): Long = voice[event] ?: 0L
         val averageMs: Double? get() = if (samples == 0L) null else totalMs.toDouble() / samples
     }
@@ -62,6 +65,8 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
     private var editorRefused = 0L
     private var editorExceptions = 0L
     private val voiceEvents = mutableMapOf<VoiceDiagnosticEvent, Long>()
+    private val touchEvents = LongArray(TouchDiagnosticEvent.values().size)
+    @Synchronized fun touchEvent(event: TouchDiagnosticEvent) { touchEvents[event.ordinal]++ }
 
     fun generation(): Long = epoch
 
@@ -146,13 +151,13 @@ internal class KeyboardDiagnosticCounters(private val clock: () -> Long) {
     }
     @Synchronized fun snapshot() = Snapshot(samples, failures, totalMs, maxMs, lexiconFailures,
         captureSuccess, captureFailures, captureDenied, captureDiscarded, voiceEvents.toMap(), uiTimings.mapValues { it.value.snapshot() },
-        suggestionCancelled, editorCommits, editorRefused, editorExceptions, uiTimings[UiDiagnosticOperation.TOUCH_RELEASE_AGE]?.p95())
+        suggestionCancelled, editorCommits, editorRefused, editorExceptions, uiTimings[UiDiagnosticOperation.TOUCH_RELEASE_AGE]?.p95(), TouchDiagnosticEvent.values().associateWith { touchEvents[it.ordinal] }.filterValues { it != 0L })
     @Synchronized fun reset() {
         epoch++
         samples = 0; failures = 0; totalMs = 0; maxMs = 0
         suggestionCancelled = 0; editorCommits = 0; editorRefused = 0; editorExceptions = 0
         lexiconFailures = 0; captureSuccess = 0; captureFailures = 0
-        captureDenied = 0; captureDiscarded = 0; voiceEvents.clear(); uiTimings.clear()
+        captureDenied = 0; captureDiscarded = 0; voiceEvents.clear(); uiTimings.clear(); touchEvents.fill(0)
     }
 }
 

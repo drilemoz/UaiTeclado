@@ -8,7 +8,8 @@ object AutoCorrection {
     data class Options(val enabled: Boolean = true, val accents: Boolean = true,
         val spelling: Boolean = true, val level: String = "balanced",
         val protectedWord: (String) -> Boolean = { false },
-        val learnedWord: (String) -> String? = { null })
+        val learnedWord: (String) -> String? = { null },
+        val touchWord: ((String) -> String?)? = null)
     data class Change(val original: String, val replacement: String, val left: String, val right: String) {
         fun undo(separator: String) = Undo(original, left + replacement + separator, right, replacement.length + separator.length)
     }
@@ -78,7 +79,10 @@ object AutoCorrection {
             options.learnedWord(raw) ?: if (raw !in CorrectionLexicon.variants)
                 KeyboardLogic.confidentAutomaticTypo(raw, ready, options.level == "strong") else null
         } else null
-        val output = replacement?.let { cased(it, token) } ?: return null
+        val compensated = replacement ?: if (options.touchWord != null && options.spelling && options.level != "safe" && raw !in ambiguous &&
+            token == raw && raw !in CorrectionLexicon.variants && !VocabularyLexicon.recognizes(token) && !CityLexicon.contains(token) &&
+            !KeyboardLogic.hasKnownFoldedWord(token)) options.touchWord?.invoke(raw) else null
+        val output = compensated?.let { cased(it, token) } ?: return null
         if (output == token) return null
         // Respect the accent switch even for spelling rules that also add marks.
         if (!options.accents && phrase == null && KeyboardLogic.hasAccentChange(raw, output.lowercase(Locale.ROOT))) return null
