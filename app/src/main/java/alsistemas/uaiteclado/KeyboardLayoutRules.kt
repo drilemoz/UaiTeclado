@@ -12,10 +12,6 @@ internal object KeyboardLayoutRules {
     fun symbolPageToggle(page: Int): Int = if (page == NUMBERS) SYMBOLS else NUMBERS
     // The text page keeps only the essentials on the bottom row; emoji and comma
     // stay on the numeric/symbol pages where quick punctuation is expected.
-    val bottomWeights = listOf(1.35f, 6f, 1f, 1.65f)
-    fun bottomLabels(page: Int, enter: String) =
-        if (page == LETTERS) listOf("123", "espaço", ".", enter)
-        else listOf("ABC", ",", "espaço", ".", enter)
     data class BottomKey(val label: String, val weight: Float)
     fun bottomKeys(page: Int, enter: String, emoji: Boolean, settings: Boolean): List<BottomKey> {
         return buildList {

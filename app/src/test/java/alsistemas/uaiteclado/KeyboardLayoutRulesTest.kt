@@ -6,11 +6,19 @@ import org.junit.Test
 class KeyboardLayoutRulesTest {
     private val rules = KeyboardLayoutRules
     @Test fun punctuationConsistentAndOnlyOneReturn() {
-        for (page in 0..3) {
-            val keys = rules.bottomLabels(page,"↵")
-            assertEquals(listOf(",","espaço",".","↵"),keys.drop(1))
-            assertEquals(if(page == 0) 0 else 1,keys.count { it == "ABC" })
-            assertEquals(5, rules.bottomWeights.size)
+        for (page in listOf(rules.LETTERS, rules.NUMBERS, rules.SYMBOLS)) {
+            for (emoji in listOf(false, true)) for (settings in listOf(false, true)) {
+                val keys = rules.bottomKeys(page, "↵", emoji, settings)
+                val labels = keys.map { it.label }
+                val expected = if (page == rules.LETTERS) listOf("123", "espaço", ".", "↵")
+                    else listOf("ABC") + (if (emoji) listOf("☺") else emptyList()) + listOf(",", "espaço", ".", "↵")
+                assertEquals(expected, labels)
+                assertEquals(1, labels.count { it == "↵" })
+                assertEquals(10f, keys.sumOf { it.weight.toDouble() }.toFloat(), .001f)
+                assertTrue(keys.all { it.weight > 0f })
+                // Right-hand keys keep their widths and positions across pages.
+                assertEquals(listOf(1f, 1.65f), keys.takeLast(2).map { it.weight })
+            }
         }
     }
     @Test fun allPreviousSymbolsRemainAvailable() {

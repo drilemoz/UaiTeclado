@@ -1,3 +1,9 @@
+## 0.8.39 — Correção do teste de layout no GitHub
+
+- Corrige o teste JVM KeyboardLayoutRulesTest.punctuationConsistentAndOnlyOneReturn, que ainda exigia vírgula no modo ABC e interrompeu a execução 139 do GitHub (826 testes, uma falha).
+- Valida a mesma regra de rodapé usada pela interface em todas as 12 combinações de páginas de texto e preferências; confere rótulos, Enter único, pesos positivos e posições de ponto e Enter. Remove duas funções auxiliares obsoletas sem uso na interface.
+- Mantém o layout da 0.8.38, o coletor de erros, as correções do IME, SDK 36, assinatura e workflow. Nenhum teste foi desativado. A nova execução completa do GitHub e o teste no aparelho permanecem pendentes.
+
 ## 0.8.38 — Limpeza do rodapé e foco por página
 
 Ajuste de layout para reduzir redundâncias entre as páginas do teclado.
