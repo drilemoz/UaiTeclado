@@ -26,12 +26,13 @@ class UaiImeService : InputMethodService() {
     private var root: LinearLayout? = null
     private val renderGate = ImeViewRenderGate()
     private val renderTask = Runnable { render() }
+    private var boardReadyForVisibleWindow = false
     private fun suspendBoard() {
         handler.removeCallbacks(renderTask)
         renderGate.cancelPending()
-        // Keep the measured size during the platform's hide animation, but stop drawing
-        // and accepting touches on the old board before any teardown callbacks run.
-        root?.visibility = View.INVISIBLE
+        // Revoke callbacks, not the visibility of the Android-managed input view.
+        // The platform must be able to measure and show it on the next opening.
+        boardReadyForVisibleWindow = false
         suggestions.detach()
         pages.cancelInteractions()
     }
@@ -385,13 +386,16 @@ class UaiImeService : InputMethodService() {
         KeyboardEditorLayout.isSensitive(info) || KeyboardEditorLayout.noPersonalizedLearning(info)
     private fun canUseClipboard() = activeInput && windowVisible && clipboardEditorReady && isInputViewShown && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard")
     override fun onWindowShown() {
+        CrashDiagnostics.event(DiagnosticEvent.WINDOW_SHOWN_ENTER)
         super.onWindowShown()
         imeLifecycle.windowShown()
         ImeWindowDiagnostics.record(ImeWindowEvent.WINDOW_SHOWN)
-        if (activeInput && root?.visibility != View.VISIBLE) render()
+        if (activeInput && !boardReadyForVisibleWindow) render()
         clipboardTools.syncListener(); clipboardTools.capture(); updateEmojiQuick(); suggestions.refresh()
+        CrashDiagnostics.event(DiagnosticEvent.WINDOW_SHOWN_DONE)
     }
     override fun onWindowHidden() {
+        CrashDiagnostics.event(DiagnosticEvent.WINDOW_HIDDEN)
         imeLifecycle.windowHidden()
         ImeWindowDiagnostics.record(ImeWindowEvent.WINDOW_HIDDEN)
         suspendBoard()
@@ -409,6 +413,7 @@ class UaiImeService : InputMethodService() {
         super.onWindowHidden()
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        CrashDiagnostics.event(DiagnosticEvent.START_INPUT_ENTER)
         // Revoke the old session before cancelling tools that can request a redraw.
         imeLifecycle.beginEditor(isPrivateEditor(attribute))
         suspendBoard()
@@ -426,12 +431,14 @@ class UaiImeService : InputMethodService() {
         super.onStartInput(attribute, restarting)
         clipboardTools.syncListener()
         if (clipboardPrivateEditor != false) clipboardTools.capture()
+        CrashDiagnostics.event(DiagnosticEvent.START_INPUT_DONE)
     }
     private val views by lazy { KeyboardViews(this) }
     private val board get() = views.board
     private fun dp(n: Int) = views.dp(n)
     private fun row(parent: LinearLayout, horizontalPadding: Int = 0) = views.row(parent, horizontalPadding)
     override fun onCreate() {
+        CrashDiagnostics.event(DiagnosticEvent.SERVICE_CREATE_ENTER)
         super.onCreate()
         keyFeedback.prepare()
         prefs.store.registerOnSharedPreferenceChangeListener(toolPrefsListener)
@@ -464,40 +471,47 @@ class UaiImeService : InputMethodService() {
                         ImeLexiconLoader.Stage.BUNDLED -> "Bases locais indisponíveis; digitação sem correção"
                         ImeLexiconLoader.Stage.FREQUENCY -> "Dicionário ampliado indisponível; usando base local"
                     }
+                    CrashDiagnostics.failure(if (stage == ImeLexiconLoader.Stage.BUNDLED) DiagnosticEvent.LEXICON_BUNDLED_FAILURE else DiagnosticEvent.LEXICON_FREQUENCY_FAILURE, error)
                     android.util.Log.w("UaiTeclado", message, error)
                 }
             )
         }, "uai-lexicon").apply { priority = Thread.MIN_PRIORITY; start() }
+        CrashDiagnostics.event(DiagnosticEvent.SERVICE_CREATE_DONE)
     }
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         if (!destroyed && views.refreshPalette()) render()
     }
     override fun onEvaluateFullscreenMode() = false
-    override fun onCreateInputView(): View = LinearLayout(this).apply {
-        cancelPendingCapture()
-        orientation = LinearLayout.VERTICAL
-        isMotionEventSplittingEnabled = true
-        handler.removeCallbacks(renderTask)
-        renderGate.cancelPending()
-        suggestions.detach()
-        pages.release(); detachVoicePanel(); emojiTools.releasePanel(); clipboardTools.releasePanel()
-        root?.let(::retireBoard)
-        visibility = View.INVISIBLE
-        root = this
-        ImeWindowDiagnostics.record(ImeWindowEvent.ROOT_CREATED)
-        safeInsets = AndroidXInsets.of(0, 0, 0, 0)
-        ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
-            // Use the insets delivered to this IME view, not a fixed navbar height
-            // or the host application's IME inset (which includes this keyboard).
-            if (root === view && !destroyed) {
-                safeInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout())
-                applyBoardPadding(view)
+    override fun onCreateInputView(): View {
+        CrashDiagnostics.event(DiagnosticEvent.ROOT_CREATE_ENTER)
+        return LinearLayout(this).apply {
+            cancelPendingCapture()
+            orientation = LinearLayout.VERTICAL
+            isMotionEventSplittingEnabled = true
+            handler.removeCallbacks(renderTask)
+            renderGate.cancelPending()
+            suggestions.detach()
+            pages.release(); detachVoicePanel(); emojiTools.releasePanel(); clipboardTools.releasePanel()
+            root?.let(::retireBoard)
+            boardReadyForVisibleWindow = false
+            root = this
+            ImeWindowDiagnostics.record(ImeWindowEvent.ROOT_CREATED)
+            safeInsets = AndroidXInsets.of(0, 0, 0, 0)
+            ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+                // Use the insets delivered to this IME view, not a fixed navbar height
+                // or the host application's IME inset (which includes this keyboard).
+                if (root === view && !destroyed) {
+                    safeInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout())
+                    applyBoardPadding(view)
+                }
+                insets
             }
-            insets
+            doOnAttach { if (root === it && !destroyed) ViewCompat.requestApplyInsets(it) }
+            // Android may create the view before it starts the editor session.
+            if (activeInput) renderForOpening()
+            CrashDiagnostics.event(DiagnosticEvent.ROOT_CREATE_DONE)
         }
-        doOnAttach { if (root === it && !destroyed) ViewCompat.requestApplyInsets(it) }
-        render()
     }
     private fun applyBoardPadding(view: View) {
         val left = dp(3) + safeInsets.left
@@ -509,6 +523,7 @@ class UaiImeService : InputMethodService() {
         }
     }
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        CrashDiagnostics.event(DiagnosticEvent.START_VIEW_ENTER)
         imeLifecycle.finishInput()
         suspendBoard()
         ImeWindowDiagnostics.record(ImeWindowEvent.INPUT_VIEW_STARTED)
@@ -524,10 +539,11 @@ class UaiImeService : InputMethodService() {
         KeyboardLogic.clearSuggestionCache()
         clipboardOpen = false
         page = KeyboardLayoutRules.pageFor(KeyboardLayoutRules.LETTERS, KeyboardEditorLayout.field(info), prefs.bool("toolbar_emoji"))
-        caps = false; lastShift = 0; shift = shouldCapitalize(); render()
+        caps = false; lastShift = 0; shift = shouldCapitalize(); renderForOpening()
         root?.let { ViewCompat.requestApplyInsets(it) }
         clipboardTools.syncListener()
         clipboardTools.capture()
+        CrashDiagnostics.event(DiagnosticEvent.START_VIEW_DONE)
     }
     private fun clearInputState() {
         imeLifecycle.finishInput()
@@ -545,11 +561,13 @@ class UaiImeService : InputMethodService() {
         LearningPersistence.flushPending()
     }
     override fun onFinishInputView(finishingInput: Boolean) {
+        CrashDiagnostics.event(DiagnosticEvent.FINISH_VIEW)
         ImeWindowDiagnostics.record(ImeWindowEvent.INPUT_VIEW_FINISHED)
         clearInputState(); super.onFinishInputView(finishingInput)
     }
-    override fun onFinishInput() { clearInputState(); super.onFinishInput() }
+    override fun onFinishInput() { CrashDiagnostics.event(DiagnosticEvent.FINISH_INPUT); clearInputState(); super.onFinishInput() }
     override fun onDestroy() {
+        CrashDiagnostics.event(DiagnosticEvent.SERVICE_DESTROY_ENTER)
         imeLifecycle.destroy()
         callbackGate.close()
         clipboardTools.stopListener()
@@ -563,6 +581,7 @@ class UaiImeService : InputMethodService() {
         root = null; detachVoicePanel(); emojiTools.resetQuick(); pages.release()
         keyFeedback.release()
         super.onDestroy()
+        CrashDiagnostics.event(DiagnosticEvent.SERVICE_DESTROY_DONE)
     }
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
@@ -702,12 +721,14 @@ class UaiImeService : InputMethodService() {
         if (page == KeyboardLayoutRules.LETTERS && !caps) shift = shouldCapitalize()
         render()
     }
-    private fun render() {
+    private fun render() = renderInternal(opening = false)
+    private fun renderForOpening() = renderInternal(opening = true)
+    private fun renderInternal(opening: Boolean) {
         if (destroyed) return
         val outer = root ?: return
-        // Android owns the IME window. Only build its content for a current visible
-        // session, and never append a second board during a nested redraw.
-        when (renderGate.begin(activeInput && windowVisible)) {
+        // Opening is the only exception to the visible-window requirement: Android
+        // measures the board before showing it. Ordinary callbacks stay gated.
+        when (renderGate.begin(imeLifecycle.canRender(opening))) {
             ImeViewRenderGate.Decision.HIDDEN -> {
                 ImeWindowDiagnostics.record(ImeWindowEvent.RENDER_HIDDEN)
                 return
@@ -719,12 +740,18 @@ class UaiImeService : InputMethodService() {
             ImeViewRenderGate.Decision.START -> Unit
         }
         handler.removeCallbacks(renderTask)
+        val initial = opening || !boardReadyForVisibleWindow
+        if (initial) CrashDiagnostics.event(DiagnosticEvent.INITIAL_RENDER_ENTER)
         try {
             renderBoard(outer)
-            if (root === outer && activeInput && windowVisible && !destroyed) {
-                outer.visibility = View.VISIBLE
+            if (root === outer && activeInput && !destroyed) {
+                boardReadyForVisibleWindow = windowVisible
                 ImeWindowDiagnostics.record(ImeWindowEvent.RENDER_COMPLETED)
-            } else outer.visibility = View.INVISIBLE
+                if (initial) CrashDiagnostics.event(DiagnosticEvent.INITIAL_RENDER_DONE)
+            }
+        } catch (error: RuntimeException) {
+            CrashDiagnostics.failure(DiagnosticEvent.RENDER_FAILURE, error)
+            throw error
         } finally {
             if (renderGate.finish() && activeInput && windowVisible && !destroyed) handler.post(renderTask)
         }

@@ -1,13 +1,13 @@
 package alsistemas.uaiteclado
 
-/** Main-thread gate: hidden sessions cannot rebuild; nested requests coalesce. */
+/** Main-thread gate: ordinary hidden callbacks cannot rebuild; explicit opening may prepare the view. Nested requests coalesce. */
 internal class ImeViewRenderGate {
     enum class Decision { HIDDEN, COALESCED, START }
     private var rendering = false
     private var pending = false
 
-    fun begin(visible: Boolean): Decision {
-        if (!visible) return Decision.HIDDEN
+    fun begin(allowed: Boolean): Decision {
+        if (!allowed) return Decision.HIDDEN
         if (rendering) {
             pending = true
             return Decision.COALESCED

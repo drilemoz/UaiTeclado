@@ -1,6 +1,12 @@
 package alsistemas.uaiteclado
 
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.compose.foundation.text.selection.SelectionContainer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.os.Build
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -81,6 +87,75 @@ private fun diagnosticReport(): String {
     val context = LocalContext.current
     var report by remember { mutableStateOf(diagnosticReport()) }
     var shareError by remember { mutableStateOf(false) }
+    var errors by remember { mutableStateOf("Carregando registros…") }
+    var busy by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
+    var clearConfirm by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    suspend fun collectErrors(): String = withContext(Dispatchers.IO) { CrashDiagnostics.report(context.applicationContext) }
+    fun share(text: String, title: String) {
+        shareError = runCatching {
+            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+            }, title))
+        }.isFailure
+    }
+    LaunchedEffect(Unit) {
+        busy = true
+        try { errors = collectErrors() } finally { busy = false }
+    }
+    if (clearConfirm) AlertDialog(
+        onDismissRequest = { clearConfirm = false },
+        title = { Text("Apagar registros locais?") },
+        text = { Text("Apaga as etapas e falhas guardadas pelo Uai Teclado. O histórico do Android continua disponível e não pode ser apagado aqui.") },
+        confirmButton = { TextButton(onClick = {
+            clearConfirm = false
+            busy = true
+            scope.launch {
+                try {
+                    val cleared = withContext(Dispatchers.IO) { CrashDiagnostics.clearLocal() }
+                    errors = collectErrors()
+                    notice = if (cleared) "Registros locais apagados." else "Não foi possível apagar todos os registros locais."
+                } finally { busy = false }
+            }
+        }) { Text("Apagar") } },
+        dismissButton = { TextButton(onClick = { clearConfirm = false }) { Text("Cancelar") } }
+    )
+    Panel {
+        SettingsSectionHeader(R.drawable.ic_settings_info, "Coletor de erros",
+            "Ativo automaticamente, inclusive quando o teclado fecha. Registra etapas, tipos de exceções e pilhas sem mensagens. Consulta também os encerramentos do Android 11 ou superior.")
+        Text("Os registros ficam no armazenamento privado, com tamanho limitado. Não são enviados automaticamente; não incluem texto do editor, mensagens de exceções, áudio ou conteúdo da área de transferência.", style = MaterialTheme.typography.bodySmall)
+        Button(enabled = !busy, onClick = {
+            busy = true; expanded = true; notice = ""
+            scope.launch { try { errors = collectErrors() } finally { busy = false } }
+        }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Coletando…" else "Recolher erros") }
+        OutlinedButton(enabled = !busy, onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (expanded) "Ocultar registros" else "Ver registros")
+        }
+        if (expanded) SelectionContainer { Text(errors, style = MaterialTheme.typography.bodySmall) }
+        OutlinedButton(enabled = !busy, onClick = {
+            busy = true
+            scope.launch {
+                try {
+                    errors = collectErrors()
+                    val copied = runCatching {
+                        val clipboard = context.getSystemService(ClipboardManager::class.java) ?: error("clipboard")
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Erros do Uai Teclado", errors))
+                    }.isSuccess
+                    notice = if (copied) "Relatório copiado." else "Não foi possível copiar o relatório."
+                } finally { busy = false }
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text("Copiar erros") }
+        OutlinedButton(enabled = !busy, onClick = {
+            busy = true
+            scope.launch { try { errors = collectErrors(); share(errors, "Compartilhar erros") } finally { busy = false } }
+        }, modifier = Modifier.fillMaxWidth()) { Text("Compartilhar erros") }
+        TextButton(enabled = !busy, onClick = { clearConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Apagar registros locais") }
+        if (notice.isNotBlank()) Text(notice, style = MaterialTheme.typography.bodySmall)
+        if (shareError) Text("Não foi possível abrir o compartilhamento.")
+    }
     Panel {
         SettingsSectionHeader(R.drawable.ic_settings_info, "Diagnóstico e desempenho",
             "Contadores locais do processo atual. Nenhum texto digitado, áudio, credencial ou nome de aplicativo é registrado.")
@@ -88,16 +163,15 @@ private fun diagnosticReport(): String {
         Text("Os tempos separam cálculo de sugestões no executor, inserção e leitura/análise do editor na thread principal. A idade da soltura usa o relógio uptime do Android e inclui a espera e o tratamento anterior à ação; não inclui o tempo com o dedo pressionado. A contagem de inserções mede chamadas ao editor, não caracteres exibidos. Cancelamentos cooperativos não são falhas. A fila de sugestões mede apenas solicitações que começam o cálculo; a entrega mede resultados ainda atuais no worker, não garante renderização. Não inclui a janela de agrupamento. O percentil 95 da soltura usa contadores agregados de 0 a 64 ms e um intervalo a partir de 65 ms; não guarda eventos individuais. São durações internas, não a latência completa do toque até a tela; operações de 16 ms ou mais são destacadas. Campos privados não geram amostras de inserção ou leitura. O heap não representa toda a RAM do aplicativo. Os contadores são zerados quando o processo termina. Operações iniciadas antes de zerar não entram no novo relatório. Os eventos de voz são agregados por sessão; uma sessão pode ter vários erros e reconexões. Pedidos sem novo desenho expiram após dois segundos e são contabilizados como descartados.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { report = diagnosticReport() }, modifier = Modifier.fillMaxWidth()) { Text("Atualizar diagnóstico") }
         OutlinedButton(onClick = { KeyboardDiagnostics.counters.reset(); ImeWindowDiagnostics.reset(); report = diagnosticReport() }, modifier = Modifier.fillMaxWidth()) { Text("Zerar contadores") }
-        Button(onClick = {
-            val current = diagnosticReport()
-            report = current
-            shareError = runCatching {
-                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, current)
-                }, "Compartilhar diagnóstico"))
-            }.isFailure
-        }, modifier = Modifier.fillMaxWidth()) { Text("Compartilhar diagnóstico") }
-        if (shareError) Text("Não foi possível abrir o compartilhamento.")
+        Button(enabled = !busy, onClick = {
+            busy = true
+            scope.launch {
+                try {
+                    report = diagnosticReport()
+                    errors = collectErrors()
+                    share("$report\n\n$errors", "Compartilhar diagnóstico completo")
+                } finally { busy = false }
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text("Compartilhar diagnóstico completo") }
     }
 }

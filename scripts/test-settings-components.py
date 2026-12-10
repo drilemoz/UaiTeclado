@@ -114,7 +114,7 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('if (!settle()) return@doOnPreDraw', capture)
         self.assertIn('handler.postDelayed(timeout, CaptureDrawTicket.TIMEOUT_MS)', capture)
         for signature in ('override fun onWindowHidden() {', 'override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {',
-                          'override fun onCreateInputView(): View = LinearLayout(this).apply {',
+                          'override fun onCreateInputView(): View {',
                           'override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {', 'private fun clearInputState() {'):
             body = service.split(signature, 1)[1].split('\n    }', 1)[0]
             self.assertIn('cancelPendingCapture()', body)
@@ -128,11 +128,18 @@ class SettingsComponentsTest(unittest.TestCase):
         clear = service.split('private fun clearInputState() {', 1)[1].split('\n    }', 1)[0]
         self.assertLess(clear.index('imeLifecycle.finishInput()'), clear.index('suspendBoard()'))
         suspend = service.split('private fun suspendBoard() {', 1)[1].split('\n    }', 1)[0]
-        for statement in ('handler.removeCallbacks(renderTask)', 'renderGate.cancelPending()', 'root?.visibility = View.INVISIBLE', 'suggestions.detach()', 'pages.cancelInteractions()'):
+        for statement in ('handler.removeCallbacks(renderTask)', 'renderGate.cancelPending()', 'boardReadyForVisibleWindow = false', 'suggestions.detach()', 'pages.cancelInteractions()'):
             self.assertIn(statement, suspend)
-        render = service.split('private fun render() {', 1)[1].split('private fun renderBoard(', 1)[0]
-        self.assertIn('renderGate.begin(activeInput && windowVisible)', render)
-        self.assertIn('root === outer && activeInput && windowVisible && !destroyed', render)
+        render = service.split('private fun renderInternal(opening: Boolean) {', 1)[1].split('private fun renderBoard(', 1)[0]
+        self.assertIn('renderGate.begin(imeLifecycle.canRender(opening))', render)
+        self.assertIn('root === outer && activeInput && !destroyed', render)
+        self.assertNotIn('visibility = View.INVISIBLE', render)
+        self.assertNotIn('visibility = View.INVISIBLE', suspend)
+        self.assertIn('private fun render() = renderInternal(opening = false)', service)
+        self.assertIn('private fun renderForOpening() = renderInternal(opening = true)', service)
+        opening = service.split('override fun onStartInputView(', 1)[1].split('private fun clearInputState()', 1)[0]
+        self.assertLess(opening.index('imeLifecycle.startInputView('), opening.index('renderForOpening()'))
+        self.assertIn('if (activeInput && !boardReadyForVisibleWindow) render()', service)
         self.assertIn('renderGate.finish()', render)
         self.assertIn('root?.let(::retireBoard)', service)
         self.assertIn('if (root === view && !destroyed)', service)

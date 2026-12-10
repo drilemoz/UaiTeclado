@@ -7,7 +7,7 @@ class ImeViewRenderGateTest {
     @Test fun hiddenOrFinishedEditorCannotRender() {
         val gate = ImeViewRenderGate()
         val lifecycle = ImeLifecycle()
-        fun begin() = gate.begin(lifecycle.activeInput && lifecycle.windowVisible && !lifecycle.destroyed)
+        fun begin() = gate.begin(lifecycle.canRender())
         assertEquals(ImeViewRenderGate.Decision.HIDDEN, begin())
         lifecycle.startInputView(false)
         assertEquals(ImeViewRenderGate.Decision.HIDDEN, begin())
@@ -22,6 +22,26 @@ class ImeViewRenderGateTest {
         lifecycle.finishInput()
         assertEquals(ImeViewRenderGate.Decision.HIDDEN, begin())
     }
+    @Test fun openingCanPrepareBeforeWindowShownButOrdinaryCallbacksCannot() {
+        val lifecycle = ImeLifecycle()
+        val gate = ImeViewRenderGate()
+        assertEquals(ImeViewRenderGate.Decision.HIDDEN, gate.begin(lifecycle.canRender(opening = true)))
+        lifecycle.beginEditor(false)
+        lifecycle.startInputView(false)
+        assertEquals(ImeViewRenderGate.Decision.HIDDEN, gate.begin(lifecycle.canRender()))
+        assertEquals(ImeViewRenderGate.Decision.START, gate.begin(lifecycle.canRender(opening = true)))
+        assertFalse(gate.finish())
+        lifecycle.windowShown()
+        assertEquals(ImeViewRenderGate.Decision.START, gate.begin(lifecycle.canRender()))
+        assertFalse(gate.finish())
+        lifecycle.windowHidden()
+        assertEquals(ImeViewRenderGate.Decision.HIDDEN, gate.begin(lifecycle.canRender()))
+        lifecycle.finishInput()
+        assertEquals(ImeViewRenderGate.Decision.HIDDEN, gate.begin(lifecycle.canRender(opening = true)))
+        lifecycle.destroy()
+        assertFalse(lifecycle.canRender(opening = true))
+    }
+
     @Test fun nestedRequestsAreCoalescedIntoOneFollowup() {
         val gate = ImeViewRenderGate()
         assertEquals(ImeViewRenderGate.Decision.START, gate.begin(true))
@@ -43,7 +63,7 @@ class ImeViewRenderGateTest {
     @Test fun shownBeforeStartAndDestroyAreHandled() {
         val lifecycle = ImeLifecycle()
         val gate = ImeViewRenderGate()
-        fun begin() = gate.begin(lifecycle.activeInput && lifecycle.windowVisible && !lifecycle.destroyed)
+        fun begin() = gate.begin(lifecycle.canRender())
         lifecycle.windowShown()
         assertEquals(ImeViewRenderGate.Decision.HIDDEN, begin())
         lifecycle.startInputView(false)

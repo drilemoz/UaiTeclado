@@ -1,4 +1,12 @@
-# Uai Teclado — 0.8.35
+# Uai Teclado — 0.8.36
+
+## 0.8.36 — Estabilidade da abertura e coletor de erros persistente
+
+Correção de estabilidade após regressão de abertura do teclado na 0.8.35 (218).
+- A montagem inicial da interface passa a ocorrer em onStartInputView mesmo antes de onWindowShown, desde que haja sessão ativa. Android continua responsável por exibir/ocultar a raiz atual; apenas raízes aposentadas são ocultadas e esvaziadas. Redesenhos comuns permanecem bloqueados enquanto a janela está oculta. O agrupamento de pedidos reentrantes, cancelamento de callbacks e checagem da raiz atual continuam ativos.
+- Ajustes > Diagnóstico > Coletor de erros: registra automaticamente as etapas da abertura/fechamento do serviço IME, PID, data/hora e versão, além de exceções não tratadas, falhas de renderização e falhas notificadas dos dicionários. O histórico local persiste após reinício do processo, com até quatro arquivos rotativos de 48 KiB cada. Os registros são gravados em etapas do ciclo de vida, não por tecla; mensagens de exceção, argumentos, texto do editor e traces brutos do Android são excluídos. O manipulador fatal preserva o tratamento normal de crashes pelo Android.
+- Recolher erros, ver/ocultar, copiar, compartilhar e apagar registros locais. Compartilhamento do diagnóstico completo reúne contadores e histórico. Android 11+ informa até 12 encerramentos disponíveis do próprio aplicativo, incluindo crash, ANR, baixa memória e outros motivos, sem acesso ao logcat global. O histórico do sistema pode conter versões anteriores e não é apagado pelo botão local. A coleta é local e não transmite automaticamente.
+- Motor adaptativo, dicionários, aprendizado, configurações, identidade, SDK 36, assinatura e workflow preservados. 19 métodos de teste Kotlin/JVM isolados (harness local com substitutos de JUnit) e 72 testes Python aprovados. Compilação Android completa, homologação física e confirmação da causa do fechamento pendentes. Se ainda fechar, abrir o aplicativo de ajustes e compartilhar o relatório completo após reproduzir.
 
 ## 0.8.35 — Correção emergencial — janela duplicada
 
