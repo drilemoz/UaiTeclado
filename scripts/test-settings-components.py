@@ -14,6 +14,28 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('Switch(checked = checked, onCheckedChange = null, enabled = enabled)', source)
         self.assertIn('prefs.put(key, next)\n        onChanged(next)', source)
 
+    def test_recommended_writing_defaults_match_runtime_and_settings(self):
+        service = self.source('UaiImeService')
+        frequency = self.source('PersonalFrequencyStore')
+        for key in ('AdaptiveTouch.PERSIST', '"voice_punctuation"', '"personal_learning"', 'PersonalFrequencyStore.ENABLED'):
+            self.assertIn(f'prefs.bool({key})', service)
+            self.assertNotIn(f'prefs.bool({key}, false)', service)
+        for key in ('ENABLED', 'LEARN_CONTEXT', 'LEARN_CORRECTIONS'):
+            self.assertIn(f'prefs.bool({key})', frequency)
+            self.assertNotIn(f'prefs.bool({key}, false)', frequency)
+        self.assertNotIn('prefs.bool("personal_learning", false)', self.source('PersonalDictionaryStore'))
+        self.assertNotIn('prefs.bool("personal_learning", false)', self.source('PersonalDictionarySettings'))
+        profile = self.source('Prefs').split('fun applyWritingDefaults()', 1)[1].split('fun put(', 1)[0]
+        for key in ('"suggestions"', '"autocorrect"', '"autocorrect_accents"', '"autocorrect_spelling"', '"smart_punctuation"', '"automatic_prose"', '"double_space_period"', '"capitalization"', '"personal_dictionary"', '"personal_learning"', '"voice_punctuation"', 'TypingTouchPolicy.ADAPTIVE', 'TypingTouchPolicy.FAST', 'TypingTouchPolicy.COMPENSATE', 'AdaptiveTouch.PERSIST', 'PersonalFrequencyStore.ENABLED', 'PersonalFrequencyStore.LEARN_CORRECTIONS', 'PersonalFrequencyStore.LEARN_CONTEXT'):
+            self.assertIn(key, profile)
+        for key in ('"clipboard_history"', '"personal_addresses"', 'PhraseMemoryStore.ENABLED', 'AppLearning.ENABLED', 'GlideWords.PREF', 'EditHistory.PREF', '"toolbar_ai"'):
+            self.assertNotIn(key, profile)
+        self.assertIn('putString("autocorrect_level", "balanced")', profile)
+        self.assertIn('prefs.applyWritingDefaults(); defaultsRevision++', self.source('SettingsScreens'))
+        self.assertIn('key(defaultsRevision)', self.source('SettingsScreens'))
+        self.assertIn('prefs.bool(PhraseMemoryStore.ENABLED, false)', service)
+        self.assertIn('prefs.bool(AppLearning.ENABLED, false)', self.source('AppLearningStore'))
+
     def test_radio_single_action(self):
         source = self.source('SettingsComponents')
         self.assertIn('.selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)', source)

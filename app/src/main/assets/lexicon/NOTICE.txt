@@ -23,3 +23,5 @@ Contextos 0.7.6: expansão editorial independente de 1.964 chaves e continuaçõ
 Contextos 0.8.1: expansão editorial independente de 2.285 chaves de três palavras; complementos selecionados e recombinados, sem novo corpus externo ou frequências atribuídas.
 
 Expansão 0.8.42: 254 termos complementares, 263 palavras editoriais e 138 pares revisados/manuais, selecionados a partir de padrões de digitação e revisão independente; não constitui corpus de conversas nem contém frequências atribuídas ao usuário.
+
+Expansão 0.8.43: 1.646 palavras editoriais, 633 termos complementares, 268 sugestões manuais e 420 variantes de digitação geradas editorialmente. Não constitui corpus de conversas nem atribui frequências; preserva as fontes e licenças anteriores.

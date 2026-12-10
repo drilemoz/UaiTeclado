@@ -57,7 +57,7 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         fallback
     }
     fun commit(editor: EditorPort?, text: String, options: AutoCorrection.Options?, ready: (String) -> List<String>,
-        learnContext: ((String, String) -> Unit)? = null, learnPhrase: ((List<String>) -> Unit)? = null, smartPunctuation: Boolean = false, doubleSpace: Boolean = true, learn: ((String) -> Unit)? = null) {
+        learnContext: ((String, String) -> Unit)? = null, learnPhrase: ((List<String>) -> Unit)? = null, smartPunctuation: Boolean = false, doubleSpace: Boolean = true, prosePeriodSpacing: Boolean = false, learn: ((String) -> Unit)? = null) {
         editorOperation(Unit) {
             val previous = lastPunctuationInput?.takeIf { it.cursor == cursorStart && cursorStart == cursorEnd }
             lastPunctuationInput = null; contextualUndo = null
@@ -66,7 +66,7 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
                 (SmartPunctuation.tracksMark(previous?.text) && text.length == 1 && text[0].isLetter()))
             val scoped = if (inspect || (AutoCorrection.isBoundary(text) && (learn != null || learnPhrase != null))) EditorReadCache.scoped(editor) else editor
             val oldCursor = cursorStart.takeIf { it == cursorEnd } ?: -1
-            if (inspect && scoped != null && smartEdit(scoped, text, previous, doubleSpace, learn != null, learnPhrase != null)) return@editorOperation
+            if (inspect && scoped != null && smartEdit(scoped, text, previous, doubleSpace, learn != null, learnPhrase != null, prosePeriodSpacing)) return@editorOperation
             commitInternal(scoped, text, options, ready, learn, learnContext, learnPhrase)
             if (smartPunctuation && cursorStart >= 0 && oldCursor >= 0 && cursorStart == cursorEnd && (text == " " || SmartPunctuation.tracksMark(text)))
                 lastPunctuationInput = PunctuationInput(text, cursorStart, nowMs())
@@ -96,12 +96,12 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
         }
     }
     private fun smartEdit(editor: EditorPort, input: String, previous: PunctuationInput?, doubleSpace: Boolean,
-                          learnWord: Boolean, learnPhrase: Boolean): Boolean {
+                          learnWord: Boolean, learnPhrase: Boolean, prosePeriodSpacing: Boolean): Boolean {
         if (cursorStart < 0 || cursorStart != cursorEnd || !editor.selectedText().isNullOrEmpty()) return false
         val before = editor.before(SmartPunctuation.READ_LIMIT) ?: return false
         val after = editor.after(24) ?: return false
         val edit = SmartPunctuation.decide(before, after, input, previous?.text,
-            previous?.let { nowMs() - it.time } ?: Long.MAX_VALUE, doubleSpace) ?: return false
+            previous?.let { nowMs() - it.time } ?: Long.MAX_VALUE, doubleSpace, prosePeriodSpacing) ?: return false
         editor.typingBatch {
             val outcome = editor.replaceTypingText(edit.remove, edit.insert,
                 before.takeLast(edit.remove).takeIf { edit.remove > 0 }) {
@@ -240,7 +240,7 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
                 trackCommit(undo.deleteLength, undo.original.length)
                 restoredWord = AutoCorrection.Undo(undo.original, undo.expectedBefore.dropLast(undo.deleteLength) + undo.original, undo.expectedAfter, undo.original.length)
                 restoredSelection = cursorStart
-                rejected?.invoke(undo.original)
+                if (!undo.contextual) rejected?.invoke(undo.original)
             } else reset()
             return true
         }

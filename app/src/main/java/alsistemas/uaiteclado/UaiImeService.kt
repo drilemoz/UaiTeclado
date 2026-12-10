@@ -88,13 +88,13 @@ class UaiImeService : InputMethodService() {
     private var page = KeyboardLayoutRules.LETTERS
     private val typing = TypingController()
     private val adaptiveTouch by lazy { AdaptiveTouch().apply {
-        if (prefs.bool(AdaptiveTouch.PERSIST, false)) restore(prefs.store.getString(AdaptiveTouch.PROFILE, "").orEmpty())
+        if (prefs.bool(AdaptiveTouch.PERSIST)) restore(prefs.store.getString(AdaptiveTouch.PROFILE, "").orEmpty())
     } }
     private fun resetTouchSession() {
-        if (prefs.bool(AdaptiveTouch.PERSIST, false)) adaptiveTouch.clearWord() else adaptiveTouch.reset()
+        if (prefs.bool(AdaptiveTouch.PERSIST)) adaptiveTouch.clearWord() else adaptiveTouch.reset()
     }
     private fun reloadTouchProfile() {
-        adaptiveTouch.restore(if (prefs.bool(AdaptiveTouch.PERSIST, false)) prefs.store.getString(AdaptiveTouch.PROFILE, "").orEmpty() else "")
+        adaptiveTouch.restore(if (prefs.bool(AdaptiveTouch.PERSIST)) prefs.store.getString(AdaptiveTouch.PROFILE, "").orEmpty() else "")
     }
     private val editHistory = EditHistory()
     private var historyConnection: android.view.inputmethod.InputConnection? = null
@@ -189,10 +189,10 @@ class UaiImeService : InputMethodService() {
             // Preserve already visible text if the engine aborts or restarts.
             if (voiceComposing) { finishVoiceComposition(); voiceHasSegment = true }
         } else if (!voice.failed) updateVoicePartial(voice.text)
-        if (voicePanelAttached) voicePanel.update(voice, prefs.bool("voice_punctuation", false), voiceMode.label) else render()
+        if (voicePanelAttached) voicePanel.update(voice, prefs.bool("voice_punctuation"), voiceMode.label) else render()
     }
     private fun voiceChunk(result: String, commands: Boolean = prefs.bool("voice_commands", false)): String {
-        val text = VoiceTextRules.convert(result, prefs.bool("voice_punctuation", false), commands)
+        val text = VoiceTextRules.convert(result, prefs.bool("voice_punctuation"), commands)
         if (text.isEmpty()) return ""
         val before = if (voiceComposing) null else runCatching { voiceConnection?.getTextBeforeCursor(1, 0)?.toString() }.getOrNull()
         return VoiceTextRules.chunk(text, voiceHasSegment, before, if (voiceComposing) voicePartial else null)
@@ -286,7 +286,7 @@ class UaiImeService : InputMethodService() {
         !isPrivateEditor(currentInputEditorInfo) && personalEnabled() && currentInputEditorInfo?.packageName != packageName &&
         allowsLanguageTools(currentInputEditorInfo)
     private fun learningAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && personalEnabled() &&
-        prefs.bool("personal_learning", false) && currentInputEditorInfo?.packageName != packageName &&
+        prefs.bool("personal_learning") && currentInputEditorInfo?.packageName != packageName &&
         (allowsLanguageTools(currentInputEditorInfo) || languageMode() == EditorLanguagePolicy.Mode.SEARCH || (addressField() && prefs.bool("personal_addresses", false)))
     private val frequency by lazy { PersonalFrequencyStore.get(this) }
     private val appLearning by lazy { AppLearningStore.get(this) }
@@ -303,7 +303,7 @@ class UaiImeService : InputMethodService() {
             appLearning.phrase(learningApp(), sequence)
         }
     }
-    private fun frequencyAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && prefs.bool(PersonalFrequencyStore.ENABLED, false) &&
+    private fun frequencyAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && prefs.bool(PersonalFrequencyStore.ENABLED) &&
         currentInputEditorInfo?.packageName != packageName && (allowsLanguageTools(currentInputEditorInfo) || languageMode() == EditorLanguagePolicy.Mode.SEARCH)
     private val phrases by lazy { PhraseMemoryStore.get(this) }
     private fun phraseAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && prefs.bool(PhraseMemoryStore.ENABLED, false) &&
@@ -324,7 +324,8 @@ class UaiImeService : InputMethodService() {
         prefs.store.getString("autocorrect_level", "balanced") ?: "balanced",
         protectedWord = { personalDictionary.protects(it) },
         learnedWord = { if (frequencyAllowed()) frequency.replacement(it) else null },
-        touchWord = ::touchCorrection)
+        touchWord = ::touchCorrection,
+        automaticProse = smartPunctuationAllowed() && prefs.bool("automatic_prose"))
     private fun activeCorrectionOptions() = if (canAutoCorrect()) correctionOptions() else null
     private val clipboardTools by lazy { ImeClipboardController(this, prefs, mainHandler,
         { destroyed }, { clipboardPrivateEditor }, ::canUseClipboard) }
@@ -615,7 +616,9 @@ class UaiImeService : InputMethodService() {
         if (privateField || !prefs.bool("capitalization")) return 0
         val flags = currentInputEditorInfo?.inputType ?: 0
         if (flags and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return 0
-        return flags and (InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)
+        val requested = flags and (InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)
+        // In ordinary prose, allow sentence capitalization even when the editor did not request it.
+        return if (requested == 0 && smartPunctuationAllowed() && prefs.bool("automatic_prose")) InputType.TYPE_TEXT_FLAG_CAP_SENTENCES else requested
     }
     private fun shouldCapitalize(): Boolean {
         val requested = capitalizationFlags()
@@ -666,7 +669,7 @@ class UaiImeService : InputMethodService() {
         // Reuse the existing frequency and ambiguity safety gate, without a fuzzy scan.
         return KeyboardLogic.confidentAutomaticTypo(raw, listOf(candidate), prefs.store.getString("autocorrect_level", "balanced") == "strong")
     }
-    private fun touchLearningAllowed() = prefs.bool(AdaptiveTouch.PERSIST, false) || (frequencyAllowed() && frequency.correctionsEnabled())
+    private fun touchLearningAllowed() = prefs.bool(AdaptiveTouch.PERSIST) || (frequencyAllowed() && frequency.correctionsEnabled())
     private fun commitTouch(text: String, tap: AdaptiveTouch.Tap) = commitWithTouch(text, tap)
     private fun glideAllowed() = prefs.bool(GlideWords.PREF, false) && BundledLexicons.ready &&
         activeInput && windowVisible && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) &&
@@ -813,7 +816,7 @@ class UaiImeService : InputMethodService() {
             else -> outer
         }
         if (voice.open) {
-            voicePanel.render(base, voice, ::cancelVoice, ::startVoice, prefs.bool("voice_punctuation", false), voiceMode.label) { enabled ->
+            voicePanel.render(base, voice, ::cancelVoice, ::startVoice, prefs.bool("voice_punctuation"), voiceMode.label) { enabled ->
                 prefs.store.edit().putBoolean("voice_punctuation", enabled).apply(); voiceChanged(); render()
             }
             voicePanelAttached = true
@@ -1087,7 +1090,8 @@ class UaiImeService : InputMethodService() {
             learnContext = if (frequencyAllowed() && frequency.contextEnabled()) ::observeContext else null,
             learnPhrase = if (phraseAllowed()) ::observePhrase else null,
             smartPunctuation = smartPunctuationAllowed(),
-            doubleSpace = prefs.bool("double_space_period"))
+            doubleSpace = prefs.bool("double_space_period"),
+            prosePeriodSpacing = prefs.bool("automatic_prose"))
         updateCapitalizationAfterCommit(text, previousStart, previousEnd)
         suggestions.refresh(typing = text.length == 1 && text[0].isLetterOrDigit())
     }
@@ -1170,7 +1174,7 @@ class UaiImeService : InputMethodService() {
                     }
                 }
                 if (touchEvidence != null && (word == context.prefix || (KeyboardLogic.isKnownWord(word) && !PersonalDictionaryLogic.isEditorialError(word))) &&
-                    adaptiveTouch.observe(touchEvidence, word) && prefs.bool(AdaptiveTouch.PERSIST, false)) {
+                    adaptiveTouch.observe(touchEvidence, word) && prefs.bool(AdaptiveTouch.PERSIST)) {
                     // Explicit choices are infrequent; flush with the existing local persistence gate.
                     val persistence = LearningPersistence.get(this)
                     persistence.mark(AdaptiveTouch.PROFILE, adaptiveTouch::encode)

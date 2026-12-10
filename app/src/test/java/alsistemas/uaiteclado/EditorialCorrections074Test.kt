@@ -10,7 +10,7 @@ class EditorialCorrections074Test : LexiconTestBase() {
     @Test fun expansionHasDistinctNewKeysAndKnownTargets() {
         val manual = CorrectionLexicon.variants
         val reviewed = CorrectionLexicon.reviewedTypos
-        assertEquals(2544, manual.size)
+        assertEquals(2964, manual.size)
         assertEquals(132, reviewed.size)
         val old = CorrectionLexicon.commonCorrections.keys + CorrectionLexicon.accents.keys +
             CorrectionLexicon.typos.keys + CorrectionLexicon.abbreviations.keys

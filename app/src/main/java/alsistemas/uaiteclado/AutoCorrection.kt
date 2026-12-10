@@ -9,11 +9,12 @@ object AutoCorrection {
         val spelling: Boolean = true, val level: String = "balanced",
         val protectedWord: (String) -> Boolean = { false },
         val learnedWord: (String) -> String? = { null },
-        val touchWord: ((String) -> String?)? = null)
-    data class Change(val original: String, val replacement: String, val left: String, val right: String) {
-        fun undo(separator: String) = Undo(original, left + replacement + separator, right, replacement.length + separator.length)
+        val touchWord: ((String) -> String?)? = null,
+        val automaticProse: Boolean = false)
+    data class Change(val original: String, val replacement: String, val left: String, val right: String, val contextual: Boolean = false) {
+        fun undo(separator: String) = Undo(original, left + replacement + separator, right, replacement.length + separator.length, contextual)
     }
-    data class Undo(val original: String, val expectedBefore: String, val expectedAfter: String, val deleteLength: Int) {
+    data class Undo(val original: String, val expectedBefore: String, val expectedAfter: String, val deleteLength: Int, val contextual: Boolean = false) {
         fun matches(before: String?, after: String?, selected: Boolean): Boolean =
             !selected && before != null && after != null && before.endsWith(expectedBefore) && after == expectedAfter
         // The guard is not removed. It helps detect unexpected cursor/editor changes.
@@ -49,6 +50,7 @@ object AutoCorrection {
         // Never change a fragment of a URL, path, hashtag, identifier or number.
         if (!EditorTextRules.safePrefixLeft(left)) return null
         val raw = Normalizer.normalize(token.lowercase(Locale.ROOT), Normalizer.Form.NFC)
+        AutomaticProse.decide(before, after, token, options, requestedLength, separator)?.let { return it }
         // Uppercase chat shortcuts may be acronyms (VC, PFV, etc.). Keep them as typed.
         if (raw in abbreviations && WordForms.allUppercase(token)) return null
         val contextual = if (options.accents && raw in ambiguous) ContextualCorrection.accent(raw, left, after, separator, before.length >= requestedLength) else null

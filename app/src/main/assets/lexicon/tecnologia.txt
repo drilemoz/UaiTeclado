@@ -614,3 +614,636 @@ Pirelli
 Schwalbe
 Kenda
 Chaoyang
+TCL
+ZTE
+Nokia
+Alcatel
+Meizu
+Nothing
+OnePlus
+iQOO
+Blackview
+Doogee
+Ulefone
+Oukitel
+Cubot
+Umidigi
+Fairphone
+Hisense
+AOC
+Philco
+Britânia
+Mondial
+Electrolux
+Consul
+Brastemp
+Midea
+Gree
+Elgin
+Intelbras
+Maxprint
+Hayonik
+Furukawa
+Hikvision
+Dahua
+Reolink
+Imou
+Hikmicro
+Ezviz
+Dremel
+Makita
+DeWalt
+Stanley
+Tramontina
+Vonder
+Gedore
+Schneider Electric
+Siemens
+WEG
+Sungrow
+Growatt
+Deye
+Victron Energy
+EcoFlow
+Jackery
+Bluetti
+Renogy
+Epever
+GoodWe
+Solis
+Hoymiles
+Canadian Solar
+Trina Solar
+JinkoSolar
+JA Solar
+LONGi
+Risen
+Pylontech
+BYD
+CATL
+EVE Energy
+Samsung SDI
+Molicel
+Murata
+Panasonic
+Sanyo
+Lishen
+MOSFET
+IGBT
+Schottky
+XTAR
+Nitecore
+Vapcell
+LiitoKala
+Opus
+ISDT
+SkyRC
+UniT
+Fluke
+Minipa
+Hikari
+Tronsmart
+Tribit
+Tozo
+SoundPEATS
+Redragon
+Razer
+SteelSeries
+HyperX
+Fifine
+Maono
+Boya
+Rode
+Saramonic
+DJI
+GoPro
+Akaso
+SJCAM
+Sigma
+Tamron
+Canon
+Nikon
+Fujifilm
+Olympus
+Pentax
+Leica
+Lumix
+Manfrotto
+Ulanzi
+SmallRig
+Neewer
+Godox
+Yongnuo
+Zhiyun
+Hohem
+Alight Motion
+Motionleap
+Videoleap
+Lightroom
+After Effects
+Final Cut
+Avid
+Affinity Photo
+Affinity Designer
+CorelDRAW
+Corel
+Illustrator
+Pixlr
+Removebg
+Clipchamp
+Descript
+Riverside
+Streamlabs
+Restream
+OBS Studio
+Bandicam
+ScreenPal
+OpenShot
+Natron
+LMMS
+Reaper
+Ableton
+FL Studio
+Cakewalk
+GarageBand
+Tinkercad
+KiCad
+EasyEDA
+Fritzing
+Proteus
+LTspice
+FreeCAD
+Fusion
+SolidWorks
+AutoCAD
+SketchUp
+PrusaSlicer
+Cura
+Bambu Lab
+Creality
+Anycubic
+Elegoo
+PlatformIO
+MicroPython
+CircuitPython
+Espressif
+Raspbian
+DietPi
+CasaOS
+Home Assistant
+Nextcloud
+OwnCloud
+Syncthing
+Rclone
+Rsync
+BorgBackup
+Restic
+DBeaver
+HeidiSQL
+phpMyAdmin
+Adminer
+Postman
+Insomnia
+Swagger
+OpenAPI
+Hoppscotch
+Bruno
+Playwright
+Selenium
+Cypress
+Vitest
+Jest
+JUnit
+Mockito
+Robolectric
+Espresso
+Detekt
+Ktlint
+KSP
+KAPT
+AGP
+ProGuard
+Dagger
+Hilt
+Coil
+Glide
+Picasso
+ExoPlayer
+MediaPipe
+ML Kit
+WorkManager
+DataStore
+LiveData
+ViewModel
+RecyclerView
+ConstraintLayout
+Material Design
+Compose Multiplatform
+Kotlin Multiplatform
+StateFlow
+SharedFlow
+GitKraken
+SourceTree
+Gitea
+Forgejo
+Codeberg
+Gerrit
+Jenkins
+CircleCI
+Travis CI
+TeamCity
+SonarQube
+Sentry
+Crashlytics
+Datadog
+New Relic
+Logstash
+Kibana
+Elasticsearch
+OpenSearch
+OpenTelemetry
+Loki
+Zabbix
+Nagios
+Uptime Kuma
+Portainer
+Coolify
+Dokku
+CapRover
+Cockpit
+Webmin
+aaPanel
+CyberPanel
+Plesk
+cPanel
+CloudPanel
+ISPConfig
+DuckDNS
+Namecheap
+GoDaddy
+Registro BR
+Hostinger
+HostGator
+Locaweb
+KingHost
+UOL Host
+Contabo
+Vultr
+Linode
+OVHcloud
+Scaleway
+Backblaze
+Wasabi
+MinIO
+CloudFront
+Lambda
+DynamoDB
+Lightsail
+Bedrock
+SageMaker
+EventBridge
+CloudWatch
+CloudTrail
+CloudFormation
+Terraform
+OpenTofu
+Pulumi
+Ansible
+Packer
+Vagrant
+NixOS
+Rocky Linux
+AlmaLinux
+openSUSE
+Slackware
+Kali Linux
+Parrot OS
+Raspberry Pi
+Orange Pi
+Banana Pi
+Radxa
+BeagleBone
+Teensy
+Adafruit
+SparkFun
+Arduino IDE
+ARM
+Cortex
+ESPHome
+Zigbee
+Matter
+MQTT
+Mosquitto
+NodeRED
+Homebridge
+Tasmota
+WLED
+Frigate
+PiHole
+AdGuard
+OpenDNS
+NextDNS
+Unbound
+BIND
+Unifi
+DDWRT
+pfSense
+OPNsense
+OpenMediaVault
+TrueNAS
+Unraid
+Trello
+Notion
+Obsidian
+Evernote
+OneNote
+Asana
+ClickUp
+Monday
+Jira
+Confluence
+Slack
+Mattermost
+RocketChat
+Zulip
+Matrix
+Element
+Jitsi
+Google Meet
+Microsoft Teams
+LibreOffice
+OnlyOffice
+WPS Office
+Foxit
+SumatraPDF
+Okular
+Zotero
+Mendeley
+Kindle
+Kobo
+PocketBook
+Google Wallet
+Samsung Wallet
+Will Bank
+PagSeguro
+Stone
+SumUp
+InfinitePay
+Ton
+Cielo
+Getnet
+Alelo
+Ticket
+iFood
+Rappi
+Uber
+Cabify
+BlaBlaCar
+ClickBus
+Buser
+FlixBus
+Moovit
+Waze
+OsmAnd
+Organic Maps
+MapsMe
+AllTrails
+RideWithGPS
+Trailforks
+CyclOSM
+Relive
+Zepp
+Polar
+Suunto
+Coros
+Cateye
+Bryton
+iGPSPORT
+Magene
+Xoss
+RockShox
+SRAM
+SunRace
+KMC
+Jagwire
+Promax
+Suntour
+RST
+Manitou
+Fox Racing
+Oggi
+Sense
+Soul Cycles
+TSW
+Audax
+Groove
+KSW
+GTS
+Monark
+Houston
+Colli
+Nathor
+Specialized
+Trek
+Giant
+Scott
+Cannondale
+Merida
+BMC
+Cervélo
+Orbea
+Cube
+Bianchi
+Pinarello
+Topeak
+Zefal
+Park Tool
+Finish Line
+Lezyne
+Giyo
+Rockbros
+West Biking
+Naturehike
+Quechua
+Forclaz
+Nautika
+Azteq
+Coleman
+Marmot
+Deuter
+Osprey
+Sea to Summit
+Thermarest
+MSR
+CamelBak
+Hydro Flask
+Soto
+Primus
+Jetboil
+Fenix
+Olight
+Sofirn
+Wurkkos
+Convoy
+Lumintop
+Armytek
+Acebeam
+Petzl
+Black Diamond
+Merrell
+Salomon
+Hoka
+Asics
+Mizuno
+New Balance
+Olympikus
+Rainha
+Fila
+Adidas
+Nike
+Puma
+Centauro
+Netshoes
+Dafiti
+MadeiraMadeira
+Leroy Merlin
+Telhanorte
+Obramax
+Havan
+Carrefour
+Assaí
+Atacadão
+Supernosso
+Mart Minas
+Drogasil
+Drogaria Araújo
+Pague Menos
+Drogaria São Paulo
+Droga Raia
+Melhor Envio
+Frenet
+Total Express
+Sequoia
+Jamef
+Braspress
+FedEx
+DHL
+Cainiao
+AliPay
+WeChat
+Taobao
+Tmall
+Banggood
+Gearbest
+DHgate
+Geekbuying
+Newegg
+eBay
+Etsy
+Elo
+Visa
+Mastercard
+Amex
+Revolut
+RecargaPay
+Serasa
+Meu INSS
+Carteira Digital
+Conecte SUS
+Meu SUS Digital
+Sinesp
+Sisu
+Prouni
+CadÚnico
+Caminho do São Francisco
+Hunyuan
+Krea
+Ideogram
+Recraft
+Firefly
+FLUX
+Imagen
+Genspark
+Manus
+Poe
+YouChat
+Phind
+Cursor
+Windsurf
+Cline
+Aider
+Tabnine
+Codeium
+Replit
+Bolt
+Lovable
+vLLM
+ONNX
+GGUF
+LoRA
+QLoRA
+RAG
+FAISS
+ChromaDB
+Milvus
+Qdrant
+Weaviate
+Pinecone
+LangChain
+LlamaIndex
+Haystack
+Gradio
+Streamlit
+OpenCV
+Scikit
+SciPy
+Matplotlib
+Plotly
+DuckDB
+Polars
+Apache Arrow
+Parquet
+Tesseract
+PaddleOCR
+EasyOCR
+Whisper
+WhisperX
+Vosk
+Coqui
+Piper
+Bark
+Fish Audio
+Suno
+Udio
+Stable Audio
+Hedra
+HeyGen
+Synthesia
+Pictory
+Invideo
+Haiper
+Kaiber
+Kling AI
+Higgsfield
+Topaz Video AI
+Topaz Photo AI
+RealESRGAN
+GFPGAN
+CodeFormer
+ControlNet
+DreamBooth
+Diffusers
+Civitai
+TensorArt
+SeaArt
+OpenArt
+Adobe Stock
+Unsplash
+Pexels
+Pixabay
+Wikimedia Commons
+Internet Archive
+Wayback Machine
+OpenLibrary
+Project Gutenberg
+OpenSubtitles

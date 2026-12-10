@@ -44,6 +44,24 @@ class TypingControllerTest : LexiconTestBase() {
     private val noSuggestions: (String) -> List<String> = { emptyList() }
     private fun controller(e: FakeEditor) = TypingController().apply { reset(e.start,e.end) }
 
+    @Test fun automaticProseUndoUsesGuardedEditorTransaction() {
+        val e = FakeEditor("Euquero"); val c = controller(e)
+        val prose = options.copy(automaticProse = true)
+        c.commit(e, " ", prose, noSuggestions)
+        assertEquals("Eu quero ", e.text)
+        var rejected = 0
+        c.erase(e, false, true) { rejected++ }
+        assertEquals("Euquero", e.text)
+        assertEquals(0, rejected)
+        c.commit(e, " ", prose, noSuggestions)
+        assertEquals("Euquero ", e.text)
+        val f = FakeEditor("Quanto custa isso"); val d = controller(f)
+        d.commit(f, "\n", prose, noSuggestions)
+        assertEquals("Quanto custa isso?\n", f.text)
+        d.erase(f, false, true)
+        assertEquals("Quanto custa isso", f.text)
+    }
+
     private fun spacingResult(ctx: KeyboardLogic.SuggestionContext, personal: PersonalDictionaryLogic.SuggestionIndex? = null) =
         SuggestionPipeline.compute(SuggestionRequest(ctx, KeyboardLogic.suggestionCacheEpoch(), personal, null, null, null))
 

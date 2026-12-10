@@ -1,4 +1,26 @@
-# Uai Teclado — 0.8.42
+# Uai Teclado — 0.8.45
+
+## 0.8.45 — Ajudas de escrita ativadas por padrão
+
+Ativa por padrão as ajudas de escrita offline da versão anterior e amplia os padrões do aprendizado local.
+- Sugestões, autocorreção ortográfica e de acentos, correção contextual, pontuação/espaçamento, maiúsculas, dois espaços para ponto, tolerância adaptativa, compensação de letras vizinhas e digitação rápida continuam ligados. Nível equilibrado e tolerância inicial de 70% preservados.
+- Aprendizado de palavras, frequência, correções recorrentes, pares de palavras e contagens de toques passa a iniciar ligado; pontuação no ditado também. Preferências explicitamente salvas continuam respeitadas. Dados de aprendizado permanecem locais e sujeitos às proteções existentes.
+- Ajustes > Digitação e sugestões > Ativar recursos recomendados: ação explícita para ligar essas ajudas e restaurar o nível equilibrado sem apagar dicionários, aprendizado ou ajustes visuais. Mantém opcionais a memória de expressões completas, perfis por aplicativo, aprendizado de endereços, histórico de clipboard e funções experimentais. IA continua sob ação manual.
+- SDK 36, identidade, workflow, layout, coletor e léxico preservados. Compilação Android e teste físico pendentes.
+
+## 0.8.44 — Correção contextual automática offline
+
+- Nova opção Correção contextual automática em Digitação e sugestões, habilitada por padrão quando a pontuação inteligente e a autocorreção estão ativas no modo equilibrado/agressivo. Reutiliza regras lexicais de separação, união e espaços duplicados; amplia a revisão de construções explícitas (mas/mais, mal/mau, crase, conectores e porquês). Ambiguidades permanecem como sugestões manuais.
+- Vírgulas automáticas em saudações e vocativos selecionados. Interrogação em perguntas curtas com início conhecido somente ao inserir nova linha, não ao digitar espaço nem ao enviar uma ação IME. Espaço depois de ponto antes de letra maiúscula em contexto de prosa restrito; preserva URLs, decimais, identificadores e campos não linguísticos. Maiúsculas no início de frases também podem ser solicitadas ao editor em campos de texto comum sem flags de capitalização. Mantém as preferências de dois espaços, capitalização, acentos e ortografia. Acrescenta a regra explícita alcool → álcool.
+- Reutiliza transações de edição com recuperação e desfazer por Apagar; rejeições de correções contextuais não alimentam o aprendizado de erros ortográficos. Mantém o layout, motor de toque, diagnóstico, assinatura, workflow e SDK 36. 74 testes Python e 12 subtestes aprovados; verificação Kotlin/JVM isolada das novas regras, desfazer e 132 autocorreções revisadas aprovada. Compilação Android completa e homologação no dispositivo pendentes.
+
+## 0.8.43 — Segunda expansão do vocabulário offline
+
+Expansão editorial offline do vocabulário, mantendo as prioridades anteriores.
+- 1.646 novas palavras e flexões (base editorial: 13.146), incluindo eletrônica, ciclismo, programação, edição de vídeo, compras e verbos do cotidiano.
+- 633 novos termos complementares de marcas, serviços e tecnologia (lista tecnologia.txt: 1.249), preservando a grafia dos nomes. Vocabulário complementar indexado: 1.919 entradas distintas.
+- 688 novos pares de sugestões: 268 registros manuais selecionados e 420 variantes geradas de troca ou omissão de letras, sem frequências fictícias. Exemplos: tamanbi → tamanho, configurcao → configuração, porquie → porque, aliexprss → AliExpress, gbaord → Gboard. Não se adicionam regras de autocorreção obrigatória.
+- Mantém as 132 autocorreções revisadas existentes, o carregador, as preferências, a interface, o coletor de erros, SDK 36 e workflow. Não inclui conversas completas nem dados pessoais. Validação Kotlin/JVM isolada do carregamento e das 132 autocorreções, integridade das 2.964 variantes, seis sugestões e seis marcas aprovada. Compilação Android e teste no dispositivo pendentes.
 
 ## 0.8.42 — Expansão do dicionário e correções de digitação
 

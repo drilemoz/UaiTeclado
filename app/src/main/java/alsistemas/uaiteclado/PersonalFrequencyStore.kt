@@ -12,15 +12,15 @@ internal class PersonalFrequencyStore private constructor(context: Context) {
     private val contextCounts = PersonalContext().apply { restore(prefs.store.getString(CONTEXT_COUNTS, "").orEmpty()) }
     private fun knownForLearning(word: String) = SuggestionPipeline.knownForPersonalLearning(word)
     val contextSize get() = contextCounts.size
-    fun contextEnabled() = enabled() && prefs.bool(LEARN_CONTEXT, false)
+    fun contextEnabled() = enabled() && prefs.bool(LEARN_CONTEXT)
     fun contextIndex() = if (contextEnabled()) contextCounts.index() else null
     fun observeContext(previous: String, next: String) {
         if (contextEnabled() && contextCounts.observe(previous, next, ::knownForLearning)) persistence.mark(CONTEXT_COUNTS, contextCounts::encode)
     }
     val size get() = logic.size
     val correctionSize get() = corrections.size
-    fun enabled() = prefs.bool(ENABLED, false)
-    fun correctionsEnabled() = enabled() && prefs.bool(LEARN_CORRECTIONS, false)
+    fun enabled() = prefs.bool(ENABLED)
+    fun correctionsEnabled() = enabled() && prefs.bool(LEARN_CORRECTIONS)
     fun index() = if (enabled()) logic.index() else null
     fun observe(text: String) {
         if (enabled() && logic.observe(text, ::knownForLearning)) persistence.mark(KEY, logic::encode)

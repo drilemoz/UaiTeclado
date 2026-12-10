@@ -28,7 +28,7 @@ internal object SmartPunctuation {
         return EditorTextRules.safePrefixLeft(before.substring(0, match.range.first))
     }
     fun decide(before: String, after: String, input: String, previous: String?, elapsedMs: Long,
-               doubleSpace: Boolean): Edit? {
+               doubleSpace: Boolean, prosePeriodSpacing: Boolean = false): Edit? {
         // Never change text in the middle of a token or across a selection.
         if (after.isNotEmpty()) return null
         if (input.length != 1) return null
@@ -39,6 +39,13 @@ internal object SmartPunctuation {
         }
         if (doubleSpace && input == " " && previous == " " && elapsedMs in 0..DOUBLE_SPACE_MS &&
             before.endsWith(' ') && proseWord(before.dropLast(1))) return Edit(1, ". ", true)
+        // A full stop followed by an explicit capital may end a prose sentence.
+        // Restrict this to greetings or multiple plain words; never split a domain.
+        if (prosePeriodSpacing && previous == "." && input[0].isUpperCase() && before.endsWith('.') && !before.endsWith("..")) {
+            val body = before.dropLast(1).substringAfterLast('\n').substringAfterLast(". ")
+            if (body.length < READ_LIMIT - 1 && Regex("[\\p{L}\\p{M}]+(?: [\\p{L}\\p{M}]+)*").matches(body) &&
+                (body.contains(' ') || body.lowercase(java.util.Locale.ROOT) in setOf("olá", "ola", "oi"))) return Edit(0, " $input")
+        }
         // A single period is never sufficient: domains, abbreviations and versions are common.
         // Colon spacing is restricted to a few prose cues, not protocols or identifiers.
         if (previous != null && tracksMark(previous) && input[0].isLetter() &&

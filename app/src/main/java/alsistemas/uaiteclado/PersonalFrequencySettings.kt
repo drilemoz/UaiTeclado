@@ -70,17 +70,17 @@ import androidx.compose.ui.unit.dp
     Panel {
         Text("Sugestões pessoais", fontWeight = FontWeight.SemiBold)
         Toggle(prefs, PersonalFrequencyStore.ENABLED, "Aprender frequência de palavras",
-            "Prioriza palavras conhecidas que você digita ou escolhe. Escolhas explícitas reforçam a palavra e reduzem o peso de alternativas aprendidas do mesmo prefixo. Desativado por padrão.", false)
+            "Prioriza palavras conhecidas que você digita ou escolhe. Escolhas explícitas reforçam a palavra e reduzem o peso de alternativas aprendidas do mesmo prefixo. Ativado por padrão.")
         Toggle(prefs, PersonalFrequencyStore.LEARN_CORRECTIONS, "Aprender correções recorrentes",
-            "Após três escolhas explícitas iguais, pode corrigir automaticamente em minúsculas. Escolher o original ou desfazer elimina o aprendizado daquela correção.", false)
+            "Após três escolhas explícitas iguais, pode corrigir automaticamente em minúsculas. Escolher o original ou desfazer elimina o aprendizado daquela correção.")
         Toggle(prefs, PersonalFrequencyStore.LEARN_CONTEXT, "Aprender palavras consecutivas",
-            "Registra pares de palavras conhecidas e ajusta previsões após escolhas explícitas. Opcional.", false)
+            "Registra pares de palavras conhecidas e ajusta previsões após escolhas explícitas. Ativado por padrão.")
         Toggle(prefs, AppLearning.ENABLED, "Aprender por aplicativo",
             "Prioriza hábitos do aplicativo atual. Requer as opções de aprendizado correspondentes. Guarda o identificador do app e contagens locais, sem enviar dados. Desligar pausa, mas não apaga.", false)
         Text("$appCount de ${AppLearning.APPS} perfis locais • incluídos no backup integrado", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { confirmAppClear = true }, modifier = Modifier.fillMaxWidth()) { Text("Limpar perfis por aplicativo") }
         Toggle(prefs, AdaptiveTouch.PERSIST, "Manter aprendizado dos toques",
-            "Opcional e independente do aprendizado de frequência. Guarda somente contagens de pares de teclas após escolhas explícitas; desativar pausa a persistência.", false)
+            "Opcional e independente do aprendizado de frequência. Guarda somente contagens de pares de teclas após escolhas explícitas; desativar pausa a persistência.")
         OutlinedButton(onClick = { confirmTouchClear = true }, modifier = Modifier.fillMaxWidth()) { Text("Limpar aprendizado dos toques") }
         Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

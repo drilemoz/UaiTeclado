@@ -32,13 +32,13 @@ internal class PersonalDictionaryStore private constructor(context: Context) {
         if (BundledLexicons.ready && logic.removeAutomaticErrors()) save()
     }
     fun observe(text: String) {
-        if (!prefs.bool("personal_dictionary") || !prefs.bool("personal_learning", false)) return
+        if (!prefs.bool("personal_dictionary") || !prefs.bool("personal_learning")) return
         if (logic.observe(text, prefs.bool("personal_addresses", false), KeyboardLogic.isKnownWord(text) || VocabularyLexicon.recognizes(text) || CityLexicon.contains(text),
                 prefs.store.getInt(PersonalDictionaryLogic.THRESHOLD_PREF, PersonalDictionaryLogic.WORD_OBSERVATIONS),
                 prefs.bool(PersonalDictionaryLogic.RENEW_PREF, false), prefs.bool(PersonalDictionaryLogic.ABBREVIATIONS_PREF, false))) persistence.mark(KEY, ::encode)
     }
     fun observeChoice(text: String, keptOriginal: Boolean) {
-        if (!prefs.bool("personal_dictionary") || !prefs.bool("personal_learning", false)) return
+        if (!prefs.bool("personal_dictionary") || !prefs.bool("personal_learning")) return
         val changed = if (keptOriginal && prefs.bool(PersonalDictionaryLogic.ABBREVIATIONS_PREF, false))
             logic.observeKeptAbbreviation(text) || logic.reinforce(text) else logic.reinforce(text)
         if (changed) persistence.mark(KEY, ::encode)

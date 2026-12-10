@@ -73,7 +73,7 @@ import androidx.compose.ui.unit.dp
     Panel {
         SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Barra de ferramentas", "Atalhos com ícones maiores acima das teclas.")
         Toggle(prefs, "toolbar_voice", "Ditado por voz", "Microfone em campos comuns; o serviço de fala do Android pode usar internet.")
-        Toggle(prefs, "voice_punctuation", "Pontuação no ditado", "Remove sinais de frase quando desligada, preservando separadores numéricos. Também pode ser alternada no painel de voz.", default = false)
+        Toggle(prefs, "voice_punctuation", "Pontuação no ditado", "Remove sinais de frase quando desligada, preservando separadores numéricos. Também pode ser alternada no painel de voz.")
         Toggle(prefs, "voice_commands", "Comandos de voz", "Diga comando vírgula, comando nova linha ou comando apagar última palavra. Insere ao terminar cada frase.", default = false)
         VoiceRevisionSettings(prefs)
         ToolbarPinSettings(prefs)
@@ -104,8 +104,14 @@ import androidx.compose.ui.unit.dp
 }
 
 @Composable internal fun TypingSettings(prefs: Prefs, onDictionary: () -> Unit) {
+    var defaultsRevision by remember(prefs) { mutableIntStateOf(0) }
+    key(defaultsRevision) {
     Panel {
         SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Digitação e sugestões", "O teclado tenta sugerir e corrigir sem exagerar; alguns campos do Android bloqueiam sugestões por segurança.")
+        OutlinedButton(onClick = { prefs.applyWritingDefaults(); defaultsRevision++ }, modifier = Modifier.fillMaxWidth()) {
+            Text("Ativar recursos recomendados")
+        }
+        Text("Ativa as ajudas de escrita e aprendizado local no nível equilibrado, sem mudar a aparência, histórico de clipboard ou uso de IA.", style = MaterialTheme.typography.bodySmall)
         Text("Sensibilidade e digitação rápida", fontWeight = FontWeight.SemiBold)
         var sensitivity by remember(prefs) { mutableFloatStateOf(prefs.touchSensitivity().toFloat()) }
         Text("Tolerância ao toque: ${sensitivity.toInt()}%")
@@ -115,7 +121,7 @@ import androidx.compose.ui.unit.dp
         Toggle(prefs, TypingTouchPolicy.ADAPTIVE, "Área de toque adaptativa", "Considera letras vizinhas próximas das bordas em campos de texto comuns.")
         Toggle(prefs, TypingTouchPolicy.FAST, "Priorizar digitação rápida", "Evita abrir a prévia ampliada durante sequências rápidas de toques; mantém os acentos ao segurar.")
         Toggle(prefs, TypingTouchPolicy.COMPENSATE, "Compensar erros de teclas vizinhas", "Com autocorreção ativa no nível equilibrado ou agressivo, corrige ao finalizar uma palavra quando houver evidência forte e uma alternativa confiável. Apagar desfaz.")
-        Toggle(prefs, AdaptiveTouch.PERSIST, "Aprender com meus erros de digitação", "Guarda apenas contagens locais de pares de letras após escolhas explícitas de sugestões. Não guarda coordenadas ou palavras completas. Pode limpar em Sugestões pessoais.", false)
+        Toggle(prefs, AdaptiveTouch.PERSIST, "Aprender com meus erros de digitação", "Guarda apenas contagens locais de pares de letras após escolhas explícitas de sugestões. Não guarda coordenadas ou palavras completas. Pode limpar em Sugestões pessoais.")
         HorizontalDivider()
         Toggle(prefs, "suggestions", "Sugestões de palavras", "Dicionário local em português; buscas compatíveis têm sugestões manuais. Alguns formulários, campos de senha ou apps podem suprimir sugestões.")
         Toggle(prefs, GlideWords.PREF, "Digitação por deslizamento (experimental)", "Deslize entre letras para escrever uma palavra do vocabulário local, com trilha visual na cor do tema. Tolera uma letra intermediária extra quando há uma única palavra compatível. Trajetos ambíguos aproximados não inserem texto.", default = false)
@@ -140,11 +146,13 @@ import androidx.compose.ui.unit.dp
         }
         OutlinedButton(onClick = onDictionary, modifier = Modifier.fillMaxWidth()) { Text("Abrir dicionário pessoal") }
         var punctuation by remember { mutableStateOf(prefs.bool("smart_punctuation")) }
-        Toggle(prefs, "smart_punctuation", "Pontuação inteligente", "Ajusta espaços automaticamente em texto comum e oferece sugestões manuais de pontuação e gramática em frases curtas. Desfaça uma sugestão aceita com Backspace.") { punctuation = it }
+        Toggle(prefs, "smart_punctuation", "Pontuação inteligente", "Ajusta espaços automaticamente em texto comum e oferece sugestões de pontuação e gramática em frases curtas. Desfaça uma sugestão aceita com Backspace.") { punctuation = it }
+        if (punctuation) Toggle(prefs, "automatic_prose", "Correção contextual automática", "Com autocorreção equilibrada ou agressiva: separa palavras, ajusta frases conhecidas e pontuação. Apagar desfaz.")
         if (punctuation) Toggle(prefs, "double_space_period", "Dois espaços viram ponto", "Toque rapidamente duas vezes; Apagar desfaz.")
-        Toggle(prefs, "capitalization", "Maiúsculas automáticas", "Quando solicitadas pelo campo de texto")
+        Toggle(prefs, "capitalization", "Maiúsculas automáticas", "No início de frases em texto comum ou quando solicitadas pelo campo")
         Toggle(prefs, "preview", "Ampliação das teclas", "Exibir a letra ao tocar")
         Text("Toque em uma sugestão para completar a palavra. Segure uma letra para escolher acentos; toque duas vezes em Shift para ativar Caps Lock.", style = MaterialTheme.typography.bodySmall)
+    }
     }
     TextShortcutSettings(prefs)
 }
@@ -162,7 +170,7 @@ import androidx.compose.ui.unit.dp
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         PrivacyTopic("1. Digitação local", "A digitação, a autocorreção e as sugestões funcionam localmente no aparelho. O texto comum não é enviado automaticamente para serviços externos.")
         Spacer(Modifier.height(8.dp))
-        PrivacyTopic("2. Dicionário e aprendizado", "O dicionário pessoal pode guardar palavras, e-mails e sites cadastrados manualmente ou aprendidos, se você ativar as opções correspondentes. Há recursos separados para frequência pessoal, correções aprendidas, palavras consecutivas e memória de expressões. Todos ficam locais, podem ser desligados e podem ser limpos nos ajustes.")
+        PrivacyTopic("2. Dicionário e aprendizado", "O dicionário pessoal pode guardar palavras, e-mails e sites cadastrados manualmente ou aprendidos, se você ativar as opções correspondentes. O aprendizado de palavras, frequência, correções, pares de palavras e toques fica ativado por padrão. A memória de expressões, endereços e perfis por aplicativo é opcional. Todos ficam locais, podem ser desligados e podem ser limpos nos ajustes.")
         Spacer(Modifier.height(8.dp))
         PrivacyTopic("3. Memória de expressões", "A memória opcional de expressões fica desativada por padrão. Quando ativada, pode registrar trechos de até oito palavras ou números curtos e suas contagens. Não usa criptografia adicional. Evite ativá-la ao escrever dados pessoais, sigilosos, senhas ou códigos.")
         Spacer(Modifier.height(8.dp))

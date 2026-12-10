@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
     val dictionary = remember { PersonalDictionaryStore.get(context) }
     var entries by remember { mutableStateOf(dictionary.entries()) }
     var enabled by remember { mutableStateOf(prefs.bool("personal_dictionary")) }
-    var learn by remember { mutableStateOf(prefs.bool("personal_learning", false)) }
+    var learn by remember { mutableStateOf(prefs.bool("personal_learning")) }
     var threshold by remember { mutableIntStateOf(PersonalDictionaryLogic.normalizeThreshold(prefs.store.getInt(PersonalDictionaryLogic.THRESHOLD_PREF, PersonalDictionaryLogic.WORD_OBSERVATIONS))) }
     var text by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
@@ -77,7 +77,7 @@ import androidx.compose.ui.unit.dp
     Panel {
         Toggle(prefs, "personal_dictionary", "Usar dicionário pessoal", "Sugere e protege seus termos salvos. Toque em + palavra na barra de sugestões para cadastrar uma palavra desconhecida.") { enabled = it; dictionary.clearPending() }
         if (enabled) {
-            Toggle(prefs, "personal_learning", "Aprender automaticamente", "Aprende palavras desconhecidas após repetições completas, ignorando erros reconhecidos. Desativado por padrão.", false) { learn = it; dictionary.clearPending() }
+            Toggle(prefs, "personal_learning", "Aprender automaticamente", "Aprende palavras desconhecidas após repetições completas, ignorando erros reconhecidos. Ativado por padrão.") { learn = it; dictionary.clearPending() }
             if (learn) {
                 Text("Ritmo de aprendizado", fontWeight=FontWeight.SemiBold)
                 PersonalDictionaryLogic.THRESHOLDS.forEach { count ->
