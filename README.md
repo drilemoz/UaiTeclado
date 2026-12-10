@@ -1,4 +1,12 @@
-# Uai Teclado — 0.8.36
+# Uai Teclado — 0.8.37
+
+## 0.8.37 — Correção do crash na criação do teclado
+
+Correção pontual do crash confirmado no Android 12 pelo coletor de erros da 0.8.36 (219): cinco NullPointerException em UaiImeService.onCreateInputView:492, antes de ROOT_CREATE_DONE. O mesmo padrão já estava presente na 0.8.35.
+- Remove o receptor implícito LinearLayout.apply na criação da raiz e usa newRoot explicitamente. O handler de uma View ainda não anexada pode ser nulo e ocultava o handler do serviço. Renomeia o handler do serviço para mainHandler e mantém todas as operações de agendamento e cancelamento nele.
+- Preserva a ordem de aposentadoria da raiz anterior, montagem, insets, proteção contra renderização duplicada e coletor persistente. Não modifica motor de sugestões, dados, permissões, assinatura ou SDK 36.
+- Adiciona teste estático de regressão à suíte de componentes e inclui essa suíte no workflow existente. 73 testes Python aprovados. Reprodução isolada Kotlin/JVM com substituto Java de View.getHandler() nulo confirma falha do padrão anterior e sucesso da correção. Os 19 testes JVM isolados da entrega anterior (ciclo de vida, renderização e diário de erros, sem alterações nessas classes) também executados novamente. Compilação Android completa e validação no Moto G60 pendentes.
+- Após instalar, testar abertura, fechamento, troca de editor, retorno ao teclado e ausência de sobreposição. Caso ocorra novo erro, recolher diagnóstico e verificar os registros da versão 0.8.37 (220); o histórico antigo permanece disponível.
 
 ## 0.8.36 — Estabilidade da abertura e coletor de erros persistente
 

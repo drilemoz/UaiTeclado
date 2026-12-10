@@ -109,15 +109,30 @@ class SettingsComponentsTest(unittest.TestCase):
         capture = service.split('private fun captureKeyboard()', 1)[1].split('private fun historyAllowed()', 1)[0]
         self.assertIn('captureBusy || pendingCaptureCancel != null', capture)
         self.assertIn('if (!ticket.claim()) return false', capture)
-        self.assertIn('handler.removeCallbacks(timeout)', capture)
+        self.assertIn('mainHandler.removeCallbacks(timeout)', capture)
         self.assertIn('listener?.removeListener()', capture)
         self.assertIn('if (!settle()) return@doOnPreDraw', capture)
-        self.assertIn('handler.postDelayed(timeout, CaptureDrawTicket.TIMEOUT_MS)', capture)
+        self.assertIn('mainHandler.postDelayed(timeout, CaptureDrawTicket.TIMEOUT_MS)', capture)
         for signature in ('override fun onWindowHidden() {', 'override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {',
                           'override fun onCreateInputView(): View {',
                           'override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {', 'private fun clearInputState() {'):
             body = service.split(signature, 1)[1].split('\n    }', 1)[0]
             self.assertIn('cancelPendingCapture()', body)
+
+    def test_ime_root_creation_does_not_use_unattached_view_handler(self):
+        service = self.source('UaiImeService')
+        body = service.split('override fun onCreateInputView(): View {', 1)[1].split('\n    }', 1)[0]
+        self.assertIn('private val mainHandler = Handler(Looper.getMainLooper())', service)
+        self.assertIn('val newRoot = LinearLayout(this)', body)
+        self.assertIn('mainHandler.removeCallbacks(renderTask)', body)
+        self.assertNotRegex(body, r'\bhandler\s*\.')
+        self.assertNotIn('.apply {', body)
+        self.assertLess(body.index('mainHandler.removeCallbacks(renderTask)'), body.index('root = newRoot'))
+        self.assertLess(body.index('root?.let(::retireBoard)'), body.index('root = newRoot'))
+        self.assertLess(body.index('root = newRoot'), body.index('renderForOpening()'))
+        self.assertIn('ViewCompat.setOnApplyWindowInsetsListener(newRoot)', body)
+        self.assertIn('newRoot.doOnAttach', body)
+        self.assertIn('return newRoot', body)
 
     def test_ime_board_suspension_precedes_teardown_and_render_is_guarded(self):
         service = self.source('UaiImeService')
@@ -128,7 +143,7 @@ class SettingsComponentsTest(unittest.TestCase):
         clear = service.split('private fun clearInputState() {', 1)[1].split('\n    }', 1)[0]
         self.assertLess(clear.index('imeLifecycle.finishInput()'), clear.index('suspendBoard()'))
         suspend = service.split('private fun suspendBoard() {', 1)[1].split('\n    }', 1)[0]
-        for statement in ('handler.removeCallbacks(renderTask)', 'renderGate.cancelPending()', 'boardReadyForVisibleWindow = false', 'suggestions.detach()', 'pages.cancelInteractions()'):
+        for statement in ('mainHandler.removeCallbacks(renderTask)', 'renderGate.cancelPending()', 'boardReadyForVisibleWindow = false', 'suggestions.detach()', 'pages.cancelInteractions()'):
             self.assertIn(statement, suspend)
         render = service.split('private fun renderInternal(opening: Boolean) {', 1)[1].split('private fun renderBoard(', 1)[0]
         self.assertIn('renderGate.begin(imeLifecycle.canRender(opening))', render)

@@ -21,14 +21,14 @@ import kotlinx.coroutines.*
 
 class UaiImeService : InputMethodService() {
     private val prefs by lazy { Prefs(this) }
-    private val handler = Handler(Looper.getMainLooper())
-    private val callbackGate = ImeCallbackGate { handler.post(it) }
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val callbackGate = ImeCallbackGate { mainHandler.post(it) }
     private var root: LinearLayout? = null
     private val renderGate = ImeViewRenderGate()
     private val renderTask = Runnable { render() }
     private var boardReadyForVisibleWindow = false
     private fun suspendBoard() {
-        handler.removeCallbacks(renderTask)
+        mainHandler.removeCallbacks(renderTask)
         renderGate.cancelPending()
         // Revoke callbacks, not the visibility of the Android-managed input view.
         // The platform must be able to measure and show it on the next opening.
@@ -58,8 +58,8 @@ class UaiImeService : InputMethodService() {
         executor = suggestionExecutor, post = { task ->
             if (!callbackGate.post(task)) throw java.util.concurrent.RejectedExecutionException("IME closed")
         },
-        schedule = { task, delay -> handler.postDelayed(task, delay) },
-        unschedule = { handler.removeCallbacks(it) },
+        schedule = { task, delay -> mainHandler.postDelayed(task, delay) },
+        unschedule = { mainHandler.removeCallbacks(it) },
         canSchedule = { activeInput && windowVisible && !destroyed },
         canRead = { activeInput && windowVisible && !destroyed && isInputViewShown },
         canSuggest = ::canSuggest, lexiconReady = { BundledLexicons.ready },
@@ -71,8 +71,8 @@ class UaiImeService : InputMethodService() {
     )
     private val capitalizationRefresh = CapitalizationReconcile(
         now = SystemClock::uptimeMillis,
-        schedule = { task, delay -> handler.postDelayed(task, delay) },
-        unschedule = { handler.removeCallbacks(it) },
+        schedule = { task, delay -> mainHandler.postDelayed(task, delay) },
+        unschedule = { mainHandler.removeCallbacks(it) },
         reconcile = {
             if (activeInput && windowVisible && !destroyed && !clipboardOpen && !writing.panelVisible) updateCapitalization()
         })
@@ -325,7 +325,7 @@ class UaiImeService : InputMethodService() {
         protectedWord = { personalDictionary.protects(it) },
         learnedWord = { if (frequencyAllowed()) frequency.replacement(it) else null })
     private fun activeCorrectionOptions() = if (canAutoCorrect()) correctionOptions() else null
-    private val clipboardTools by lazy { ImeClipboardController(this, prefs, handler,
+    private val clipboardTools by lazy { ImeClipboardController(this, prefs, mainHandler,
         { destroyed }, { clipboardPrivateEditor }, ::canUseClipboard) }
     private var clipboardOpen: Boolean
         get() = clipboardTools.open
@@ -485,33 +485,35 @@ class UaiImeService : InputMethodService() {
     override fun onEvaluateFullscreenMode() = false
     override fun onCreateInputView(): View {
         CrashDiagnostics.event(DiagnosticEvent.ROOT_CREATE_ENTER)
-        return LinearLayout(this).apply {
-            cancelPendingCapture()
-            orientation = LinearLayout.VERTICAL
-            isMotionEventSplittingEnabled = true
-            handler.removeCallbacks(renderTask)
-            renderGate.cancelPending()
-            suggestions.detach()
-            pages.release(); detachVoicePanel(); emojiTools.releasePanel(); clipboardTools.releasePanel()
-            root?.let(::retireBoard)
-            boardReadyForVisibleWindow = false
-            root = this
-            ImeWindowDiagnostics.record(ImeWindowEvent.ROOT_CREATED)
-            safeInsets = AndroidXInsets.of(0, 0, 0, 0)
-            ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
-                // Use the insets delivered to this IME view, not a fixed navbar height
-                // or the host application's IME inset (which includes this keyboard).
-                if (root === view && !destroyed) {
-                    safeInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout())
-                    applyBoardPadding(view)
-                }
-                insets
+        // Keep the service and view receivers separate: View.getHandler() can be
+        // null until Android attaches the new input view to its window.
+        val newRoot = LinearLayout(this)
+        cancelPendingCapture()
+        newRoot.orientation = LinearLayout.VERTICAL
+        newRoot.isMotionEventSplittingEnabled = true
+        mainHandler.removeCallbacks(renderTask)
+        renderGate.cancelPending()
+        suggestions.detach()
+        pages.release(); detachVoicePanel(); emojiTools.releasePanel(); clipboardTools.releasePanel()
+        root?.let(::retireBoard)
+        boardReadyForVisibleWindow = false
+        root = newRoot
+        ImeWindowDiagnostics.record(ImeWindowEvent.ROOT_CREATED)
+        safeInsets = AndroidXInsets.of(0, 0, 0, 0)
+        ViewCompat.setOnApplyWindowInsetsListener(newRoot) { view, insets ->
+            // Use the insets delivered to this IME view, not a fixed navbar height
+            // or the host application's IME inset (which includes this keyboard).
+            if (root === view && !destroyed) {
+                safeInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout())
+                applyBoardPadding(view)
             }
-            doOnAttach { if (root === it && !destroyed) ViewCompat.requestApplyInsets(it) }
-            // Android may create the view before it starts the editor session.
-            if (activeInput) renderForOpening()
-            CrashDiagnostics.event(DiagnosticEvent.ROOT_CREATE_DONE)
+            insets
         }
+        newRoot.doOnAttach { if (root === it && !destroyed) ViewCompat.requestApplyInsets(it) }
+        // Android may create the view before it starts the editor session.
+        if (activeInput) renderForOpening()
+        CrashDiagnostics.event(DiagnosticEvent.ROOT_CREATE_DONE)
+        return newRoot
     }
     private fun applyBoardPadding(view: View) {
         val left = dp(3) + safeInsets.left
@@ -576,7 +578,7 @@ class UaiImeService : InputMethodService() {
         voice.destroy()
         writing.destroy()
         suggestions.close(); suggestionExecutor.shutdownNow()
-        handler.removeCallbacksAndMessages(null)
+        mainHandler.removeCallbacksAndMessages(null)
         root?.let(::retireBoard)
         root = null; detachVoicePanel(); emojiTools.resetQuick(); pages.release()
         keyFeedback.release()
@@ -633,7 +635,7 @@ class UaiImeService : InputMethodService() {
         if (recordEdit { typing.paste(editorPort(), glyph) }) emojiTools.record(glyph)
         updateEmojiQuick(); updateCapitalization(); suggestions.refresh()
     }
-    private val pages by lazy { KeyboardPages(this, prefs, views, handler,
+    private val pages by lazy { KeyboardPages(this, prefs, views, mainHandler,
         { activeInput && windowVisible && !destroyed }, { !privateField && prefs.bool("preview") },
         ::feedback, ::commit, ::erase, ::toggleShift, ::switchPage, ::enter, ::emojiAllowed, ::openSettings, ::moveCursor, ::glideAllowed, ::commitGlide, ::touchAllowed, ::commitTouch, { eventTime ->
             if (!privateField && !isPrivateEditor(currentInputEditorInfo))
@@ -739,7 +741,7 @@ class UaiImeService : InputMethodService() {
             }
             ImeViewRenderGate.Decision.START -> Unit
         }
-        handler.removeCallbacks(renderTask)
+        mainHandler.removeCallbacks(renderTask)
         val initial = opening || !boardReadyForVisibleWindow
         if (initial) CrashDiagnostics.event(DiagnosticEvent.INITIAL_RENDER_ENTER)
         try {
@@ -753,7 +755,7 @@ class UaiImeService : InputMethodService() {
             CrashDiagnostics.failure(DiagnosticEvent.RENDER_FAILURE, error)
             throw error
         } finally {
-            if (renderGate.finish() && activeInput && windowVisible && !destroyed) handler.post(renderTask)
+            if (renderGate.finish() && activeInput && windowVisible && !destroyed) mainHandler.post(renderTask)
         }
     }
     private fun renderBoard(outer: LinearLayout) {
@@ -933,7 +935,7 @@ class UaiImeService : InputMethodService() {
         fun settle(): Boolean {
             if (!ticket.claim()) return false
             pendingCaptureCancel = null
-            handler.removeCallbacks(timeout)
+            mainHandler.removeCallbacks(timeout)
             listener?.removeListener()
             listener = null
             return true
@@ -986,7 +988,7 @@ class UaiImeService : InputMethodService() {
             if (!settle()) return@doOnPreDraw
             performCapture()
         }
-        if (!handler.postDelayed(timeout, CaptureDrawTicket.TIMEOUT_MS)) cancelPendingCapture()
+        if (!mainHandler.postDelayed(timeout, CaptureDrawTicket.TIMEOUT_MS)) cancelPendingCapture()
         outer.requestLayout()
         outer.invalidate()
     }
