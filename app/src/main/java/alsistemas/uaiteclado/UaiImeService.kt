@@ -821,7 +821,7 @@ class UaiImeService : InputMethodService() {
         }
         if(writing.applied) {
             WritingPanel(this,views).renderUndo(base,writing::undo, { writing.dismissUndo(); render() })
-        } else if(canSuggest() && (page == KeyboardLayoutRules.LETTERS || page == KeyboardLayoutRules.NUMBERS)) {
+        } else if(canSuggest() && page == KeyboardLayoutRules.LETTERS) {
             val strip = SuggestionStrip(this, views, row(base).apply { minimumHeight = dp(KeyboardGeometry.SUGGESTION_HEIGHT) }, ::acceptSuggestion)
             suggestions.attachExpanded { words, add, extra ->
                 if (privateField || isPrivateEditor(currentInputEditorInfo)) strip.show(words, add, extra)

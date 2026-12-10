@@ -20,13 +20,19 @@ class ToolPinsTest {
         assertEquals(listOf(KeyboardToolbarState.Tool.CLIPBOARD), state.pinnedTools(ToolPins.decode(null)))
         assertTrue(KeyboardToolbarState.Tool.SETTINGS in state.visibleTools())
     }
-    @Test fun bottomKeysKeepPunctuationAdjacentAndTotalWeight() {
-        for (page in 0..2) for (emoji in listOf(false,true)) for (settings in listOf(false,true)) {
-            val keys = KeyboardLayoutRules.bottomKeys(page,"↵",emoji,settings)
-            assertEquals(listOf(",","espaço",".","↵"), keys.takeLast(4).map { it.label })
-            assertEquals(10f, keys.sumOf { it.weight.toDouble() }.toFloat(), .001f)
-            assertEquals(emoji, keys.any { it.label == "☺" })
-            assertEquals(settings && page != 0, keys.any { it.label == "⚙" })
-        }
+    @Test fun bottomKeysKeepLettersCleanAndNumbersWithQuickPunctuation() {
+        val letters = KeyboardLayoutRules.bottomKeys(KeyboardLayoutRules.LETTERS, "↵", true, true)
+        assertEquals(listOf("123", "espaço", ".", "↵"), letters.map { it.label })
+        assertEquals(10f, letters.sumOf { it.weight.toDouble() }.toFloat(), .001f)
+        assertFalse(letters.any { it.label == "☺" || it.label == "," || it.label == "⚙" })
+
+        val numbers = KeyboardLayoutRules.bottomKeys(KeyboardLayoutRules.NUMBERS, "↵", true, true)
+        assertEquals(listOf("ABC", "☺", ",", "espaço", ".", "↵"), numbers.map { it.label })
+        assertEquals(10f, numbers.sumOf { it.weight.toDouble() }.toFloat(), .001f)
+        assertFalse(numbers.any { it.label == "⚙" })
+
+        val symbols = KeyboardLayoutRules.bottomKeys(KeyboardLayoutRules.SYMBOLS, "↵", false, false)
+        assertEquals(listOf("ABC", ",", "espaço", ".", "↵"), symbols.map { it.label })
+        assertEquals(10f, symbols.sumOf { it.weight.toDouble() }.toFloat(), .001f)
     }
 }

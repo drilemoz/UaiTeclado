@@ -1,3 +1,11 @@
+## 0.8.38 — Limpeza do rodapé e foco por página
+
+Ajuste de layout para reduzir redundâncias entre as páginas do teclado.
+- Remove emoji e vírgula do rodapé do modo ABC. O rodapé de letras fica com 123, espaço, ponto e Enter, ampliando o espaço sem alterar as teclas principais.
+- Mantém emoji e vírgula apenas nos modos 123 e símbolos. Remove a engrenagem redundante do rodapé numérico/simbólico; os ajustes continuam acessíveis pelo menu superior e pelos atalhos já existentes.
+- Oculta a barra de sugestões enquanto o teclado estiver nas páginas 123 e símbolos, evitando palavras em contexto numérico. As sugestões continuam ativas no modo ABC quando permitidas pelo campo.
+- Preserva posições de ponto, espaço, apagar e Enter, bem como o restante das funcionalidades, dicionários, coletor de erros, assinatura e SDK 36. Testes Python de versão/componentes e novas regras de layout atualizados. Compilação Android completa e validação no Moto G60 pendentes.
+
 ## 0.8.37 — Correção do crash na criação do teclado
 
 Correção pontual do crash confirmado no Android 12 pelo coletor de erros da 0.8.36 (219): cinco NullPointerException em UaiImeService.onCreateInputView:492, antes de ROOT_CREATE_DONE. O mesmo padrão já estava presente na 0.8.35.
