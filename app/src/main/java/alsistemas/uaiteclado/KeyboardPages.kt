@@ -91,12 +91,22 @@ internal class KeyboardPages(
                     if(index == 2) deleteKey(r)
                 }
             }
-            KeyboardLayoutRules.NUMBERS, KeyboardLayoutRules.SYMBOLS -> {
-                val rows = if(page == KeyboardLayoutRules.NUMBERS) KeyboardLayoutRules.numberRows else KeyboardLayoutRules.symbolRows
+            KeyboardLayoutRules.NUMBERS, KeyboardLayoutRules.SYMBOLS, KeyboardLayoutRules.SPECIALS -> {
+                val rows = when (page) {
+                    KeyboardLayoutRules.NUMBERS -> KeyboardLayoutRules.numberRows
+                    KeyboardLayoutRules.SYMBOLS -> KeyboardLayoutRules.symbolRows
+                    else -> KeyboardLayoutRules.specialRows
+                }
                 rows.forEachIndexed { i, line ->
                     val r = row(base)
-                    if(i == 2) key(r, if(page == KeyboardLayoutRules.NUMBERS) "#+=" else "123", 1.5f, true) { onPage(KeyboardLayoutRules.symbolPageToggle(page)) }
-                    line.forEach { c -> letterKey(r, c.toString(), null) }
+                    if(i == 2) key(r, KeyboardLayoutRules.symbolPageLabel(page), 1.5f, true) {
+                        onPage(KeyboardLayoutRules.symbolPageToggle(page))
+                    }.apply {
+                        contentDescription = KeyboardLayoutRules.symbolPageDescription(page)
+                        controlTouch(this)
+                    }
+                    line.forEach { c -> letterKey(r, c.toString(), null,
+                        if (page == KeyboardLayoutRules.NUMBERS) KeyboardLayoutRules.numericHold(c.toString()) else null) }
                     if(i == 2) deleteKey(r)
                 }
             }
@@ -239,7 +249,7 @@ internal class KeyboardPages(
         for (cell in cells) if (x >= cell.left && x < cell.right && y >= cell.top && y < cell.bottom) return cell.letter
         return null
     }
-    private fun letterKey(row: LinearLayout, text: String, letter: Char?) {
+    private fun letterKey(row: LinearLayout, text: String, letter: Char?, extraChoices: String? = null) {
         var physicalTap: AdaptiveTouch.Tap? = null
         val sensitivity = prefs.touchSensitivity()
         val fast = prefs.bool(TypingTouchPolicy.FAST)
@@ -251,8 +261,8 @@ internal class KeyboardPages(
         }
         if (letter != null) letterViews.add(letter to v)
         fun releaseSlop() = if (letter == null) touchSlop else TypingTouchPolicy.releaseSlop(touchSlop, v.width, v.height, sensitivity)
-        val accents = letter?.let { KeyboardLogic.accents[it] }
-        if(accents != null) v.setOnLongClickListener { if (!interactive() || !v.isAttachedToWindow) false else { cancelPreview(); showAccents(v, if(shift || caps) accents.uppercase() else accents); true } }
+        val accents = letter?.let { KeyboardLogic.accents[it] } ?: extraChoices
+        if(accents != null) v.setOnLongClickListener { if (!interactive() || !v.isAttachedToWindow) false else { cancelPreview(); showAccents(v, if(letter != null && (shift || caps)) accents.uppercase() else accents); true } }
         // Commit on this UP rather than Android's deferred click runnable. Preserve
         // performClick/performLongClick for accessibility and alternate input.
         val press = KeyPressState()

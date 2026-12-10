@@ -4,6 +4,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class KeyboardGeometryTest {
+    @Test fun compactMenuBalancesRowsAndRespectsAvailableWidth() {
+        val g = KeyboardGeometry
+        assertTrue(g.MENU_TOOL_ICON_SIZE < g.TOOL_ICON_SIZE)
+        assertTrue(g.MENU_TOOL_HEIGHT < g.TOOL_HEIGHT)
+        assertEquals(5, g.menuColumns(360, 13))
+        assertEquals(5, g.menuColumns(280, 13))
+        assertEquals(4, g.menuColumns(220, 13))
+        for (width in listOf(160, 200, 240, 280, 320, 360, 432, 900)) {
+            for (count in 1..13) {
+                val columns = g.menuColumns(width, count)
+                assertTrue(columns in 1..minOf(6, count))
+                assertTrue(width / columns >= 48)
+            }
+        }
+    }
     @Test fun panelMatchesFourRowsWithoutSuggestions() {
         assertEquals(208, KeyboardGeometry.panelHeight(46, 3, 0))
     }

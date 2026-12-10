@@ -6,10 +6,39 @@ internal object KeyboardLayoutRules {
     const val NUMBERS = 1
     const val SYMBOLS = 2
     const val EMOJI = 3
+    const val SPECIALS = 4
     val numberRows = listOf("1234567890", "@#$%&-+()\"", "/:;!?'")
     val symbolRows = listOf("[]{}^*=<>\\", "_|~€£¥•", "!?'")
     fun textPageToggle(page: Int): Int = if (page == LETTERS) NUMBERS else LETTERS
-    fun symbolPageToggle(page: Int): Int = if (page == NUMBERS) SYMBOLS else NUMBERS
+    val specialRows = listOf("ºª°¹²³⁴⁵⁶⁷", "⁸⁹⁰½¼¾⅓⅔§¬", "±×÷©®™")
+    fun symbolPageToggle(page: Int): Int = when (page) {
+        NUMBERS -> SYMBOLS
+        SYMBOLS -> SPECIALS
+        else -> NUMBERS
+    }
+    fun symbolPageLabel(page: Int): String = when (page) {
+        NUMBERS -> "#+="
+        SYMBOLS -> "ºª°"
+        else -> "123"
+    }
+    fun symbolPageDescription(page: Int): String = when (page) {
+        NUMBERS -> "Símbolos comuns"
+        SYMBOLS -> "Caracteres especiais"
+        else -> "Números"
+    }
+    fun numericHold(key: String): String? = when (key) {
+        "0" -> "ºª°⁰"
+        "1" -> "¹½¼⅓"
+        "2" -> "²½⅔"
+        "3" -> "³¾⅓"
+        "4" -> "⁴¼"
+        "5" -> "⁵"
+        "6" -> "⁶"
+        "7" -> "⁷"
+        "8" -> "⁸"
+        "9" -> "⁹"
+        else -> null
+    }
     // The text page keeps only the essentials on the bottom row; emoji and comma
     // stay on the numeric/symbol pages where quick punctuation is expected.
     data class BottomKey(val label: String, val weight: Float)
@@ -64,7 +93,7 @@ internal object KeyboardLayoutRules {
     }
     fun pageFor(requested: Int, field: Field, emojiEnabled: Boolean): Int = when {
         field != Field.TEXT -> NUMBERS
-        requested !in LETTERS..EMOJI || (requested == EMOJI && !emojiEnabled) -> LETTERS
+        requested !in LETTERS..SPECIALS || (requested == EMOJI && !emojiEnabled) -> LETTERS
         else -> requested
     }
     data class Enter(val label: String, val description: String, val action: Int?)

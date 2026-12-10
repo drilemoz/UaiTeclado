@@ -15,6 +15,16 @@ internal object KeyboardGeometry {
     const val KEY_RADIUS_PREF = "key_radius"
     fun keyRadius(value: Int) = value.coerceIn(0, 16)
     const val TOOL_HEIGHT = 48
+    const val MENU_TOOL_HEIGHT = 44
+    const val MENU_TOOL_ICON_SIZE = 17
+    const val MENU_TOOL_TEXT_SIZE = 9
+    // Balance rows instead of leaving a lone item in a wide last row.
+    fun menuColumns(widthDp: Int, itemCount: Int): Int {
+        val count = itemCount.coerceAtLeast(1)
+        val maxColumns = (widthDp.coerceAtLeast(1) / 48).coerceIn(1, 6).coerceAtMost(count)
+        val rows = (count + maxColumns - 1) / maxColumns
+        return (count + rows - 1) / rows
+    }
     const val TOOL_PADDING_Y = 1
     const val SUGGESTION_HEIGHT = 35
     const val DEFAULT_KEY_HEIGHT = 50

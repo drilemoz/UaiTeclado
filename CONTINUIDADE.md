@@ -1,3 +1,10 @@
+## 0.8.41 — Menu compacto e caracteres especiais
+
+- Menu expandido substitui rolagem horizontal por grade de até seis colunas, calculadas pela largura disponível e quantidade de ferramentas. Ícones de 17 dp, rótulos de 9 sp e células de 44 dp; barra principal mantém dimensões anteriores. Mantém ferramentas habilitadas, ordem personalizada, Captura, Organizar e Fechar. A última linha conserva o alinhamento das colunas.
+- Página de 26 caracteres especiais: ordinais, graus, sobrescritos de 0 a 9, frações, operadores matemáticos, marcas comerciais e outros. Navegação 123 > #+= > ºª° > 123, com ABC sempre disponível. Mantém os símbolos anteriores e o rodapé da 0.8.40.
+- Pressão longa nas teclas numéricas da página 123 oferece sobrescritos, graus, ordinais e frações, usando o mesmo mecanismo de toque longo dos acentos. Campos estritamente numéricos, telefone e data mantêm o teclado restrito.
+- Mantém sensibilidade, motor de sugestões, coletor de erros, SDK 36, assinatura e workflow. 74 testes Python e 39 métodos de teste Kotlin/JVM isolados (harness local com substituto de JUnit) aprovados. Compilação Android completa e validação visual e de toque no aparelho pendentes.
+
 ## 0.8.40 — Precisão e velocidade de digitação
 
 Melhora da tolerância ao toque e da fluidez de digitação, preservando layout e correções de estabilidade da 0.8.39.

@@ -31,7 +31,8 @@ class SharedWordFormsTest {
         assertEquals(r.LETTERS, r.textPageToggle(r.NUMBERS))
         assertEquals(r.LETTERS, r.textPageToggle(r.SYMBOLS))
         assertEquals(r.SYMBOLS, r.symbolPageToggle(r.NUMBERS))
-        assertEquals(r.NUMBERS, r.symbolPageToggle(r.SYMBOLS))
+        assertEquals(r.SPECIALS, r.symbolPageToggle(r.SYMBOLS))
+        assertEquals(r.NUMBERS, r.symbolPageToggle(r.SPECIALS))
         assertEquals(r.NUMBERS, r.pageFor(r.textPageToggle(r.NUMBERS), KeyboardLayoutRules.Field.NUMBER, true))
     }
 }

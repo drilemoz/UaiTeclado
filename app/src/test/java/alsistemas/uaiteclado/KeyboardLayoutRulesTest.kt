@@ -6,7 +6,7 @@ import org.junit.Test
 class KeyboardLayoutRulesTest {
     private val rules = KeyboardLayoutRules
     @Test fun punctuationConsistentAndOnlyOneReturn() {
-        for (page in listOf(rules.LETTERS, rules.NUMBERS, rules.SYMBOLS)) {
+        for (page in listOf(rules.LETTERS, rules.NUMBERS, rules.SYMBOLS, rules.SPECIALS)) {
             for (emoji in listOf(false, true)) for (settings in listOf(false, true)) {
                 val keys = rules.bottomKeys(page, "↵", emoji, settings)
                 val labels = keys.map { it.label }
@@ -43,13 +43,39 @@ class KeyboardLayoutRulesTest {
         assertTrue(rules.restrictedRows(KeyboardLayoutRules.Field.TEXT,false,false).isEmpty())
     }
     @Test fun pageTransitionsRespectFieldAndPreference() {
-        for (page in 0..3) {
+        for (page in 0..rules.SPECIALS) {
             assertEquals(1,rules.pageFor(page,KeyboardLayoutRules.Field.NUMBER,true))
             assertEquals(1,rules.pageFor(page,KeyboardLayoutRules.Field.PHONE,true))
         }
         assertEquals(0,rules.pageFor(3,KeyboardLayoutRules.Field.TEXT,false))
         assertEquals(3,rules.pageFor(3,KeyboardLayoutRules.Field.TEXT,true))
         assertEquals(0,rules.pageFor(8,KeyboardLayoutRules.Field.TEXT,true))
+    }
+    @Test fun specialPageAndLongPressExposeAllNewCharacters() {
+        val chars = rules.specialRows.joinToString("")
+        assertEquals(listOf(10, 10, 6), rules.specialRows.map { it.length })
+        assertEquals(chars.length, chars.toSet().size)
+        assertTrue("ºª°¹²³⁴⁵⁶⁷⁸⁹⁰½¼¾⅓⅔±×÷©®™§¬".all { it in chars })
+        assertEquals("#+=", rules.symbolPageLabel(rules.NUMBERS))
+        assertEquals("ºª°", rules.symbolPageLabel(rules.SYMBOLS))
+        assertEquals("123", rules.symbolPageLabel(rules.SPECIALS))
+        assertEquals(rules.SYMBOLS, rules.symbolPageToggle(rules.NUMBERS))
+        assertEquals(rules.SPECIALS, rules.symbolPageToggle(rules.SYMBOLS))
+        assertEquals(rules.NUMBERS, rules.symbolPageToggle(rules.SPECIALS))
+        assertEquals(rules.LETTERS, rules.textPageToggle(rules.SPECIALS))
+        assertEquals(rules.SPECIALS, rules.pageFor(rules.SPECIALS, KeyboardLayoutRules.Field.TEXT, false))
+        assertEquals(rules.SPECIALS, rules.pageFor(rules.SPECIALS, KeyboardLayoutRules.Field.TEXT, true))
+        assertEquals("ºª°⁰", rules.numericHold("0"))
+        for (i in 0..9) {
+            val choices = rules.numericHold(i.toString())!!
+            assertTrue("⁰¹²³⁴⁵⁶⁷⁸⁹"[i] in choices)
+            assertTrue(choices.all { it in chars })
+        }
+        assertNull(rules.numericHold("@"))
+        assertNull(rules.numericHold("a"))
+        for (field in KeyboardLayoutRules.Field.values().filter { it != KeyboardLayoutRules.Field.TEXT }) {
+            assertEquals(rules.NUMBERS, rules.pageFor(rules.SPECIALS, field, true))
+        }
     }
     @Test fun contextualActionsAndCustomActions() {
         val names = listOf("ir","buscar","enviar","próximo","OK","anterior")

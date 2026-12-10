@@ -8,7 +8,6 @@ import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -26,11 +25,16 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
             setPadding(views.dp(g.TOOL_PADDING_X), views.dp(g.TOOL_PADDING_Y), views.dp(g.TOOL_PADDING_X), views.dp(g.TOOL_PADDING_Y))
         }
         var tools = newRow()
-        var fixedToolWidth = 0
+        var columns = 1
+        var menuItems = 0
         var expanded = false
         lateinit var redraw: () -> Unit
         fun tool(resource: Int, label: String, description: String, selected: Boolean = false,
                  enabled: Boolean = true, loading: Boolean = false, menuControl: Boolean = false, longAction: (() -> Unit)? = null, action: () -> Unit) {
+            if (expanded && menuItems > 0 && menuItems % columns == 0) tools = newRow()
+            val iconSize = if (expanded) g.MENU_TOOL_ICON_SIZE else g.TOOL_ICON_SIZE
+            val labelSize = if (expanded) g.MENU_TOOL_TEXT_SIZE else g.TOOL_TEXT_SIZE
+            val height = if (expanded) g.MENU_TOOL_HEIGHT else g.TOOL_HEIGHT
             val color = if (selected) views.accent else views.ink
             val item = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
@@ -59,7 +63,7 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
             }
             val text = TextView(context).apply {
                 this.text = label
-                textSize = g.TOOL_TEXT_SIZE.toFloat()
+                textSize = labelSize.toFloat()
                 setTextColor(color)
                 gravity = Gravity.CENTER
                 includeFontPadding = false
@@ -67,17 +71,17 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                setAutoSizeTextTypeUniformWithConfiguration(7, g.TOOL_TEXT_SIZE, 1, TypedValue.COMPLEX_UNIT_SP)
+                setAutoSizeTextTypeUniformWithConfiguration(7, labelSize, 1, TypedValue.COMPLEX_UNIT_SP)
             }
             val indicator: View = if (loading) android.widget.ProgressBar(context).apply {
                 isIndeterminate = true
                 indeterminateTintList = android.content.res.ColorStateList.valueOf(color)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             } else icon
-            item.addView(indicator, LinearLayout.LayoutParams(views.dp(g.TOOL_ICON_SIZE), views.dp(g.TOOL_ICON_SIZE)))
-            if (state.showLabels || expanded) item.addView(text, LinearLayout.LayoutParams(-1, views.dp(16)).apply { topMargin = views.dp(g.TOOL_GAP) })
-            tools.addView(item, if (fixedToolWidth > 0) LinearLayout.LayoutParams(views.dp(fixedToolWidth), views.dp(g.TOOL_HEIGHT))
-                else LinearLayout.LayoutParams(0, views.dp(g.TOOL_HEIGHT), g.TOOL_WEIGHT))
+            item.addView(indicator, LinearLayout.LayoutParams(views.dp(iconSize), views.dp(iconSize)))
+            if (state.showLabels || expanded) item.addView(text, LinearLayout.LayoutParams(-1, views.dp(if (expanded) 14 else 16)).apply { topMargin = views.dp(g.TOOL_GAP) })
+            tools.addView(item, LinearLayout.LayoutParams(0, views.dp(height), g.TOOL_WEIGHT))
+            if (expanded) menuItems++
         }
         fun shortcutItem(shortcut: KeyboardToolbarState.Tool) {
             val resource = shortcut.iconResource()
@@ -100,26 +104,26 @@ internal class KeyboardToolbar(private val context: Context, private val views: 
             }
         }
         redraw = {
+            val menuTools = if (expanded) state.menuTools(menuOrder, pins, unpinnedFirst) else emptyList()
+            val widthDp = if (container.width > 0) (container.width / context.resources.displayMetrics.density).toInt()
+                else context.resources.configuration.screenWidthDp
+            columns = g.menuColumns(widthDp - 2 * g.TOOL_PADDING_X,
+                1 + (if (onCapture != null) 1 else 0) + (if (state.settings) 1 else 0) + menuTools.size)
+            menuItems = 0
             container.removeAllViews()
             tools = newRow()
-            fixedToolWidth = if (expanded) 60 else 0
             tool(R.drawable.ic_toolbar_menu, if (expanded) "Fechar" else "Menu", if (onCapture != null) "Menu de ferramentas; segure para capturar o teclado" else "Menu de ferramentas", expanded, menuControl = true, longAction = onCapture) { expanded = !expanded; redraw() }
             if (!expanded) state.pinnedTools(pins).forEach(::shortcutItem)
             else {
-                // Keep close and capture outside the scroller, even on narrow/one-hand layouts.
+                // All enabled tools remain available in a compact grid, without a scroller.
                 if (onCapture != null) tool(R.drawable.ic_toolbar_capture, "Captura", "Salvar imagem somente do teclado", action = onCapture)
-                val strip = HorizontalScrollView(context).apply {
-                    isHorizontalScrollBarEnabled = true
-                    isScrollbarFadingEnabled = false
-                    isFillViewport = false
-                    contentDescription = "Mais ferramentas; deslize para os lados"
-                }
-                tools.addView(strip, LinearLayout.LayoutParams(0, views.dp(g.TOOL_HEIGHT), 1f))
-                tools = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                strip.addView(tools, android.widget.FrameLayout.LayoutParams(-2, -1))
-                fixedToolWidth = 66
                 if (state.settings) tool(R.drawable.ic_toolbar_settings, "Organizar", "Personalizar atalhos", action = onCustomize)
-                state.menuTools(menuOrder, pins, unpinnedFirst).forEach(::shortcutItem)
+                menuTools.forEach(::shortcutItem)
+                // Keep the last row aligned with the previous rows.
+                val missing = (columns - menuItems % columns) % columns
+                repeat(missing) {
+                    tools.addView(View(context), LinearLayout.LayoutParams(0, views.dp(g.MENU_TOOL_HEIGHT), g.TOOL_WEIGHT))
+                }
             }
         }
         redraw()

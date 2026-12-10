@@ -198,12 +198,24 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('if (!recoverPartial()) { cancel(); changed() }', controller)
         self.assertIn('s.voiceCount(VoiceDiagnosticEvent.SESSION_TIMEOUT)', self.source('DiagnosticSettings'))
 
-    def test_capture_precedes_scrollable_tools(self):
+    def test_compact_menu_keeps_capture_and_all_tools_without_scroll(self):
         toolbar = self.source('KeyboardToolbar')
-        expanded = toolbar.split('// Keep close and capture outside the scroller', 1)[1]
-        self.assertLess(expanded.index('ic_toolbar_capture'), expanded.index('val strip = HorizontalScrollView'))
-        self.assertIn('state.menuTools(menuOrder, pins, unpinnedFirst).forEach(::shortcutItem)', expanded)
+        self.assertNotIn('HorizontalScrollView', toolbar)
+        self.assertIn('g.MENU_TOOL_ICON_SIZE', toolbar)
+        self.assertIn('g.menuColumns(widthDp', toolbar)
+        self.assertIn('menuItems % columns == 0', toolbar)
+        self.assertIn('state.menuTools(menuOrder, pins, unpinnedFirst)', toolbar)
+        self.assertLess(toolbar.index('ic_toolbar_capture'), toolbar.index('menuTools.forEach(::shortcutItem)'))
         self.assertIn('if (state.showLabels || expanded)', toolbar)
+
+    def test_special_page_uses_existing_touch_and_navigation(self):
+        pages = self.source('KeyboardPages')
+        self.assertIn('KeyboardLayoutRules.SPECIALS ->', pages)
+        self.assertIn('KeyboardLayoutRules.specialRows', pages)
+        self.assertIn('KeyboardLayoutRules.symbolPageLabel(page)', pages)
+        self.assertIn('KeyboardLayoutRules.symbolPageToggle(page)', pages)
+        self.assertIn('if (page == KeyboardLayoutRules.NUMBERS) KeyboardLayoutRules.numericHold', pages)
+        self.assertIn('val accents = letter?.let { KeyboardLogic.accents[it] } ?: extraChoices', pages)
 
     def test_menu_preferences_are_wired_to_render_and_settings(self):
         service = self.source('UaiImeService')
