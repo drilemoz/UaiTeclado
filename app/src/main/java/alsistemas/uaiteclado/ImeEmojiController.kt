@@ -25,7 +25,7 @@ internal class ImeEmojiController(private val context: Context, private val view
         releasePanel()
         val generation = panelGeneration
         panel = EmojiPanel(context, views, store, { generation == panelGeneration && allowed() },
-            personal, insert, erase, close, capture).also { it.render(parent, height) }
+            personal, insert, erase, { if (generation == panelGeneration) close() }, capture).also { it.render(parent, height) }
     }
     fun update(context: KeyboardLogic.SuggestionContext? = null) {
         val row = quickRow ?: return

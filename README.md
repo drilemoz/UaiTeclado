@@ -1,4 +1,12 @@
-# Uai Teclado — 0.8.45
+# Uai Teclado — 0.8.46
+
+## 0.8.46 — Painel de emojis compacto e retorno às letras
+
+Reorganização do painel de emojis e emoticons.
+- Botão “‹ Letras” destacado com descrição de acessibilidade explícita e saída independente da autorização de inserir emojis; callbacks antigos continuam bloqueados pela geração do painel. O retorno usa a navegação normal para ABC.
+- Remove a barra geral apenas enquanto o painel de emojis está aberto, reaproveitando sua altura para a lista. Busca, apagar e captura continuam disponíveis no cabeçalho. O botão × fecha a busca e restaura as categorias; apagar durante a busca continua atuando apenas sobre a consulta.
+- Categorias compactas em grade responsiva, até seis colunas; emojis em até dez colunas, células de 44 dp de altura, emoticons com linhas próprias e reflow pela largura medida. Mantém favoritos, recentes, frequentes e seleção de vários emojis sem fechamento automático.
+- Preserva o restante do teclado, configurações, dicionários, aprendizado, SDK 36, identidade, assinatura e workflow. Compilação Android completa e teste físico pendentes.
 
 ## 0.8.45 — Ajudas de escrita ativadas por padrão
 

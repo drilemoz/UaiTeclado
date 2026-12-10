@@ -634,7 +634,13 @@ class UaiImeService : InputMethodService() {
     }
     private val emojiTools by lazy { ImeEmojiController(this, views, ::emojiAllowed, ::emojiPersonal,
         { prefs.bool("emoji_context", false) && allowsLanguageTools(currentInputEditorInfo) }, { page == KeyboardLayoutRules.LETTERS },
-        ::insertEmoji, ::erase, { switchPage(KeyboardLayoutRules.LETTERS) }, ::captureKeyboard) }
+        ::insertEmoji, ::erase, ::closeEmojiPanel, ::captureKeyboard)
+    private fun closeEmojiPanel() {
+        if (activeInput && !destroyed && page == KeyboardLayoutRules.EMOJI) {
+            clipboardOpen = false
+            switchPage(KeyboardLayoutRules.LETTERS)
+        }
+    } }
     private fun updateEmojiQuick(context: KeyboardLogic.SuggestionContext? = null) = emojiTools.update(context)
     private fun emojiPersonal() = !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("emoji_history", true)
     private fun emojiAllowed() = activeInput && windowVisible && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_emoji") && KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT
@@ -832,11 +838,13 @@ class UaiImeService : InputMethodService() {
                 { recordEdit { typing.paste(editorPort(), it) } })
             return
         }
-        renderTools(base)
         if (page == KeyboardLayoutRules.EMOJI) {
-            emojiTools.render(base, height)
+            // Dedicated panel: reclaim the ordinary toolbar's vertical space.
+            emojiTools.render(base, EmojiLayoutRules.panelHeight(height,
+                dp(KeyboardGeometry.TOOL_HEIGHT) + 2 * dp(KeyboardGeometry.TOOL_PADDING_Y)))
             return
         }
+        renderTools(base)
         if (page == KeyboardLayoutRules.LETTERS && !privateField && prefs.bool("toolbar_emoji") && prefs.bool("emoji_quick", false) && KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT) {
             emojiTools.attachQuick(row(base))
         }

@@ -30,27 +30,35 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
         val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         parent.addView(body, LinearLayout.LayoutParams(-1, height))
         var refreshResults: (Boolean) -> Unit = {}
+        fun widthDp() = if (body.width > 0) (body.width / context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+            else (context.resources.configuration.screenWidthDp - 16).coerceAtLeast(1)
+        var categoryColumns = 0
         fun redraw() {
             popup?.dismiss(); popup = null
             body.removeAllViews()
             val top = views.row(body)
-            fun control(row: LinearLayout, text: String, desc: String, weight: Float = 1f, action: () -> Unit): TextView {
+            fun control(row: LinearLayout, text: String, desc: String, weight: Float = 1f, exit: Boolean = false, action: () -> Unit): TextView {
                 return views.label(text, 15f, views.specialColor).apply {
                     contentDescription = desc; maxLines = 1
                     setAutoSizeTextTypeUniformWithConfiguration(9, 15, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-                    setOnClickListener { if (allowed() && isAttachedToWindow) action() }
-                    row.addView(this, LinearLayout.LayoutParams(0, views.dp(36), weight).apply { setMargins(views.dp(2),0,views.dp(2),0) })
+                    // Leaving the panel must not depend on emoji insertion permission.
+                    setOnClickListener { if (isAttachedToWindow && (exit || allowed())) action() }
+                    if (exit) {
+                        background = views.enterBackground(0, 0)
+                        setTextColor(views.onAccent)
+                    }
+                    row.addView(this, LinearLayout.LayoutParams(0, views.dp(EmojiLayoutRules.HEADER_HEIGHT), weight).apply { setMargins(views.dp(2),0,views.dp(2),0) })
                 }
             }
-            control(top, "ABC", "Voltar às letras") { close() }
-            val searchLabel = control(top, if (searching) query.ifBlank { "Buscar emoji…" } else "Buscar", "Buscar emojis em português", 4f) { searching = !searching; query = ""; redraw() }
+            control(top, "‹ Letras", "Voltar ao teclado de letras (ABC)", 1.9f, exit = true) { close() }
+            val searchLabel = control(top, if (searching) query.ifBlank { "Buscar emoji…" } else "Buscar", "Buscar emojis em português", 3.2f) { searching = !searching; query = ""; redraw() }
             searchLabel.ellipsize = android.text.TextUtils.TruncateAt.START
             fun changeQuery(next: String) {
                 query = next.take(40)
                 searchLabel.text = query.ifBlank { "Buscar emoji…" }
                 refreshResults(false)
             }
-            if (searching) control(top, "×", "Limpar busca") { changeQuery("") }
+            if (searching) control(top, "×", "Fechar busca e voltar às categorias") { searching = false; query = ""; redraw() }
             control(top, "⌫", if (searching) "Apagar letra da busca" else "Apagar no texto") {
                 if (searching) { changeQuery(query.dropLast(1)) } else erase()
             }
@@ -62,17 +70,18 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
                 contentDescription = "Capturar painel de emojis e emoticons"
                 tooltipText = "Salvar imagem do teclado"
                 setOnClickListener { if (allowed() && isAttachedToWindow) { popup?.dismiss(); popup = null; capture() } }
-            }, LinearLayout.LayoutParams(views.dp(40), views.dp(36)).apply { setMargins(views.dp(2), 0, views.dp(2), 0) })
+            }, LinearLayout.LayoutParams(views.dp(40), views.dp(EmojiLayoutRules.HEADER_HEIGHT)).apply { setMargins(views.dp(2), 0, views.dp(2), 0) })
             if (searching) {
                 // Compact local QWERTY: the app's input connection is never used for search.
                 listOf("qwertyuiop", "asdfghjkl", "zxcvbnm").forEach { letters ->
                     val row = views.row(body)
-                    letters.forEach { c -> control(row, c.toString(), "Buscar: $c") { if (query.length < 40) { changeQuery(query + c) } }.layoutParams.height = views.dp(25) }
-                    if (letters.startsWith("z")) control(row, "␣", "Espaço na busca") { if (query.length < 40) { changeQuery(query + " ") } }.layoutParams.height = views.dp(25)
+                    letters.forEach { c -> control(row, c.toString(), "Buscar: $c") { if (query.length < 40) { changeQuery(query + c) } }.layoutParams.height = views.dp(EmojiLayoutRules.SEARCH_KEY_HEIGHT) }
+                    if (letters.startsWith("z")) control(row, "␣", "Espaço na busca") { if (query.length < 40) { changeQuery(query + " ") } }.layoutParams.height = views.dp(EmojiLayoutRules.SEARCH_KEY_HEIGHT)
                 }
             } else {
                 val categories = EmojiLayoutRules.categories(personal())
-                categories.chunked((categories.size + 1) / 2).forEach { section ->
+                categoryColumns = EmojiLayoutRules.categoryColumns(widthDp(), categories.size)
+                categories.chunked(categoryColumns).forEach { section ->
                     val row = views.row(body, 2)
                     section.forEach { category ->
                         row.addView(views.label(category.label, 11f, views.panelColor).apply {
@@ -82,10 +91,10 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
                             setAutoSizeTextTypeUniformWithConfiguration(8, 11, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                             background = flatBackground(isSelected)
                             setOnClickListener { if (allowed() && isAttachedToWindow) { tab = category.name; redraw() } }
-                        }, LinearLayout.LayoutParams(0, views.dp(30), 1f).apply { setMargins(views.dp(1), views.dp(1), views.dp(1), views.dp(1)) })
+                        }, LinearLayout.LayoutParams(0, views.dp(EmojiLayoutRules.CATEGORY_HEIGHT), 1f).apply { setMargins(views.dp(1), views.dp(1), views.dp(1), views.dp(1)) })
                     }
-                    repeat((categories.size + 1) / 2 - section.size) {
-                        row.addView(View(context), LinearLayout.LayoutParams(0, views.dp(30), 1f))
+                    repeat(categoryColumns - section.size) {
+                        row.addView(View(context), LinearLayout.LayoutParams(0, views.dp(EmojiLayoutRules.CATEGORY_HEIGHT), 1f))
                     }
                 }
             }
@@ -93,7 +102,7 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
                 isClickable = false; background = null; gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 setPadding(views.dp(8), 0, views.dp(8), 0)
             }
-            body.addView(status, LinearLayout.LayoutParams(-1, views.dp(20)))
+            body.addView(status, LinearLayout.LayoutParams(-1, views.dp(EmojiLayoutRules.STATUS_HEIGHT)))
             val list = ListView(context).apply {
                 divider = null; dividerHeight = 0; cacheColorHint = Color.TRANSPARENT
                 selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
@@ -117,8 +126,7 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
                 }.filter(::visible)
                 status.text = if (searching) "${glyphs.size} resultados" else "$tab · ${glyphs.size}"
                 val (textItems, emojiItems) = glyphs.partition(EmojiCatalog::isText)
-                val widthDp = if (body.width > 0) (body.width / context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-                    else (context.resources.configuration.screenWidthDp - 16).coerceAtLeast(1)
+                val widthDp = widthDp()
                 val emojiColumns = EmojiLayoutRules.emojiColumns(widthDp)
                 val rows = emojiItems.chunked(emojiColumns).map { GlyphRow(it, emojiColumns, false) } +
                     EmojiLayoutRules.textRows(textItems, widthDp).map { GlyphRow(it.glyphs, it.columns, true) }
@@ -137,7 +145,12 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
         // Reflow using the real IME width, including safe insets and split-screen changes.
         body.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
             if (right > left && right - left != oldRight - oldLeft) {
-                body.post { if (body.isAttachedToWindow && allowed()) refreshResults(true) }
+                body.post {
+                    if (body.isAttachedToWindow && allowed()) {
+                        val next = EmojiLayoutRules.categoryColumns(widthDp(), EmojiLayoutRules.categories(personal()).size)
+                        if (!searching && next != categoryColumns) redraw() else refreshResults(true)
+                    }
+                }
             }
         }
     }
@@ -168,8 +181,8 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
             }
             val text = data.text
-            val cellHeight = views.dp(if (text) 56 else 48)
-            val size = if (text) 17 else 27
+            val cellHeight = views.dp(if (text) EmojiLayoutRules.TEXT_FACE_HEIGHT else EmojiLayoutRules.GLYPH_HEIGHT)
+            val size = if (text) 17 else 25
             if (row.childCount != data.columns) {
                 row.removeAllViews()
                 repeat(data.columns) {

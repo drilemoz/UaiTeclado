@@ -315,8 +315,8 @@ class SettingsComponentsTest(unittest.TestCase):
         service = self.source('UaiImeService')
         self.assertIn('Capturar painel de emojis e emoticons', panel)
         self.assertIn('popup?.dismiss(); popup = null; capture()', panel)
-        self.assertIn('personal, insert, erase, close, capture)', controller)
-        self.assertIn('::erase, { switchPage(KeyboardLayoutRules.LETTERS) }, ::captureKeyboard', service)
+        self.assertIn('personal, insert, erase, { if (generation == panelGeneration) close() }, capture)', controller)
+        self.assertIn('::erase, ::closeEmojiPanel, ::captureKeyboard', service)
         self.assertIn('page == KeyboardLayoutRules.EMOJI && outer.isLaidOut && !outer.isLayoutRequested', service)
         self.assertIn('if (settle()) performCapture()', service)
         self.assertIn('if (captureBusy || !sameSession())', service)
@@ -337,7 +337,21 @@ class SettingsComponentsTest(unittest.TestCase):
         self.assertIn('body.addOnLayoutChangeListener', panel)
         self.assertIn('refreshResults(true)', panel)
         self.assertIn('maxLines = if (text) 2 else 1', panel)
-        self.assertIn('if (text) 56 else 48', panel)
+        self.assertIn('if (text) EmojiLayoutRules.TEXT_FACE_HEIGHT else EmojiLayoutRules.GLYPH_HEIGHT', panel)
+
+    def test_emoji_exit_is_explicit_and_independent_of_insertion(self):
+        panel = self.source('EmojiPanel')
+        service = self.source('UaiImeService')
+        self.assertIn('exit = true) { close() }', panel)
+        self.assertIn('isAttachedToWindow && (exit || allowed())', panel)
+        self.assertIn('private fun closeEmojiPanel()', service)
+        close = service.split('private fun closeEmojiPanel()', 1)[1].split('private fun updateEmojiQuick', 1)[0]
+        self.assertIn('switchPage(KeyboardLayoutRules.LETTERS)', close)
+        self.assertNotIn('emojiAllowed()', close)
+        board = service.split('private fun renderBoard(', 1)[1].split('private fun oneHandBoard(', 1)[0]
+        self.assertLess(board.index('emojiTools.render(base,'), board.index('renderTools(base)'))
+        self.assertIn('EmojiLayoutRules.panelHeight(height,', board)
+        self.assertIn('Fechar busca e voltar às categorias', panel)
 
 if __name__ == '__main__':
     unittest.main()

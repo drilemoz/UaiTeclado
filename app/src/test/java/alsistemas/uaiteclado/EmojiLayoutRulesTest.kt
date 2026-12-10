@@ -20,8 +20,16 @@ class EmojiLayoutRulesTest {
     }
     @Test fun columnsAdaptToWidth() {
         assertEquals(3, EmojiLayoutRules.emojiColumns(150))
-        assertEquals(6, EmojiLayoutRules.emojiColumns(344))
-        assertEquals(8, EmojiLayoutRules.emojiColumns(800))
+        assertEquals(7, EmojiLayoutRules.emojiColumns(344))
+        assertEquals(10, EmojiLayoutRules.emojiColumns(800))
+    }
+    @Test fun compactCategoriesAndDedicatedPanel() {
+        assertEquals(6, EmojiLayoutRules.categoryColumns(400, 12))
+        assertEquals(4, EmojiLayoutRules.categoryColumns(250, 12))
+        assertEquals(3, EmojiLayoutRules.categoryColumns(160, 12))
+        assertEquals(274, EmojiLayoutRules.panelHeight(224, 50))
+        assertEquals(44, EmojiLayoutRules.HEADER_HEIGHT)
+        assertEquals(44, EmojiLayoutRules.GLYPH_HEIGHT)
     }
     @Test fun longFacesGetFullRowsWithoutChangingOrder() {
         val faces = EmojiCatalog.groups.last().entries.map { it.glyph }
