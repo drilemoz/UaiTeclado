@@ -85,10 +85,15 @@ internal class KeyboardPages(
                     }
                 } else base
                 KeyboardLogic.letters.forEachIndexed { index, letters ->
-                    val r = row(letterGroup, if(index == 1) KeyboardGeometry.SECOND_ROW_INSET else 0)
+                    val r = row(letterGroup)
                     if(index == 2) shiftKey = key(r, if(caps || shift) "⬆" else "⇧", 1.35f, true, 24f) { onShift() }
                     letters.forEach { c -> letterKey(r, if(shift || caps) c.uppercaseChar().toString() else c.toString(), c) }
                     if(index == 2) deleteKey(r)
+                    // The side inset of the second row belongs to its edge letters, not to a dead zone.
+                    if(index == 1) {
+                        widenKey(r.getChildAt(0) as TextView, dp(KeyboardGeometry.SECOND_ROW_INSET), 0)
+                        widenKey(r.getChildAt(r.childCount - 1) as TextView, 0, dp(KeyboardGeometry.SECOND_ROW_INSET))
+                    }
                 }
             }
             KeyboardLayoutRules.NUMBERS, KeyboardLayoutRules.SYMBOLS, KeyboardLayoutRules.SPECIALS -> {
@@ -222,6 +227,18 @@ internal class KeyboardPages(
         } }
         return v
     }
+    /** Grows only the touch cell; the visible face keeps its size and position. */
+    private fun widenKey(v: TextView, left: Int, right: Int) {
+        val insetX = dp(prefs.keyInsetX())
+        val insetY = dp(prefs.keyInsetY())
+        v.layoutParams.width += left + right
+        v.background = android.graphics.drawable.InsetDrawable(views.keyBackground(false), insetX + left, insetY, insetX + right, insetY)
+        v.setPadding(insetX + left, insetY, insetX + right, insetY)
+    }
+    // Width added by widenKey on each side; zero for ordinary keys.
+    private fun extraLeft(v: View) = (v.paddingLeft - v.paddingRight).coerceAtLeast(0)
+    private fun extraRight(v: View) = (v.paddingRight - v.paddingLeft).coerceAtLeast(0)
+    private fun faceWidth(v: View) = v.width - extraLeft(v) - extraRight(v)
     private fun displayLetter(letter: Char): String = (if (shift || caps) letter.uppercaseChar() else letter).toString()
     fun updateCase(shift: Boolean, caps: Boolean) {
         val wasUpper = this.shift || this.caps
@@ -241,8 +258,9 @@ internal class KeyboardPages(
             if (!view.isAttachedToWindow || view.width <= 0 || view.height <= 0) return@mapNotNull null
             view.getLocationOnScreen(location)
             val x = location[0] - origin[0]; val y = location[1] - origin[1]
-            val mx = view.width * .16f; val my = view.height * .16f
-            GlideCell(letter, x + mx, y + my, x + view.width - mx, y + view.height - my)
+            val mx = faceWidth(view) * .16f; val my = view.height * .16f
+            val left = x + extraLeft(view)
+            GlideCell(letter, left + mx, y + my, left + faceWidth(view) - mx, y + view.height - my)
         }
     }
     private fun glideHit(x: Float, y: Float, cells: List<GlideCell>): Char? {
@@ -317,16 +335,16 @@ internal class KeyboardPages(
         val cancel: () -> Unit = { pointers.clear(); clearPrimary() }
         fun commitTap(xPx: Float, yPx: Float) {
             if (letter != null && touchAllowed() && v.width > 0 && v.height > 0) {
-                val x = xPx / v.width; val y = yPx / v.height
+                val x = ((xPx - extraLeft(v)) / faceWidth(v)).coerceIn(0f, 1f); val y = yPx / v.height
                 val hint = if (TouchGeometry.nearEdge(x, y, sensitivity)) {
-                    val originX = row.left + v.left
+                    val originX = row.left + v.left + extraLeft(v)
                     val originY = row.top + v.top
                     touchSelector.begin(letter, x, y, sensitivity)
                     for ((other, view) in letterViews) {
                         val otherRow = view.parent as? View
                         if (other == letter || otherRow == null || otherRow.parent !== row.parent ||
                             !view.isAttachedToWindow || view.width <= 0 || view.height <= 0) continue
-                        val cx = (otherRow.left + view.left - originX + view.width / 2f) / v.width
+                        val cx = (otherRow.left + view.left + extraLeft(view) - originX + faceWidth(view) / 2f) / faceWidth(v)
                         val cy = (otherRow.top + view.top - originY + view.height / 2f) / v.height
                         touchSelector.consider(other, cx, cy)
                     }
@@ -409,13 +427,18 @@ internal class KeyboardPages(
                     val released = pointers.release(event.getPointerId(index))
                     var word: String? = null
                     var click = false
+                    var slipped = false
                     when (released) {
                         KeyPointerState.Release.PRIMARY -> {
                             if (glideArmed && !glideAllowed()) interruptGlide()
                             if (valid && press.active && !press.longConsumed) sample(event, index)
                             val moved = trace?.moved == true
                             if (valid && moved && press.active && !press.longConsumed && glideAllowed()) word = trace?.decode()
-                            click = press.release() && !moved && inside
+                            // A slip across only two keys can never decode to a word: keep it as a tap.
+                            val slip = valid && moved && trace?.slip == true
+                            val tapped = press.release()
+                            click = tapped && ((!moved && inside) || slip)
+                            if (click && slip) { slipped = true }
                             // Put text insertion before a potentially expensive popup dismissal.
                             clearPrimary(dismissPreview = !click && word == null)
                         }
@@ -444,7 +467,10 @@ internal class KeyboardPages(
                             if (decoded != null && glideAllowed()) {
                                 glideCommit(if (caps) decoded.uppercase(WordForms.locale) else if (shift) decoded.replaceFirstChar(Char::uppercaseChar) else decoded)
                                 feedback(v)
-                            } else if (click) { releaseAge(event.eventTime); commitTap(x, y) }
+                            } else if (click) {
+                                releaseAge(event.eventTime)
+                                if (slipped) commitTap(v.width / 2f, v.height / 2f) else commitTap(x, y)
+                            }
                         }
                     } finally {
                         if (released == KeyPointerState.Release.PRIMARY && previewAnchor === v) cancelPreview()
@@ -486,7 +512,7 @@ internal class KeyboardPages(
                 }
             }
             previewLabel?.let { if (it.text != anchor.text) it.text = anchor.text }
-            preview?.showAsDropDown(anchor, (anchor.width-dp(52))/2, -anchor.height-dp(68))
+            preview?.showAsDropDown(anchor, extraLeft(anchor) + (faceWidth(anchor)-dp(52))/2, -anchor.height-dp(68))
         }
     }
     private fun showChoicesPopup(anchor: View, panel: LinearLayout, desiredWidth: Int, offset: Int, radius: Int) {

@@ -292,7 +292,7 @@ class SettingsComponentsTest(unittest.TestCase):
 
     def test_emoji_grid_uses_responsive_rows_and_font_padding(self):
         panel = self.source('EmojiPanel')
-        self.assertIn('EmojiLayoutRules.textRows(textItems, widthDp)', panel)
+        self.assertIn('EmojiLayoutRules.textRows(items, widthDp)', panel)
         self.assertIn('EmojiLayoutRules.emojiColumns(widthDp)', panel)
         self.assertIn('includeFontPadding = true', panel)
         self.assertIn('setAutoSizeTextTypeUniformWithConfiguration(7, size', panel)
@@ -323,9 +323,8 @@ class SettingsComponentsTest(unittest.TestCase):
 
     def test_emoji_catalog_navigation_and_recycled_rows(self):
         panel = self.source('EmojiPanel')
-        self.assertIn('private var tab = EmojiLayoutRules.defaultTab', panel)
-        self.assertIn('EmojiLayoutRules.categories(personal())', panel)
-        self.assertIn('tab == "Todos" -> EmojiCatalog.all.map', panel)
+        self.assertIn('EmojiLayoutRules.ordered(EmojiCatalog.all.map', panel)
+        self.assertNotIn('EmojiLayoutRules.categories', panel)
         self.assertIn('val list = ListView(context)', panel)
         self.assertIn('convertView as? LinearLayout', panel)
         self.assertIn('label.cancelPendingInputEvents()', panel)
@@ -351,7 +350,7 @@ class SettingsComponentsTest(unittest.TestCase):
         board = service.split('private fun renderBoard(', 1)[1].split('private fun oneHandBoard(', 1)[0]
         self.assertLess(board.index('emojiTools.render(base,'), board.index('renderTools(base)'))
         self.assertIn('EmojiLayoutRules.panelHeight(height,', board)
-        self.assertIn('Fechar busca e voltar às categorias', panel)
+        self.assertIn('Fechar busca e voltar à lista', panel)
 
 if __name__ == '__main__':
     unittest.main()

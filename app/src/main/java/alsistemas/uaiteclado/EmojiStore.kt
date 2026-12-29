@@ -18,6 +18,10 @@ internal class EmojiStore(context: Context) {
         val data = counts()
         return data.keys().asSequence().filter(EmojiCatalog::valid).sortedWith(compareByDescending<String> { data.optInt(it) }.thenBy { it }).take(48).toList()
     }
+    fun usage(): Map<String, Int> {
+        val data = counts()
+        return data.keys().asSequence().filter(EmojiCatalog::valid).associateWith { data.optInt(it) }
+    }
     fun record(glyph: String) {
         if (!EmojiCatalog.valid(glyph)) return
         val data = counts(); data.put(glyph, (data.optInt(glyph).coerceIn(0, 999_999) + 1))

@@ -184,6 +184,6 @@ import androidx.compose.ui.unit.dp
         Spacer(Modifier.height(8.dp))
         PrivacyTopic("8. Ditado por voz", "O microfone é ativado somente por toque. O Uai não salva áudio nem transcrição; o serviço de reconhecimento do Android pode processar áudio pela internet quando não estiver usando reconhecimento local. Evite ditar dados confidenciais.")
         Spacer(Modifier.height(8.dp))
-        PrivacyTopic("9. Emojis", "Busca, categorias e sugestões de emojis são locais. Se Personalizar emojis estiver ligado, apenas emojis escolhidos, contagens e favoritos são salvos; a pesquisa e as palavras usadas para sugestões não são gravadas pelo painel. Limpe ou desative em Aparência. O painel não é oferecido em campos privados.")
+        PrivacyTopic("9. Emojis", "Busca, ordenação e sugestões de emojis são locais. Se Personalizar emojis estiver ligado, apenas emojis escolhidos, contagens e favoritos são salvos; a pesquisa e as palavras usadas para sugestões não são gravadas pelo painel. Limpe ou desative em Aparência. O painel não é oferecido em campos privados.")
     }
 }

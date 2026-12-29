@@ -19,7 +19,6 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
     private val allowed: () -> Boolean, private val personal: () -> Boolean, private val insert: (String) -> Unit,
     private val erase: () -> Unit, private val close: () -> Unit, private val capture: () -> Unit) {
     private var popup: PopupWindow? = null
-    private var tab = EmojiLayoutRules.defaultTab
     private var query = ""
     private var searching = false
     private val paint = Paint()
@@ -27,12 +26,13 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
     private fun visible(glyph: String) = EmojiCatalog.isText(glyph) || supported.getOrPut(glyph) { paint.hasGlyph(glyph) }
     fun release() { popup?.dismiss(); popup = null; query = ""; searching = false; supported.clear() }
     fun render(parent: LinearLayout, height: Int) {
+        // Snapshot taken on opening: glyphs never move under the finger while choosing several.
+        val ordered = EmojiLayoutRules.ordered(EmojiCatalog.all.map { it.glyph }, if (personal()) store.usage() else emptyMap())
         val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         parent.addView(body, LinearLayout.LayoutParams(-1, height))
         var refreshResults: (Boolean) -> Unit = {}
         fun widthDp() = if (body.width > 0) (body.width / context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
             else (context.resources.configuration.screenWidthDp - 16).coerceAtLeast(1)
-        var categoryColumns = 0
         fun redraw() {
             popup?.dismiss(); popup = null
             body.removeAllViews()
@@ -50,7 +50,7 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
                     row.addView(this, LinearLayout.LayoutParams(0, views.dp(EmojiLayoutRules.HEADER_HEIGHT), weight).apply { setMargins(views.dp(2),0,views.dp(2),0) })
                 }
             }
-            control(top, "‹ Letras", "Voltar ao teclado de letras (ABC)", 1.9f, exit = true) { close() }
+            control(top, "‹ Voltar", "Voltar ao teclado de letras", 1.9f, exit = true) { close() }
             val searchLabel = control(top, if (searching) query.ifBlank { "Buscar emoji…" } else "Buscar", "Buscar emojis em português", 3.2f) { searching = !searching; query = ""; redraw() }
             searchLabel.ellipsize = android.text.TextUtils.TruncateAt.START
             fun changeQuery(next: String) {
@@ -58,7 +58,7 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
                 searchLabel.text = query.ifBlank { "Buscar emoji…" }
                 refreshResults(false)
             }
-            if (searching) control(top, "×", "Fechar busca e voltar às categorias") { searching = false; query = ""; redraw() }
+            if (searching) control(top, "×", "Fechar busca e voltar à lista") { searching = false; query = ""; redraw() }
             control(top, "⌫", if (searching) "Apagar letra da busca" else "Apagar no texto") {
                 if (searching) { changeQuery(query.dropLast(1)) } else erase()
             }
@@ -77,25 +77,6 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
                     val row = views.row(body)
                     letters.forEach { c -> control(row, c.toString(), "Buscar: $c") { if (query.length < 40) { changeQuery(query + c) } }.layoutParams.height = views.dp(EmojiLayoutRules.SEARCH_KEY_HEIGHT) }
                     if (letters.startsWith("z")) control(row, "␣", "Espaço na busca") { if (query.length < 40) { changeQuery(query + " ") } }.layoutParams.height = views.dp(EmojiLayoutRules.SEARCH_KEY_HEIGHT)
-                }
-            } else {
-                val categories = EmojiLayoutRules.categories(personal())
-                categoryColumns = EmojiLayoutRules.categoryColumns(widthDp(), categories.size)
-                categories.chunked(categoryColumns).forEach { section ->
-                    val row = views.row(body, 2)
-                    section.forEach { category ->
-                        row.addView(views.label(category.label, 11f, views.panelColor).apply {
-                            contentDescription = category.name; tooltipText = category.name
-                            isSelected = tab == category.name; maxLines = 1
-                            setPadding(views.dp(1), 0, views.dp(1), 0)
-                            setAutoSizeTextTypeUniformWithConfiguration(8, 11, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-                            background = flatBackground(isSelected)
-                            setOnClickListener { if (allowed() && isAttachedToWindow) { tab = category.name; redraw() } }
-                        }, LinearLayout.LayoutParams(0, views.dp(EmojiLayoutRules.CATEGORY_HEIGHT), 1f).apply { setMargins(views.dp(1), views.dp(1), views.dp(1), views.dp(1)) })
-                    }
-                    repeat(categoryColumns - section.size) {
-                        row.addView(View(context), LinearLayout.LayoutParams(0, views.dp(EmojiLayoutRules.CATEGORY_HEIGHT), 1f))
-                    }
                 }
             }
             val status = views.label("", 12f, views.panelColor).apply {
@@ -118,25 +99,16 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
                 popup?.dismiss(); popup = null
                 val glyphs = when {
                     searching -> EmojiCatalog.search(query).map { it.glyph }
-                    tab == "Todos" -> EmojiCatalog.all.map { it.glyph }
-                    tab == "Recentes" && personal() -> store.recent()
-                    tab == "Favoritos" && personal() -> store.favorites()
-                    tab == "Frequentes" && personal() -> store.frequent()
-                    else -> EmojiCatalog.groups.firstOrNull { it.name == tab }?.entries?.map { it.glyph } ?: EmojiCatalog.defaults
+                    else -> ordered
                 }.filter(::visible)
-                status.text = if (searching) "${glyphs.size} resultados" else "$tab · ${glyphs.size}"
-                val (textItems, emojiItems) = glyphs.partition(EmojiCatalog::isText)
+                status.text = if (searching) "${glyphs.size} resultados" else "Mais usados primeiro · ${glyphs.size}"
                 val widthDp = widthDp()
                 val emojiColumns = EmojiLayoutRules.emojiColumns(widthDp)
-                val rows = emojiItems.chunked(emojiColumns).map { GlyphRow(it, emojiColumns, false) } +
-                    EmojiLayoutRules.textRows(textItems, widthDp).map { GlyphRow(it.glyphs, it.columns, true) }
-                adapter.replace(rows, when {
-                    searching && query.isBlank() -> "Digite uma palavra"
-                    tab == "Favoritos" && !searching -> "Segure um emoji para fixar"
-                    tab == "Recentes" && !searching -> "Nenhum emoji recente. Abra Carinhas ou Todos."
-                    tab == "Frequentes" && !searching -> "Use emojis para preencher esta lista"
-                    else -> "Nenhum emoji encontrado"
-                })
+                val rows = EmojiLayoutRules.runs(glyphs, EmojiCatalog::isText).flatMap { (text, items) ->
+                    if (text) EmojiLayoutRules.textRows(items, widthDp).map { GlyphRow(it.glyphs, it.columns, true) }
+                    else items.chunked(emojiColumns).map { GlyphRow(it, emojiColumns, false) }
+                }
+                adapter.replace(rows, if (searching && query.isBlank()) "Digite uma palavra" else "Nenhum emoji encontrado")
                 list.setSelectionFromTop(previousPosition.coerceIn(0, (adapter.count - 1).coerceAtLeast(0)), previousTop)
             }
             refreshResults(false)
@@ -145,12 +117,7 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
         // Reflow using the real IME width, including safe insets and split-screen changes.
         body.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
             if (right > left && right - left != oldRight - oldLeft) {
-                body.post {
-                    if (body.isAttachedToWindow && allowed()) {
-                        val next = EmojiLayoutRules.categoryColumns(widthDp(), EmojiLayoutRules.categories(personal()).size)
-                        if (!searching && next != categoryColumns) redraw() else refreshResults(true)
-                    }
-                }
+                body.post { if (body.isAttachedToWindow && allowed()) refreshResults(true) }
             }
         }
     }

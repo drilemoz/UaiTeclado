@@ -1,4 +1,13 @@
-# Uai Teclado — 0.8.46
+# Uai Teclado — 0.8.47
+
+## 0.8.47 — Emojis por uso e toque nas letras
+
+Emojis em lista única e toque mais tolerante nas letras.
+- Removidos os filtros do painel de emojis (Recentes, Favoritos, Usados, Todos e categorias). Todos os emojis e emoticons aparecem juntos, dos mais usados para os demais, na ordem definida ao abrir o painel. A busca continua disponível. Favoritos continuam alimentando a linha rápida.
+- Botão de saída do painel renomeado para “‹ Voltar”.
+- Letras A e L passam a responder ao toque no recuo lateral da segunda linha, antes sem resposta. O desenho das teclas não muda.
+- Com digitação por deslize ativa, um escorregão entre apenas duas teclas insere a letra tocada em vez de descartar o toque.
+- Compilação Android, testes JUnit e teste no aparelho pendentes.
 
 ## 0.8.46 — Painel de emojis compacto e retorno às letras
 

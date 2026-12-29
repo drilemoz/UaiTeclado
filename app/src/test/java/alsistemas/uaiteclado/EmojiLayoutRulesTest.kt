@@ -4,19 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EmojiLayoutRulesTest {
-    @Test fun allCatalogCategoriesRemainReachable() {
-        for (personal in listOf(false, true)) {
-            val categories = EmojiLayoutRules.categories(personal)
-            val names = categories.map { it.name }
-            assertEquals(names.size, names.distinct().size)
-            assertTrue(names.containsAll(EmojiCatalog.groups.map { it.name }))
-            assertTrue("Todos" in names)
-            assertTrue(EmojiLayoutRules.defaultTab in names)
-            assertEquals(personal, "Recentes" in names)
-            assertEquals(personal, "Favoritos" in names)
-            assertEquals(personal, "Frequentes" in names)
-        }
-        assertEquals("Carinhas", EmojiLayoutRules.defaultTab)
+    @Test fun mostUsedComeFirstAndNothingIsHidden() {
+        val catalog = listOf("a", "b", "c", "d")
+        assertEquals(listOf("c", "b", "a", "d"), EmojiLayoutRules.ordered(catalog, mapOf("b" to 2, "c" to 5, "a" to 0)))
+        assertEquals(catalog, EmojiLayoutRules.ordered(catalog, emptyMap()))
+    }
+    @Test fun mixedKindsKeepUsageOrder() {
+        val glyphs = listOf("😂", ":)", ":D", "👍")
+        assertEquals(glyphs, EmojiLayoutRules.runs(glyphs, EmojiCatalog::isText).flatMap { it.second })
+        assertEquals(listOf(false, true, false), EmojiLayoutRules.runs(glyphs, EmojiCatalog::isText).map { it.first })
     }
     @Test fun columnsAdaptToWidth() {
         assertEquals(3, EmojiLayoutRules.emojiColumns(150))
@@ -24,9 +20,6 @@ class EmojiLayoutRulesTest {
         assertEquals(10, EmojiLayoutRules.emojiColumns(800))
     }
     @Test fun compactCategoriesAndDedicatedPanel() {
-        assertEquals(6, EmojiLayoutRules.categoryColumns(400, 12))
-        assertEquals(4, EmojiLayoutRules.categoryColumns(250, 12))
-        assertEquals(3, EmojiLayoutRules.categoryColumns(160, 12))
         assertEquals(274, EmojiLayoutRules.panelHeight(224, 50))
         assertEquals(44, EmojiLayoutRules.HEADER_HEIGHT)
         assertEquals(44, EmojiLayoutRules.GLYPH_HEIGHT)

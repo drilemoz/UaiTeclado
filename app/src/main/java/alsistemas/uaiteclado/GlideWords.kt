@@ -60,4 +60,5 @@ internal class GlideTrace {
     }
     fun decode(): String? = if (overflow) null else GlideWords.decode(path.toString())
     val moved get() = path.length > 1
+    val slip get() = path.length == 2
 }
