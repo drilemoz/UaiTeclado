@@ -1,8 +1,6 @@
-0.8.48
+0.8.49
 
-Previsão de palavras melhor para quem digita sem acento.
-- Falta de acento deixa de rebaixar a sugestão: “musi” oferece “música”, “prox” oferece “próximo”.
-- Grafias sem acento muito raras do corpus, como “numero” e “musica”, deixam de ocupar a barra quando a forma acentuada é ao menos 20 vezes mais frequente.
-- No meio da frase, sem contexto conhecido, a barra oferece “que, de, e” em vez de “Eu, Olá, Tudo”.
-- Medição em 3000 palavras frequentes, sem contexto: palavras com acento visíveis até a 4ª letra passaram de 86,2% para 91,8%.
-- Compilação Android, lint e teste no aparelho pendentes.
+Correção da compilação Android.
+- Chave de fechamento fora do lugar em UaiImeService.kt impedia a compilação (compileDebugKotlin). O erro já existia na 0.8.46.
+- Esta é a primeira compilação prevista com as mudanças de 0.8.47 (emojis em lista única, “‹ Voltar”, toque nas letras) e 0.8.48 (previsão de palavras).
+- Código de produção sem Compose conferido com android.jar 36 e substitutos das bibliotecas externas. Build Gradle completo, lint e teste no aparelho pendentes.

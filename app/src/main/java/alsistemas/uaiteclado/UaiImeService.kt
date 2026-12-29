@@ -634,13 +634,13 @@ class UaiImeService : InputMethodService() {
     }
     private val emojiTools by lazy { ImeEmojiController(this, views, ::emojiAllowed, ::emojiPersonal,
         { prefs.bool("emoji_context", false) && allowsLanguageTools(currentInputEditorInfo) }, { page == KeyboardLayoutRules.LETTERS },
-        ::insertEmoji, ::erase, ::closeEmojiPanel, ::captureKeyboard)
+        ::insertEmoji, ::erase, ::closeEmojiPanel, ::captureKeyboard) }
     private fun closeEmojiPanel() {
         if (activeInput && !destroyed && page == KeyboardLayoutRules.EMOJI) {
             clipboardOpen = false
             switchPage(KeyboardLayoutRules.LETTERS)
         }
-    } }
+    }
     private fun updateEmojiQuick(context: KeyboardLogic.SuggestionContext? = null) = emojiTools.update(context)
     private fun emojiPersonal() = !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("emoji_history", true)
     private fun emojiAllowed() = activeInput && windowVisible && !destroyed && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_emoji") && KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT

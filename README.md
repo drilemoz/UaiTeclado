@@ -1,4 +1,11 @@
-# Uai Teclado — 0.8.48
+# Uai Teclado — 0.8.49
+
+## 0.8.49 — Correção da compilação
+
+Correção da compilação Android.
+- Chave de fechamento fora do lugar em UaiImeService.kt impedia a compilação (compileDebugKotlin). O erro já existia na 0.8.46.
+- Esta é a primeira compilação prevista com as mudanças de 0.8.47 (emojis em lista única, “‹ Voltar”, toque nas letras) e 0.8.48 (previsão de palavras).
+- Código de produção sem Compose conferido com android.jar 36 e substitutos das bibliotecas externas. Build Gradle completo, lint e teste no aparelho pendentes.
 
 ## 0.8.48 — Previsão de palavras e acentos
 
