@@ -7,7 +7,9 @@ internal object LexiconIndex {
     @Volatile private var words: List<String> = emptyList()
 
 
-    data class Entry(val word: String, val folded: String, val rank: Int, val frequency: Long? = null)
+    data class Entry(val word: String, val folded: String, val rank: Int, val frequency: Long? = null,
+        /** Corpus spelling without accents that is far rarer than its accented form ("numero"). */
+        val shadowed: Boolean = false)
     // Built once; matching prefixes occupy a contiguous range in this index.
     @Volatile var editorialWords: Set<String> = emptySet()
         private set
@@ -19,6 +21,7 @@ internal object LexiconIndex {
         editorialWords = newWords.toHashSet()
         fallbackDictionary = prepared
     }
+    private const val SHADOW_RATIO = 20L
     private val validWord = Regex("[a-záàâãéêíóôõúüç]{1,32}")
 
     // Parse and sort outside the monitor so typing can continue on the fallback.
@@ -42,7 +45,17 @@ internal object LexiconIndex {
         if (frequencies.size < minimumEntries) return null
         val ranked = frequencies.entries.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key })
         val index = ArrayList<Entry>(ranked.size + words.size)
-        for ((word, count) in ranked) index.add(Entry(word, fold(word), index.size, count))
+        val accented = HashMap<String, Long>()
+        for ((word, count) in ranked) {
+            val folded = fold(word)
+            if (folded != word) accented[folded] = maxOf(count, accented[folded] ?: 0L)
+        }
+        for ((word, count) in ranked) {
+            val folded = fold(word)
+            // Reviewed words ("fabrica", "secretaria") are never hidden.
+            val shadowed = folded == word && word !in editorialWords && (accented[folded] ?: 0L) / SHADOW_RATIO >= count
+            index.add(Entry(word, folded, index.size, count, shadowed))
+        }
         for (word in words) if (word !in frequencies) index.add(Entry(word, fold(word), index.size))
         index.sortBy { it.folded }
         return index

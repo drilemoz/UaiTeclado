@@ -53,6 +53,7 @@ object KeyboardLogic {
     private val cacheLock = Any()
     @Volatile private var cacheEpoch = 0L
     private const val CACHE_LIMIT = 128
+    private val MID_SENTENCE = listOf("que", "de", "e")
     private val cache = object : LinkedHashMap<String, List<String>>(CACHE_LIMIT, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>?): Boolean = size > CACHE_LIMIT
     }
@@ -269,7 +270,10 @@ object KeyboardLogic {
         val previous = context.previous.takeLast(3)
         val predictions = context.clause?.let { EditorTextRules.predictClause(it, prefix) }
             ?: ContextWords.predict(previous, prefix)
-        if (prefix.isEmpty()) return if (predictions.isEmpty()) suggestions(prefix, requestEpoch) else predictions.take(SuggestionRanking.CANDIDATE_LIMIT + 1)
+        // "Eu / Olá / Tudo" opens a text; in the middle of a sentence offer connectors instead.
+        if (prefix.isEmpty()) return if (predictions.isEmpty()) {
+            if (context.clause == null && previous.isNotEmpty()) MID_SENTENCE else suggestions(prefix, requestEpoch)
+        } else predictions.take(SuggestionRanking.CANDIDATE_LIMIT + 1)
         val base = candidates(prefix, requestEpoch)
         if (predictions.isEmpty() || prefix.length > 32) return base
         val normalized = fold(prefix)

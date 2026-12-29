@@ -54,3 +54,7 @@ Meta quantitativa de 5 mil chaves atingida: 5.135 distintas, 2.285 novas chaves 
 ## Otimização 0.8.6
 
 Candidatos editoriais idênticos compartilham objetos de texto durante a preparação e aliases são mantidos apenas quando únicos e utilizáveis. Arquivos e prioridades não mudam. O corpus ampliado é rejeitado ao ultrapassar 50 mil chaves distintas válidas, sem concluir a leitura do arquivo inválido. Consulte VALIDACAO-0.8.6.md.
+
+## Grafias sem acento do corpus (0.8.48)
+
+Uma grafia sem acento do `pt_br.tsv` deixa de ser oferecida como complemento quando a forma acentuada é pelo menos 20 vezes mais frequente (ex.: `numero` / `número`). Palavras da base revisada (`portugues-base.txt`) nunca são ocultadas. O texto digitado continua disponível.

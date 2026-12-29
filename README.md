@@ -1,4 +1,13 @@
-# Uai Teclado — 0.8.47
+# Uai Teclado — 0.8.48
+
+## 0.8.48 — Previsão de palavras e acentos
+
+Previsão de palavras melhor para quem digita sem acento.
+- Falta de acento deixa de rebaixar a sugestão: “musi” oferece “música”, “prox” oferece “próximo”.
+- Grafias sem acento muito raras do corpus, como “numero” e “musica”, deixam de ocupar a barra quando a forma acentuada é ao menos 20 vezes mais frequente.
+- No meio da frase, sem contexto conhecido, a barra oferece “que, de, e” em vez de “Eu, Olá, Tudo”.
+- Medição em 3000 palavras frequentes, sem contexto: palavras com acento visíveis até a 4ª letra passaram de 86,2% para 91,8%.
+- Compilação Android, lint e teste no aparelho pendentes.
 
 ## 0.8.47 — Emojis por uso e toque nas letras
 

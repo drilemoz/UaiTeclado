@@ -37,11 +37,9 @@ internal object SuggestionRanking {
         var highestFrequency = 0L
         var trustedMatch = false
         var measuredMatch = false
-        fun score(e: Entry): Int = when {
-            e.folded == normalized -> 0
-            e.word.startsWith(p) -> 1
-            else -> 2
-        }
+        // Typed accents are already enforced by preservesTypedAccents. A missing accent
+        // must not demote a completion: "musi" has to reach "música" by frequency.
+        fun score(e: Entry): Int = if (e.folded == normalized) 0 else 1
         // Cache scores for the tiny shortlist; do not rescan startsWith for each comparison.
         val scores = IntArray(CANDIDATE_LIMIT)
         fun better(score: Int, rank: Int, at: Int): Boolean =
@@ -60,7 +58,7 @@ internal object SuggestionRanking {
                 highestFrequency = maxOf(highestFrequency, entry.frequency)
             }
             if (entry.word in LexiconIndex.editorialWords) trustedMatch = true
-            if (entry.word == p) continue
+            if (entry.word == p || entry.shadowed) continue
             val candidateScore = score(entry)
             if (best.size == CANDIDATE_LIMIT && !better(candidateScore, entry.rank, best.lastIndex)) continue
             var insertion = 0
