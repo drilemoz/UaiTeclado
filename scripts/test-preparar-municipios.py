@@ -31,5 +31,14 @@ class MunicipalitiesTest(unittest.TestCase):
     def test_invalid_name(self):
         rows = self.fixture(); rows[3]['nome'] = 'bad\nname'
         with self.assertRaises(ValueError): m.prepare(rows)
+    def test_fallback_when_ibge_refuses(self):
+        def get(url):
+            if url == m.URL: raise OSError('HTTP Error 403: Forbidden')
+            return b'mirror'
+        names, origin = m.fetch(get, lambda raw: self.fixture())
+        self.assertEqual(origin, 'cópia reserva')
+        self.assertIn('Uberlândia', names)
+    def test_altered_mirror_is_rejected(self):
+        with self.assertRaises(ValueError): m.mirror_rows(b'[]')
 
 if __name__ == '__main__': unittest.main()

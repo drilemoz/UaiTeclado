@@ -1,3 +1,10 @@
+## 0.8.50 — Reserva para a lista de municípios
+
+Build não falha mais quando o IBGE recusa o download.
+- A lista de municípios passa a usar uma cópia pública fixada (commit e SHA-256) quando a API do IBGE não responde, como no HTTP 403 do build 148.
+- A lista nacional continua incorporada ao APK, com a mesma validação de antes.
+- Primeira publicação prevista das mudanças de 0.8.47 a 0.8.49. Build Gradle completo, lint e teste no aparelho pendentes.
+
 ## 0.8.49 — Correção da compilação
 
 Correção da compilação Android.

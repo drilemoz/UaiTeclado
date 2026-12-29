@@ -58,3 +58,7 @@ Candidatos editoriais idênticos compartilham objetos de texto durante a prepara
 ## Grafias sem acento do corpus (0.8.48)
 
 Uma grafia sem acento do `pt_br.tsv` deixa de ser oferecida como complemento quando a forma acentuada é pelo menos 20 vezes mais frequente (ex.: `numero` / `número`). Palavras da base revisada (`portugues-base.txt`) nunca são ocultadas. O texto digitado continua disponível.
+
+## Reserva dos municípios (0.8.50)
+
+Se o IBGE recusar ou não responder, `preparar-municipios.py` usa uma cópia pública fixada por commit e SHA-256. A mesma validação se aplica às duas fontes.
