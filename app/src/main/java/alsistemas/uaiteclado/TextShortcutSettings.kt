@@ -25,7 +25,7 @@ internal fun Prefs.textShortcuts(): Map<String, String> = runCatching {
     }
     Panel {
         Text("Atalhos de textos · ${entries.size}/${TextShortcuts.MAX}", style=MaterialTheme.typography.titleMedium)
-        Toggle(prefs, TextShortcuts.ENABLED, "Expandir abreviações", "Digite o atalho e toque em espaço em campos comuns. Ex.: bdia → Bom dia, tudo bem?", false)
+        Toggle(prefs, TextShortcuts.ENABLED, "Expandir abreviações", "Digite o atalho e toque em espaço em campos comuns. Ex.: bdia → Bom dia, tudo bem?", true)
         Text("Salvos localmente. Não cadastre senhas ou outros dados sensíveis.")
         OutlinedTextField(abbreviation, { abbreviation=it.take(20); message="" }, Modifier.fillMaxWidth(), singleLine=true, label={Text("Abreviação (2–20 letras/números)")})
         OutlinedTextField(phrase, { phrase=it.take(500); message="" }, Modifier.fillMaxWidth(), label={Text("Texto completo")})

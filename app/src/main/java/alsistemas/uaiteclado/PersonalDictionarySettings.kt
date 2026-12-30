@@ -88,8 +88,8 @@ import androidx.compose.ui.unit.dp
                         Text(when(count) { 2 -> "Rápido · 2 repetições"; 5 -> "Cauteloso · 5 repetições"; else -> "Equilibrado · 3 repetições" })
                     }
                 }
-                Toggle(prefs, PersonalDictionaryLogic.RENEW_PREF, "Renovar palavras aprendidas", "Ao atingir o limite, substitui a palavra automática menos usada por uma nova confirmada. Termos fixados, abreviações intencionais e endereços são preservados.", false)
-                Toggle(prefs, PersonalDictionaryLogic.ABBREVIATIONS_PREF, "Aprender siglas e abreviações", "Siglas novas em maiúsculas após cinco usos. Abreviações conhecidas só são preservadas após três escolhas explícitas de manter o original.", false) { dictionary.clearPending() }
+                Toggle(prefs, PersonalDictionaryLogic.RENEW_PREF, "Renovar palavras aprendidas", "Ao atingir o limite, substitui a palavra automática menos usada por uma nova confirmada. Termos fixados, abreviações intencionais e endereços são preservados.", true)
+                Toggle(prefs, PersonalDictionaryLogic.ABBREVIATIONS_PREF, "Aprender siglas e abreviações", "Siglas novas em maiúsculas após cinco usos. Abreviações conhecidas só são preservadas após três escolhas explícitas de manter o original.", true) { dictionary.clearPending() }
             }
             if (learn) Toggle(prefs, "personal_addresses", "Aprender e-mails e sites", "Aprende endereços simples após duas digitações completas, sem caminhos ou parâmetros. Não salve dados sensíveis.", false) { dictionary.clearPending() }
         }

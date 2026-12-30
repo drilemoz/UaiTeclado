@@ -1,4 +1,21 @@
-# Uai Teclado — 0.8.52
+# Uai Teclado — 0.8.54
+
+## 0.8.54 — Ajudas de digitação por padrão
+
+Ajudas de digitação ativadas por padrão.
+- Passam a vir ligadas: frases recorrentes, aprendizado por aplicativo, atalhos de texto, renovação de palavras aprendidas e aprendizado de siglas e abreviações.
+- A memória de frases guarda trechos digitados no aparelho, sem criptografia adicional. Campos de senha e privados continuam de fora.
+- Quem já ligou ou desligou uma opção mantém a escolha; “restaurar recursos recomendados” liga as novas.
+- Seguem desligados: deslize (experimental), histórico de edição, área de transferência, endereços, comandos de voz e som.
+- Build Gradle completo, lint e teste no aparelho pendentes.
+
+## 0.8.53 — Memória de frases
+
+Frases repetidas passam a ser lembradas.
+- Tocar numa sugestão não interrompe mais a frase que está sendo aprendida.
+- Uma palavra fora do dicionário (como “hashtags”) não descarta mais a frase. Erros ortográficos já catalogados continuam de fora.
+- A opção “Aprender frases recorrentes” continua desligada por padrão; a sugestão surge após três repetições.
+- Build Gradle completo, lint e teste no aparelho pendentes.
 
 ## 0.8.52 — Correção com Gemini mais completa
 

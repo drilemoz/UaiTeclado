@@ -12,11 +12,14 @@ internal object SuggestionPipeline {
         !PersonalDictionaryLogic.isEditorialError(word) && !PhraseMemory.sensitive(word)
     internal fun knownForPhrasePrediction(word: String) = word.all(Char::isDigit) || DeviceCompletions.modelToken(word) ||
         (PhraseArchive.eligible(word) && (KeyboardLogic.isKnownWord(word) || VocabularyLexicon.recognizesExact(word)) && !PersonalDictionaryLogic.isEditorialError(word))
+    /** Phrases repeated by the user may hold words the dictionaries lack ("hashtags"). */
+    internal fun learnableInPhrase(word: String) = knownForPhrasePrediction(word) ||
+        (word.length >= 3 && PhraseArchive.eligible(word) && !PersonalDictionaryLogic.isEditorialError(word))
     fun compute(request: SuggestionRequest): SuggestionResult {
         val context = request.context
         val phrases = context.phrase?.let {
-            (request.app?.phrases?.suggest(it, ::knownForPhrasePrediction).orEmpty() +
-                request.phrases?.suggest(it, ::knownForPhrasePrediction).orEmpty()).distinct().take(3)
+            (request.app?.phrases?.suggest(it, ::learnableInPhrase).orEmpty() +
+                request.phrases?.suggest(it, ::learnableInPhrase).orEmpty()).distinct().take(3)
         }.orEmpty()
         if (context.phraseOnly) return SuggestionResult((listOf(context.prefix) + phrases).distinct().take(3), emptyList())
         SuggestionCancellation.checkpoint()

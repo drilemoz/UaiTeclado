@@ -311,8 +311,17 @@ internal class TypingController(private val nowMs: () -> Long = { System.nanoTim
             punctuation = if (contextualPunctuation && !addressField && !search && after.isEmpty() && cursorStart >= 0 && cursorStart == cursorEnd) (ContextualGrammar.span(before) ?: ContextualPunctuation.span(before)) else null) ?: return null
         return EditorSnapshot(if (search) EditorLanguagePolicy.searchContext(context) ?: return null else context, after)
     }
-    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false, spacing: Boolean = false, punctuation: Boolean = false, contextualPunctuation: Boolean = false, phoneOnly: Boolean = false): Boolean =
-        editorOperation(false) { acceptSuggestionInternal(editor, context, word, personal, addressField, search, phrases, spacing, punctuation, contextualPunctuation, phoneOnly) }
+    fun acceptSuggestion(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean = false, addressField: Boolean = false, search: Boolean = false, phrases: Boolean = false, spacing: Boolean = false, punctuation: Boolean = false, contextualPunctuation: Boolean = false, phoneOnly: Boolean = false, learnPhrase: ((List<String>) -> Unit)? = null): Boolean =
+        editorOperation(false) {
+            // acceptSuggestionInternal resets learning, so keep the phrase session across a successful tap.
+            val saved = if (learnPhrase != null && !spacing && !punctuation && !addressField) phraseLearning.copy() else null
+            val done = acceptSuggestionInternal(editor, context, word, personal, addressField, search, phrases, spacing, punctuation, contextualPunctuation, phoneOnly)
+            if (done && saved != null) {
+                phraseLearning.restore(saved)
+                phraseLearning.accept(context.prefix, word, editor?.before(PhraseMemory.READ_LIMIT))?.let { learnPhrase?.invoke(it) }
+            }
+            done
+        }
     private fun acceptSuggestionInternal(editor: EditorPort?, context: KeyboardLogic.SuggestionContext, word: String, personal: Boolean, addressField: Boolean, search: Boolean, phrases: Boolean, spacing: Boolean, punctuation: Boolean, contextualPunctuation: Boolean, phoneOnly: Boolean): Boolean {
         if (editor == null) return false
         val snapshot = snapshot(editor, personal, addressField, search, phrases, contextualPunctuation, phoneOnly) ?: return false

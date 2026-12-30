@@ -7,14 +7,14 @@ internal class PhraseMemoryStore private constructor(context: Context) {
     private val prefs = Prefs(context.applicationContext)
     private val persistence = LearningPersistence.get(context)
     private val memory = PhraseMemory().apply { restore(prefs.store.getString(DATA, "").orEmpty()) }
-    fun enabled() = prefs.bool(ENABLED, false)
+    fun enabled() = prefs.bool(ENABLED, true)
     val size get() = memory.size
     fun entries() = memory.entries()
     fun exportData() = memory.encode()
     fun index() = if (enabled()) memory.index() else null
-    fun observe(sequence: List<String>) { if (sequence.size >= 2 && enabled() && sequence.all(SuggestionPipeline::knownForPhrasePrediction) && memory.observe(sequence)) persistence.mark(DATA, memory::encode) }
+    fun observe(sequence: List<String>) { if (sequence.size >= 2 && enabled() && sequence.all(SuggestionPipeline::learnableInPhrase) && memory.observe(sequence)) persistence.mark(DATA, memory::encode) }
     fun feedback(query: PhraseMemory.Query, selected: String, offered: List<String>) {
-        if (enabled() && memory.feedback(query, selected, offered, SuggestionPipeline::knownForPhrasePrediction)) persistence.mark(DATA, memory::encode)
+        if (enabled() && memory.feedback(query, selected, offered, SuggestionPipeline::learnableInPhrase)) persistence.mark(DATA, memory::encode)
     }
     fun exportArchive() = PhraseArchive.encode(memory.encode())
     fun importArchive(data: String): Boolean {

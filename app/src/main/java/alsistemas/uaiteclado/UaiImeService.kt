@@ -306,7 +306,7 @@ class UaiImeService : InputMethodService() {
     private fun frequencyAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && prefs.bool(PersonalFrequencyStore.ENABLED) &&
         currentInputEditorInfo?.packageName != packageName && (allowsLanguageTools(currentInputEditorInfo) || languageMode() == EditorLanguagePolicy.Mode.SEARCH)
     private val phrases by lazy { PhraseMemoryStore.get(this) }
-    private fun phraseAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && prefs.bool(PhraseMemoryStore.ENABLED, false) &&
+    private fun phraseAllowed() = BundledLexicons.ready && activeInput && windowVisible && !privateField && prefs.bool(PhraseMemoryStore.ENABLED, true) &&
         currentInputEditorInfo?.packageName != packageName && (allowsLanguageTools(currentInputEditorInfo) || languageMode() == EditorLanguagePolicy.Mode.SEARCH)
     private fun observeTypedWord(word: String) {
         if (learningAllowed()) personalDictionary.observe(word)
@@ -1089,7 +1089,7 @@ class UaiImeService : InputMethodService() {
         val editor = if (text == " ") EditorReadCache.scoped(editorPort()) else editorPort()
         if (text == " " && activeInput && windowVisible && !destroyed && !privateField &&
             !isPrivateEditor(currentInputEditorInfo) && currentInputEditorInfo?.packageName != packageName &&
-            allowsLanguageTools(currentInputEditorInfo) && prefs.bool(TextShortcuts.ENABLED, false) &&
+            allowsLanguageTools(currentInputEditorInfo) && prefs.bool(TextShortcuts.ENABLED, true) &&
             typing.expandShortcut(editor, prefs.textShortcuts())) {
             updateCapitalization(); suggestions.refresh(); return
         }
@@ -1169,13 +1169,15 @@ class UaiImeService : InputMethodService() {
                 !context.personalOnly && !context.phraseOnly && !personalDictionary.protects(context.prefix) &&
                 !KeyboardLogic.hasKnownFoldedWord(context.prefix) && typing.cursorStart == typing.cursorEnd)
                 adaptiveTouch.evidence(context.prefix, typing.cursorStart, true) else null
-            if (recordEdit { typing.acceptSuggestion(editor, context, word, personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed(), choice.spacing, choice.punctuation, smartPunctuationAllowed(), phoneField()) }) {
+            if (recordEdit { typing.acceptSuggestion(editor, context, word, personalSuggestionsAllowed(), addressField(), searchField(), phraseAllowed(), choice.spacing, choice.punctuation, smartPunctuationAllowed(), phoneField(),
+                    // Device completions are already observed below.
+                    if (phraseAllowed() && !add && !context.personalOnly && DeviceCompletions.suggest(context.prefix).none { it.equals(word, true) }) ::observePhrase else null) }) {
                 if (personalSuggestionsAllowed() && !choice.spacing && !choice.punctuation && !add)
                     personalDictionary.observeContactChoice(word)
                 if (phraseAllowed() && !choice.spacing && !choice.punctuation && !add && !context.personalOnly) {
                     if (DeviceCompletions.suggest(context.prefix).any { it.equals(word, true) }) observePhrase(word.split(' '))
                     context.phrase?.let { query ->
-                        if (word != context.prefix && word.split(' ').all { SuggestionPipeline.knownForPhrasePrediction(it) }) {
+                        if (word != context.prefix && word.split(' ').all { SuggestionPipeline.learnableInPhrase(it) }) {
                             phrases.feedback(query, word, choice.offered)
                             appLearning.phraseChoice(learningApp(), query, word, choice.offered)
                         }

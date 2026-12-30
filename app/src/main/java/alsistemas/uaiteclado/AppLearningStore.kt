@@ -12,7 +12,7 @@ internal class AppLearningStore private constructor(context: Context) {
     fun exportProfiles() = memory.encode()
     /** Called only with a prevalidated integrated archive, after general stores are restored. */
     fun restoreProfiles(data: String) { memory.restore(data); save() }
-    fun enabled() = prefs.bool(AppLearning.ENABLED, false)
+    fun enabled() = prefs.bool(AppLearning.ENABLED, true)
     fun index(app: String?, words: Boolean, pairs: Boolean, phrases: Boolean) =
         if (enabled()) memory.index(app, words, pairs, phrases) else null
     fun word(app: String?, word: String) {
@@ -31,7 +31,7 @@ internal class AppLearningStore private constructor(context: Context) {
         if (enabled() && memory.observePair(app, previous, next, SuggestionPipeline::knownForPersonalLearning)) mark()
     }
     fun phrase(app: String?, sequence: List<String>) {
-        if (enabled() && memory.observePhrase(app, sequence, SuggestionPipeline::knownForPhrasePrediction)) mark()
+        if (enabled() && memory.observePhrase(app, sequence, SuggestionPipeline::learnableInPhrase)) mark()
     }
     private fun mark() = persistence.mark(AppLearning.DATA, memory::encode)
     private fun save() { persistence.discard(AppLearning.DATA); prefs.put(AppLearning.DATA, memory.encode()) }

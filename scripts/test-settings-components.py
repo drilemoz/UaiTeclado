@@ -28,13 +28,13 @@ class SettingsComponentsTest(unittest.TestCase):
         profile = self.source('Prefs').split('fun applyWritingDefaults()', 1)[1].split('fun put(', 1)[0]
         for key in ('"suggestions"', '"autocorrect"', '"autocorrect_accents"', '"autocorrect_spelling"', '"smart_punctuation"', '"automatic_prose"', '"double_space_period"', '"capitalization"', '"personal_dictionary"', '"personal_learning"', '"voice_punctuation"', 'TypingTouchPolicy.ADAPTIVE', 'TypingTouchPolicy.FAST', 'TypingTouchPolicy.COMPENSATE', 'AdaptiveTouch.PERSIST', 'PersonalFrequencyStore.ENABLED', 'PersonalFrequencyStore.LEARN_CORRECTIONS', 'PersonalFrequencyStore.LEARN_CONTEXT'):
             self.assertIn(key, profile)
-        for key in ('"clipboard_history"', '"personal_addresses"', 'PhraseMemoryStore.ENABLED', 'AppLearning.ENABLED', 'GlideWords.PREF', 'EditHistory.PREF', '"toolbar_ai"'):
+        for key in ('"clipboard_history"', '"personal_addresses"', 'GlideWords.PREF', 'EditHistory.PREF', '"toolbar_ai"'):
             self.assertNotIn(key, profile)
         self.assertIn('putString("autocorrect_level", "balanced")', profile)
         self.assertIn('prefs.applyWritingDefaults(); defaultsRevision++', self.source('SettingsScreens'))
         self.assertIn('key(defaultsRevision)', self.source('SettingsScreens'))
-        self.assertIn('prefs.bool(PhraseMemoryStore.ENABLED, false)', service)
-        self.assertIn('prefs.bool(AppLearning.ENABLED, false)', self.source('AppLearningStore'))
+        self.assertIn('prefs.bool(PhraseMemoryStore.ENABLED, true)', service)
+        self.assertIn('prefs.bool(AppLearning.ENABLED, true)', self.source('AppLearningStore'))
 
     def test_radio_single_action(self):
         source = self.source('SettingsComponents')

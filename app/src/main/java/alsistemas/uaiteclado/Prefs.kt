@@ -36,7 +36,9 @@ class Prefs(private val context: Context) {
                 "personal_dictionary", "personal_learning", "voice_punctuation",
                 TypingTouchPolicy.ADAPTIVE, TypingTouchPolicy.FAST, TypingTouchPolicy.COMPENSATE,
                 AdaptiveTouch.PERSIST, PersonalFrequencyStore.ENABLED,
-                PersonalFrequencyStore.LEARN_CORRECTIONS, PersonalFrequencyStore.LEARN_CONTEXT
+                PersonalFrequencyStore.LEARN_CORRECTIONS, PersonalFrequencyStore.LEARN_CONTEXT,
+                PhraseMemoryStore.ENABLED, AppLearning.ENABLED, TextShortcuts.ENABLED,
+                PersonalDictionaryLogic.RENEW_PREF, PersonalDictionaryLogic.ABBREVIATIONS_PREF
             ).forEach { putBoolean(it, true) }
             putString("autocorrect_level", "balanced")
         }.apply()

@@ -171,10 +171,22 @@ internal class PhraseLearningSession {
     private var blocked = false
     private var previous = emptyList<String>()
     fun reset() { token = ""; blocked = false; previous = emptyList() }
+    fun copy() = PhraseLearningSession().also { it.restore(this) }
+    fun restore(other: PhraseLearningSession) { token = other.token; blocked = other.blocked; previous = other.previous }
     fun append(text: String) {
         if (text.length != 1 || !(text[0].isLetterOrDigit() || Character.getType(text[0]) == Character.NON_SPACING_MARK.toInt()) || token.length >= 32) {
             token = ""; previous = emptyList(); blocked = true
         } else if (!blocked) token += text
+    }
+    /** A suggestion replaced the current token and added a space: the phrase goes on. */
+    fun accept(prefix: String, words: String, afterCommit: String?): List<String>? {
+        val added = words.split(' ')
+        // Without a typed prefix match, earlier words cannot be proven to belong to this phrase.
+        if (blocked || token != prefix || afterCommit == null || added.any { !PhraseMemory.valid(it) || PhraseMemory.sensitive(it) }) { reset(); return null }
+        val sequence = previous + added
+        if (!afterCommit.endsWith(sequence.joinToString(" ") + " ")) { reset(); return null }
+        token = ""; previous = sequence.takeLast(PhraseMemory.MAX_WORDS - 1)
+        return sequence.takeLast(PhraseMemory.MAX_WORDS)
     }
     fun hasCandidate(): Boolean = !blocked && PhraseMemory.valid(token)
     fun candidate(before: String?, after: String?): List<String>? {

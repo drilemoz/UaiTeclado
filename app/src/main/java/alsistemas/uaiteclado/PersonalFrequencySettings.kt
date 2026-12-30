@@ -76,7 +76,7 @@ import androidx.compose.ui.unit.dp
         Toggle(prefs, PersonalFrequencyStore.LEARN_CONTEXT, "Aprender palavras consecutivas",
             "Registra pares de palavras conhecidas e ajusta previsões após escolhas explícitas. Ativado por padrão.")
         Toggle(prefs, AppLearning.ENABLED, "Aprender por aplicativo",
-            "Prioriza hábitos do aplicativo atual. Requer as opções de aprendizado correspondentes. Guarda o identificador do app e contagens locais, sem enviar dados. Desligar pausa, mas não apaga.", false)
+            "Prioriza hábitos do aplicativo atual. Requer as opções de aprendizado correspondentes. Guarda o identificador do app e contagens locais, sem enviar dados. Desligar pausa, mas não apaga.", true)
         Text("$appCount de ${AppLearning.APPS} perfis locais • incluídos no backup integrado", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { confirmAppClear = true }, modifier = Modifier.fillMaxWidth()) { Text("Limpar perfis por aplicativo") }
         Toggle(prefs, AdaptiveTouch.PERSIST, "Manter aprendizado dos toques",
