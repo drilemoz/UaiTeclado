@@ -13,7 +13,7 @@ class ToolPinsTest {
         assertNull(ToolPins.migrateLegacy(null))
         assertEquals(listOf(t[4], t[3]), ToolPins.decode("EMOJI,SETTINGS,EMOJI,INVALID"))
         assertEquals(emptyList<KeyboardToolbarState.Tool>(), ToolPins.decode(""))
-        assertEquals(t.take(5), ToolPins.decode(ToolPins.encode(t.toList())))
+        assertEquals(t.take(6), ToolPins.decode(ToolPins.encode(t.toList())))
     }
     @Test fun pinsRespectEnabledTools() {
         val state = KeyboardToolbarState(false, false, false, true, true, false, false, false)

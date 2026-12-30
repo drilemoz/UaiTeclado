@@ -1,6 +1,7 @@
-0.8.50
+0.8.51
 
-Build não falha mais quando o IBGE recusa o download.
-- A lista de municípios passa a usar uma cópia pública fixada (commit e SHA-256) quando a API do IBGE não responde, como no HTTP 403 do build 148.
-- A lista nacional continua incorporada ao APK, com a mesma validação de antes.
-- Primeira publicação prevista das mudanças de 0.8.47 a 0.8.49. Build Gradle completo, lint e teste no aparelho pendentes.
+Área de transferência em lista única, emoticons compactos e um atalho a mais.
+- Área de transferência: removidos os filtros Todos, Fixados e Recentes e os títulos entre os grupos. Fixados (marcados com 📌) ficam acima; os demais continuam expirando em até 1 hora.
+- Emoticons de texto curtos passam a dividir a linha em até 6 colunas; os longos seguem em linha própria. A ordem por uso não muda.
+- A barra aceita até 6 atalhos além do Menu (antes 5). Escolha o novo em Aparência → Barra de ferramentas.
+- Build Gradle completo, lint e teste no aparelho pendentes.

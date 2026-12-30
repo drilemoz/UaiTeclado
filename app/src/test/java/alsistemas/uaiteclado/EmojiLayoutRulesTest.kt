@@ -29,7 +29,8 @@ class EmojiLayoutRulesTest {
         val rows = EmojiLayoutRules.textRows(faces, 344)
         assertEquals(faces, rows.flatMap { it.glyphs })
         assertTrue(rows.filter { it.glyphs.any { glyph -> glyph.codePointCount(0, glyph.length) >= 8 } }.all { it.columns == 1 && it.glyphs.size == 1 })
-        assertTrue(rows.any { it.columns == 2 })
+        assertTrue(rows.any { it.columns == 5 })
+        assertTrue(rows.all { row -> row.glyphs.size <= row.columns && row.glyphs.all { row.columns <= EmojiLayoutRules.textColumns(it, 344) } })
     }
     @Test fun narrowLayoutHasSingleColumn() {
         val faces = listOf(":)", ":D", "(づ｡◕‿‿◕｡)づ")

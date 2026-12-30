@@ -22,23 +22,30 @@ internal object EmojiLayoutRules {
     const val SEARCH_KEY_HEIGHT = 30
     const val STATUS_HEIGHT = 18
     const val GLYPH_HEIGHT = 44
-    const val TEXT_FACE_HEIGHT = 52
+    const val TEXT_FACE_HEIGHT = 44
     fun emojiColumns(widthDp: Int) = (widthDp / 44).coerceIn(3, 10)
     fun panelHeight(boardHeightPx: Int, toolbarHeightPx: Int) = boardHeightPx + toolbarHeightPx
     fun fitsQuick(glyph: String) = glyph.codePointCount(0, glyph.length) <= 3
+    /** Short faces share a dense row; long ones keep a whole row. Order never changes. */
+    fun textColumns(glyph: String, widthDp: Int): Int {
+        val length = glyph.codePointCount(0, glyph.length)
+        return when {
+            widthDp < 240 || length >= 8 -> 1
+            length <= 3 -> (widthDp / 60).coerceIn(3, 6)
+            else -> (widthDp / 115).coerceIn(2, 3)
+        }
+    }
     fun textRows(glyphs: List<String>, widthDp: Int): List<TextRow> = buildList {
-        val columns = if (widthDp >= 240) 2 else 1
         var pending = mutableListOf<String>()
+        var columns = 0
         fun flush() {
             if (pending.isNotEmpty()) { add(TextRow(pending.toList(), columns)); pending = mutableListOf() }
         }
         for (glyph in glyphs) {
-            if (columns == 1 || glyph.codePointCount(0, glyph.length) >= 8) {
-                flush(); add(TextRow(listOf(glyph), 1))
-            } else {
-                pending.add(glyph)
-                if (pending.size == columns) flush()
-            }
+            val own = textColumns(glyph, widthDp)
+            if (pending.isNotEmpty() && pending.size >= minOf(columns, own)) flush()
+            columns = if (pending.isEmpty()) own else minOf(columns, own)
+            pending.add(glyph)
         }
         flush()
     }

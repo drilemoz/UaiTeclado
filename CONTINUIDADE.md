@@ -1,3 +1,11 @@
+## 0.8.51 — Lista única, emoticons e atalhos
+
+Área de transferência em lista única, emoticons compactos e um atalho a mais.
+- Área de transferência: removidos os filtros Todos, Fixados e Recentes e os títulos entre os grupos. Fixados (marcados com 📌) ficam acima; os demais continuam expirando em até 1 hora.
+- Emoticons de texto curtos passam a dividir a linha em até 6 colunas; os longos seguem em linha própria. A ordem por uso não muda.
+- A barra aceita até 6 atalhos além do Menu (antes 5). Escolha o novo em Aparência → Barra de ferramentas.
+- Build Gradle completo, lint e teste no aparelho pendentes.
+
 ## 0.8.50 — Reserva para a lista de municípios
 
 Build não falha mais quando o IBGE recusa o download.

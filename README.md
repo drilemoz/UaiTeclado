@@ -1,4 +1,12 @@
-# Uai Teclado — 0.8.50
+# Uai Teclado — 0.8.51
+
+## 0.8.51 — Lista única, emoticons e atalhos
+
+Área de transferência em lista única, emoticons compactos e um atalho a mais.
+- Área de transferência: removidos os filtros Todos, Fixados e Recentes e os títulos entre os grupos. Fixados (marcados com 📌) ficam acima; os demais continuam expirando em até 1 hora.
+- Emoticons de texto curtos passam a dividir a linha em até 6 colunas; os longos seguem em linha própria. A ordem por uso não muda.
+- A barra aceita até 6 atalhos além do Menu (antes 5). Escolha o novo em Aparência → Barra de ferramentas.
+- Build Gradle completo, lint e teste no aparelho pendentes.
 
 ## 0.8.50 — Reserva para a lista de municípios
 
@@ -667,7 +675,7 @@ Etapa 1 de 10 da fila de aprendizado adaptativo: ampliação da memória local e
 
 ## 0.1.7 — Barra compacta e atalhos personalizáveis
 
-- Barra compacta com menu expansível e até cinco atalhos fixados, ordenáveis em Aparência. Padrão: Área, Traduzir, Melhorar, Corrigir e Voz. Colar, ajustes e emojis continuam acessíveis no menu.
+- Barra compacta com menu expansível e até seis atalhos fixados (0.8.51), ordenáveis em Aparência. Padrão: Área, Traduzir, Melhorar, Corrigir e Voz. Colar, ajustes e emojis continuam acessíveis no menu.
 - Tecla de emoji nas páginas de texto; engrenagem nas páginas de números e símbolos; vírgula e ponto mantidos junto ao espaço. Toque prolongado: vírgula abre ajustes, emoji oferece emoticons, ponto oferece sinais, espaço oferece setas de cursor, 123 abre símbolos e microfone abre Aparência.
 - Prévia sincronizada; preferências anteriores, campos numéricos restritos, ditado e Gemini preservados. SDK 36, assinatura e workflow mantidos. Compilação Android e teste em aparelho pendentes.
 

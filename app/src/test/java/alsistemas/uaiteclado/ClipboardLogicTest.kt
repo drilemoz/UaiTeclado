@@ -89,15 +89,11 @@ class ClipboardLogicTest {
         history.restorePins((1..ClipboardLogic.MAX_PINNED).map { "pin $it" })
         assertFalse(history.undoRemove(removed)); assertEquals(ClipboardLogic.MAX_PINNED, history.pins().size)
     }
-    @Test fun filtersPreserveOrderAndDoNotChangeHistory() {
+    @Test fun singleListKeepsPinnedAboveRecent() {
         history.restorePins(listOf("fixado")); history.record("antigo"); history.record("novo")
-        val entries = history.entries()
-        assertEquals(entries, ClipboardLogic.filtered(entries, ClipboardLogic.Filter.ALL))
-        assertEquals(listOf("fixado"), ClipboardLogic.filtered(entries, ClipboardLogic.Filter.PINNED).map { it.text })
-        assertEquals(listOf("novo", "antigo"), ClipboardLogic.filtered(entries, ClipboardLogic.Filter.RECENT).map { it.text })
+        assertEquals(listOf("fixado", "novo", "antigo"), history.entries().map { it.text })
         clock = ClipboardLogic.TTL_MS
-        assertTrue(ClipboardLogic.filtered(history.entries(), ClipboardLogic.Filter.RECENT).isEmpty())
-        assertEquals(listOf("fixado"), history.pins())
+        assertEquals(listOf("fixado"), history.entries().map { it.text })
     }
     @Test fun clearInvalidatesPendingUndoForRecentAndPinned() {
         history.restorePins(listOf("fixado")); history.record("recente")

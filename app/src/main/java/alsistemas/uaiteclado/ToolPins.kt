@@ -2,7 +2,7 @@ package alsistemas.uaiteclado
 
 internal object ToolPins {
     const val PREF = "toolbar_pins"
-    const val MAX = 5
+    const val MAX = 6
     const val MENU_PREF = "toolbar_menu_order"
     const val MENU_UNPINNED_FIRST_PREF = "toolbar_menu_unpinned_first"
     private val menuDefaults = listOf(
