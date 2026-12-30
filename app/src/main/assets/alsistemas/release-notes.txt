@@ -1,7 +1,8 @@
-0.8.51
+0.8.52
 
-Área de transferência em lista única, emoticons compactos e um atalho a mais.
-- Área de transferência: removidos os filtros Todos, Fixados e Recentes e os títulos entre os grupos. Fixados (marcados com 📌) ficam acima; os demais continuam expirando em até 1 hora.
-- Emoticons de texto curtos passam a dividir a linha em até 6 colunas; os longos seguem em linha própria. A ordem por uso não muda.
-- A barra aceita até 6 atalhos além do Menu (antes 5). Escolha o novo em Aparência → Barra de ferramentas.
-- Build Gradle completo, lint e teste no aparelho pendentes.
+Correção com Gemini mais completa.
+- Corrigir passa a revisar o parágrafo atual inteiro, e não só a frase do cursor. Uma seleção continua tendo prioridade; parágrafos acima de 4.000 caracteres usam a frase.
+- Instrução de correção mais detalhada, sem o incentivo a manter o texto como está.
+- Na correção, os modelos Flash-Lite compatíveis usam raciocínio leve (antes mínimo ou nenhum), o que pode consumir mais tokens e tempo.
+- Como o trecho enviado mudou, a autorização de envio é pedida novamente.
+- Qualidade com a API real não testada; build Gradle completo, lint e teste no aparelho pendentes.

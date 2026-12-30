@@ -129,10 +129,11 @@ internal class GeminiClient(private val usage: GeminiUsageStore) {
         require(GeminiRules.validKey(config.key) && GeminiRules.validModel(config.model))
         require(text.length in 1..WritingRules.MAX_INPUT && instruction.length in 1..1000)
         val policy = GeminiEconomy.policy(instruction, schema != null)
-        val generationConfig = JSONObject().put("maxOutputTokens", GeminiEconomy.outputLimit(config.model, text.length, schema != null)).put("candidateCount", 1)
+        val careful = schema == null && GeminiEconomy.proofreading(instruction)
+        val generationConfig = JSONObject().put("maxOutputTokens", GeminiEconomy.outputLimit(config.model, text.length, schema != null, careful)).put("candidateCount", 1)
         when {
-            GeminiEconomy.minimalThinking(config.model) -> generationConfig.put("thinkingConfig", JSONObject().put("thinkingLevel", "MINIMAL"))
-            GeminiEconomy.zeroThinking(config.model) -> generationConfig.put("thinkingConfig", JSONObject().put("thinkingBudget", 0))
+            GeminiEconomy.minimalThinking(config.model) -> generationConfig.put("thinkingConfig", JSONObject().put("thinkingLevel", if (careful) "LOW" else "MINIMAL"))
+            GeminiEconomy.zeroThinking(config.model) -> generationConfig.put("thinkingConfig", JSONObject().put("thinkingBudget", if (careful) GeminiEconomy.PROOFREADING_BUDGET else 0))
         }
         if (schema != null) generationConfig.put("responseMimeType", "application/json").put("responseSchema", schema)
         val body = JSONObject().put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", policy))))

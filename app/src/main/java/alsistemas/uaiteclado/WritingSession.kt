@@ -113,7 +113,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
     fun refreshSource() {
         if (!open || !consent || busy || !allowed() || !store.enabled()) return
         snapshot = editor.capture(); undo = null; clearResult()
-        sourceScope = WritingRules.defaultScope(snapshot, if (translating) WritingRules.savedTranslationScope(keyboardPrefs.store.getString(WritingRules.TRANSLATION_SCOPE_PREF, null)) else WritingScope.SENTENCE)
+        sourceScope = WritingRules.commandScope(snapshot, command, WritingRules.savedTranslationScope(keyboardPrefs.store.getString(WritingRules.TRANSLATION_SCOPE_PREF, null)))
         chooseScope(sourceScope)
     }
     fun chooseScope(value: WritingScope) {
@@ -234,7 +234,7 @@ internal class WritingSession(context: Context, private val editor: WritingEdito
         quickActive = false
         when (QuickWritingRules.completion(quickEnabled, authorized(), command, snapshot, span, result)) {
             QuickWritingRules.Completion.APPLY -> apply()
-            QuickWritingRules.Completion.UNCHANGED -> { close(); toast("Nenhuma correção necessária."); changed() }
+            QuickWritingRules.Completion.UNCHANGED -> { close(); toast(if (sourceScope == WritingScope.SELECTION) "Nenhum erro encontrado na seleção." else if (sourceScope == WritingScope.PARAGRAPH) "Nenhum erro encontrado neste parágrafo." else "Nenhum erro encontrado nesta frase."); changed() }
             QuickWritingRules.Completion.REVIEW -> changed() // Show the normal panel with error/result, never retry automatically.
         }
     }

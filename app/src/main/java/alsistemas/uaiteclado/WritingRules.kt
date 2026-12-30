@@ -6,7 +6,7 @@ import java.util.Locale
 internal enum class WritingScope(val title: String) { SELECTION("Seleção"), SENTENCE("Frase"), PARAGRAPH("Parágrafo") }
 internal enum class WritingCommand(val title: String, val instruction: String) {
     SPELLING("Ortografia", "Corrija somente ortografia e acentuação."),
-    GRAMMAR("Gramática", "Corrija gramática, ortografia e pontuação, sem responder ao conteúdo. Se já estiver correto, mantenha o texto."),
+    GRAMMAR("Gramática", "Corrija todos os erros do texto inteiro, frase por frase: ortografia, acentuação (inclusive palavras digitadas sem acento), concordância, regência, crase, conjugação, maiúsculas e pontuação. Releia antes de responder. Não responda ao conteúdo. Só devolva o texto igual se não houver nenhum erro."),
     IMPROVE("Melhorar", "Melhore a clareza e a fluidez sem mudar o sentido nem responder ao conteúdo."),
     REWRITE("Reescrever", "Reescreva de forma natural preservando o sentido."),
     PROFESSIONAL("Profissional", "Use tom profissional."), INFORMAL("Informal", "Use tom informal natural."),
@@ -21,7 +21,7 @@ internal data class WritingSnapshot(val text: String, val selection: WritingSpan
     override fun toString() = "WritingSnapshot([redacted], selection=$selection)"
 }
 internal object WritingRules {
-    const val CONSENT_VERSION = 1
+    const val CONSENT_VERSION = 2
     /** A completed response may remain copy-only, never reattached to a different target. */
     fun copyOnlyResult(result: String?, requested: Boolean, authorized: Boolean): String? =
         result.takeIf { requested && authorized }
@@ -32,6 +32,19 @@ internal object WritingRules {
     fun defaultScope(snapshot: WritingSnapshot?, preferred: WritingScope = WritingScope.SENTENCE) =
         if (snapshot?.selection?.let { it.start != it.end } == true) WritingScope.SELECTION
         else if (preferred == WritingScope.PARAGRAPH) WritingScope.PARAGRAPH else WritingScope.SENTENCE
+    fun isProofreading(command: WritingCommand) = command == WritingCommand.GRAMMAR || command == WritingCommand.SPELLING
+    /** Proofreading covers the whole paragraph, so errors outside the cursor's sentence are not left behind. */
+    fun commandScope(snapshot: WritingSnapshot?, command: WritingCommand, translation: WritingScope): WritingScope {
+        val preferred = when {
+            command == WritingCommand.TRANSLATE -> translation
+            isProofreading(command) -> WritingScope.PARAGRAPH
+            else -> WritingScope.SENTENCE
+        }
+        val scope = defaultScope(snapshot, preferred)
+        // A paragraph over the input limit still allows its current sentence.
+        return if (isProofreading(command) && scope == WritingScope.PARAGRAPH && snapshot != null && span(snapshot, scope) == null)
+            WritingScope.SENTENCE else scope
+    }
     private const val OBJECT_REPLACEMENT = '\uFFFC'
     const val MAX_EDITOR = 24_000
     const val MAX_INPUT = 4_000

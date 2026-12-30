@@ -7,11 +7,14 @@ internal object GeminiEconomy {
     const val REUSE_PREF = "writing_reuse_results"
     fun minimalThinking(model: String): Boolean = model in setOf("gemini-3.1-flash-lite", "gemini-3.5-flash-lite")
     fun zeroThinking(model: String): Boolean = model in setOf("gemini-2.5-flash-lite", "gemini-2.5-flash")
-    fun outputLimit(model: String, length: Int, alternatives: Boolean): Int {
+    /** Proofreading gets light reasoning; other operations keep the cheapest setting. */
+    fun proofreading(instruction: String) = listOf(WritingCommand.GRAMMAR, WritingCommand.SPELLING).any { instruction.startsWith(it.instruction) }
+    const val PROOFREADING_BUDGET = 1024
+    fun outputLimit(model: String, length: Int, alternatives: Boolean, careful: Boolean = false): Int {
         val ceiling = if (alternatives) 16384 else 8192
         if (!minimalThinking(model) && !zeroThinking(model)) return ceiling
         val n = length.coerceIn(1, WritingRules.MAX_INPUT)
-        return if (alternatives) (1024 + 6 * n).coerceAtMost(ceiling) else (512 + 3 * n).coerceAtMost(ceiling)
+        return if (alternatives) (1024 + 6 * n).coerceAtMost(ceiling) else (512 + 3 * n + if (careful) PROOFREADING_BUDGET else 0).coerceAtMost(ceiling)
     }
     fun policy(instruction: String, alternatives: Boolean): String {
         val format = if (alternatives) "Só o JSON solicitado." else "Só o texto, sem comentários ou cercas de código."

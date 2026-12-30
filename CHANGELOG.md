@@ -1,3 +1,12 @@
+## 0.8.52 — Correção com Gemini mais completa
+
+Correção com Gemini mais completa.
+- Corrigir passa a revisar o parágrafo atual inteiro, e não só a frase do cursor. Uma seleção continua tendo prioridade; parágrafos acima de 4.000 caracteres usam a frase.
+- Instrução de correção mais detalhada, sem o incentivo a manter o texto como está.
+- Na correção, os modelos Flash-Lite compatíveis usam raciocínio leve (antes mínimo ou nenhum), o que pode consumir mais tokens e tempo.
+- Como o trecho enviado mudou, a autorização de envio é pedida novamente.
+- Qualidade com a API real não testada; build Gradle completo, lint e teste no aparelho pendentes.
+
 ## 0.8.51 — Lista única, emoticons e atalhos
 
 Área de transferência em lista única, emoticons compactos e um atalho a mais.
