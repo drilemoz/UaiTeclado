@@ -64,7 +64,7 @@ internal class VoiceInputController(private val context: Context, private val ch
         handler.postDelayed(sessionTimeout, VoiceRetryPolicy.SESSION_TIMEOUT_MS)
         listen()
     }
-    private fun next(delay: Long = 350L, message: String = "Continuando…") {
+    private fun next(delay: Long = VoiceRetryPolicy.RESTART_DELAY_MS, message: String = "Continuando…") {
         release(); text = ""; level = 0f
         if (ending) { cancel(); changed(); return }
         stopping = false; status = message; changed()
@@ -181,6 +181,11 @@ internal class VoiceInputController(private val context: Context, private val ch
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                // Hints only: each recognition service decides whether to honor them.
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, VoiceRetryPolicy.SILENCE_MS)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, VoiceRetryPolicy.SILENCE_MS)
+                if (Build.VERSION.SDK_INT >= 33 && Prefs(context).bool("voice_punctuation"))
+                    putExtra(RecognizerIntent.EXTRA_ENABLE_FORMATTING, RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY)
             }
             handler.postDelayed(timeout, 60_000L)
             engine.startListening(intent); changed()

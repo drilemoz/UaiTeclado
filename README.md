@@ -1,4 +1,12 @@
-# Uai Teclado — 0.8.56
+# Uai Teclado — 0.8.57
+
+## 0.8.57 — Melhorias no ditado
+
+Ditado por voz: pausas, pontuação e painel.
+- O reconhecimento reinicia mais rápido (0,1 s em vez de 0,35 s) e pede 2,5 s de silêncio antes de encerrar uma frase; o serviço de voz pode ignorar esse pedido.
+- Com a pontuação ligada, no Android 13 ou superior o app pede pontuação automática ao serviço de voz.
+- Painel maior, com duas linhas mostrando o fim do que foi falado; o botão “P: sim/não” virou “.,?”.
+- Build Gradle completo, lint e teste no aparelho pendentes.
 
 ## 0.8.56 — Visual no estilo iOS
 

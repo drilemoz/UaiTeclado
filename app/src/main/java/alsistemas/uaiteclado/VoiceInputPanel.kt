@@ -19,7 +19,7 @@ internal class VoiceInputPanel(private val context: Context, private val views: 
     fun update(voice: VoiceInputController, punctuation: Boolean, mode: String) {
         fun updateLabel(view: TextView?, value: String) { if (view != null && view.text.toString() != value) view.text = value }
         updateLabel(status, "${voice.status} · $mode")
-        updateLabel(preview, VoiceTextRules.normalize(voice.text, punctuation).ifBlank { if (voice.failed) "" else if (voice.local) "PT-BR • Local" else "PT-BR • Serviço padrão" })
+        updateLabel(preview, VoiceTextRules.tail(VoiceTextRules.normalize(voice.text, punctuation)).ifBlank { if (voice.failed) "" else if (voice.local) "PT-BR • Local" else "PT-BR • Serviço padrão" })
         val progress = (voice.level * 100).toInt()
         meter?.let { if (it.progress != progress) it.progress = progress }
         updateLabel(action, if (voice.failed) "Repetir" else "Parar")
@@ -42,7 +42,7 @@ internal class VoiceInputPanel(private val context: Context, private val views: 
         }, LinearLayout.LayoutParams(views.dp(40), views.dp(40)))
         val info = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(views.dp(6), 0, views.dp(4), 0) }
         status = label("", 13f).apply { gravity = Gravity.START }.also { info.addView(it) }
-        preview = label("", 11f).apply { gravity = Gravity.START }.also { info.addView(it) }
+        preview = label("", 13f).apply { gravity = Gravity.START; maxLines = 2; ellipsize = null }.also { info.addView(it) }
         meter = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100; progressTintList = ColorStateList.valueOf(views.accent)
         }.also { info.addView(it, LinearLayout.LayoutParams(-1, views.dp(4))) }
@@ -52,10 +52,13 @@ internal class VoiceInputPanel(private val context: Context, private val views: 
             setOnClickListener { callback() }
             panel.addView(this, LinearLayout.LayoutParams(views.dp(width), views.dp(48)).apply { marginStart = views.dp(2) })
         }
-        button(if (punctuation) "P: sim" else "P: não", "Alternar pontuação", 48) { togglePunctuation(!punctuation) }
+        button(".,?", if (punctuation) "Pontuação ligada; toque para desligar" else "Pontuação desligada; toque para ligar", 48) { togglePunctuation(!punctuation) }.apply {
+            textSize = 16f
+            if (!punctuation) { paintFlags = paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG; alpha = .55f }
+        }
         action = button("Parar", "Parar ou repetir ditado", 56) { if (voice.failed) retry() else voice.stop() }
         button("×", "Fechar ditado", 48, cancel)
-        base.addView(panel, LinearLayout.LayoutParams(-1, views.dp(48)))
+        base.addView(panel, LinearLayout.LayoutParams(-1, views.dp(68)))
         update(voice, punctuation, mode)
     }
 }

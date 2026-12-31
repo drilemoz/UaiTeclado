@@ -56,6 +56,13 @@ internal object VoiceTextRules {
         }
         return out.toString()
     }
+    /** Keeps the newest words visible in the two-line preview. */
+    fun tail(text: String, limit: Int = 64): String {
+        if (text.length <= limit) return text
+        val cut = text.takeLast(limit)
+        val space = cut.indexOf(' ')
+        return "…" + if (space in 0 until cut.length - 1) cut.substring(space + 1) else cut
+    }
     fun deleteCommand(text: String, enabled: Boolean) = enabled &&
         fold(normalize(text, false)) == "comando apagar ultima palavra"
     fun deleteLength(before: String): Int = Regex("[\\p{L}\\p{M}\\p{N}]+(?:[-'’][\\p{L}\\p{M}\\p{N}]+)*\\s*$")
