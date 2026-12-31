@@ -1,7 +1,7 @@
-0.8.57
+0.8.58
 
-Ditado por voz: pausas, pontuação e painel.
-- O reconhecimento reinicia mais rápido (0,1 s em vez de 0,35 s) e pede 2,5 s de silêncio antes de encerrar uma frase; o serviço de voz pode ignorar esse pedido.
-- Com a pontuação ligada, no Android 13 ou superior o app pede pontuação automática ao serviço de voz.
-- Painel maior, com duas linhas mostrando o fim do que foi falado; o botão “P: sim/não” virou “.,?”.
+Ditado: voz online opcional, dicionário pessoal e novos comandos.
+- Nova opção “Preferir voz online” (desligada por padrão).
+- No Android 13 ou superior, com reconhecimento no aparelho, até 50 palavras do dicionário pessoal são indicadas ao serviço de voz; o suporte varia.
+- Novos comandos: apagar frase, desfazer (último trecho ditado) e enviar (só em campos com ação Enviar). Exigem “Comandos de voz” ligado.
 - Build Gradle completo, lint e teste no aparelho pendentes.

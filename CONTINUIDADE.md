@@ -1,3 +1,11 @@
+## 0.8.58 — Voz online e novos comandos
+
+Ditado: voz online opcional, dicionário pessoal e novos comandos.
+- Nova opção “Preferir voz online” (desligada por padrão).
+- No Android 13 ou superior, com reconhecimento no aparelho, até 50 palavras do dicionário pessoal são indicadas ao serviço de voz; o suporte varia.
+- Novos comandos: apagar frase, desfazer (último trecho ditado) e enviar (só em campos com ação Enviar). Exigem “Comandos de voz” ligado.
+- Build Gradle completo, lint e teste no aparelho pendentes.
+
 ## 0.8.57 — Melhorias no ditado
 
 Ditado por voz: pausas, pontuação e painel.

@@ -113,7 +113,7 @@ internal class VoiceInputController(private val context: Context, private val ch
         status = "Preparando…"; stopping = false; level = 0f; text = ""
         val token = generation
         try {
-            local = !forceDefault && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+            local = !forceDefault && !Prefs(context).bool("voice_prefer_online", false) && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
             if (!local && !SpeechRecognizer.isRecognitionAvailable(context)) { fail("Serviço de voz indisponível."); return }
             val engine = if (Build.VERSION.SDK_INT >= 31 && local) SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
                 else SpeechRecognizer.createSpeechRecognizer(context)
@@ -184,6 +184,13 @@ internal class VoiceInputController(private val context: Context, private val ch
                 // Hints only: each recognition service decides whether to honor them.
                 putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, VoiceRetryPolicy.SILENCE_MS)
                 putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, VoiceRetryPolicy.SILENCE_MS)
+                // Personal words bias recognition only on the device: they are never sent to an online service.
+                if (Build.VERSION.SDK_INT >= 33 && local && Prefs(context).bool("personal_dictionary")) {
+                    val words = PersonalDictionaryStore.get(context).entries()
+                        .filter { entry -> entry.text.none { it in "@/." } }
+                        .sortedByDescending { it.uses }.take(50).map { it.text }
+                    if (words.isNotEmpty()) putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(words))
+                }
                 if (Build.VERSION.SDK_INT >= 33 && Prefs(context).bool("voice_punctuation"))
                     putExtra(RecognizerIntent.EXTRA_ENABLE_FORMATTING, RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY)
             }

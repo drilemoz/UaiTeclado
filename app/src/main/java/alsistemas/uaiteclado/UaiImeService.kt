@@ -179,7 +179,9 @@ class UaiImeService : InputMethodService() {
         if (voiceComposing) runCatching { voiceConnection?.finishComposingText() }
         voiceComposing = false; voicePartial = ""; voiceAnchor = -1
     }
+    private var lastVoiceInsert = ""
     private fun endVoice() {
+        lastVoiceInsert = ""
         voice.cancel(); finishVoiceComposition(); voiceConnection = null; voiceHasSegment = false
     }
     private fun voiceChanged() {
@@ -251,6 +253,8 @@ class UaiImeService : InputMethodService() {
             if (ok) { typing.reset(cursor - count, cursor - count); updateCapitalization() }
             return ok
         }
+        val command = if (confirmed) VoiceTextRules.action(raw, prefs.bool("voice_commands", false)) else null
+        if (command != null) return runVoiceCommand(command, connection)
         val editor = WritingEditor({ currentInputConnection }, ::voiceAllowed)
         val eligible = confirmed && VoiceRevisionRules.eligible(voiceMode, raw, prefs.bool("voice_commands", false)) && voiceAiAllowed()
         val snapshot = if (eligible) editor.capture() else null
@@ -267,8 +271,32 @@ class UaiImeService : InputMethodService() {
             if (ok) typing.reset(anchor + text.length, anchor + text.length)
             ok
         } else typing.paste(AndroidEditorPort(connection), text)
-        if (accepted) { voiceHasSegment = true; updateCapitalization() }
+        if (accepted) { voiceHasSegment = true; lastVoiceInsert = text; updateCapitalization() }
         return accepted
+    }
+    private fun runVoiceCommand(command: VoiceTextRules.Action, connection: android.view.inputmethod.InputConnection): Boolean {
+        fun notice(message: String) = android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
+        if (command == VoiceTextRules.Action.SEND) {
+            // Only an explicit Send action; never turn it into search, go or a new line.
+            if (KeyboardEditorLayout.enter(currentInputEditorInfo).action != android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+                notice("Este campo não oferece a ação Enviar.")
+                return true
+            }
+            return connection.performEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEND)
+        }
+        if (voiceComposing || typing.cursorStart < 0 || typing.cursorStart != typing.cursorEnd) return false
+        val before = runCatching { connection.getTextBeforeCursor(1200, 0)?.toString() }.getOrNull() ?: return false
+        val count = if (command == VoiceTextRules.Action.UNDO) {
+            if (lastVoiceInsert.isEmpty() || !before.endsWith(lastVoiceInsert)) { notice("Nada do ditado para desfazer aqui."); return true }
+            lastVoiceInsert.length
+        } else VoiceTextRules.sentenceLength(before)
+        if (count == 0) return true
+        // A sentence reaching the retrieval boundary may be longer than what was read.
+        if (command == VoiceTextRules.Action.DELETE_SENTENCE && count == 1200) return false
+        val cursor = typing.cursorStart
+        val ok = runCatching { connection.deleteSurroundingText(count, 0) }.getOrDefault(false)
+        if (ok) { lastVoiceInsert = ""; typing.reset(cursor - count, cursor - count); updateCapitalization() }
+        return ok
     }
     private fun editorPort() = currentInputConnection?.let { connection ->
         AndroidEditorPort(connection, if (privateField || isPrivateEditor(currentInputEditorInfo)) null else KeyboardDiagnostics.counters)
@@ -363,7 +391,7 @@ class UaiImeService : InputMethodService() {
             }
             ImePreferencePolicy.LearningChange.NONE -> Unit
         }
-        if ((key == VoiceRevisionMode.PREF || key == "voice_commands") && voice.open) cancelVoice()
+        if ((key == VoiceRevisionMode.PREF || key == "voice_commands" || key == "voice_prefer_online") && voice.open) cancelVoice()
         if (key == EditHistory.PREF) clearEditHistory()
         if (key == GeminiEconomy.REUSE_PREF) writing.clearReuse()
         if (key?.startsWith("autocorrect") == true) typing.clearCorrectionState()

@@ -65,6 +65,12 @@ internal object VoiceTextRules {
     }
     fun deleteCommand(text: String, enabled: Boolean) = enabled &&
         fold(normalize(text, false)) == "comando apagar ultima palavra"
+    enum class Action { DELETE_SENTENCE, UNDO, SEND }
+    private val actions = mapOf("comando apagar frase" to Action.DELETE_SENTENCE,
+        "comando desfazer" to Action.UNDO, "comando enviar" to Action.SEND)
+    /** Actions only count when they are the whole utterance. */
+    fun action(text: String, enabled: Boolean): Action? = if (enabled) actions[fold(normalize(text, false))] else null
+    fun sentenceLength(before: String): Int = Regex("[^.!?\\n]*[.!?]*[ \\t]*$").find(before)?.value?.length ?: 0
     fun deleteLength(before: String): Int = Regex("[\\p{L}\\p{M}\\p{N}]+(?:[-'’][\\p{L}\\p{M}\\p{N}]+)*\\s*$")
         .find(before)?.value?.length ?: 0
     // Prefix is stable across revisions of the same composing segment.
