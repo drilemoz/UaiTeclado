@@ -27,6 +27,9 @@ internal object KeyboardEditorLayout {
                 type and InputType.TYPE_MASK_VARIATION == InputType.TYPE_TEXT_VARIATION_URI,
             noPersonalizedLearning = noPersonalizedLearning(info))
     }
+    fun writingTools(info: EditorInfo?) = EditorLanguagePolicy.allowsWritingTools(
+        (info?.inputType ?: 0) and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT,
+        isSensitive(info), noPersonalizedLearning(info))
     fun noPersonalizedLearning(info: EditorInfo?) =
         (info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
 

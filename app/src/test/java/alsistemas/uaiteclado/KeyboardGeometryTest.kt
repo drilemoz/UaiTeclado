@@ -100,7 +100,7 @@ class KeyboardGeometryTest {
     @Test fun verticalIconsUseEqualCells() {
         val g = KeyboardGeometry
         assertEquals(1f, g.TOOL_WEIGHT)
-        assertEquals(22, g.TOOL_ICON_SIZE)
+        assertEquals(24, g.TOOL_ICON_SIZE)
         assertEquals(10, g.TOOL_TEXT_SIZE)
     }
 }

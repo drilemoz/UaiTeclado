@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
 import android.widget.LinearLayout
@@ -40,8 +41,19 @@ internal class KeyboardViews(private val context: Context) {
         if (stroked) setStroke(dp(1).coerceAtLeast(1), strokeColor)
     }
     fun keyBackground(special: Boolean = false) = StateListDrawable().apply {
-        addState(intArrayOf(android.R.attr.state_pressed), rounded(pressed, radius))
-        addState(intArrayOf(), rounded(if (special) specialColor else keyColor, radius))
+        addState(intArrayOf(android.R.attr.state_pressed), raised(pressed))
+        addState(intArrayOf(), raised(if (special) specialColor else keyColor))
+    }
+    /** Flat face over a one-dp bottom shadow. */
+    private fun raised(color: Int) = LayerDrawable(arrayOf(rounded(if (dark) 0xFF151516.toInt() else 0xFF898C94.toInt(), radius), rounded(color, radius))).apply {
+        setLayerInset(0, 0, dp(1), 0, 0)
+        setLayerInset(1, 0, 0, 0, dp(1))
+    }
+    /** Centers a line icon on a key whose label would otherwise be a font glyph. */
+    fun keyIcon(view: TextView, resource: Int, tint: Int = ink) {
+        view.text = ""
+        view.foreground = context.getDrawable(resource)?.mutate()?.apply { setTint(tint) }
+        view.foregroundGravity = Gravity.CENTER
     }
     fun keyCellBackground(special: Boolean, insetX: Int, insetY: Int) = InsetDrawable(
         keyBackground(special), insetX, insetY, insetX, insetY)

@@ -8,7 +8,7 @@ import android.os.Build
 internal object AndroidKeyboardTheme {
     fun resolve(context: Context, mode: String): KeyboardPalette {
         val dark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val dynamic = if (mode == "auto" && Build.VERSION.SDK_INT >= 31) systemPalette(context, dark) else null
+        val dynamic = if (mode == "android" && Build.VERSION.SDK_INT >= 31) systemPalette(context, dark) else null
         return KeyboardPaletteDefaults.resolve(mode, dark, dynamic)
     }
     private fun systemPalette(context: Context, dark: Boolean): KeyboardPalette? {

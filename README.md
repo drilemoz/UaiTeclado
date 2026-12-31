@@ -1,4 +1,21 @@
-# Uai Teclado — 0.8.54
+# Uai Teclado — 0.8.56
+
+## 0.8.56 — Visual no estilo iOS
+
+Novo visual inspirado no teclado do iPhone.
+- Cores claras e escuras no estilo iOS, teclas com sombra inferior e letras em peso regular. “Automático” usa essas cores; as cores do Android viraram a opção “Cores do Android”.
+- Todos os ícones da barra foram redesenhados em linha fina; Shift, apagar e Enter passam a usar ícones próprios.
+- Nomes abaixo dos ícones desligados por padrão (Aparência → Nomes dos atalhos). Quem já escolheu mantém a escolha.
+- Enter de nova linha em cinza; ações como Ir e Buscar em azul.
+- Build Gradle completo, lint e teste no aparelho pendentes.
+
+## 0.8.55 — Barra completa em mais campos
+
+Ferramentas de escrita e voz em mais campos.
+- Traduzir, Melhorar, Corrigir e Voz passam a aparecer em campos de busca, barra de endereço e campos que dispensam sugestões, como no Chrome.
+- Continuam ocultas em senhas, navegação anônima e campos numéricos.
+- Nada é enviado sem toque e autorização. Alguns apps podem não permitir substituir o texto.
+- Build Gradle completo, lint e teste no aparelho pendentes.
 
 ## 0.8.54 — Ajudas de digitação por padrão
 

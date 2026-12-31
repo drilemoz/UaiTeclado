@@ -1,8 +1,8 @@
-0.8.54
+0.8.56
 
-Ajudas de digitação ativadas por padrão.
-- Passam a vir ligadas: frases recorrentes, aprendizado por aplicativo, atalhos de texto, renovação de palavras aprendidas e aprendizado de siglas e abreviações.
-- A memória de frases guarda trechos digitados no aparelho, sem criptografia adicional. Campos de senha e privados continuam de fora.
-- Quem já ligou ou desligou uma opção mantém a escolha; “restaurar recursos recomendados” liga as novas.
-- Seguem desligados: deslize (experimental), histórico de edição, área de transferência, endereços, comandos de voz e som.
+Novo visual inspirado no teclado do iPhone.
+- Cores claras e escuras no estilo iOS, teclas com sombra inferior e letras em peso regular. “Automático” usa essas cores; as cores do Android viraram a opção “Cores do Android”.
+- Todos os ícones da barra foram redesenhados em linha fina; Shift, apagar e Enter passam a usar ícones próprios.
+- Nomes abaixo dos ícones desligados por padrão (Aparência → Nomes dos atalhos). Quem já escolheu mantém a escolha.
+- Enter de nova linha em cinza; ações como Ir e Buscar em azul.
 - Build Gradle completo, lint e teste no aparelho pendentes.

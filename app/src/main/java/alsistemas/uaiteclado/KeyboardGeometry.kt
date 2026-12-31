@@ -33,7 +33,7 @@ internal object KeyboardGeometry {
     const val DEFAULT_KEY_TEXT = 24
     const val MIN_KEY_TEXT = 18
     const val MAX_KEY_TEXT = 28
-    const val TOOL_ICON_SIZE = 22
+    const val TOOL_ICON_SIZE = 24
     const val TOOL_TEXT_SIZE = 10
     const val TOOL_GAP = 2
     const val TOOL_MARGIN = 1

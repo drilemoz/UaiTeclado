@@ -124,7 +124,7 @@ class UaiImeService : InputMethodService() {
         }
     }
     private fun canUseWriting() = activeInput && windowVisible && !destroyed && !privateField &&
-        currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai")
+        currentInputEditorInfo?.packageName != packageName && KeyboardEditorLayout.writingTools(currentInputEditorInfo) && prefs.bool("toolbar_ai")
     private val writing by lazy { WritingSession(this, WritingEditor({ currentInputConnection }, ::canUseWriting),
         ::canUseWriting, ::render, { typing.reset(); updateCapitalization() }) }
     private fun openGeminiSettings() {
@@ -217,7 +217,7 @@ class UaiImeService : InputMethodService() {
         typing.reset(voiceAnchor + text.length, voiceAnchor + text.length)
     }
     private fun voiceAllowed() = activeInput && !destroyed && !privateField &&
-        !isPrivateEditor(currentInputEditorInfo) && allowsLanguageTools(currentInputEditorInfo) &&
+        KeyboardEditorLayout.writingTools(currentInputEditorInfo) &&
         prefs.bool("toolbar_voice") && currentInputConnection != null
     private fun startVoice() {
         if (!voiceAllowed() || !windowVisible || !isInputViewShown) return
@@ -901,7 +901,7 @@ class UaiImeService : InputMethodService() {
     private fun renderTools(base: LinearLayout) {
         val textField = KeyboardEditorLayout.field(currentInputEditorInfo) == KeyboardLayoutRules.Field.TEXT
         val state = KeyboardToolbarState(
-            ai = textField && !privateField && !isPrivateEditor(currentInputEditorInfo) && currentInputEditorInfo?.packageName != packageName && allowsLanguageTools(currentInputEditorInfo) && prefs.bool("toolbar_ai"),
+            ai = textField && !privateField && !isPrivateEditor(currentInputEditorInfo) && currentInputEditorInfo?.packageName != packageName && KeyboardEditorLayout.writingTools(currentInputEditorInfo) && prefs.bool("toolbar_ai"),
             paste = !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_clipboard"),
             emoji = textField && !privateField && !isPrivateEditor(currentInputEditorInfo) && prefs.bool("toolbar_emoji"),
             clipboard = prefs.bool("toolbar_clipboard"),
@@ -911,7 +911,7 @@ class UaiImeService : InputMethodService() {
             aiOpen = writing.panelVisible,
             aiBusy = writing.quickActive && writing.busy,
             quickCorrection = prefs.bool(QuickWritingRules.PREF, QuickWritingRules.DEFAULT_ENABLED),
-            showLabels = prefs.bool(KeyboardGeometry.TOOL_LABELS_PREF),
+            showLabels = prefs.bool(KeyboardGeometry.TOOL_LABELS_PREF, false),
             voice = voiceAllowed(),
             history = historyAllowed()
         )

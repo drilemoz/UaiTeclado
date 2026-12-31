@@ -61,7 +61,7 @@ internal class EmojiPanel(private val context: Context, private val views: Keybo
             if (searching) control(top, "×", "Fechar busca e voltar à lista") { searching = false; query = ""; redraw() }
             control(top, "⌫", if (searching) "Apagar letra da busca" else "Apagar no texto") {
                 if (searching) { changeQuery(query.dropLast(1)) } else erase()
-            }
+            }.let { views.keyIcon(it, R.drawable.ic_key_delete) }
             top.addView(ImageView(context).apply {
                 setImageResource(R.drawable.ic_toolbar_capture)
                 setColorFilter(views.ink); background = views.keyBackground(true)

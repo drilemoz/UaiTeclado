@@ -51,7 +51,6 @@ internal class KeyboardPages(
             activeHolds.toList().forEach { it() }; activeHolds.clear()
         }
     }
-    private val mediumTypeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     private val keyColor get() = views.keyColor
     private val specialColor get() = views.specialColor
     private fun dp(n: Int) = views.dp(n)
@@ -196,7 +195,7 @@ internal class KeyboardPages(
     }
     private fun enterKey(parent: LinearLayout, enterKey: KeyboardLayoutRules.Enter, weight: Float, heightPx: Int = dp(prefs.height())) {
         key(parent, enterKey.label, weight, true, if (enterKey.action == null) 22f else 13f, heightPx,
-            commitFirst = true, enterFace = true, fitSize = if (enterKey.action == null) 24 else 13) { enter() }.apply {
+            commitFirst = true, enterFace = enterKey.action != null, fitSize = if (enterKey.action == null) 24 else 13) { enter() }.apply {
             contentDescription = enterKey.description
             controlTouch(this)
         }
@@ -204,7 +203,7 @@ internal class KeyboardPages(
     private fun key(parent: LinearLayout, text: String, weight: Float = 1f, special: Boolean = false, size: Float = if(special) 15f else prefs.keyTextSize().toFloat(), heightPx: Int = dp(prefs.height()), commitFirst: Boolean = false, enterFace: Boolean = false, fitSize: Int = size.toInt(), action: () -> Unit): TextView {
         val v = views.label(text, size, if(special) specialColor else keyColor, styledBackground = false)
         if (text.length == 1 && text[0].let { it.isLetterOrDigit() || it in ",." }) {
-            v.typeface = mediumTypeface
+            v.typeface = android.graphics.Typeface.DEFAULT
         }
         // Fit all key labels, including ABC, 123, #+= and espaço, without changing hit targets.
         views.fitKeyLabel(v, fitSize)
@@ -218,6 +217,13 @@ internal class KeyboardPages(
         v.background = if (enterFace) views.enterBackground(insetX, insetY) else views.keyCellBackground(special, insetX, insetY)
         if (enterFace) v.setTextColor(views.onAccent)
         v.setPadding(insetX, insetY, insetX, insetY)
+        val tint = if (enterFace) views.onAccent else views.ink
+        when (text) {
+            "⇧" -> views.keyIcon(v, R.drawable.ic_key_shift, tint)
+            "⬆" -> views.keyIcon(v, R.drawable.ic_key_shift_on, tint)
+            "⌫" -> views.keyIcon(v, R.drawable.ic_key_delete, tint)
+            "↵" -> views.keyIcon(v, R.drawable.ic_key_return, tint)
+        }
         parent.addView(v, LinearLayout.LayoutParams(KeyboardGeometry.cellWidthBase(mx),
             KeyboardGeometry.cellHeight(heightPx, my), weight))
         v.isSoundEffectsEnabled = false
@@ -248,7 +254,7 @@ internal class KeyboardPages(
             val text = displayLetter(letter)
             if (view.text.toString() != text) { view.text = text; view.contentDescription = text }
         }
-        shiftKey?.let { it.text = if (caps || shift) "⬆" else "⇧" }
+        shiftKey?.let { views.keyIcon(it, if (caps || shift) R.drawable.ic_key_shift_on else R.drawable.ic_key_shift) }
     }
     private data class GlideCell(val letter: Char, val left: Float, val top: Float, val right: Float, val bottom: Float)
     private fun glideCells(anchor: View): List<GlideCell> {

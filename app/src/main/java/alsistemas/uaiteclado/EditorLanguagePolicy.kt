@@ -35,6 +35,9 @@ internal object EditorLanguagePolicy {
             else -> Mode.BLOCKED
         }
     }
+    /** Tools run only on a tap, so they do not depend on whether the field wants suggestions. */
+    fun allowsWritingTools(text: Boolean, sensitive: Boolean, noPersonalizedLearning: Boolean) =
+        text && !sensitive && !noPersonalizedLearning
     fun localOnly(mode: Mode) = mode == Mode.LOCAL_LANGUAGE || mode == Mode.LOCAL_SEARCH || mode == Mode.LOCAL_BROWSER_ADDRESS
     fun addressField(mode: Mode) = mode == Mode.ADDRESS || mode == Mode.BROWSER_ADDRESS || mode == Mode.LOCAL_BROWSER_ADDRESS || mode == Mode.PHONE
     fun searchField(mode: Mode) = mode == Mode.SEARCH || mode == Mode.LOCAL_SEARCH || mode == Mode.BROWSER_ADDRESS || mode == Mode.LOCAL_BROWSER_ADDRESS

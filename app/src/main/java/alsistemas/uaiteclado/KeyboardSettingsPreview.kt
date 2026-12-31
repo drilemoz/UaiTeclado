@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.sp
     var clipboard by remember(prefs) { mutableStateOf(prefs.bool("toolbar_clipboard")) }
     var settings by remember(prefs) { mutableStateOf(prefs.bool("toolbar_settings")) }
     var pins by remember(prefs) { mutableStateOf(ToolPins.decode(prefs.store.getString(ToolPins.PREF, null))) }
-    var showLabels by remember(prefs) { mutableStateOf(prefs.bool(g.TOOL_LABELS_PREF)) }
+    var showLabels by remember(prefs) { mutableStateOf(prefs.bool(g.TOOL_LABELS_PREF, false)) }
     var suggestions by remember(prefs) { mutableStateOf(prefs.bool("suggestions")) }
     var height by remember(prefs) { mutableIntStateOf(prefs.height()) }
     var radius by remember(prefs) { mutableIntStateOf(prefs.keyRadius()) }
@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.sp
                 "toolbar_clipboard" -> clipboard = prefs.bool("toolbar_clipboard")
                 "toolbar_settings" -> settings = prefs.bool("toolbar_settings")
                 ToolPins.PREF -> pins = ToolPins.decode(prefs.store.getString(ToolPins.PREF, null))
-                g.TOOL_LABELS_PREF -> showLabels = prefs.bool(g.TOOL_LABELS_PREF)
+                g.TOOL_LABELS_PREF -> showLabels = prefs.bool(g.TOOL_LABELS_PREF, false)
                 "suggestions" -> suggestions = prefs.bool("suggestions")
                 g.KEY_RADIUS_PREF -> radius = prefs.keyRadius()
                 g.KEY_INSET_X_PREF -> insetX = prefs.keyInsetX()

@@ -72,13 +72,13 @@ import androidx.compose.ui.unit.dp
     }
     Panel {
         SettingsSectionHeader(R.drawable.ic_settings_keyboard, "Barra de ferramentas", "Atalhos com ícones maiores acima das teclas.")
-        Toggle(prefs, "toolbar_voice", "Ditado por voz", "Microfone em campos comuns; o serviço de fala do Android pode usar internet.")
+        Toggle(prefs, "toolbar_voice", "Ditado por voz", "Microfone em campos de texto, inclusive busca e endereço, exceto senha e anônimos; o serviço de fala do Android pode usar internet.")
         Toggle(prefs, "voice_punctuation", "Pontuação no ditado", "Remove sinais de frase quando desligada, preservando separadores numéricos. Também pode ser alternada no painel de voz.")
         Toggle(prefs, "voice_commands", "Comandos de voz", "Diga comando vírgula, comando nova linha ou comando apagar última palavra. Insere ao terminar cada frase.", default = false)
         VoiceRevisionSettings(prefs)
         ToolbarPinSettings(prefs)
         Toggle(prefs, "toolbar_ai", "Assistente de escrita", "Exibir Traduzir, Melhorar e Corrigir; configure Gemini em Inteligência artificial")
-        Toggle(prefs, KeyboardGeometry.TOOL_LABELS_PREF, "Nomes dos atalhos", "Mostrar os nomes abaixo dos ícones; desative para usar somente ícones")
+        Toggle(prefs, KeyboardGeometry.TOOL_LABELS_PREF, "Nomes dos atalhos", "Mostrar os nomes abaixo dos ícones; desative para usar somente ícones", false)
         Toggle(prefs, "toolbar_emoji", "Emojis", "Mostrar o painel pesquisável de emojis")
         Toggle(prefs, "emoji_quick", "Linha rápida de emojis", "Mostrar favoritos e mais usados acima das letras", false)
         Toggle(prefs, "emoji_context", "Sugestões de emojis por contexto", "Na linha rápida, usa palavras da sugestão local; não envia dados. Requer sugestões de digitação ativadas.", false)
