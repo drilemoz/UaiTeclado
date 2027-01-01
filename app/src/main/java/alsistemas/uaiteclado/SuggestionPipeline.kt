@@ -82,7 +82,9 @@ internal object SuggestionPipeline {
         val devices = DeviceCompletions.suggest(context.prefix)
         val explicit = if (personal.isEmpty() && manual == null && (devices.isNotEmpty() || phrases.isNotEmpty()) && !context.personalOnly)
             (listOf(context.prefix).filter(String::isNotEmpty) + phrases + devices + touchDisplay).distinct().take(3) else touchDisplay
-        val visible = if (manual == null) explicit else
+        val dominant = if (context.personalOnly || personal.isNotEmpty() || manual != null || phrases.isNotEmpty() || devices.isNotEmpty() ||
+            request.personal?.containsWord(context.prefix) == true) null else KeyboardLogic.dominantCorrection(context.prefix)
+        val visible = if (dominant != null) (listOf(context.prefix, dominant) + explicit).distinct().take(3) else if (manual == null) explicit else
             (listOf(context.prefix).filter(String::isNotEmpty) + manual + withVocabulary).filter(String::isNotEmpty).distinct().take(3)
         val addWord = context.prefix.takeIf { raw ->
             request.allowAddWord && !context.personalOnly && request.personal != null &&

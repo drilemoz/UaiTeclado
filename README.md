@@ -1,4 +1,12 @@
-# Uai Teclado — 0.8.60
+# Uai Teclado — 0.8.61
+
+## 0.8.61 — Correção automática e desfazer colagem
+
+Correção automática mais forte e Desfazer para colagens.
+- O teclado procura no dicionário inteiro a correção claramente dominante, mostra-a na barra e a aplica no espaço; trocas só no final da palavra são preservadas.
+- Em teste sintético, as correções certas passaram de 19–39% para 40–73%; palavras raras alteradas indevidamente subiram de 71 para 105 em 3.816.
+- Desfazer remove a última colagem e restaura o texto que estava selecionado; cobre também colagens pelo menu do app com 12 ou mais caracteres, se ainda estiverem antes do cursor.
+- Build Gradle completo, lint e teste no aparelho pendentes.
 
 ## 0.8.60 — Lista pessoal incluída
 

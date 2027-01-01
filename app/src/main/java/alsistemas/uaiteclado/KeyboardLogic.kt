@@ -123,6 +123,31 @@ object KeyboardLogic {
     internal fun hasAccentChange(raw: String, replacement: String): Boolean =
         replacement != fold(replacement) && replacement != raw
 
+    private const val BALANCED_MIN_COUNT = 10_000L
+    private const val BALANCED_RATIO = 12
+    private const val STRONG_MIN_COUNT = 2000L
+    private const val STRONG_RATIO = 8
+    /** A different ending is usually another inflection ("venhas", "amore"), not a slip. */
+    private fun onlyEndingDiffers(raw: String, word: String): Boolean =
+        raw.startsWith(word) || word.startsWith(raw) || (raw.length == word.length && raw.dropLast(1) == word.dropLast(1))
+    /**
+     * Worker only: the clearly dominant one-edit neighbour of an unknown word, searched in the whole
+     * dictionary so it can be shown in the bar even when completions would fill every slot.
+     */
+    internal fun dominantCorrection(raw: String): String? {
+        if (raw.length !in 5..20 || raw != fold(raw) || raw != canonical(raw.lowercase(locale)) || raw in editorialWords ||
+            raw in CorrectionLexicon.variants || CityLexicon.contains(raw) || VocabularyLexicon.recognizes(raw)) return null
+        val index = synchronized(cacheLock) { dictionary }
+        if (index.getOrNull(lowerBound(index, raw))?.folded == raw) return null
+        var best: Entry? = null
+        nearbyWords(index, raw, 1) { entry, penalty ->
+            if (penalty <= 1 && !entry.shadowed && entry.frequency != null && oneCloseEdit(raw, entry.folded) &&
+                !onlyEndingDiffers(raw, entry.folded) && (entry.frequency ?: 0L) > (best?.frequency ?: 0L)) best = entry
+            false
+        }
+        val word = best?.word ?: return null
+        return word.takeIf { confidentAutomaticTypo(raw, listOf(word), false) == word }
+    }
     // Balanced and strong modes use only already computed candidates, not a new fuzzy scan on the UI thread.
     internal fun confidentAutomaticTypo(raw: String, ready: List<String>, strong: Boolean): String? {
         if (raw != fold(raw) || raw.length !in 5..20 || raw in editorialWords || CityLexicon.contains(raw) || VocabularyLexicon.recognizes(raw)) return null
@@ -140,13 +165,13 @@ object KeyboardLogic {
         val position = lowerBound(index, raw)
         if (index.getOrNull(position)?.folded == raw) return null
         val candidates = ready.map { canonical(it.lowercase(locale)) }.distinct().filter { word ->
-            word != raw && !fold(word).startsWith(raw) && oneCloseEdit(raw, fold(word))
+            word != raw && !fold(word).startsWith(raw) && oneCloseEdit(raw, fold(word)) && !onlyEndingDiffers(raw, fold(word))
         }.mapNotNull { exact(it) }.sortedByDescending { it.frequency ?: 0L }
         val best = candidates.firstOrNull() ?: return null
         val count = best.frequency ?: return null
         val second = candidates.getOrNull(1)?.frequency ?: 0L
-        val minCount = if (strong) 5000L else 20000L
-        val ratio = if (strong) 10 else 20
+        val minCount = if (strong) STRONG_MIN_COUNT else BALANCED_MIN_COUNT
+        val ratio = if (strong) STRONG_RATIO else BALANCED_RATIO
         if (count < minCount || count / ratio < second) return null
         // The bar deduplicates folded forms. A hidden spelling/accent variant
         // of the leading candidate must not be auto-selected.
@@ -154,7 +179,7 @@ object KeyboardLogic {
         var i = lowerBound(index, folded)
         while (i < index.size && index[i].folded == folded) {
             val other = index[i++]
-            if (other.word != best.word) return null
+            if (other.word != best.word && !other.shadowed) return null
         }
         return best.word
     }
@@ -174,7 +199,8 @@ object KeyboardLogic {
             (entry.frequency ?: 0L) > (other.frequency ?: 0L) ||
             (entry.frequency == other.frequency && entry.rank < other.rank)
         nearbyWords(index, prefix, 1) { entry, penalty ->
-            if (penalty <= 1 && entry.frequency != null && !entry.folded.startsWith(prefix) &&
+            if (penalty <= 1 && !entry.shadowed && entry.frequency != null && !entry.folded.startsWith(prefix) &&
+                !onlyEndingDiffers(prefix, entry.folded) &&
                 oneCloseEdit(prefix, entry.folded) && entry.word != first?.word && entry.word != second?.word) {
                 if (better(entry, first)) { second = first; first = entry }
                 else if (better(entry, second)) second = entry

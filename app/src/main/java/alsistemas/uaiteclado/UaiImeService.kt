@@ -97,6 +97,24 @@ class UaiImeService : InputMethodService() {
         adaptiveTouch.restore(if (prefs.bool(AdaptiveTouch.PERSIST)) prefs.store.getString(AdaptiveTouch.PROFILE, "").orEmpty() else "")
     }
     private val editHistory = EditHistory()
+    private val pasteUndo = PasteUndo()
+    private fun clipboardText(): String? = runCatching {
+        getSystemService(android.content.ClipboardManager::class.java).primaryClip
+            ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
+    }.getOrNull()
+    private fun selectedText(): String? = runCatching { currentInputConnection?.getSelectedText(0)?.toString() }.getOrNull()
+    private fun undoPaste(connection: android.view.inputmethod.InputConnection): Boolean {
+        if (!runCatching { connection.getSelectedText(0) }.getOrNull().isNullOrEmpty()) return false
+        val before = runCatching { connection.getTextBeforeCursor(PasteUndo.MAX_TEXT, 0)?.toString() }.getOrNull()
+        val plan = pasteUndo.plan(before, clipboardText()) ?: return false
+        connection.beginBatchEdit()
+        val done = try {
+            connection.deleteSurroundingText(plan.deleteLength, 0) &&
+                (plan.restore.isEmpty() || connection.commitText(plan.restore, 1))
+        } finally { connection.endBatchEdit() }
+        if (done) { pasteUndo.clear(); clearEditHistory(); typing.reset() }
+        return done
+    }
     private var historyConnection: android.view.inputmethod.InputConnection? = null
     private fun clearEditHistory() { editHistory.clear(); historyConnection = null }
     private fun localHistoryAllowed() = prefs.bool(EditHistory.PREF, false) && historyAllowed() && isInputViewShown &&
@@ -449,6 +467,7 @@ class UaiImeService : InputMethodService() {
         super.onWindowHidden()
     }
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        if (!restarting) pasteUndo.clear()
         CrashDiagnostics.event(DiagnosticEvent.START_INPUT_ENTER)
         // Revoke the old session before cancelling tools that can request a redraw.
         imeLifecycle.beginEditor(isPrivateEditor(attribute))
@@ -755,6 +774,7 @@ class UaiImeService : InputMethodService() {
         if (!canUseClipboard() || destroyed) return false
         val connection = currentInputConnection ?: return false
         suggestions.invalidateVisible()
+        pasteUndo.record(clipboardText(), selectedText())
         return recordEdit { typing.pasteCurrent { connection.performContextMenuAction(android.R.id.paste) } }
     }
     private fun quickPaste() {
@@ -863,7 +883,8 @@ class UaiImeService : InputMethodService() {
         }
         if (clipboardOpen) {
             clipboardTools.render(base, height, views, ::closeClipboard, ::pasteCurrent,
-                { recordEdit { typing.paste(editorPort(), it) } })
+                { text -> val selected = selectedText()
+                    recordEdit { typing.paste(editorPort(), text) }.also { done -> if (done) pasteUndo.record(text, selected) } })
             return
         }
         if (page == KeyboardLayoutRules.EMOJI) {
@@ -1063,6 +1084,10 @@ class UaiImeService : InputMethodService() {
         if (!historyAllowed() || currentInputConnection !== connection) return
         typing.clearCorrectionState(); typing.resetLearning()
         suggestions.invalidateVisible()
+        if (!redo && undoPaste(connection)) {
+            render(); updateCapitalization(); suggestions.refresh()
+            return
+        }
         val local = localHistoryAllowed()
         val accepted = if (local) {
             val editor = historyEditor(connection)
