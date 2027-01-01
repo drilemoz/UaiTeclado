@@ -15,10 +15,18 @@ internal class PersonalDictionaryStore private constructor(context: Context) {
             saved.optJSONObject(i)?.let { PersonalDictionaryLogic.Entry(it.optString("text"), it.optBoolean("manual"),
                 it.optInt("uses", 1).coerceIn(1, PersonalDictionaryLogic.MAX_USES), it.optBoolean("intentional", false)) }
         })
+        // Bundled list: merged once, so terms the user later removes do not come back.
+        if (!prefs.bool(SEED_PREF, false)) runCatching {
+            context.applicationContext.assets.open(SEED_ASSET).bufferedReader().use { it.readText() }
+        }.onSuccess {
+            if (logic.importList(it).added > 0) save()
+            prefs.put(SEED_PREF, true)
+        }
     }
     fun entries() = logic.entries()
     fun suggestionIndex() = logic.suggestionIndex()
     fun add(text: String) = logic.add(text).also { if (it) save() }
+    fun importList(text: String) = logic.importList(text).also { if (it.added > 0) save() }
     fun importVocabulary(values: List<VocabularyTextImport.Candidate>): Int = logic.importVocabulary(values).also { if (it > 0) save() }
     fun observeContactChoice(text: String) {
         if (prefs.bool("personal_dictionary") && prefs.bool(PersonalDictionaryLogic.CONTACT_RANK_PREF, false) && logic.reinforceContact(text))
@@ -52,6 +60,8 @@ internal class PersonalDictionaryStore private constructor(context: Context) {
     }
     companion object {
         const val KEY = ImePreferencePolicy.DICTIONARY_KEY
+        private const val SEED_PREF = "personal_dictionary_seed_v1"
+        private const val SEED_ASSET = "alsistemas/dicionario-inicial.txt"
         private var instance: PersonalDictionaryStore? = null
         @Synchronized fun get(context: Context): PersonalDictionaryStore = instance ?: PersonalDictionaryStore(context).also { instance = it }
     }

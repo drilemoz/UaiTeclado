@@ -1,4 +1,20 @@
-# Uai Teclado — 0.8.58
+# Uai Teclado — 0.8.60
+
+## 0.8.60 — Lista pessoal incluída
+
+Lista pessoal incluída no teclado.
+- A lista de palavras e nomes vem no APK e entra no dicionário pessoal na primeira abertura, sem duplicar. Termos excluídos depois não voltam, salvo se os dados do app forem apagados.
+- Frases aprendidas continuam aparecendo na barra quando há termos pessoais com o mesmo começo.
+- A lista fica legível no código e no APK.
+- Build Gradle completo, lint e teste no aparelho pendentes.
+
+## 0.8.59 — Importar lista no dicionário
+
+Importação de lista no dicionário pessoal.
+- Novo “Importar lista TXT”: um item por linha, grafia mantida, sem duplicar, com resumo de adicionados, ignorados e recusados.
+- Nomes e expressões com espaço, ponto, hífen ou número passam a ser aceitos por escolha manual; não são aprendidos sozinhos.
+- Limite do dicionário pessoal: 1.500 termos (antes 500).
+- Tela em Compose não compilada; build Gradle completo, lint e teste no aparelho pendentes.
 
 ## 0.8.58 — Voz online e novos comandos
 

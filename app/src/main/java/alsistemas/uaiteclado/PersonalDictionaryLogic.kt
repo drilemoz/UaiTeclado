@@ -4,7 +4,26 @@ import java.util.Locale
 
 /** Bounded local vocabulary. Never stores sentences, paths, query strings or numeric codes. */
 internal class PersonalDictionaryLogic {
-    enum class Kind { WORD, EMAIL, SITE, PHONE }
+    enum class Kind { WORD, EMAIL, SITE, PHONE, PHRASE }
+    data class ListResult(val added: Int, val duplicates: List<String>, val rejected: List<Pair<String, String>>)
+    /** One term per line, spelling preserved. Existing terms (ignoring case) are never replaced. */
+    fun importList(text: String): ListResult {
+        var added = 0
+        val duplicates = mutableListOf<String>()
+        val rejected = mutableListOf<Pair<String, String>>()
+        for (line in text.removePrefix("\uFEFF").lineSequence()) {
+            val term = line.trim()
+            when {
+                term.isEmpty() -> Unit
+                key(term) in items -> duplicates.add(term)
+                entryKind(term) == null -> rejected.add(term to "formato não aceito")
+                items.size >= MAX_ENTRIES -> rejected.add(term to "limite de $MAX_ENTRIES termos atingido")
+                insert(Entry(term, true)) -> added++
+                else -> rejected.add(term to "não pôde ser salvo")
+            }
+        }
+        return ListResult(added, duplicates, rejected)
+    }
     data class Entry(val text: String, val manual: Boolean, val uses: Int = 1, val intentional: Boolean = false)
     private val items = LinkedHashMap<String, Entry>()
     private val pending = LinkedHashMap<String, Int>()
@@ -17,6 +36,8 @@ internal class PersonalDictionaryLogic {
     fun add(text: String): Boolean {
         val trimmed = text.trim()
         val old = items[key(trimmed)]
+        // Typed entries stay single tokens; names with spaces come from the reviewed list import.
+        if (old == null && kind(trimmed) == null) return false
         return insert(Entry(trimmed, true, old?.uses ?: 1))
     }
     fun reinforce(text: String): Boolean {
@@ -61,7 +82,9 @@ internal class PersonalDictionaryLogic {
         return false
     }
     private fun insert(entry: Entry): Boolean {
-        val type = kind(entry.text) ?: return false
+        val type = entryKind(entry.text) ?: return false
+        // Names and expressions enter only by an explicit choice, never by learning.
+        if (type == Kind.PHRASE && !entry.manual) return false
         if (entry.uses !in 1..MAX_USES || (entry.intentional && (type != Kind.WORD || entry.manual ||
                 entry.text != key(entry.text) || entry.text.length !in 2..5 || PhraseMemory.sensitive(entry.text)))) return false
         if (type == Kind.PHONE && !entry.manual) return false
@@ -121,8 +144,8 @@ internal class PersonalDictionaryLogic {
         private val ranked by lazy {
             val newest = snapshot.asReversed()
             (newest.filter { it.manual }.sortedByDescending { it.uses } + newest.filterNot { it.manual }.sortedByDescending { it.uses }).mapNotNull { entry ->
-                kind(entry.text)?.let { type ->
-                    Indexed(entry.text, type, key(entry.text), if (type == Kind.WORD) WordForms.fold(entry.text) else "")
+                entryKind(entry.text)?.let { type ->
+                    Indexed(entry.text, type, key(entry.text), if (type == Kind.WORD || type == Kind.PHRASE) WordForms.fold(entry.text) else "")
                 }
             }
         }
@@ -136,13 +159,13 @@ internal class PersonalDictionaryLogic {
             val folded = WordForms.fold(lower)
             return ranked.asSequence().filter { entry ->
                 SuggestionCancellation.checkpoint()
-                (if (phoneOnly) entry.type == Kind.PHONE else entry.type != Kind.PHONE && (!addressesOnly || entry.type != Kind.WORD)) && entry.key != lower &&
-                    (entry.key.startsWith(lower) || (entry.type == Kind.WORD && lower == folded && entry.folded.startsWith(folded)))
+                (if (phoneOnly) entry.type == Kind.PHONE else entry.type != Kind.PHONE && (!addressesOnly || (entry.type != Kind.WORD && entry.type != Kind.PHRASE))) && entry.key != lower &&
+                    (entry.key.startsWith(lower) || ((entry.type == Kind.WORD || entry.type == Kind.PHRASE) && lower == folded && entry.folded.startsWith(folded)))
             }.map { it.text }.distinct().take(2).toList()
         }
     }
     companion object {
-        const val MAX_ENTRIES = 500
+        const val MAX_ENTRIES = 1500
         const val MAX_AUTO = 300
         const val MAX_PENDING = 100
         const val MAX_TOKEN = 80
@@ -164,6 +187,9 @@ internal class PersonalDictionaryLogic {
                 CorrectionLexicon.accents[raw]?.let { it != raw } == true ||
                 (CorrectionLexicon.abbreviations.containsKey(raw) && !WordForms.allUppercase(text))
         }
+        private val phrase = Regex("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} .'’-]{0,78}[\\p{L}\\p{M}\\p{N}.]")
+        fun entryKind(text: String): Kind? = kind(text)
+            ?: Kind.PHRASE.takeIf { text.length <= MAX_TOKEN && phrase.matches(text) && text.any(Char::isLetter) }
         private val mobile = Regex("[1-9][0-9]9[0-9]{8}")
         private val word = Regex("[\\p{L}][\\p{L}\\p{M}]{1,31}")
         private val domain = "(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,24}"

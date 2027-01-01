@@ -38,7 +38,7 @@ internal object SuggestionPipeline {
         val localWords = request.app?.words?.rank(context, contextual, personal, ::knownForPersonalLearning) ?: contextual
         val localContext = request.app?.context?.rank(context, localWords, personal, ::knownForPersonalLearning) ?: localWords
         val base = LearnedCorrections.prioritize(context.prefix, localContext, personal, request.learned)
-        val display = if (phrases.isEmpty() || context.personalOnly || personal.isNotEmpty()) base
+        val display = if (phrases.isEmpty() || context.personalOnly) base
             else if (context.prefix.isEmpty()) (phrases.take(1) + base.take(1) + phrases.drop(1) + base).distinct().take(3)
             else (listOf(context.prefix) + base.drop(1).take(1) + phrases + base.drop(1)).distinct().take(3)
         // Places are explicit suggestions only, never inputs for autocorrection.

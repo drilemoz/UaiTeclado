@@ -49,6 +49,20 @@ import androidx.compose.ui.unit.dp
             else message = "Contato indisponível ou número fora do padrão celular brasileiro."
         }
     }
+    var listResult by remember { mutableStateOf<PersonalDictionaryLogic.ListResult?>(null) }
+    val importList = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            importing = true
+            scope.launch {
+                val content = withContext(Dispatchers.IO) {
+                    runCatching { context.contentResolver.openInputStream(uri)?.use { LearningArchive.readText(it, VocabularyTextImport.MAX_BYTES) } }.getOrNull()
+                }
+                importing = false
+                if (content == null) message = "TXT inválido, ilegível ou maior que 512 KiB. Nada foi salvo."
+                else { listResult = dictionary.importList(content); entries = dictionary.entries(); page = 0 }
+            }
+        }
+    }
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             importing = true
@@ -114,6 +128,10 @@ import androidx.compose.ui.unit.dp
                 .onFailure { message = "Seletor de telefone indisponível. Cadastre manualmente." }
         }, modifier=Modifier.fillMaxWidth()) { Text("Escolher celular de um contato") }
         HorizontalDivider()
+        Text("Importar lista de palavras e nomes", fontWeight=FontWeight.SemiBold)
+        Text("Um item por linha, com a grafia mantida. Itens já salvos (sem diferenciar maiúsculas) são ignorados.", style=MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick={ importList.launch(arrayOf("text/plain", "application/octet-stream")) }, enabled=!importing, modifier=Modifier.fillMaxWidth()) { Text("Importar lista TXT") }
+        HorizontalDivider()
         Text("Aprender vocabulário de TXT", fontWeight=FontWeight.SemiBold)
         Text("Arquivo UTF-8 de até 512 KiB. Até 100 palavras por importação. Não importa frases, números ou endereços; revise a prévia para evitar dados privados. Não apaga termos existentes.", style=MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick={ importFile.launch(arrayOf("text/plain", "application/octet-stream")) }, enabled=!importing, modifier=Modifier.fillMaxWidth()) { Text("Importar vocabulário TXT") }
@@ -146,6 +164,17 @@ import androidx.compose.ui.unit.dp
         }
         OutlinedButton(onClick={confirmAutomatic=true}, modifier=Modifier.fillMaxWidth(), enabled=entries.any { !it.manual }) { Text("Limpar aprendidos") }
         OutlinedButton(onClick={confirm=true}, modifier=Modifier.fillMaxWidth(), enabled=entries.isNotEmpty()) { Text("Limpar dicionário") }
+    }
+    listResult?.let { result ->
+        AlertDialog(onDismissRequest={listResult=null}, title={Text("Resumo da importação")},
+            text={Column(Modifier.heightIn(max=360.dp).verticalScroll(rememberScrollState())) {
+                Text("Adicionados: ${result.added}")
+                Text("Ignorados por já existirem: ${result.duplicates.size}")
+                result.duplicates.forEach { Text("• $it") }
+                Text("Não adicionados: ${result.rejected.size}")
+                result.rejected.forEach { Text("• ${it.first}: ${it.second}") }
+            }},
+            confirmButton={TextButton(onClick={listResult=null}) { Text("Fechar") }})
     }
     preview?.let { candidates ->
         AlertDialog(onDismissRequest={preview=null}, title={Text("Revisar vocabulário TXT")},

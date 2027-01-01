@@ -1,7 +1,7 @@
-0.8.58
+0.8.60
 
-Ditado: voz online opcional, dicionário pessoal e novos comandos.
-- Nova opção “Preferir voz online” (desligada por padrão).
-- No Android 13 ou superior, com reconhecimento no aparelho, até 50 palavras do dicionário pessoal são indicadas ao serviço de voz; o suporte varia.
-- Novos comandos: apagar frase, desfazer (último trecho ditado) e enviar (só em campos com ação Enviar). Exigem “Comandos de voz” ligado.
+Lista pessoal incluída no teclado.
+- A lista de palavras e nomes vem no APK e entra no dicionário pessoal na primeira abertura, sem duplicar. Termos excluídos depois não voltam, salvo se os dados do app forem apagados.
+- Frases aprendidas continuam aparecendo na barra quando há termos pessoais com o mesmo começo.
+- A lista fica legível no código e no APK.
 - Build Gradle completo, lint e teste no aparelho pendentes.

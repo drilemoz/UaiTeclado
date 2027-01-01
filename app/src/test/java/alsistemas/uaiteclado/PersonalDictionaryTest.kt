@@ -75,8 +75,8 @@ class PersonalDictionaryTest : LexiconTestBase() {
     }
     @Test fun boundedEntries() {
         val d = PersonalDictionaryLogic()
-        repeat(550) { d.add("user$it@example.com") }
-        assertEquals(500,d.entries().size)
+        repeat(PersonalDictionaryLogic.MAX_ENTRIES + 50) { d.add("user$it@example.com") }
+        assertEquals(PersonalDictionaryLogic.MAX_ENTRIES,d.entries().size)
     }
     @Test fun editorialErrorsDoNotBecomeProtectedWords() {
         val d = PersonalDictionaryLogic()
@@ -145,9 +145,9 @@ class PersonalDictionaryTest : LexiconTestBase() {
     }
     @Test fun renewalCannotRemoveManualEntriesOrAddresses() {
         val d = PersonalDictionaryLogic()
-        repeat(500) { d.add("user$it@example.com") }
+        repeat(PersonalDictionaryLogic.MAX_ENTRIES) { d.add("user$it@example.com") }
         repeat(3) { assertFalse(d.observe("xyzpalavra", false, false, 2, true)) }
-        assertEquals(500, d.entries().size)
+        assertEquals(PersonalDictionaryLogic.MAX_ENTRIES, d.entries().size)
         assertTrue(d.entries().all { it.manual })
     }
 }
